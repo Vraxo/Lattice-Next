@@ -7896,6 +7896,63 @@
       ],
       "repeatMatches": true,
       "searchAllSentences": true
+    },
+    {
+      "id": "capture-pygame-window-close-cancellation",
+      "matchTokens": [
+        "close",
+        "window",
+        "at",
+        "any",
+        "time",
+        "to",
+        "quit"
+      ],
+      "factId": "program.requirement.repetition-cancellation",
+      "captures": [
+        {
+          "factId": "program.requirement.repetition-cancellation",
+          "valueId": "source",
+          "literalValue": "pygame-events"
+        },
+        {
+          "factId": "program.requirement.repetition-cancellation",
+          "valueId": "member",
+          "literalValue": "type"
+        },
+        {
+          "factId": "program.requirement.repetition-cancellation",
+          "valueId": "signal",
+          "literalValue": "pygame-quit-event"
+        },
+        {
+          "factId": "program.requirement.repetition-cancellation",
+          "valueId": "cleanup",
+          "literalValue": "pygame-quit"
+        },
+        {
+          "factId": "program.requirement.repetition-cancellation",
+          "valueId": "item",
+          "literalValue": "close_notification"
+        },
+        {
+          "factId": "program.requirement.repetition-cancellation",
+          "valueId": "flag",
+          "literalValue": "close_requested"
+        }
+      ],
+      "requiredAnySequences": [
+        [
+          "using",
+          "pygame"
+        ],
+        [
+          "import",
+          "pygame"
+        ]
+      ],
+      "repeatMatches": true,
+      "searchAllSentences": true
     }
   ],
   "validations": [
