@@ -260,6 +260,30 @@ public sealed class ApiRequestGenerationTests
         await Execute(code, $"{10 + 2 * step}\n", runner);
     }
 
+    [Theory]
+    [InlineData(60)]
+    [InlineData(30)]
+    public async Task Executes_request_level_frame_rate_with_one_clock_and_one_tick_per_iteration(int rate)
+    {
+        var code = await GenerateAndExecute(
+            $"Write a Python program using Pygame. Initialize Pygame, open a window that is 32 wide and 24 tall, and run the animation at {rate} frames per second. " +
+            "Set frame to 0 then while frame is less than 2 then set frame to frame + 1. End repetition. Print frame. Quit Pygame.",
+            "2\n");
+        var runner = """
+            import sys, pygame
+            observed = []
+            class Clock:
+                def __init__(self):
+                    observed.append('created')
+                def tick(self, rate):
+                    observed.append(rate)
+                    return 16
+            pygame.time.Clock = Clock
+            exec(compile(sys.argv[1], '<generated>', 'exec'))
+            """ + $"\nassert observed == ['created', {rate}, {rate}], observed";
+        await Execute(code, "2\n", runner);
+    }
+
     private static async Task<string> GenerateAndExecute(string request, string expected)
     {
         var client = new LatticeRuntimeClient();
