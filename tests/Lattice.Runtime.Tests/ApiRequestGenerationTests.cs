@@ -284,6 +284,34 @@ public sealed class ApiRequestGenerationTests
         await Execute(code, "2\n", runner);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Executes_global_close_action_before_frame_work_and_runs_cleanup(int closeAfter)
+    {
+        var code = await GenerateAndExecute(
+            "Write a Python program using Pygame. Initialize Pygame, open a window that is 32 wide and 24 tall, and run the animation at 0 frames per second. " +
+            "Set frame to 0 then while frame is less than 3 then set frame to frame + 1. End repetition. Print frame. Close the window at any time to quit the animation.",
+            "3\n");
+        var runner = """
+            import sys, pygame
+            reads = []
+            original_quit = pygame.quit
+            cleanup = []
+            def quit():
+                cleanup.append('quit')
+                original_quit()
+            def events():
+                index = len(reads)
+                reads.append(index)
+            """ + $"\n    return [pygame.event.Event(pygame.QUIT)] if index == {closeAfter} else []\n" +
+            "pygame.event.get = events\npygame.quit = quit\n" +
+            "exec(compile(sys.argv[1], '<generated>', 'exec'))\n" +
+            $"assert len(reads) == {closeAfter + 1}, reads\nassert cleanup == ['quit'], cleanup\nassert not pygame.get_init()";
+        await Execute(code, $"{closeAfter}\n", runner);
+    }
+
     private static async Task<string> GenerateAndExecute(string request, string expected)
     {
         var client = new LatticeRuntimeClient();

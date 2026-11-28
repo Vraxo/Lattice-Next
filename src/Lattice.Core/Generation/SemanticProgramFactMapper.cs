@@ -482,7 +482,8 @@ public static class SemanticProgramFactMapper
         }
 
         var projection = new SemanticProgram(requirements.ToImmutable());
-        if (!TryApplyRepetitionHook(facts, projection, out projection, out error))
+        if (!TryApplyRepetitionHook(facts, projection, out projection, out error) ||
+            !TryApplyRepetitionCancellation(facts, projection, out projection, out error))
         {
             return false;
         }
@@ -2613,6 +2614,80 @@ public static class SemanticProgramFactMapper
         var requirements = input.Requirements.ToBuilder();
         requirements[position] = repeated;
         requirements.Insert(position, new AssignmentRequirement(resource, new SemanticApiExpression(factories[0])));
+        output = input with { Requirements = requirements.ToImmutable() };
+        return true;
+    }
+
+    /// <summary>Composes notification-driven cancellation and cleanup from declared API contracts.</summary>
+    private static bool TryApplyRepetitionCancellation(
+        ImmutableArray<SequenceSemanticFact> facts,
+        SemanticProgram input,
+        out SemanticProgram output,
+        out string? error)
+    {
+        output = input;
+        error = null;
+        var policy = facts.FirstOrDefault(fact => fact.Id == "program.requirement.repetition-cancellation");
+        if (policy is null)
+        {
+            return true;
+        }
+
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var field in new[] { "source", "member", "signal", "cleanup", "item", "flag" })
+        {
+            if (!TryGetCollection(policy, field, out var values) || values.Length != 1)
+            {
+                error = "A cancellation policy requires one source, member, signal, cleanup, item and flag.";
+                return false;
+            }
+            fields.Add(field, values[0]);
+        }
+
+        var candidates = input.Requirements.Select((requirement, index) => (requirement, index))
+            .Where(item => item.requirement is WhileRequirement or IterationRequirement or DictionaryIterationRequirement)
+            .ToArray();
+        if (candidates.Length != 1)
+        {
+            error = "Cancellation requires exactly one unambiguous top-level repetition.";
+            return false;
+        }
+
+        var flag = fields["flag"];
+        var itemName = fields["item"];
+        if (flag == itemName || new[] { flag, itemName }.Any(name =>
+                facts.Where(fact => fact.Id != policy.Id).Any(fact =>
+                    fact.Values.Values.Contains(name, StringComparer.Ordinal) ||
+                    fact.Collections.Values.Any(items => items.Contains(name, StringComparer.Ordinal)) ||
+                    fact.Expressions.Values.Concat(fact.ExpressionCollections.Values.SelectMany(items => items))
+                        .Any(expression => SemanticExpressionAnalysis.GetReferencedNames(expression).Contains(name, StringComparer.Ordinal)))))
+        {
+            error = "Cancellation names must not conflict with requested bindings or references.";
+            return false;
+        }
+
+        var match = new SemanticBinaryExpression(SemanticExpressionOperator.Equal,
+            new SemanticMemberAccessExpression(new SemanticNameExpression(itemName), fields["member"]),
+            new SemanticApiExpression(fields["signal"]));
+        var notifications = new IterationRequirement(itemName, new SemanticApiExpression(fields["source"]),
+            [new ConditionalRequirement(match,
+                [new AssignmentRequirement(flag, new SemanticBooleanExpression(true)), new BreakRequirement()], [])]);
+        var stop = new ConditionalRequirement(new SemanticBinaryExpression(SemanticExpressionOperator.Equal,
+            new SemanticNameExpression(flag), new SemanticBooleanExpression(true)), [new BreakRequirement()], []);
+        ImmutableArray<ProgramRequirement> Prefix(ImmutableArray<ProgramRequirement> body) =>
+            [notifications, stop, .. body];
+        var (repetition, position) = candidates[0];
+        ProgramRequirement repeated = repetition switch
+        {
+            WhileRequirement loop => loop with { Body = Prefix(loop.Body) },
+            IterationRequirement loop => loop with { Body = Prefix(loop.Body) },
+            DictionaryIterationRequirement loop => loop with { Body = Prefix(loop.Body) },
+            _ => throw new InvalidOperationException("Cancellation target must be a repetition.")
+        };
+        var requirements = input.Requirements.ToBuilder();
+        requirements[position] = repeated;
+        requirements.Insert(position, new AssignmentRequirement(flag, new SemanticBooleanExpression(false)));
+        requirements.Insert(position + 2, new CallRequirement("invoke", []) { ApiContract = fields["cleanup"] });
         output = input with { Requirements = requirements.ToImmutable() };
         return true;
     }

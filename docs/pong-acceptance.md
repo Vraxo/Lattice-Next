@@ -291,3 +291,21 @@ Normal-session tests execute the generated source with real Pygame timing and
 a test-only deterministic clock that verifies one construction and one tick
 per iteration with changed rates. PR #619 verified held/released movement.
 Canonical close-action interpretation and full composition remain unfinished.
+
+## Notification-driven repetition cancellation increment
+
+`Close the window at any time to quit ...` supplies declared notification
+source, signal/member, cleanup API and local-name metadata. Generic projection
+composes ordinary requirements: initialize a cancellation flag, inspect source
+items before each iteration's work, set the flag on a matching signal, leave
+the outer repetition before work when cancelled, and invoke cleanup afterward.
+No game-specific names, source snippets or rendering operations are involved.
+Exactly one top-level repetition is required; duplicate policies, ambiguous
+loops and requested-name conflicts are rejected. As with the existing hook,
+cleanup is normal-path cleanup, not exception/finally handling.
+
+Normal-session probes exercise natural loop completion and injected close
+signals before frame zero and after one/two frames. The unchanged generated
+source executes with a test-only event adapter; assertions verify no cancelled
+frame work, one cleanup call, and released Pygame initialization. PR #620
+verified global timing. Full canonical composition remains unfinished.
