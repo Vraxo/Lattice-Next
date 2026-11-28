@@ -7845,6 +7845,57 @@
       ],
       "repeatMatches": true,
       "searchAllSentences": true
+    },
+    {
+      "id": "capture-pygame-requested-frame-rate",
+      "matchTokens": [
+        "run",
+        "at"
+      ],
+      "followingMatchTokens": [
+        "frames",
+        "per",
+        "second"
+      ],
+      "factId": "program.requirement.repetition-hook",
+      "captures": [
+        {
+          "factId": "program.requirement.repetition-hook",
+          "valueId": "factory",
+          "literalValue": "pygame-clock"
+        },
+        {
+          "factId": "program.requirement.repetition-hook",
+          "valueId": "contract",
+          "literalValue": "pygame-tick"
+        },
+        {
+          "factId": "program.requirement.repetition-hook",
+          "valueId": "resource",
+          "literalValue": "frame_clock"
+        },
+        {
+          "factId": "program.requirement.repetition-hook",
+          "valueId": "value",
+          "stopBeforeTokens": [
+            "frames"
+          ],
+          "semanticExpressionKind": "value",
+          "preserveRawValue": true
+        }
+      ],
+      "requiredAnySequences": [
+        [
+          "using",
+          "pygame"
+        ],
+        [
+          "import",
+          "pygame"
+        ]
+      ],
+      "repeatMatches": true,
+      "searchAllSentences": true
     }
   ],
   "validations": [

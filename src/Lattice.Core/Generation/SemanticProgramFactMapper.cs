@@ -482,6 +482,11 @@ public static class SemanticProgramFactMapper
         }
 
         var projection = new SemanticProgram(requirements.ToImmutable());
+        if (!TryApplyRepetitionHook(facts, projection, out projection, out error))
+        {
+            return false;
+        }
+
         if (!SemanticProgramValidator.IsValid(projection))
         {
             error = "The projected generic program requirements are not structurally valid.";
@@ -2543,6 +2548,73 @@ public static class SemanticProgramFactMapper
             _ => 0
         };
         return quantity > 0;
+    }
+
+    /// <summary>
+    /// Places a declared resource factory before the sole top-level repetition and its consumer at
+    /// the end of each iteration. Only ordinary assignment/call/loop requirements leave this boundary.
+    /// </summary>
+    private static bool TryApplyRepetitionHook(
+        ImmutableArray<SequenceSemanticFact> facts,
+        SemanticProgram input,
+        out SemanticProgram output,
+        out string? error)
+    {
+        output = input;
+        error = null;
+        var hook = facts.FirstOrDefault(fact => fact.Id == "program.requirement.repetition-hook");
+        if (hook is null)
+        {
+            return true;
+        }
+
+        if (!TryGetCollection(hook, "factory", out var factories) || factories.Length != 1 ||
+            !TryGetCollection(hook, "contract", out var contracts) || contracts.Length != 1 ||
+            !TryGetCollection(hook, "resource", out var resources) || resources.Length != 1 ||
+            !TryGetExpressions(hook, "value", out var values) || values.Length != 1)
+        {
+            error = "A repetition hook requires one factory, consumer, resource name and typed value.";
+            return false;
+        }
+
+        var candidates = input.Requirements.Select((requirement, index) => (requirement, index))
+            .Where(item => item.requirement is WhileRequirement or IterationRequirement or DictionaryIterationRequirement)
+            .ToArray();
+        if (candidates.Length != 1)
+        {
+            error = "A repetition hook requires exactly one unambiguous top-level repetition.";
+            return false;
+        }
+
+        var resource = resources[0];
+        // A knowledge-supplied resource name must never silently shadow requested state or references.
+        if (facts.Where(fact => fact.Id != hook.Id).Any(fact =>
+                fact.Values.Values.Contains(resource, StringComparer.Ordinal) ||
+                fact.Collections.Values.Any(items => items.Contains(resource, StringComparer.Ordinal)) ||
+                fact.Expressions.Values.Concat(fact.ExpressionCollections.Values.SelectMany(items => items))
+                    .Any(expression => SemanticExpressionAnalysis.GetReferencedNames(expression).Contains(resource, StringComparer.Ordinal))))
+        {
+            error = "The repetition hook resource name conflicts with a requested binding or reference.";
+            return false;
+        }
+
+        var consumer = new CallRequirement("invoke", [new SemanticNameExpression(resource), values[0]])
+        {
+            ApiContract = contracts[0]
+        };
+        var (repetition, position) = candidates[0];
+        ProgramRequirement repeated = repetition switch
+        {
+            WhileRequirement loop => loop with { Body = loop.Body.Add(consumer) },
+            IterationRequirement loop => loop with { Body = loop.Body.Add(consumer) },
+            DictionaryIterationRequirement loop => loop with { Body = loop.Body.Add(consumer) },
+            _ => throw new InvalidOperationException("A repetition hook target must be a repetition.")
+        };
+        var requirements = input.Requirements.ToBuilder();
+        requirements[position] = repeated;
+        requirements.Insert(position, new AssignmentRequirement(resource, new SemanticApiExpression(factories[0])));
+        output = input with { Requirements = requirements.ToImmutable() };
+        return true;
     }
 
     private static bool TryCollectLoopBlocks(

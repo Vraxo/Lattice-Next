@@ -274,3 +274,20 @@ controls/identifiers/speeds must update state twice across two frames. This is
 not a manual playability check or full canonical-request proof. PR #618 verified
 inline API expression composition. Global timing and close interpretation and
 complete game composition remain pending.
+
+## Request-level repetition timing increment
+
+`Run ... at RATE frames per second` supplies a generic repetition-hook fact:
+a nullary resource factory, a resource name, a consumer API and a typed value.
+Projection requires exactly one top-level repetition, inserts an ordinary API
+assignment before it, and appends an ordinary resource/value call to its body.
+The shared planner/emitter do not know about frame timing. Knowledge supplies
+the Pygame clock/tick contracts, not a program template. Multiple rates, no
+loop, ambiguous sibling loops, resource-name conflicts and unavailable values
+are rejected rather than silently guessed. The current resource name is
+`frame_clock`; a requested binding/reference to it is an explicit conflict.
+
+Normal-session tests execute the generated source with real Pygame timing and
+a test-only deterministic clock that verifies one construction and one tick
+per iteration with changed rates. PR #619 verified held/released movement.
+Canonical close-action interpretation and full composition remain unfinished.
