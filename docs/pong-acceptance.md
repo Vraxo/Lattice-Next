@@ -38,7 +38,23 @@ they do not overwrite generated program state or repair emitted code.
 | Collision / scoring / winning | #624, same runtime test class | Fourteen initial-state variants: wall/paddle hits, misses and direction guards; both score attributions/resets; score-bar boundaries; both winner messages and natural exits. |
 | Reuse | #625, `InteractiveShapeGenerationTests` | Smaller rectangle/W–S and circle/up–down requests, changed dimensions/speed/color/rate, pixels/presentation, early close and cleanup, without production additions. |
 | Anti-shortcut | #626, `InteractiveGenerationShortcutGuardTests` and runtime identity-invariance test | Production source and decoded JSON lack game-specific routes/facts/solution state; removing the game name produces identical source. Lexical guard is a regression tripwire, not an obfuscation-proof verifier. |
-| Build and suites | CI run `46251790791`, head `07aa95bf1248f9edada1cfa26dd01de7613b8b03` (#626) | Release solution build; full .NET suite including request-to-program and generated execution tests; Python tool suites and headless Pygame environment checks. All steps successful. |
+| Build and suites | CI run `46252505229`, head `52ba877f63aafa8de804d692dec352e554ae9155` (#627) | Release solution build; full .NET suite including request-to-program and generated execution tests; Python tool suites and headless Pygame environment checks. All steps successful. |
+
+### Completion record
+
+All six sections of `.agents/todo.md` are complete against the automated
+acceptance criteria. The evidence is merged: #622–#624 for complete-request
+interpretation and behavioral execution, #625 for smaller interactive-program
+reuse, #626 for anti-shortcut/task-identity invariance, and #627 for the as-built
+documentation and another successful full verification run. No generation
+code, knowledge or requested behavior is deferred behind a new roadmap.
+
+The normal entry point produces the executable game by composing the stated
+requirements through the shared pipeline, not by selecting a named-game
+solution. “Complete” here is the bounded, automated request-to-program and
+behavioral goal, not an assertion of unrestricted English synthesis or human
+play-testing. The limitations below remain explicit scope boundaries rather
+than hidden unfinished acceptance tasks.
 
 ### What this establishes—and does not
 
