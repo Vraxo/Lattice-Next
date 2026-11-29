@@ -20,4 +20,14 @@ public static class KnowledgeDocumentDecoder
             throw new JsonException("The TOON knowledge document is invalid.", exception);
         }
     }
+    public static string DecodeToJsonIfNeeded(string content)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(content);
+
+        var firstCharacter = content.AsSpan().TrimStart()[0];
+        return firstCharacter is '{' or '['
+            ? content
+            : DecodeToJson(content);
+    }
+
 }
