@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="../../knowledge/domains/**/*.json" LogicalName="Lattice.Runtime.SemanticWorldModel.%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../knowledge/domains/**/*.json;../../knowledge/domains/**/*.toon" LogicalName="Lattice.Runtime.SemanticWorldModel.%(RecursiveDir)%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Lattice.Runtime.Tests" />
   </ItemGroup>
 
