@@ -90,11 +90,11 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 
 - [x] Generate a second, smaller interactive program (a keyboard-controlled moving shape) using the same loop, input, timing, and drawing knowledge. Do not add new task-specific handling for it.
 - [x] Add an automated headless execution test with deterministic time and input so paddle movement, ball movement, collisions, scoring, and quit handling can be verified reliably.
-- [ ] Add an anti-shortcut regression guard: production code and generation knowledge must contain no Pong-specific route, requirement, prompt rule, or stored program.
-- [ ] Run the Release build, full .NET test suite, request-to-program tests, and generated-program execution tests; fix any regressions.
+- [x] Add an anti-shortcut regression guard: production code and generation knowledge must contain no Pong-specific route, requirement, prompt rule, or stored program.
+- [x] Run the Release build, full .NET test suite, request-to-program tests, and generated-program execution tests; fix any regressions.
 - [ ] Update the generation architecture/acceptance documentation to describe the actual working path and the evidence from the tests.
 - [ ] **FINAL GOAL — Verify and record completion:** an ordinary Pong request reaches the normal request-response entry point and produces an executable, playable game through the one shared pipeline; the second interactive request proves the new knowledge is reusable; all anti-shortcut and behavioral checks pass.
 
 **Section exit:** Every criterion above is satisfied. There are no remaining prerequisites hidden behind another roadmap or deferred migration. This is the completed goal.
 
-**Result:** PR #625 verified two smaller interactive requests (rectangle/W–S and circle/up–down) using existing knowledge with deterministic movement/pixels/timing/close cleanup. Anti-shortcut source/decoded-knowledge and task-identity-invariance guards are prepared for verification; final documentation and completion review remain pending.
+**Result:** PRs #625/#626 verified smaller interactive requests, production/decoded-knowledge anti-shortcut guards and task-name invariance. CI46251790791 passed Release/full .NET/generated execution/Python checks. Architecture and acceptance evidence/limitations are updated for review; final documentation merge and completion recording remain pending. No human play-test is claimed.

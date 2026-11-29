@@ -21,6 +21,64 @@ implied. Section 3 must still independently prove that clock-return values can
 participate in arithmetic. Winning prints the specified message and ends the
 loop; closing the window must also terminate and release Pygame resources.
 
+## Verified acceptance evidence
+
+The frozen request above is consumed directly from this document by the tests;
+there is no separately maintained reference game. Tests submit it through
+`session.SubmitAsync`, extract the returned Python fence and execute that source
+unchanged. Initial-state variants change the **request**, not the program after
+generation. Test-only event/key/clock adapters control external observations;
+they do not overwrite generated program state or repair emitted code.
+
+| Gate | Merged evidence | What passed |
+| --- | --- | --- |
+| Full interpretation | #622, `CanonicalPongInterpretationTests` | Exact ordered setup, state, loop, conditional, drawing, timing and cleanup requirements; normal API/semantic planning. |
+| Canonical execution | #622, `CanonicalPongGenerationTests` | Three frames, window dimensions, ball/paddle/background pixels, event polling, one clock, close-before-next-frame and cleanup. |
+| Controls / changed values | #623, same runtime test class | All four keys with simultaneous input; changed names, dimensions, initial positions, speeds, control directions, timing and API receiver arguments. |
+| Collision / scoring / winning | #624, same runtime test class | Fourteen initial-state variants: wall/paddle hits, misses and direction guards; both score attributions/resets; score-bar boundaries; both winner messages and natural exits. |
+| Reuse | #625, `InteractiveShapeGenerationTests` | Smaller rectangle/W–S and circle/up–down requests, changed dimensions/speed/color/rate, pixels/presentation, early close and cleanup, without production additions. |
+| Anti-shortcut | #626, `InteractiveGenerationShortcutGuardTests` and runtime identity-invariance test | Production source and decoded JSON lack game-specific routes/facts/solution state; removing the game name produces identical source. Lexical guard is a regression tripwire, not an obfuscation-proof verifier. |
+| Build and suites | CI run `46251790791`, head `07aa95bf1248f9edada1cfa26dd01de7613b8b03` (#626) | Release solution build; full .NET suite including request-to-program and generated execution tests; Python tool suites and headless Pygame environment checks. All steps successful. |
+
+### What this establishes—and does not
+
+The automated evidence establishes that this ordinary request produces an
+executable interactive game with the requested controls, movement, collisions,
+scoring, rendering, win termination and close behavior through the shared
+pipeline. Reuse is evidenced by two different smaller interactive requests,
+not inferred merely from the absence of a game-name branch.
+
+This is a supported, bounded phrasing subset, not arbitrary English program
+synthesis. Natural drawing targets `screen`; the renamed-surface variant uses
+explicit request-side API arguments. Global policies require one unambiguous
+top-level repetition and reject reserved-name conflicts. Cleanup is normal-path,
+not exception-safe `finally`. Headless test adapters prove deterministic behavior,
+not keyboard focus/driver behavior on every desktop. No human two-player play
+session, subjective feel, or cross-platform display qualification is claimed.
+
+### Reproduce automated verification
+
+From a checkout with .NET 10 and Python installed:
+
+```sh
+python3 -m venv .venv-test
+. .venv-test/bin/activate
+python -m pip install -r tests/python/requirements.txt
+dotnet build Lattice.slnx --configuration Release
+dotnet test Lattice.slnx --configuration Release --no-build
+python -m unittest discover -s tests/python -p 'test_*.py'
+```
+
+CI additionally runs the external Python tool tests in `.github/workflows/ci.yml`.
+There is no local .NET SDK in the agent workspace; the build/suite results above
+come from the identified successful GitHub Actions run, not an unperformed local
+check. To inspect or play a response on a desktop, submit the frozen request in
+the ordinary client/REPL, save only its returned code-fence contents to a Python
+file without edits, install Pygame and run that file with a real display.
+
+The increment notes below are historical progress records. Statements such as
+“prepared” or “pending” describe that increment, not the current evidence table.
+
 ## Runtime and test method
 
 Target CPython 3.12 (CI), Pygame 2.6.1; locally verified with CPython 3.11.
@@ -36,7 +94,7 @@ The probe sets SDL video and audio drivers to `dummy` before importing Pygame.
 It verifies a window surface, drawing, frame presentation, clock operation,
 keyboard state, injected quit-event retrieval, and resource cleanup. It is an
 **environment probe**, not a generated-game test or proof of playability.
-A real display is required for the final manual two-player play check.
+A human two-player display check would require a real display. It has not been performed in this headless environment; the completion evidence below is automated request-to-program and behavioral execution, not a claim of human play-testing.
 
 All future generation acceptance tests must submit this request through
 `session.SubmitAsync` → `KnowledgeDrivenGenerationResponder` →
