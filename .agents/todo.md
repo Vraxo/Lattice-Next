@@ -1,100 +1,97 @@
-# Lattice — Generate a playable Pong through the generic programming system
+# Lattice — Understand games as domain knowledge
 
 ## Goal
 
-A user gives Lattice an ordinary natural-language request for a Pong game. Lattice interprets it into language-neutral program requirements, plans those requirements with reusable programming and API knowledge, and generates a complete, executable **Python + Pygame** game through the existing shared generation pipeline.
+A user should be able to ask Lattice simply:
 
-The result must be genuinely playable: a game window, two controllable paddles, a moving ball, wall and paddle collisions, scoring, and a working close/quit action.
+> Write Pong in Python.
 
-**The point is not to teach Lattice what Pong is as a special case.** Every capability added here must be reusable for other programs. There must be no Pong-specific parser, fact ID, semantic requirement, planner branch, generation route, or stored program/template.
+Lattice should recognize Pong as a known kind of game, retrieve its entities, rules, objectives, and sensible defaults from the semantic world model, derive the necessary program requirements, and generate a complete playable game through the existing interactive generation path.
+
+The user should not have to explain the entire implementation in English. A short prompt should be enough because the relevant *game knowledge* already exists.
+
+The knowledge base must describe what the game is and how it works, not how to write its source code. There must be no Pong-specific parser, mapper branch, semantic requirement, generation route, ordered program recipe, or stored source fragment.
 
 ## Working rules
 
-- Work through the sections in order. Each checkbox is one small, independently verifiable change.
-- Keep each change to one behavior or one narrowly related set of declarative facts. Split a task before implementing it if it turns out to contain multiple independent changes.
-- Reuse the current semantic model, planner, Python language pack, domain knowledge, and shared pipeline wherever they already support the requirement.
-- Add missing programming concepts as language-neutral semantics. Add library names and signatures as reusable API knowledge, not as task-specific handlers.
-- Never store a complete or partial Pong solution as a template, prompt-specific rule, or code fragment.
-- Do not add a second planner, emitter, responder, or special route for games.
-- Tests must enter through the same request path used by normal program-generation requests. Directly constructing a finished semantic tree is useful for unit tests, but does not prove request-to-program generation.
-- Mark a task complete only after its focused tests pass and its change is merged.
-- After all tasks in a section are complete, replace that section's **Result** line with one brief statement of what now works and the verification that proves it.
-- Do not expand the scope to unrelated programming constructs, extra languages, or other games unless a concrete blocker requires it.
+- Complete sections in order. Each checkbox is one small, independently verifiable change.
+- Reuse the current semantic world model, reasoner, request interpreter, program requirements, planner, Python pack, and shared pipeline.
+- Inspect existing geometry, mechanics, interaction, and programming concepts before adding anything. Reuse existing concepts instead of creating duplicates.
+- Domain knowledge may describe games, entities, properties, rules, relationships, and default values. It must not contain source code, source fragments, ordered implementation steps, or a program-shaped template.
+- Keep game rules independent of programming language and library. Pygame belongs in the language/API knowledge, not in the definition of Pong.
+- Convert domain meaning to ordinary reusable program requirements. Do not add a Pong-specific branch or a second game-generation engine.
+- Explicit details in the user's prompt override defaults from domain knowledge. Missing details may use declared defaults; ambiguous or unsupported details must not be silently invented.
+- Keep changes narrow, test both successful and rejected cases, and mark work complete only after focused tests pass and changes are merged.
+- After each section, replace its **Result** line with a brief statement of the working capability and the verification that proves it.
+- Do not turn this into a general game engine, a new programming language, or a project to encode every game.
 
 ---
 
-## 1. Freeze the target and establish the baseline
+## 1. Establish the short-prompt baseline
 
-- [x] Write one canonical natural-language acceptance request for Pong, including the gameplay and controls the generated program must implement. Keep it as a user request, not pseudocode or a list of Python statements.
-- [x] Verify that the chosen Python/Pygame runtime can be installed and executed in the automated test environment, including a headless display mode. Make the test setup reproducible.
-- [x] Trace each requirement in the acceptance request through the existing request extractor, semantic model, validator, planner, Python pack, and API knowledge. Record only the capabilities that are genuinely missing; explicitly mark existing capabilities for reuse.
+- [ ] Freeze three acceptance prompts: "Write Pong in Python.", "Create a Pong game.", and "Make a two-player paddle-and-ball game where the first player to 11 wins."
+- [ ] Keep the existing detailed Pong request as the behavioral reference; do not replace its proven movement, collision, scoring, rendering, and cleanup tests.
+- [ ] Submit the three short prompts through the ordinary session entry point and record what Lattice currently recognizes, generates, or rejects.
+- [ ] Trace the existing world-model lexicon/reasoner and the interactive request-to-program path; record only the missing domain lookup and projection capabilities.
+- [ ] Refine the anti-shortcut guard: allow legitimate game vocabulary and semantic facts in domain knowledge while continuing to reject task-specific production routes, stored source, and program-shaped recipes. Add tests for both allowed facts and forbidden shortcuts.
 
-**Section exit:** The exact game request, target runtime, test method, and actual implementation gaps are known. No speculative framework or duplicate abstraction has been added.
+**Section exit:** We have reproducible short-prompt failures, a known reuse path, and a guard that distinguishes domain knowledge from hard-coded solutions.
 
-**Result:** PR #597 merged: frozen request and reuse/gap trace recorded; pinned headless Pygame probe, Release build, and full .NET/Python checks passed CI. The later Section 4 increments also verified generic sentence traversal.
+**Result:** Pending.
 
-## 2. Add reusable continuous-loop semantics
+## 2. Add a reusable game ontology
 
-- [x] Add a language-neutral `WhileRequirement` containing a boolean condition and an ordered body.
-- [x] Validate while conditions, bodies, referenced names, and nesting with focused positive and negative tests.
-- [x] Plan a while requirement through the existing planner and shared sequence pipeline, preserving values updated by its body.
-- [x] Add the Python language-pack realization for while headers at the nesting depths the existing planner supports.
-- [x] Project a generically worded, request-derived while-loop into `WhileRequirement`; do not recognize game names or game-specific phrases.
-- [x] Add end-to-end execution tests for loops with changed conditions, initial values, updates, and body statements.
+- [ ] Audit existing geometry, motion, interaction, mechanics, and scoring concepts; list what can be reused without modification.
+- [ ] Add only the missing general game types, such as game, player, playing field, game entity, control, game state, objective, score, and winning condition.
+- [ ] Add lexical forms and ordinary synonyms for the new general concepts so different natural phrasings resolve to the same concepts.
+- [ ] Add typed relation signatures for a game's players/entities, an entity's field and controls, movement, collision, scoring, objectives, and termination conditions.
+- [ ] Add only the numeric properties needed to express reusable game configuration, such as dimensions, movement speed, and a winning score; reuse existing numeric property support.
+- [ ] Add focused loader and reasoner tests for memberships, relation typing, lexical resolution, and numeric assertions.
 
-**Section exit:** Lattice can interpret, plan, generate, and execute a generic while-loop with request-derived values and nested statements.
+**Section exit:** The world model can represent and resolve basic game concepts and their relationships without knowing anything about Pong or Python.
 
-**Result:** PRs #598–#600 merged reusable while semantics, validation, planning, Python headers, and generic scalar request projection. Full CI passed, including five normal-session generated-Python execution cases with changed values and zero iterations. The later Section 4 increments verified multi-sentence and nested request-block capture.
+**Result:** Pending.
 
-## 3. Make external API calls composable values
+## 3. Describe Pong as facts, not as a program
 
-- [x] Extend the semantic expression model so a declared API contract can be called with arguments and its returned value used as an expression.
-- [x] Render contract-backed API-call expressions through the selected language pack. Reject undeclared contracts instead of emitting guessed call names.
-- [x] Test API-call results as assignment values, loop sources, and arguments to other calls, using different arguments and variable names.
-- [x] Add reusable Pygame contracts for initialization, window creation, and clock construction.
-- [x] Add reusable Pygame contracts for event retrieval, quit events, keyboard state, and the supported key constants.
-- [x] Add reusable Pygame contracts for clearing a surface, drawing rectangles/circles/lines, and presenting a frame.
-- [x] Add the Pygame frame-timing contract and verify that the returned elapsed time can feed ordinary arithmetic and movement expressions.
+- [ ] Add Pong as a game individual with lexical forms for "Pong" and the paddle-and-ball game description.
+- [ ] Describe its two players, playing field, paddles, and ball using the general game relations.
+- [ ] Describe paddle controls and the ball/paddle/wall interactions using reusable control, movement, and collision concepts.
+- [ ] Describe the scoring rule and winning condition as domain relationships, not ordered programming steps.
+- [ ] Add sensible default values for field size, controls, movement, and winning score as typed data assertions.
+- [ ] Test that the reasoner retrieves the complete Pong profile and its defaults, and that the domain file contains no source text or generation-step sequence.
 
-**Section exit:** The generator can compose declared Pygame calls and consume their return values using the same API-contract mechanism that other libraries can use. Pygame knowledge contains reusable API facts, not game logic or source templates.
+**Section exit:** Lattice can answer what Pong is, what participates in it, how its rules work, and which defaults apply—without containing instructions for implementing it.
 
-**Result:** PRs #601/#602 merged composable API values and reusable Pygame setup/input/drawing/timing knowledge. Full CI passed, including changed-name/dimension headless generated probes, injected quit events, pixel checks, and tick-result arithmetic. Full request-to-game composition is verified in Sections 4–6.
+**Result:** Pending.
 
-## 4. Interpret a complete interactive program request
+## 4. Turn game knowledge into ordinary program requirements
 
-- [x] Capture imports and API-contract references from the request and project them onto the existing import/call requirements.
-- [x] Capture ordered initial state declarations and assignments with request-derived names and values.
-- [x] Capture nested while, collection-iteration, and conditional bodies as ordered requirement trees.
-- [x] Capture arithmetic, comparisons, member access, and indexed values as semantic expression trees for state updates and collision conditions.
-- [x] Preserve dependencies and scope across nested blocks, including values updated in one frame and read in the next.
-- [x] Add paraphrase and changed-value tests for the new request patterns. Changing dimensions, speeds, identifiers, controls, or API arguments must change the generated program accordingly.
+- [ ] Resolve a named game from a short request through the existing semantic world model and lexical resolver; do not add a Pong keyword branch.
+- [ ] Resolve an unnamed description such as "a two-player paddle-and-ball game" to the same game profile when its declared facts support that identification.
+- [ ] Apply game defaults only for details the request leaves unspecified; verify that explicit dimensions, controls, and winning scores take precedence.
+- [ ] Project game entities and their state into existing generic declarations, bindings, and expressions; derive identifiers from the model/request rather than fixed Pong variable names.
+- [ ] Project movement and collision relationships into ordinary reusable arithmetic, conditional, and assignment requirements.
+- [ ] Project scoring and winning relationships into ordinary reusable state updates, conditions, and loop termination requirements.
+- [ ] Compose the resulting requirements in dependency order and pass them through the existing validator, planner, language pack, and sequence pipeline.
+- [ ] Add focused tests showing that the same domain-to-requirement logic works with different entity names and configuration values, with no game-name checks in production code.
 
-**Section exit:** The canonical request becomes a complete, ordered, language-neutral requirement tree through normal request interpretation. No fact, rule, or mapper branch is specific to Pong.
+**Section exit:** A short game request plus domain facts produces a complete language-neutral requirement tree through reusable reasoning and projection. Pong is data, not a special case in the runtime.
 
-**Result:** PRs #603–#622 merged complete canonical request interpretation through the shared pipeline, with changed-value/paraphrase tests and exact ordered-tree assertions. Full CI passed, including normal-session execution of the unchanged frozen response with deterministic movement/rendering and close cleanup. Sections 5–6 supply the full gameplay and generalization evidence.
+**Result:** Pending.
 
-## 5. Compose and execute the game incrementally
+## 5. Prove that short prompts are enough
 
-- [x] Generate and execute the setup slice: initialize Pygame, create the requested window, and bind the request-derived game state.
-- [x] Generate and execute the event/input slice: process quit events and read the requested controls.
-- [x] Generate and execute the movement slice: update paddle and ball positions using frame timing and request-derived speeds.
-- [x] Generate and execute the collision/scoring slice: handle screen edges, paddle hits, missed balls, score changes, and ball resets.
-- [x] Generate and execute the rendering slice: clear the screen, draw the game objects and score, and present each frame.
-- [x] Compose all slices from the original natural-language request and verify that the complete generated program runs without hand-editing or post-generation patching.
+- [ ] Generate a complete Pong program for "Write Pong in Python." through the ordinary session entry point, with no extra implementation details in the prompt.
+- [ ] Generate equivalent playable programs for the other two frozen prompts; verify the game rules remain equivalent even when wording differs.
+- [ ] Execute the generated source unchanged in the existing deterministic headless harness; verify controls, movement, collisions, scoring, winning, rendering, and close cleanup.
+- [ ] Verify explicit user overrides change the generated behavior, while omitted details use the domain defaults.
+- [ ] Add a small second game profile, such as Breakout, using the same general game ontology; verify its entities and rules resolve without adding a game-specific parser, mapper, or planner branch. Full Breakout code generation is outside this milestone.
+- [ ] Add regression checks that domain knowledge contains only semantic facts and configuration, while production code and knowledge contain no Pong-specific solution path or stored program.
+- [ ] Run the Release build, full .NET suite, short-prompt interpretation tests, generated-program execution tests, and existing Pong regression tests.
+- [ ] Update the architecture and acceptance documentation with the actual domain-knowledge path, verified prompts, results, and remaining limitations.
+- [ ] **FINAL GOAL — Verify and record completion:** "Write Pong in Python." alone generates a complete playable Pong game through the normal shared pipeline; equivalent short descriptions work; domain knowledge describes the game rather than its implementation; and the second game profile demonstrates reuse without a special-case code path.
 
-**Section exit:** The normal generation path produces a complete playable Pong game. Each gameplay behavior is composed from ordinary requirements, reusable operations, and declared Pygame APIs.
+**Section exit:** The short-prompt goal is demonstrated end to end, all behavioral and anti-shortcut checks pass, and there are no hidden prerequisites deferred to another roadmap.
 
-**Result:** PRs #622–#624 verified full-request setup, controls, movement, drawing/presentation, wall/paddle collisions, score/reset/winner behavior and cleanup through normal-session generated Python executed unchanged. Deterministic headless tests cover changed values and both natural winning exits; no manual two-player play check is claimed.
-
-## 6. Prove generalization and declare the goal achieved
-
-- [x] Generate a second, smaller interactive program (a keyboard-controlled moving shape) using the same loop, input, timing, and drawing knowledge. Do not add new task-specific handling for it.
-- [x] Add an automated headless execution test with deterministic time and input so paddle movement, ball movement, collisions, scoring, and quit handling can be verified reliably.
-- [x] Add an anti-shortcut regression guard: production code and generation knowledge must contain no Pong-specific route, requirement, prompt rule, or stored program.
-- [x] Run the Release build, full .NET test suite, request-to-program tests, and generated-program execution tests; fix any regressions.
-- [x] Update the generation architecture/acceptance documentation to describe the actual working path and the evidence from the tests.
-- [x] **FINAL GOAL — Verify and record completion:** an ordinary Pong request reaches the normal request-response entry point and produces an executable, playable game through the one shared pipeline; the second interactive request proves the new knowledge is reusable; all anti-shortcut and behavioral checks pass.
-
-**Section exit:** Every criterion above is satisfied. There are no remaining prerequisites hidden behind another roadmap or deferred migration. This is the completed goal.
-
-**Result:** Complete on the supported request subset: PRs #622–#624 verified the ordinary frozen request through normal-session generation and unchanged Python execution, including controls, collisions, scoring, rendering, winning and close cleanup; #625 proved smaller interactive-program reuse; #626 added anti-shortcut and task-name-invariance guards; #627 merged the as-built architecture and acceptance evidence. CI46252505229 passed Release/full .NET/request-to-program/generated execution/Python checks at head 52ba877f63aafa8de804d692dec352e554ae9155. Every checkbox is backed by merged evidence. Verification is automated/headless; no human two-player play-test or unrestricted-English capability is claimed.
+**Result:** Pending.
