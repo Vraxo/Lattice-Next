@@ -309,3 +309,20 @@ signals before frame zero and after one/two frames. The unchanged generated
 source executes with a test-only event adapter; assertions verify no cancelled
 frame work, one cleanup call, and released Pygame initialization. PR #620
 verified global timing. Full canonical composition remains unfinished.
+
+## Full-request controls and changed-value probe
+
+PR #622 verified the exact frozen request tree and unchanged normal-session
+response executing three frames with deterministic rendering and close cleanup.
+That closes the Section 4 interpretation gate together with the previously
+merged paraphrase/changed-value tests; it does not prove all gameplay behavior.
+
+New full-response probes hold W/up, then S/down, then W/down across three
+frames, checking both paddles, ball deltas, pixels, presentation count, timing
+and cleanup. A changed user request varies dimensions, start state, movement
+speeds, identifiers, control directions, timing and API receiver arguments.
+The variant explicitly requests drawing API calls for a renamed surface because
+the supported natural drawing description currently binds `screen`; it does
+not claim unrestricted drawing-target paraphrases. No emitted source is
+modified. Collision/scoring, second-program generalization and final
+playability remain unverified here.

@@ -67,11 +67,11 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 - [x] Capture nested while, collection-iteration, and conditional bodies as ordered requirement trees.
 - [x] Capture arithmetic, comparisons, member access, and indexed values as semantic expression trees for state updates and collision conditions.
 - [x] Preserve dependencies and scope across nested blocks, including values updated in one frame and read in the next.
-- [ ] Add paraphrase and changed-value tests for the new request patterns. Changing dimensions, speeds, identifiers, controls, or API arguments must change the generated program accordingly.
+- [x] Add paraphrase and changed-value tests for the new request patterns. Changing dimensions, speeds, identifiers, controls, or API arguments must change the generated program accordingly.
 
 **Section exit:** The canonical request becomes a complete, ordered, language-neutral requirement tree through normal request interpretation. No fact, rule, or mapper branch is specific to Pong.
 
-**Result:** PRs #603–#621 merged scoped request interpretation, natural window setup, and surface clear/frame presentation with full CI and normal-session execution. Natural clock creation and explicit frame-limit calls are verified. Rectangle descriptions with changed colors, coordinates, dimensions, and computed state are verified. Circle descriptions and clause-local mixed-shape matching are verified. Natural keyboard-state/key-code acquisition is verified; held-key conditional action wording and deterministic held/released execution are verified. Generic early repetition exit is verified. Natural event acquisition and composed injected-close outer-loop termination are verified; canonical close-action wording is still pending. Inline API values in conditions are verified. Request-level timing placement via a generic repetition hook is verified. Global close-action interpretation via generic notification cancellation is verified. Exact frozen-request full-tree and normal-session deterministic composition probes are prepared for verification; no complete-game claim until those pass.
+**Result:** PRs #603–#622 merged complete canonical request interpretation through the shared pipeline, with changed-value/paraphrase tests and exact ordered-tree assertions. Full CI passed, including normal-session execution of the unchanged frozen response with deterministic movement/rendering and close cleanup. Full gameplay behavior and generalization remain Sections 5–6.
 
 ## 5. Compose and execute the game incrementally
 
