@@ -13,9 +13,9 @@
   <ItemGroup>
     <EmbeddedResource Include="Language/Resources/english-lexicon.json"
                       LogicalName="Lattice.Core.Language.english-lexicon.json" />
-    <EmbeddedResource Include="../../knowledge/languages/**/*.json"
+    <EmbeddedResource Include="../../knowledge/languages/**/*.json;../../knowledge/languages/**/*.toon"
                       LogicalName="Lattice.Core.GenerationKnowledge.%(RecursiveDir)%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../../knowledge/sequences/**/*.json"
+    <EmbeddedResource Include="../../knowledge/sequences/**/*.json;../../knowledge/sequences/**/*.toon"
                       LogicalName="Lattice.Core.SequenceKnowledge.%(RecursiveDir)%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Lattice.Core.Tests" />
   </ItemGroup>
