@@ -143,6 +143,80 @@ public sealed class CanonicalPongGenerationTests
         await Execute(code, string.Empty, runner);
     }
 
+    [Theory]
+    // x, y, dx, dy, initial scores; expected x, y, dx, dy, scores, and optional winner.
+    [InlineData(320, 9, 4, -3, 0, 0, 324, 6, 4, 3, 0, 0, "")]
+    [InlineData(320, 1, 4, 3, 0, 0, 324, 4, 4, 3, 0, 0, "")]
+    [InlineData(320, 471, 4, 3, 0, 0, 324, 474, 4, -3, 0, 0, "")]
+    [InlineData(320, 479, 4, -3, 0, 0, 324, 476, 4, -3, 0, 0, "")]
+    [InlineData(39, 230, -4, 3, 0, 0, 35, 233, 4, 3, 0, 0, "")]
+    [InlineData(601, 230, 4, 3, 0, 0, 605, 233, -4, 3, 0, 0, "")]
+    [InlineData(39, 100, -4, 3, 0, 0, 35, 103, -4, 3, 0, 0, "")]
+    [InlineData(601, 100, 4, 3, 0, 0, 605, 103, 4, 3, 0, 0, "")]
+    [InlineData(30, 230, 4, 3, 0, 0, 34, 233, 4, 3, 0, 0, "")]
+    [InlineData(610, 230, -4, 3, 0, 0, 606, 233, -4, 3, 0, 0, "")]
+    [InlineData(1, 100, -4, 3, 0, 0, 320, 240, -4, 3, 0, 1, "")]
+    [InlineData(639, 100, 4, 3, 0, 0, 320, 240, 4, 3, 1, 0, "")]
+    [InlineData(639, 100, 4, 3, 10, 0, 320, 240, 4, 3, 11, 0, "player one wins")]
+    [InlineData(1, 100, -4, 3, 0, 10, 320, 240, -4, 3, 0, 11, "player two wins")]
+    public async Task Full_request_executes_collision_scoring_reset_and_winning_behaviors(
+        int x, int y, int dx, int dy, int score1, int score2,
+        int expectedX, int expectedY, int expectedDx, int expectedDy, int expectedScore1, int expectedScore2, string winner)
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "pong-acceptance.md"));
+        var request = text.Split("```text", StringSplitOptions.None)[1].Split("```", StringSplitOptions.None)[0].Trim();
+        // Only the initial-state paragraph changes. Collision/reset/action wording remains frozen.
+        var boundary = request.IndexOf("The player controls", StringComparison.Ordinal);
+        Assert.True(boundary > 0);
+        var initial = request[..boundary]
+            .Replace("set ball_x to 320", $"set ball_x to {x}", StringComparison.Ordinal)
+            .Replace("set ball_y to 240", $"set ball_y to {y}", StringComparison.Ordinal)
+            .Replace("set ball_dx to 4", $"set ball_dx to {dx}", StringComparison.Ordinal)
+            .Replace("set ball_dy to 3", $"set ball_dy to {dy}", StringComparison.Ordinal)
+            .Replace("set score1 to 0", $"set score1 to {score1}", StringComparison.Ordinal)
+            .Replace("set score2 to 0", $"set score2 to {score2}", StringComparison.Ordinal);
+        var code = await Generate(initial + request[boundary..]);
+        var header = $"expected=({expectedX}, {expectedY}, {expectedDx}, {expectedDy}, {expectedScore1}, {expectedScore2})\nwinning={(winner.Length > 0 ? "True" : "False")}\n";
+        var runner = header + """
+            import sys, pygame
+            state = {}
+            frames = []
+            polls = []
+            cleanup = []
+            original_quit = pygame.quit
+            def quit():
+                cleanup.append(True)
+                original_quit()
+            def events():
+                polls.append(True)
+                return [pygame.event.Event(pygame.QUIT)] if len(polls) > 1 else []
+            def check_bar(surface, score, y):
+                if score:
+                    assert sum(surface.get_at((10, y))[:3]) == 765
+                    assert sum(surface.get_at((10 + score*8 - 1, y))[:3]) == 765
+                assert sum(surface.get_at((10 + score*8, y))[:3]) == 0
+            class Clock:
+                def tick(self, rate):
+                    assert rate == 60
+                    observed = tuple(state[name] for name in ['ball_x','ball_y','ball_dx','ball_dy','score1','score2'])
+                    assert observed == expected, (observed, expected)
+                    surface = state['screen']
+                    check_bar(surface, state['score1'], 10)
+                    check_bar(surface, state['score2'], 30)
+                    frames.append(observed)
+                    return 16
+            pygame.event.get = events
+            pygame.key.get_pressed = lambda: {pygame.K_w: False, pygame.K_s: False, pygame.K_UP: False, pygame.K_DOWN: False}
+            pygame.time.Clock = Clock
+            pygame.quit = quit
+            exec(compile(sys.argv[1], '<generated>', 'exec'), state)
+            assert frames == [expected], frames
+            assert len(polls) == (1 if winning else 2), polls
+            assert cleanup == [True] and not pygame.get_init()
+            """;
+        await Execute(code, winner.Length > 0 ? winner + "\n" : string.Empty, runner);
+    }
+
     private static async Task<string> Generate(string request)
     {
         var client = new LatticeRuntimeClient();
