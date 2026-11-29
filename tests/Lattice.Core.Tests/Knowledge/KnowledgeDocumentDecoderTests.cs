@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Lattice.Core.Knowledge;
+using Xunit;
 
 namespace Lattice.Core.Tests.Knowledge;
 
