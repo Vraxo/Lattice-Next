@@ -37,4 +37,46 @@ internal static class SemanticFactValueReader
         values = ImmutableArray<string>.Empty;
         return false;
     }
+
+    internal static ImmutableArray<int> GetCollectionPositions(
+        SequenceSemanticFact fact,
+        string valueId,
+        int count)
+    {
+        if (fact.CollectionPositions is not null &&
+            fact.CollectionPositions.TryGetValue(valueId, out var positions) &&
+            positions.Length == count)
+        {
+            return positions;
+        }
+
+        return Enumerable.Range(0, count).ToImmutableArray();
+    }
+
+    internal static bool TryGetNames(
+        SequenceSemanticFact fact,
+        out ImmutableArray<string> values)
+    {
+        if (fact.Values.TryGetValue("name", out var value))
+        {
+            values = [value];
+            return true;
+        }
+
+        return fact.Collections.TryGetValue("name", out values);
+    }
+
+    internal static bool TryGetExpressions(
+        SequenceSemanticFact fact,
+        string valueId,
+        out ImmutableArray<SemanticExpression> expressions)
+    {
+        if (fact.Expressions.TryGetValue(valueId, out var expression))
+        {
+            expressions = [expression];
+            return true;
+        }
+
+        return fact.ExpressionCollections.TryGetValue(valueId, out expressions);
+    }
 }
