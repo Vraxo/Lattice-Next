@@ -168,7 +168,7 @@ await using (runtimeSession)
     {
         AnsiConsole.Markup("[bold green]you[/] [dim]›[/] ");
 
-        var line = Console.ReadLine();
+        var line = ReplInputReader.ReadTurn();
 
         if (line is null || string.Equals(line.Trim(), ":quit", StringComparison.OrdinalIgnoreCase))
         {
