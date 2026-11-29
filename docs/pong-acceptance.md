@@ -360,3 +360,19 @@ pixels, presentation count, single clock allocation, early close and cleanup.
 No generation knowledge or production code is added for these requests. This
 probe is prepared for CI; anti-shortcut enforcement and final documentation
 remain pending, and no human two-player display check is claimed.
+
+## Anti-shortcut regression boundary
+
+PR #625 verified smaller keyboard-controlled rectangle and circle requests with
+no production/rule additions. A source/knowledge guard now scans production
+`src/` and `knowledge/` files for game-specific identities, route/fact names,
+and solution state (including JSON property names and decoded escaped text).
+Mutation examples verify representative task routes, facts and partial solution
+fragments fail while reusable API/loop/cancellation declarations remain legal.
+This is a regression tripwire, not a claim to detect every obfuscated template.
+
+A separate normal-session test removes `that plays Pong` from the full frozen
+request and requires byte-identical generated Python, proving the task identity
+does not select a stored solution or a distinct route in this tested case.
+These new guards require CI verification. Final architecture/evidence review
+and completion recording remain pending; manual play has not been claimed.

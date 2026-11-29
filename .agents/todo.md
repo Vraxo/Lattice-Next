@@ -88,7 +88,7 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 
 ## 6. Prove generalization and declare the goal achieved
 
-- [ ] Generate a second, smaller interactive program (a keyboard-controlled moving shape) using the same loop, input, timing, and drawing knowledge. Do not add new task-specific handling for it.
+- [x] Generate a second, smaller interactive program (a keyboard-controlled moving shape) using the same loop, input, timing, and drawing knowledge. Do not add new task-specific handling for it.
 - [x] Add an automated headless execution test with deterministic time and input so paddle movement, ball movement, collisions, scoring, and quit handling can be verified reliably.
 - [ ] Add an anti-shortcut regression guard: production code and generation knowledge must contain no Pong-specific route, requirement, prompt rule, or stored program.
 - [ ] Run the Release build, full .NET test suite, request-to-program tests, and generated-program execution tests; fix any regressions.
@@ -97,4 +97,4 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 
 **Section exit:** Every criterion above is satisfied. There are no remaining prerequisites hidden behind another roadmap or deferred migration. This is the completed goal.
 
-**Result:** Pending.
+**Result:** PR #625 verified two smaller interactive requests (rectangle/W–S and circle/up–down) using existing knowledge with deterministic movement/pixels/timing/close cleanup. Anti-shortcut source/decoded-knowledge and task-identity-invariance guards are prepared for verification; final documentation and completion review remain pending.
