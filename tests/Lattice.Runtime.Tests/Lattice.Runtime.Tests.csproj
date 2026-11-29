@@ -31,4 +31,8 @@
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../docs/pong-acceptance.md" Link="pong-acceptance.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
