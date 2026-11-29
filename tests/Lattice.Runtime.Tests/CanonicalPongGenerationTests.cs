@@ -217,6 +217,16 @@ public sealed class CanonicalPongGenerationTests
         await Execute(code, winner.Length > 0 ? winner + "\n" : string.Empty, runner);
     }
 
+    [Fact]
+    public async Task Task_identity_does_not_select_or_change_the_generated_solution()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "pong-acceptance.md"));
+        var request = text.Split("```text", StringSplitOptions.None)[1].Split("```", StringSplitOptions.None)[0].Trim();
+        var withoutIdentity = request.Replace(" that plays Pong", string.Empty, StringComparison.Ordinal);
+        Assert.NotEqual(request, withoutIdentity);
+        Assert.Equal(await Generate(request), await Generate(withoutIdentity));
+    }
+
     private static async Task<string> Generate(string request)
     {
         var client = new LatticeRuntimeClient();
