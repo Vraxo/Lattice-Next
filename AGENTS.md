@@ -83,7 +83,7 @@ This instruction is intentionally explicit so it remains discoverable and enforc
 
 ## C# conventions
 
-- Target .NET 10.
+- Target .NET 11.
 - Use nullable reference types and implicit usings.
 - Use one class or primary type per file.
 - Prefer explicit, small types and deterministic behavior.

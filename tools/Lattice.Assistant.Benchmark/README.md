@@ -4,7 +4,7 @@ Run the curated assistant prompt set through Lattice's production CLI without ma
 
 ## Requirements
 
-- .NET 10 SDK.
+- .NET 11 SDK.
 - No LM Studio server or external model is required for the symbolic runtime.
 
 ## Run locally

@@ -74,7 +74,7 @@ session, subjective feel, or cross-platform display qualification is claimed.
 
 ### Reproduce automated verification
 
-From a checkout with .NET 10 and Python installed:
+From a checkout with .NET 11 and Python installed:
 
 ```sh
 python3 -m venv .venv-test

@@ -68,12 +68,12 @@ Use :help, :status, and :quit inside the console. The generic capability boundar
 
 ## Run
 
-Requires the .NET 10 SDK. Python 3 must be available as `python` on `PATH` to invoke the bundled calculator, unit converter, and web-search tool; other tools may use any runtime. To enable web search, install its Python dependency with `python -m pip install -r tools/web-search/requirements.txt`. The first search asks whether to always remember web-search permission or allow it for the current session. Build outputs are centralized under the repository's artifacts/ directory instead of being scattered into project-level bin/ and obj/ directories.
+Requires the .NET 11 SDK. Python 3 must be available as `python` on `PATH` to invoke the bundled calculator, unit converter, and web-search tool; other tools may use any runtime. To enable web search, install its Python dependency with `python -m pip install -r tools/web-search/requirements.txt`. The first search asks whether to always remember web-search permission or allow it for the current session. Build outputs are centralized under the repository's artifacts/ directory instead of being scattered into project-level bin/ and obj/ directories.
 
     dotnet run --project src/Lattice.Repl
     dotnet test Lattice.slnx --configuration Release
 
-The test runner is Microsoft Testing Platform, selected in global.json for the .NET 10 dotnet test experience.
+The test runner is Microsoft Testing Platform, selected in global.json for the .NET 11 dotnet test experience.
 
 ## Development principles
 

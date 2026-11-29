@@ -2,7 +2,7 @@
 
 This is the acceptance record for section 15 of `.agents/todo.md`: what was run, what it exercised, and what it
 proved. Verification is CI-only — this sandbox has no `dotnet` — so every claim below rests on the
-`Build & test (.NET 10)` job in `.github/workflows/ci.yml`, which builds `Lattice.slnx` in **Release** and then runs
+`Build & test (.NET 11)` job in `.github/workflows/ci.yml`, which builds `Lattice.slnx` in **Release** and then runs
 `dotnet test Lattice.slnx --configuration Release --no-build`. A green run of that job is the Release build and the
 full suite at once.
 
