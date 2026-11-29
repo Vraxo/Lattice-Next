@@ -177,11 +177,12 @@ internal static class GenerationLanguagePackValidator
                 !escapeCharacters.Add(escape.Character))
             {
                 error = "String-literal escape rules must map unique single characters to replacement text.";
-                    return false;
+                return false;
             }
         }
 
         return true;
+    }
 
     private static bool IsValidApiExpressionFormats(ImmutableArray<GenerationApiExpressionFormat> formats)
     {
