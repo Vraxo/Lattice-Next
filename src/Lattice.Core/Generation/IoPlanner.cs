@@ -1,13 +1,11 @@
 using System.Collections.Immutable;
-using static Lattice.Core.Generation.SemanticPlanningValidation;
 
 namespace Lattice.Core.Generation;
 
 /// <summary>
-/// Plans directory scans, file stream reads and writes, and stream serialization or decoding steps onto
-/// language-pack operations.
+/// Plans import, file, stream, serialization, and directory-listing requirements.
 /// </summary>
-internal static class SemanticFileIoPlanner
+internal static class IoPlanner
 {
     /// <summary>
     /// Plans a directory listing: the pack supplies the scan, the ordering, and the entry binding, while
@@ -17,7 +15,9 @@ internal static class SemanticFileIoPlanner
         DirectoryListingRequirement listing,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
@@ -27,14 +27,14 @@ internal static class SemanticFileIoPlanner
             return false;
         }
 
-        if (!TryRequireAvailable(listing.Directory, defined, out error) ||
-            !TryRequireAvailable(
+        if (!ExpressionAvailabilityValidator.TryRequireAvailable(listing.Directory, defined, out error) ||
+            !ExpressionAvailabilityValidator.TryRequireAvailable(
                 listing.SortKey,
                 defined,
                 out error,
                 listing.ItemName) ||
-            !SemanticExpressionRenderer.TryRender(listing.Directory, context.Pack, out var renderedDirectory) ||
-            !SemanticExpressionRenderer.TryRender(listing.SortKey, context.Pack, out var renderedKey))
+            !SemanticExpressionRenderer.TryRender(listing.Directory, pack, out var renderedDirectory) ||
+            !SemanticExpressionRenderer.TryRender(listing.SortKey, pack, out var renderedKey))
         {
             return false;
         }
@@ -45,22 +45,65 @@ internal static class SemanticFileIoPlanner
             .Add("directory", renderedDirectory)
             .Add("item", listing.ItemName)
             .Add("key", renderedKey);
-        if (!context.TryEmit(
+        if (!StatementEmitter.TryEmit(
+                pack,
+                pipeline,
                 effect,
                 argumentKind: "directory-loop-header",
                 argumentValue: renderedDirectory,
                 bindings,
                 depth,
                 defined,
+                planned,
                 out error))
         {
             return false;
         }
 
         defined.Add(listing.ItemName);
-        return SemanticRequirementPlanner.TryPlanRequirements(listing.Body, depth + 1, defined, context, out error);
+        return RequirementPlanner.TryPlanRequirements(listing.Body, depth + 1, defined, pack, pipeline, planned, out error);
     }
 
+    /// <summary>
+    /// Plans one import: the pack spells how a module is made available, so no language syntax is
+    /// decided here.
+    /// </summary>
+    internal static bool TryPlanImport(
+        ImportRequirement import,
+        int depth,
+        IReadOnlySet<string> defined,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
+        out string? error)
+    {
+        error = null;
+        if (depth != 0)
+        {
+            error = "An import is planned at the top level of a program.";
+            return false;
+        }
+
+        var bindings = ImmutableDictionary<string, string>.Empty
+            .WithComparers(StringComparer.Ordinal)
+            .Add("module", import.Module);
+        return StatementEmitter.TryEmit(
+            pack,
+            pipeline,
+            effect: "emit-import",
+            argumentKind: "module-name",
+            argumentValue: import.Module,
+            bindings,
+            depth,
+            defined,
+            planned,
+            out error);
+    }
+
+    /// <summary>
+    /// Plans a file read: the pack supplies the way a file is opened and bound to a name, and the body is
+    /// planned one level deeper with the stream name available.
+    /// </summary>
     /// <summary>
     /// Plans a file write: the pack spells the opening line, and the body writes through the stream it names.
     /// </summary>
@@ -68,7 +111,9 @@ internal static class SemanticFileIoPlanner
         FileWriteRequirement fileWrite,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
@@ -78,7 +123,7 @@ internal static class SemanticFileIoPlanner
             return false;
         }
 
-        if (!TryRequireIdentifier(fileWrite.StreamName, context.Pack, "file stream name", out error))
+        if (!NameValidator.TryRequireIdentifier(fileWrite.StreamName, pack, "file stream name", out error))
         {
             return false;
         }
@@ -93,20 +138,23 @@ internal static class SemanticFileIoPlanner
             .WithComparers(StringComparer.Ordinal)
             .Add("path", fileWrite.Path)
             .Add("file", fileWrite.StreamName);
-        if (!context.TryEmit(
+        if (!StatementEmitter.TryEmit(
+                pack,
+                pipeline,
                 effect: "write-text-file",
                 argumentKind: "path",
                 argumentValue: fileWrite.Path,
                 bindings,
                 depth,
                 defined,
+                planned,
                 out error))
         {
             return false;
         }
 
         defined.Add(fileWrite.StreamName);
-        return SemanticRequirementPlanner.TryPlanRequirements(fileWrite.Body, depth + 1, defined, context, out error);
+        return RequirementPlanner.TryPlanRequirements(fileWrite.Body, depth + 1, defined, pack, pipeline, planned, out error);
     }
 
     /// <summary>
@@ -117,7 +165,9 @@ internal static class SemanticFileIoPlanner
         SerializeRequirement serialize,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
@@ -127,9 +177,9 @@ internal static class SemanticFileIoPlanner
             return false;
         }
 
-        if (!TryRequireAvailable(serialize.Value, defined, out error) ||
-            !TryRequireStream(serialize.StreamName, defined, out error) ||
-            !SemanticExpressionRenderer.TryRender(serialize.Value, context.Pack, out var renderedValue))
+        if (!ExpressionAvailabilityValidator.TryRequireAvailable(serialize.Value, defined, out error) ||
+            !IoPlanner.TryRequireStream(serialize.StreamName, defined, out error) ||
+            !SemanticExpressionRenderer.TryRender(serialize.Value, pack, out var renderedValue))
         {
             return false;
         }
@@ -139,13 +189,16 @@ internal static class SemanticFileIoPlanner
             .Add("value", renderedValue)
             .Add("file", serialize.StreamName)
             .Add("indent", serialize.Indent);
-        return context.TryEmit(
+        return StatementEmitter.TryEmit(
+            pack,
+            pipeline,
             effect: "serialize-value-to-stream",
             argumentKind: "serialization-format",
             argumentValue: serialize.Format,
             bindings,
             depth,
             defined,
+            planned,
             out error);
     }
 
@@ -156,7 +209,9 @@ internal static class SemanticFileIoPlanner
         DeserializeRequirement deserialize,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
@@ -166,8 +221,8 @@ internal static class SemanticFileIoPlanner
             return false;
         }
 
-        if (!TryRequireIdentifier(deserialize.ResultName, context.Pack, "decoded value name", out error) ||
-            !TryRequireStream(deserialize.StreamName, defined, out error))
+        if (!NameValidator.TryRequireIdentifier(deserialize.ResultName, pack, "decoded value name", out error) ||
+            !IoPlanner.TryRequireStream(deserialize.StreamName, defined, out error))
         {
             return false;
         }
@@ -176,7 +231,9 @@ internal static class SemanticFileIoPlanner
             .WithComparers(StringComparer.Ordinal)
             .Add("file", deserialize.StreamName)
             .Add("result", deserialize.ResultName);
-        if (!context.TryEmit(
+        if (!StatementEmitter.TryEmit(
+                pack,
+                pipeline,
                 effect: depth == 1
                     ? "deserialize-value-from-stream"
                     : "deserialize-value-from-stream-indented",
@@ -185,6 +242,7 @@ internal static class SemanticFileIoPlanner
                 bindings,
                 depth,
                 defined,
+                planned,
                 out error))
         {
             return false;
@@ -194,15 +252,28 @@ internal static class SemanticFileIoPlanner
         return true;
     }
 
-    /// <summary>
-    /// Plans a file read: the pack supplies the way a file is opened and bound to a name, and the body is
-    /// planned one level deeper with the stream name available.
-    /// </summary>
+    internal static bool TryRequireStream(
+        string streamName,
+        IReadOnlySet<string> defined,
+        out string? error)
+    {
+        error = null;
+        if (!defined.Contains(streamName))
+        {
+            error = $"The program reads or writes the stream '{streamName}' before opening it.";
+            return false;
+        }
+
+        return true;
+    }
+
     internal static bool TryPlanFileRead(
         FileReadRequirement fileRead,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
@@ -212,7 +283,7 @@ internal static class SemanticFileIoPlanner
             return false;
         }
 
-        if (!TryRequireIdentifier(fileRead.StreamName, context.Pack, "file stream name", out error))
+        if (!NameValidator.TryRequireIdentifier(fileRead.StreamName, pack, "file stream name", out error))
         {
             return false;
         }
@@ -227,34 +298,22 @@ internal static class SemanticFileIoPlanner
             .WithComparers(StringComparer.Ordinal)
             .Add("path", fileRead.Path)
             .Add("file", fileRead.StreamName);
-        if (!context.TryEmit(
+        if (!StatementEmitter.TryEmit(
+                pack,
+                pipeline,
                 effect: depth == 0 ? "read-text-file" : "read-text-file-indented",
                 argumentKind: "path",
                 argumentValue: fileRead.Path,
                 bindings,
                 depth,
                 defined,
+                planned,
                 out error))
         {
             return false;
         }
 
         defined.Add(fileRead.StreamName);
-        return SemanticRequirementPlanner.TryPlanRequirements(fileRead.Body, depth + 1, defined, context, out error);
-    }
-
-    private static bool TryRequireStream(
-        string streamName,
-        IReadOnlySet<string> defined,
-        out string? error)
-    {
-        error = null;
-        if (!defined.Contains(streamName))
-        {
-            error = $"The program reads or writes the stream '{streamName}' before opening it.";
-            return false;
-        }
-
-        return true;
+        return RequirementPlanner.TryPlanRequirements(fileRead.Body, depth + 1, defined, pack, pipeline, planned, out error);
     }
 }

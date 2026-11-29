@@ -1,27 +1,12 @@
 using System.Collections.Immutable;
-using static Lattice.Core.Generation.SemanticPlanningValidation;
 
 namespace Lattice.Core.Generation;
 
 /// <summary>
-/// Plans conditional branches, multi-way branch chains with fall-through tracking, and sign
-/// classifications onto language-pack operations.
+/// Plans conditional requirements and conditional chains, and decides when a branch cannot fall through.
 /// </summary>
-internal static class SemanticBranchPlanner
+internal static class ConditionalPlanner
 {
-    internal static bool TryPlanSignClassification(
-        SignClassificationRequirement classification,
-        int depth,
-        HashSet<string> defined,
-        SemanticPlanningContext context,
-        out string? error) =>
-        SemanticRequirementPlanner.TryPlanRequirements(
-            ExpandSignClassification(classification),
-            depth,
-            defined,
-            context,
-            out error);
-
     /// <summary>
     /// Plans a multi-way branch: the first condition becomes the opening block header and every later
     /// one continues the same block as an alternative. When every branch leaves the enclosing body the
@@ -32,13 +17,15 @@ internal static class SemanticBranchPlanner
         ConditionalChainRequirement chain,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
-        if (depth >= SemanticPlanningContext.MaximumDepth)
+        if (depth >= PlanLimits.MaximumDepth)
         {
-            error = $"Program statements support at most {SemanticPlanningContext.MaximumDepth} levels of nested blocks.";
+            error = $"Program statements support at most {PlanLimits.MaximumDepth} levels of nested blocks.";
             return false;
         }
 
@@ -57,14 +44,14 @@ internal static class SemanticBranchPlanner
                 return false;
             }
 
-            if (!TryRequireAvailable(branch.Condition, defined, out error))
+            if (!ExpressionAvailabilityValidator.TryRequireAvailable(branch.Condition, defined, out error))
             {
                 return false;
             }
 
-            if (!SemanticExpressionRenderer.TryRender(branch.Condition, context.Pack, out var renderedCondition))
+            if (!SemanticExpressionRenderer.TryRender(branch.Condition, pack, out var renderedCondition))
             {
-                error = $"The '{context.Pack.Language}' language pack cannot render a requested condition.";
+                error = $"The '{pack.Language}' language pack cannot render a requested condition.";
                 return false;
             }
 
@@ -85,24 +72,29 @@ internal static class SemanticBranchPlanner
             var conditionBindings = ImmutableDictionary<string, string>.Empty
                 .WithComparers(StringComparer.Ordinal)
                 .Add("condition", renderedCondition);
-            if (!context.TryEmit(
+            if (!StatementEmitter.TryEmit(
+                    pack,
+                    pipeline,
                     effect,
                     argumentKind: "condition",
                     argumentValue: renderedCondition,
                     conditionBindings,
                     depth,
                     defined,
+                    planned,
                     out error))
             {
                 return false;
             }
 
             var branchDefined = new HashSet<string>(defined, StringComparer.Ordinal);
-            if (!SemanticRequirementPlanner.TryPlanRequirements(
+            if (!RequirementPlanner.TryPlanRequirements(
                     branch.Body,
                     depth + 1,
                     branchDefined,
-                    context,
+                    pack,
+                    pipeline,
+                    planned,
                     out error))
             {
                 return false;
@@ -117,9 +109,9 @@ internal static class SemanticBranchPlanner
             return true;
         }
 
-        if (BranchesLeaveBody(chain.Branches))
+        if (ConditionalPlanner.BranchesLeaveBody(chain.Branches))
         {
-            return SemanticRequirementPlanner.TryPlanRequirements(otherwise, depth, defined, context, out error);
+            return RequirementPlanner.TryPlanRequirements(otherwise, depth, defined, pack, pipeline, planned, out error);
         }
 
         var elseEffect = depth switch
@@ -128,37 +120,70 @@ internal static class SemanticBranchPlanner
             1 => "emit-indented-else",
             _ => "emit-double-indented-else"
         };
-        if (!context.TryEmit(
+        if (!StatementEmitter.TryEmit(
+                pack,
+                pipeline,
                 elseEffect,
                 argumentKind: "none",
                 argumentValue: "else",
                 ImmutableDictionary<string, string>.Empty.WithComparers(StringComparer.Ordinal),
                 depth,
                 defined,
+                planned,
                 out error))
         {
             return false;
         }
 
-        return SemanticRequirementPlanner.TryPlanRequirements(
+        return RequirementPlanner.TryPlanRequirements(
             otherwise,
             depth + 1,
             new HashSet<string>(defined, StringComparer.Ordinal),
-            context,
+            pack,
+            pipeline,
+            planned,
             out error);
     }
+
+    /// <summary>Returns true when every branch ends by leaving the enclosing body instead of falling through.</summary>
+    internal static bool BranchesLeaveBody(ImmutableArray<ConditionalBranch> branches) =>
+        !branches.IsDefaultOrEmpty && branches.All(branch => ConditionalPlanner.LeavesBody(branch.Body));
+
+    /// <summary>
+    /// Returns true when a requirement sequence cannot fall through to the requirement after it: it ends
+    /// with a return or a raise, or with a branch whose every path does.
+    /// </summary>
+    internal static bool LeavesBody(ImmutableArray<ProgramRequirement> requirements) =>
+        !requirements.IsDefaultOrEmpty &&
+        requirements[^1] switch
+        {
+            ReturnRequirement => true,
+            RaiseRequirement => true,
+            ConditionalChainRequirement chain =>
+                !chain.Otherwise.IsDefaultOrEmpty &&
+                ConditionalPlanner.BranchesLeaveBody(chain.Branches) &&
+                ConditionalPlanner.LeavesBody(chain.Otherwise),
+            ConditionalRequirement conditional =>
+                !conditional.ThenRequirements.IsDefaultOrEmpty &&
+                !conditional.ElseRequirements.IsDefaultOrEmpty &&
+                ConditionalPlanner.LeavesBody(conditional.ThenRequirements) &&
+                ConditionalPlanner.LeavesBody(conditional.ElseRequirements),
+            _ => false
+        };
 
     internal static bool TryPlanConditional(
         ConditionalRequirement conditional,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
-        if (depth >= SemanticPlanningContext.MaximumDepth)
+        if (depth >= PlanLimits.MaximumDepth)
         {
-            error = $"Program statements support at most {SemanticPlanningContext.MaximumDepth} levels of nested blocks.";
+            error = $"Program statements support at most {PlanLimits.MaximumDepth} levels of nested blocks.";
             return false;
         }
 
@@ -180,14 +205,14 @@ internal static class SemanticBranchPlanner
             return false;
         }
 
-        if (!TryRequireAvailable(conditional.Condition, defined, out error))
+        if (!ExpressionAvailabilityValidator.TryRequireAvailable(conditional.Condition, defined, out error))
         {
             return false;
         }
 
-        if (!SemanticExpressionRenderer.TryRender(conditional.Condition, context.Pack, out var renderedCondition))
+        if (!SemanticExpressionRenderer.TryRender(conditional.Condition, pack, out var renderedCondition))
         {
-            error = $"The '{context.Pack.Language}' language pack cannot render a requested condition.";
+            error = $"The '{pack.Language}' language pack cannot render a requested condition.";
             return false;
         }
 
@@ -208,24 +233,29 @@ internal static class SemanticBranchPlanner
         var conditionBindings = ImmutableDictionary<string, string>.Empty
             .WithComparers(StringComparer.Ordinal)
             .Add("condition", renderedCondition);
-        if (!context.TryEmit(
+        if (!StatementEmitter.TryEmit(
+                pack,
+                pipeline,
                 effect,
                 argumentKind: "condition",
                 argumentValue: renderedCondition,
                 conditionBindings,
                 depth,
                 defined,
+                planned,
                 out error))
         {
             return false;
         }
 
         var thenDefined = new HashSet<string>(defined, StringComparer.Ordinal);
-        if (!SemanticRequirementPlanner.TryPlanRequirements(
+        if (!RequirementPlanner.TryPlanRequirements(
                 thenRequirements,
                 depth + 1,
                 thenDefined,
-                context,
+                pack,
+                pipeline,
+                planned,
                 out error))
         {
             return false;
@@ -243,24 +273,29 @@ internal static class SemanticBranchPlanner
             1 => "emit-indented-else",
             _ => "emit-double-indented-else"
         };
-        if (!context.TryEmit(
+        if (!StatementEmitter.TryEmit(
+                pack,
+                pipeline,
                 elseEffect,
                 argumentKind: "none",
                 argumentValue: "else",
                 ImmutableDictionary<string, string>.Empty.WithComparers(StringComparer.Ordinal),
                 depth,
                 defined,
+                planned,
                 out error))
         {
             return false;
         }
 
         var elseDefined = new HashSet<string>(defined, StringComparer.Ordinal);
-        if (!SemanticRequirementPlanner.TryPlanRequirements(
+        if (!RequirementPlanner.TryPlanRequirements(
                 elseRequirements,
                 depth + 1,
                 elseDefined,
-                context,
+                pack,
+                pipeline,
+                planned,
                 out error))
         {
             return false;
@@ -268,64 +303,5 @@ internal static class SemanticBranchPlanner
 
         defined.UnionWith(thenDefined.Intersect(elseDefined, StringComparer.Ordinal));
         return true;
-    }
-
-    /// <summary>Returns true when every branch ends by leaving the enclosing body instead of falling through.</summary>
-    private static bool BranchesLeaveBody(ImmutableArray<ConditionalBranch> branches) =>
-        !branches.IsDefaultOrEmpty && branches.All(branch => LeavesBody(branch.Body));
-
-    /// <summary>
-    /// Returns true when a requirement sequence cannot fall through to the requirement after it: it ends
-    /// with a return or a raise, or with a branch whose every path does.
-    /// </summary>
-    private static bool LeavesBody(ImmutableArray<ProgramRequirement> requirements) =>
-        !requirements.IsDefaultOrEmpty &&
-        requirements[^1] switch
-        {
-            ReturnRequirement => true,
-            RaiseRequirement => true,
-            ConditionalChainRequirement chain =>
-                !chain.Otherwise.IsDefaultOrEmpty &&
-                BranchesLeaveBody(chain.Branches) &&
-                LeavesBody(chain.Otherwise),
-            ConditionalRequirement conditional =>
-                !conditional.ThenRequirements.IsDefaultOrEmpty &&
-                !conditional.ElseRequirements.IsDefaultOrEmpty &&
-                LeavesBody(conditional.ThenRequirements) &&
-                LeavesBody(conditional.ElseRequirements),
-            _ => false
-        };
-
-    /// <summary>
-    /// Expands a sign classification into the statements that carry it: one assignment of the value, then one
-    /// independent branch per label, comparing the value against the definitional boundary of zero. A label is
-    /// reported as a capitalised word, which is how these single-word labels read as output.
-    /// </summary>
-    private static ImmutableArray<ProgramRequirement> ExpandSignClassification(
-        SignClassificationRequirement classification)
-    {
-        var value = new SemanticNameExpression(classification.VariableName);
-        var zero = new SemanticNumberExpression("0");
-
-        return ImmutableArray.Create<ProgramRequirement>(
-            new AssignmentRequirement(classification.VariableName, classification.Value),
-            Branch(SemanticExpressionOperator.GreaterThan, classification.PositiveLabel),
-            Branch(SemanticExpressionOperator.LessThan, classification.NegativeLabel),
-            Branch(SemanticExpressionOperator.Equal, classification.ZeroLabel));
-
-        ConditionalRequirement Branch(SemanticExpressionOperator comparison, string label) =>
-            new(
-                new SemanticBinaryExpression(comparison, value, zero),
-                ImmutableArray.Create<ProgramRequirement>(
-                    new OutputRequirement(new SemanticTextExpression(AsReportedLabel(label)))),
-                ImmutableArray<ProgramRequirement>.Empty);
-    }
-
-    private static string AsReportedLabel(string label)
-    {
-        var trimmed = label.Trim();
-        return trimmed.Length == 0
-            ? trimmed
-            : char.ToUpperInvariant(trimmed[0]) + trimmed[1..];
     }
 }

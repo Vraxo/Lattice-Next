@@ -3,188 +3,199 @@ using System.Collections.Immutable;
 namespace Lattice.Core.Generation;
 
 /// <summary>
-/// Traverses ordered requirement blocks, enforces the planned-statement budget, and dispatches each
-/// <see cref="ProgramRequirement"/> to its family-specific planner.
+/// Walks a semantic program requirement sequence and dispatches each requirement to its planner, recursing into nested bodies.
 /// </summary>
-internal static class SemanticRequirementPlanner
+internal static class RequirementPlanner
 {
     internal static bool TryPlanRequirements(
         ImmutableArray<ProgramRequirement> requirements,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
         foreach (var requirement in requirements)
         {
-            if (!context.TryEnsureStatementCapacity(out error))
+            if (planned.Count >= PlanLimits.MaximumStatements)
             {
+                error = $"A program plan supports at most {PlanLimits.MaximumStatements} statements.";
                 return false;
             }
 
             switch (requirement)
             {
                 case AssignmentRequirement assignment:
-                    if (!SemanticStatementPlanner.TryPlanAssignment(assignment, depth, defined, context, out error))
+                    if (!AssignmentPlanner.TryPlanAssignment(assignment, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case AugmentedAssignmentRequirement update:
-                    if (!SemanticStatementPlanner.TryPlanAugmentedAssignment(update, depth, defined, context, out error))
+                    if (!AssignmentPlanner.TryPlanAugmentedAssignment(update, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case ElementAssignmentRequirement element:
-                    if (!SemanticStatementPlanner.TryPlanElementAssignment(element, depth, defined, context, out error))
+                    if (!AssignmentPlanner.TryPlanElementAssignment(element, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case OutputRequirement output:
-                    if (!SemanticStatementPlanner.TryPlanOutput(output, depth, defined, context, out error))
+                    if (!OutputPlanner.TryPlanOutput(output, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case SignClassificationRequirement classification:
-                    if (!SemanticBranchPlanner.TryPlanSignClassification(classification, depth, defined, context, out error))
+                    if (!RequirementPlanner.TryPlanRequirements(
+                        OutputPlanner.ExpandSignClassification(classification),
+                        depth,
+                        defined,
+                        pack,
+                        pipeline,
+                        planned,
+                        out error))
                     {
                         return false;
                     }
 
                     break;
                 case BreakRequirement:
-                    if (!SemanticLoopPlanner.TryPlanBreak(depth, context, out error))
+                    if (!LoopPlanner.TryPlanBreak(depth, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
-                case ContinueRequirement:
-                    if (!SemanticLoopPlanner.TryPlanContinue(depth, context, out error))
+                case ContinueRequirement continueStatement:
+                    if (!LoopPlanner.TryPlanContinue(depth, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case ConditionalRequirement conditional:
-                    if (!SemanticBranchPlanner.TryPlanConditional(conditional, depth, defined, context, out error))
+                    if (!ConditionalPlanner.TryPlanConditional(conditional, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case ConditionalChainRequirement chain:
-                    if (!SemanticBranchPlanner.TryPlanChain(chain, depth, defined, context, out error))
+                    if (!ConditionalPlanner.TryPlanChain(chain, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case FileWriteRequirement fileWrite:
-                    if (!SemanticFileIoPlanner.TryPlanFileWrite(fileWrite, depth, defined, context, out error))
+                    if (!IoPlanner.TryPlanFileWrite(fileWrite, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case SerializeRequirement serialize:
-                    if (!SemanticFileIoPlanner.TryPlanSerialize(serialize, depth, defined, context, out error))
+                    if (!IoPlanner.TryPlanSerialize(serialize, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case DeserializeRequirement deserialize:
-                    if (!SemanticFileIoPlanner.TryPlanDeserialize(deserialize, depth, defined, context, out error))
+                    if (!IoPlanner.TryPlanDeserialize(deserialize, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case DirectoryListingRequirement listing:
-                    if (!SemanticFileIoPlanner.TryPlanDirectoryListing(listing, depth, defined, context, out error))
+                    if (!IoPlanner.TryPlanDirectoryListing(listing, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case ImportRequirement import:
-                    if (!SemanticStatementPlanner.TryPlanImport(import, depth, defined, context, out error))
+                    if (!IoPlanner.TryPlanImport(import, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case FileReadRequirement fileRead:
-                    if (!SemanticFileIoPlanner.TryPlanFileRead(fileRead, depth, defined, context, out error))
+                    if (!IoPlanner.TryPlanFileRead(fileRead, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case WhileRequirement repetition:
-                    if (!SemanticLoopPlanner.TryPlanWhile(repetition, depth, defined, context, out error))
+                    if (!LoopPlanner.TryPlanWhile(repetition, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case IterationRequirement iteration:
-                    if (!SemanticLoopPlanner.TryPlanIteration(iteration, depth, defined, context, out error))
+                    if (!LoopPlanner.TryPlanIteration(iteration, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case AccumulationRequirement accumulation:
-                    if (!SemanticCollectionPlanner.TryPlanAccumulation(accumulation, depth, defined, context, out error))
+                    if (!CollectionPlanner.TryPlanAccumulation(accumulation, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case FunctionRequirement function:
-                    if (!SemanticDeclarationPlanner.TryPlanFunction(function, depth, defined, context, out error))
+                    if (!FunctionPlanner.TryPlanFunction(function, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case ReturnRequirement returned:
-                    if (!SemanticDeclarationPlanner.TryPlanReturn(returned, depth, defined, context, out error))
+                    if (!FunctionPlanner.TryPlanReturn(returned, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case ClassRequirement declaredClass:
-                    if (!SemanticDeclarationPlanner.TryPlanClass(declaredClass, depth, defined, context, out error))
+                    if (!ClassPlanner.TryPlanClass(declaredClass, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case CallRequirement call:
-                    if (!SemanticCallPlanner.TryPlanCall(call, depth, defined, context, out error))
+                    if (!CallPlanner.TryPlanCall(call, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case DictionaryIterationRequirement dictionaryIteration:
-                    if (!SemanticLoopPlanner.TryPlanDictionaryIteration(
+                    if (!CollectionPlanner.TryPlanDictionaryIteration(
                             dictionaryIteration,
                             depth,
                             defined,
-                            context,
+                            pack,
+                            pipeline,
+                            planned,
                             out error))
                     {
                         return false;
@@ -192,18 +203,33 @@ internal static class SemanticRequirementPlanner
 
                     break;
                 case FilterRequirement filter:
-                    if (!SemanticCollectionPlanner.TryPlanFilter(filter, depth, defined, context, out error))
+                    if (!CollectionPlanner.TryPlanCollectionExpression(
+                            filter.ResultName,
+                            filter.ItemName,
+                            filter.Source,
+                            filter.Predicate,
+                            "predicate",
+                            "filter-binding",
+                            "filter",
+                            depth,
+                            defined,
+                            pack,
+                            pipeline,
+                            planned,
+                            out error))
                     {
                         return false;
                     }
 
                     break;
                 case DictionaryMapRequirement dictionaryMap:
-                    if (!SemanticCollectionPlanner.TryPlanDictionaryMap(
+                    if (!CollectionPlanner.TryPlanDictionaryMap(
                             dictionaryMap,
                             depth,
                             defined,
-                            context,
+                            pack,
+                            pipeline,
+                            planned,
                             out error))
                     {
                         return false;
@@ -211,28 +237,41 @@ internal static class SemanticRequirementPlanner
 
                     break;
                 case MapRequirement map:
-                    if (!SemanticCollectionPlanner.TryPlanMap(map, depth, defined, context, out error))
+                    if (!CollectionPlanner.TryPlanCollectionExpression(
+                            map.ResultName,
+                            map.ItemName,
+                            map.Source,
+                            map.Value,
+                            "expression",
+                            "map-binding",
+                            "map",
+                            depth,
+                            defined,
+                            pack,
+                            pipeline,
+                            planned,
+                            out error))
                     {
                         return false;
                     }
 
                     break;
                 case SortRequirement sort:
-                    if (!SemanticCollectionPlanner.TryPlanSort(sort, depth, defined, context, out error))
+                    if (!CollectionPlanner.TryPlanSort(sort, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case RaiseRequirement raise:
-                    if (!SemanticErrorHandlingPlanner.TryPlanRaise(raise, depth, defined, context, out error))
+                    if (!ExceptionPlanner.TryPlanRaise(raise, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case TryRequirement attempt:
-                    if (!SemanticErrorHandlingPlanner.TryPlanTry(attempt, depth, defined, context, out error))
+                    if (!ExceptionPlanner.TryPlanTry(attempt, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }

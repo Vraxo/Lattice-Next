@@ -4,24 +4,21 @@ using Xunit;
 
 namespace Lattice.Core.Tests.Generation;
 
-public sealed class SemanticProgramIntentGateTests
+public sealed class ProgramPlanGateTests
 {
     [Fact]
-    public void Rejects_deferred_loop_fact_when_requirements_do_not_iterate()
+    public void Defers_loop_fact_when_requirements_do_not_iterate()
     {
         var facts = ImmutableArray.Create(Fact("program.loop"));
         var program = new SemanticProgram([
             new OutputRequirement(new SemanticNumberExpression("1"))
         ]);
 
-        var valid = SemanticProgramIntentGate.TryValidateIntent(facts, program, out var error);
-
-        Assert.False(valid);
-        Assert.Equal("The request describes a capability that is not planned by the scalar program planner.", error);
+        Assert.True(ProgramPlanGate.HasDeferredProgramIntent(facts, program));
     }
 
     [Fact]
-    public void Accepts_loop_fact_when_requirements_already_carry_iteration()
+    public void Allows_loop_fact_when_requirements_already_carry_iteration()
     {
         var facts = ImmutableArray.Create(Fact("program.loop"));
         var program = new SemanticProgram([
@@ -31,30 +28,24 @@ public sealed class SemanticProgramIntentGateTests
                 [new OutputRequirement(new SemanticNameExpression("item"))])
         ]);
 
-        var valid = SemanticProgramIntentGate.TryValidateIntent(facts, program, out var error);
-
-        Assert.True(valid, error);
-        Assert.Null(error);
+        Assert.False(ProgramPlanGate.HasDeferredProgramIntent(facts, program));
     }
 
     [Fact]
-    public void Rejects_unmapped_arithmetic_intent_when_no_declared_intent_exists()
+    public void Detects_unmapped_arithmetic_intent_when_no_declared_intent_exists()
     {
         var facts = ImmutableArray.Create(Fact("program.arithmetic"));
         var program = new SemanticProgram([
             new AssignmentRequirement("total", new SemanticNumberExpression("1"))
         ]);
 
-        var valid = SemanticProgramIntentGate.TryValidateIntent(facts, program, out var error);
-
-        Assert.False(valid);
-        Assert.Equal("The request expresses an output or arithmetic intent that its requirements do not carry.", error);
+        Assert.True(ProgramPlanGate.HasUnmappedScalarIntent(facts));
+        Assert.False(ProgramPlanGate.CarriesDeclaredIntent(program.Requirements));
     }
 
     [Fact]
-    public void Accepts_arithmetic_intent_when_nested_block_carries_output()
+    public void Recognizes_declared_intent_inside_nested_conditional_blocks()
     {
-        var facts = ImmutableArray.Create(Fact("program.arithmetic"));
         var program = new SemanticProgram([
             new ConditionalRequirement(
                 new SemanticBooleanExpression(true),
@@ -62,10 +53,7 @@ public sealed class SemanticProgramIntentGateTests
                 [])
         ]);
 
-        var valid = SemanticProgramIntentGate.TryValidateIntent(facts, program, out var error);
-
-        Assert.True(valid, error);
-        Assert.Null(error);
+        Assert.True(ProgramPlanGate.CarriesDeclaredIntent(program.Requirements));
     }
 
     private static SequenceSemanticFact Fact(string id) =>

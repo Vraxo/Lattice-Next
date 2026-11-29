@@ -1,36 +1,36 @@
 using System.Collections.Immutable;
-using static Lattice.Core.Generation.SemanticPlanningValidation;
 
 namespace Lattice.Core.Generation;
 
 /// <summary>
-/// Plans free function calls, instance method calls, and contract-backed API invocations onto
-/// language-pack operations.
+/// Plans calls to known functions, methods, and API contracts.
 /// </summary>
-internal static class SemanticCallPlanner
+internal static class CallPlanner
 {
     internal static bool TryPlanCall(
         CallRequirement call,
         int depth,
         HashSet<string> defined,
-        SemanticPlanningContext context,
+        GenerationLanguagePack pack,
+        SequenceGenerationPipeline pipeline,
+        ImmutableArray<PlannedProgramStatement>.Builder planned,
         out string? error)
     {
         error = null;
         if (call.ApiContract is { } expressionContract &&
-            context.Pack.ApiExpressionFormats.Any(format => format.Contract == expressionContract))
+            pack.ApiExpressionFormats.Any(format => format.Contract == expressionContract))
         {
             if (call.Receiver is not null || depth > 3 ||
-                !TryRequireAvailable(new SemanticApiExpression(expressionContract) { Arguments = call.Arguments }, defined, out error))
+                !ExpressionAvailabilityValidator.TryRequireAvailable(new SemanticApiExpression(expressionContract) { Arguments = call.Arguments }, defined, out error))
             {
                 error ??= "A contract call declares its receiver as an argument and needs a supported statement depth.";
                 return false;
             }
 
             if (!SemanticExpressionRenderer.TryRender(
-                    new SemanticApiExpression(expressionContract) { Arguments = call.Arguments }, context.Pack, out var expression))
+                    new SemanticApiExpression(expressionContract) { Arguments = call.Arguments }, pack, out var expression))
             {
-                error = $"The '{context.Pack.Language}' language pack cannot render API contract '{expressionContract}' with these arguments.";
+                error = $"The '{pack.Language}' language pack cannot render API contract '{expressionContract}' with these arguments.";
                 return false;
             }
 
@@ -41,12 +41,12 @@ internal static class SemanticCallPlanner
                 2 => "emit-double-indented-expression-statement",
                 _ => "emit-triple-indented-expression-statement"
             };
-            return context.TryEmit(expressionEffect, "expression", expression,
+            return StatementEmitter.TryEmit(pack, pipeline, expressionEffect, "expression", expression,
                 ImmutableDictionary<string, string>.Empty.WithComparers(StringComparer.Ordinal).Add("expression", expression),
-                depth, defined, out error);
+                depth, defined, planned, out error);
         }
 
-        if (!TryRequireIdentifier(call.FunctionName, context.Pack, "called function", out error))
+        if (!NameValidator.TryRequireIdentifier(call.FunctionName, pack, "called function", out error))
         {
             return false;
         }
@@ -54,14 +54,14 @@ internal static class SemanticCallPlanner
         string callee;
         if (call.Receiver is { } receiver)
         {
-            if (!TryRequireIdentifier(receiver, context.Pack, "call receiver", out error))
+            if (!NameValidator.TryRequireIdentifier(receiver, pack, "call receiver", out error))
             {
                 return false;
             }
 
-            if (context.Pack.InputSyntax?.MemberAccessFormat is not { } memberAccessFormat)
+            if (pack.InputSyntax?.MemberAccessFormat is not { } memberAccessFormat)
             {
-                error = $"The '{context.Pack.Language}' language pack cannot render a method call.";
+                error = $"The '{pack.Language}' language pack cannot render a method call.";
                 return false;
             }
 
@@ -81,14 +81,14 @@ internal static class SemanticCallPlanner
         var arguments = new List<string>(call.Arguments.Length);
         foreach (var argument in call.Arguments)
         {
-            if (!TryRequireAvailable(argument, defined, out error))
+            if (!ExpressionAvailabilityValidator.TryRequireAvailable(argument, defined, out error))
             {
                 return false;
             }
 
-            if (!SemanticExpressionRenderer.TryRender(argument, context.Pack, out var renderedArgument))
+            if (!SemanticExpressionRenderer.TryRender(argument, pack, out var renderedArgument))
             {
-                error = $"The '{context.Pack.Language}' language pack cannot render an argument of '{call.FunctionName}'.";
+                error = $"The '{pack.Language}' language pack cannot render an argument of '{call.FunctionName}'.";
                 return false;
             }
 
@@ -105,7 +105,7 @@ internal static class SemanticCallPlanner
         };
         if (prefix is null)
         {
-            error = $"Program statements support at most {SemanticPlanningContext.MaximumDepth} levels of nested blocks.";
+            error = $"Program statements support at most {PlanLimits.MaximumDepth} levels of nested blocks.";
             return false;
         }
 
@@ -115,7 +115,7 @@ internal static class SemanticCallPlanner
         string family;
         if (call.ApiContract is { } apiContract)
         {
-            if (!TryRequireContract(apiContract, out error))
+            if (!NameValidator.TryRequireContract(apiContract, out error))
             {
                 return false;
             }
@@ -133,13 +133,16 @@ internal static class SemanticCallPlanner
             bindings = bindings.Add("arguments", string.Join(", ", arguments));
         }
 
-        return context.TryEmit(
+        return StatementEmitter.TryEmit(
+            pack,
+            pipeline,
             effect,
             argumentKind: "call",
             argumentValue: callee,
             bindings,
             depth,
             defined,
+            planned,
             out error,
             call.ApiContract is { } contract
                 ? ImmutableArray.Create($"api:{contract}")

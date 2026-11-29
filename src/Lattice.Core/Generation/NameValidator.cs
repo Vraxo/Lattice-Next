@@ -1,10 +1,9 @@
 namespace Lattice.Core.Generation;
 
 /// <summary>
-/// Validates planning-time symbol spellings, API contract names, and definite-assignment availability
-/// against the selected language pack and current scope.
+/// Validates identifiers, qualified names, and API contract spellings before emission.
 /// </summary>
-internal static class SemanticPlanningValidation
+internal static class NameValidator
 {
     /// <summary>
     /// Requires a name the pack can spell: one identifier, or identifiers joined by the separator the pack
@@ -71,35 +70,6 @@ internal static class SemanticPlanningValidation
         }
 
         error = null;
-        return true;
-    }
-
-    internal static bool TryRequireAvailable(
-        SemanticExpression expression,
-        IReadOnlySet<string> defined,
-        out string? error,
-        params string[] boundByRequirement)
-    {
-        error = null;
-        var bound = boundByRequirement;
-        foreach (var name in SemanticExpressionAnalysis.GetBoundNames(expression))
-        {
-            if (!bound.Contains(name, StringComparer.Ordinal))
-            {
-                bound = [.. bound, name];
-            }
-        }
-
-        foreach (var name in SemanticExpressionAnalysis.GetReferencedNames(expression))
-        {
-            if (!defined.Contains(name) &&
-                !bound.Contains(name, StringComparer.Ordinal))
-            {
-                error = $"The program uses the value '{name}' before any requirement defines it.";
-                return false;
-            }
-        }
-
         return true;
     }
 }
