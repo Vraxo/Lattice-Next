@@ -4,7 +4,7 @@ Run the configured LM Studio translator against the repository's natural-languag
 
 ## Requirements
 
-- .NET 10 SDK.
+- .NET 11 SDK.
 - LM Studio and its local server; the adapter can start the server and load the configured model through `lms`.
 - A valid `lattice.config.json` created by running `:translator setup` in the Lattice CLI.
 
