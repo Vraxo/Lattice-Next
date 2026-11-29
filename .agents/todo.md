@@ -75,16 +75,16 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 
 ## 5. Compose and execute the game incrementally
 
-- [ ] Generate and execute the setup slice: initialize Pygame, create the requested window, and bind the request-derived game state.
-- [ ] Generate and execute the event/input slice: process quit events and read the requested controls.
-- [ ] Generate and execute the movement slice: update paddle and ball positions using frame timing and request-derived speeds.
+- [x] Generate and execute the setup slice: initialize Pygame, create the requested window, and bind the request-derived game state.
+- [x] Generate and execute the event/input slice: process quit events and read the requested controls.
+- [x] Generate and execute the movement slice: update paddle and ball positions using frame timing and request-derived speeds.
 - [ ] Generate and execute the collision/scoring slice: handle screen edges, paddle hits, missed balls, score changes, and ball resets.
 - [ ] Generate and execute the rendering slice: clear the screen, draw the game objects and score, and present each frame.
 - [ ] Compose all slices from the original natural-language request and verify that the complete generated program runs without hand-editing or post-generation patching.
 
 **Section exit:** The normal generation path produces a complete playable Pong game. Each gameplay behavior is composed from ordinary requirements, reusable operations, and declared Pygame APIs.
 
-**Result:** Pending.
+**Result:** Setup, input and movement are verified by merged PRs #622/#623 through full normal-session responses, deterministic controls, changed state/speeds/dimensions, rendered pixels and close cleanup. Collision/scoring/winner and score-bar probes are prepared for verification; the remaining Section 5 checks are not claimed yet.
 
 ## 6. Prove generalization and declare the goal achieved
 

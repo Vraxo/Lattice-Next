@@ -326,3 +326,20 @@ the supported natural drawing description currently binds `screen`; it does
 not claim unrestricted drawing-target paraphrases. No emitted source is
 modified. Collision/scoring, second-program generalization and final
 playability remain unverified here.
+
+## Full-request collision/scoring probes
+
+PR #623 verified full-request controls and changed-value execution. The setup,
+input and movement slice checkboxes now record that merged evidence. Movement
+is per frame at the requested rate, as the frozen request specifies; elapsed
+time arithmetic remains independently verified by the timing contract tests.
+
+Fourteen additional normal-session probes vary only the initial-state paragraph
+of the frozen request, leaving collision, scoring, reset and winner clauses
+unchanged. They check top/bottom bounce and moving-away guards, left/right
+paddle hits/misses and direction guards, missed-ball score attribution and
+center reset, both winning scores/messages, score-bar width pixels, and cleanup.
+A deterministic clock observes state after the generated frame; it never edits
+state or source. Non-winning cases close before a second frame; winning cases
+must terminate naturally without another event read. These checks are prepared
+for CI verification, not yet a manual playability claim.
