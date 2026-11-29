@@ -343,3 +343,20 @@ A deterministic clock observes state after the generated frame; it never edits
 state or source. Non-winning cases close before a second frame; winning cases
 must terminate naturally without another event read. These checks are prepared
 for CI verification, not yet a manual playability claim.
+
+## Second interactive request: moving shape
+
+Merged PRs #622–#624 establish the Section 5 composition and deterministic
+behavior evidence, including both winning exits and score-bar pixels. Section
+6's automated headless behavior-test checkbox records those existing tests.
+A separate moving-shape test now requests a bounded animation, two keyboard
+controls, drawing, timing, presentation and close handling through normal
+session submission. Its variants change the shape (rectangle/circle), controls
+(W/S versus up/down), dimensions, position, speed, rate and color.
+
+The actual generated responses execute unchanged with deterministic input,
+time and close events. Assertions cover three positions, shape/background
+pixels, presentation count, single clock allocation, early close and cleanup.
+No generation knowledge or production code is added for these requests. This
+probe is prepared for CI; anti-shortcut enforcement and final documentation
+remain pending, and no human two-player display check is claimed.
