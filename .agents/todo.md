@@ -31,7 +31,7 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 
 **Section exit:** The exact game request, target runtime, test method, and actual implementation gaps are known. No speculative framework or duplicate abstraction has been added.
 
-**Result:** PR #597 merged: frozen request and reuse/gap trace recorded; pinned headless Pygame probe, Release build, and full .NET/Python checks passed CI. Generic sentence traversal remains a Section 4 gap.
+**Result:** PR #597 merged: frozen request and reuse/gap trace recorded; pinned headless Pygame probe, Release build, and full .NET/Python checks passed CI. The later Section 4 increments also verified generic sentence traversal.
 
 ## 2. Add reusable continuous-loop semantics
 
@@ -44,7 +44,7 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 
 **Section exit:** Lattice can interpret, plan, generate, and execute a generic while-loop with request-derived values and nested statements.
 
-**Result:** PRs #598–#600 merged reusable while semantics, validation, planning, Python headers, and generic scalar request projection. Full CI passed, including five normal-session generated-Python execution cases with changed values and zero iterations. Multi-sentence and nested request-block capture remain Section 4 work.
+**Result:** PRs #598–#600 merged reusable while semantics, validation, planning, Python headers, and generic scalar request projection. Full CI passed, including five normal-session generated-Python execution cases with changed values and zero iterations. The later Section 4 increments verified multi-sentence and nested request-block capture.
 
 ## 3. Make external API calls composable values
 
@@ -58,7 +58,7 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 
 **Section exit:** The generator can compose declared Pygame calls and consume their return values using the same API-contract mechanism that other libraries can use. Pygame knowledge contains reusable API facts, not game logic or source templates.
 
-**Result:** PRs #601/#602 merged composable API values and reusable Pygame setup/input/drawing/timing knowledge. Full CI passed, including changed-name/dimension headless generated probes, injected quit events, pixel checks, and tick-result arithmetic. This does not yet prove request-to-game generation.
+**Result:** PRs #601/#602 merged composable API values and reusable Pygame setup/input/drawing/timing knowledge. Full CI passed, including changed-name/dimension headless generated probes, injected quit events, pixel checks, and tick-result arithmetic. Full request-to-game composition is verified in Sections 4–6.
 
 ## 4. Interpret a complete interactive program request
 
@@ -71,7 +71,7 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 
 **Section exit:** The canonical request becomes a complete, ordered, language-neutral requirement tree through normal request interpretation. No fact, rule, or mapper branch is specific to Pong.
 
-**Result:** PRs #603–#622 merged complete canonical request interpretation through the shared pipeline, with changed-value/paraphrase tests and exact ordered-tree assertions. Full CI passed, including normal-session execution of the unchanged frozen response with deterministic movement/rendering and close cleanup. Full gameplay behavior and generalization remain Sections 5–6.
+**Result:** PRs #603–#622 merged complete canonical request interpretation through the shared pipeline, with changed-value/paraphrase tests and exact ordered-tree assertions. Full CI passed, including normal-session execution of the unchanged frozen response with deterministic movement/rendering and close cleanup. Sections 5–6 supply the full gameplay and generalization evidence.
 
 ## 5. Compose and execute the game incrementally
 
@@ -92,9 +92,9 @@ The result must be genuinely playable: a game window, two controllable paddles, 
 - [x] Add an automated headless execution test with deterministic time and input so paddle movement, ball movement, collisions, scoring, and quit handling can be verified reliably.
 - [x] Add an anti-shortcut regression guard: production code and generation knowledge must contain no Pong-specific route, requirement, prompt rule, or stored program.
 - [x] Run the Release build, full .NET test suite, request-to-program tests, and generated-program execution tests; fix any regressions.
-- [ ] Update the generation architecture/acceptance documentation to describe the actual working path and the evidence from the tests.
-- [ ] **FINAL GOAL — Verify and record completion:** an ordinary Pong request reaches the normal request-response entry point and produces an executable, playable game through the one shared pipeline; the second interactive request proves the new knowledge is reusable; all anti-shortcut and behavioral checks pass.
+- [x] Update the generation architecture/acceptance documentation to describe the actual working path and the evidence from the tests.
+- [x] **FINAL GOAL — Verify and record completion:** an ordinary Pong request reaches the normal request-response entry point and produces an executable, playable game through the one shared pipeline; the second interactive request proves the new knowledge is reusable; all anti-shortcut and behavioral checks pass.
 
 **Section exit:** Every criterion above is satisfied. There are no remaining prerequisites hidden behind another roadmap or deferred migration. This is the completed goal.
 
-**Result:** PRs #625/#626 verified smaller interactive requests, production/decoded-knowledge anti-shortcut guards and task-name invariance. CI46251790791 passed Release/full .NET/generated execution/Python checks. Architecture and acceptance evidence/limitations are updated for review; final documentation merge and completion recording remain pending. No human play-test is claimed.
+**Result:** Complete on the supported request subset: PRs #622–#624 verified the ordinary frozen request through normal-session generation and unchanged Python execution, including controls, collisions, scoring, rendering, winning and close cleanup; #625 proved smaller interactive-program reuse; #626 added anti-shortcut and task-name-invariance guards; #627 merged the as-built architecture and acceptance evidence. CI46252505229 passed Release/full .NET/request-to-program/generated execution/Python checks at head 52ba877f63aafa8de804d692dec352e554ae9155. Every checkbox is backed by merged evidence. Verification is automated/headless; no human two-player play-test or unrestricted-English capability is claimed.
