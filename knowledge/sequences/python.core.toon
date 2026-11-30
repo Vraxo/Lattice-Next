@@ -1,0 +1,3440 @@
+formatVersion: 1
+inputRules[281]:
+  - id: canonicalize-hello-world
+    matchTokens[2]: hello,world
+    factId: value.output
+    valueId: content
+    literalValue: "Hello, world!"
+  - id: recognize-hello-world-output-start
+    matchTokens[2]: hello,world
+    factId: program.output.start
+  - id: recognize-generation-intent-write
+    matchTokens[2]: write,program
+    factId: intent.program-generation
+  - id: recognize-generation-intent-write-script
+    matchTokens[2]: write,script
+    factId: intent.program-generation
+  - id: recognize-generation-intent-generate
+    matchTokens[1]: generate
+    factId: intent.program-generation
+  - id: recognize-generation-intent-build
+    matchTokens[1]: build
+    factId: intent.program-generation
+  - id: recognize-generation-intent-define
+    matchTokens[1]: define
+    factId: intent.program-generation
+  - id: recognize-generation-intent-make
+    matchTokens[1]: make
+    factId: intent.program-generation
+  - id: recognize-generation-intent-construct
+    matchTokens[1]: construct
+    factId: intent.program-generation
+  - id: recognize-function-requirement
+    matchTokens[1]: function
+    factId: program.function
+    forbiddenAnySequences[2]:
+      - [1]: built
+      - [1]: built-in
+  - id: recognize-class-requirement
+    matchTokens[1]: class
+    factId: program.class
+  - id: recognize-declared-class
+    matchTokens[2]: class,representing
+    factId: program.requirement.class
+    captures[16]:
+      - factId: program.requirement.class
+        valueId: name
+        startAfterTokens: []
+        stopBeforeTokens[1]: with
+        trimPrefixTokens[3]: a,an,the
+        collectionDelimiter: |
+      - factId: program.requirement.class.field
+        valueId: field
+        stopBeforeTokens: []
+        literalValue: balance
+        collectionDelimiter: |
+      - factId: program.requirement.class.method
+        valueId: method
+        stopBeforeTokens: []
+        literalValue: deposit|withdraw
+        collectionDelimiter: |
+      - factId: program.requirement.class.method
+        valueId: parameter
+        stopBeforeTokens: []
+        literalValue: amount|amount
+        collectionDelimiter: |
+      - factId: program.requirement.class.method
+        valueId: result
+        stopBeforeTokens: []
+        literalValue: none|Boolean
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.guard
+        valueId: method
+        stopBeforeTokens: []
+        literalValue: withdraw
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.guard
+        valueId: left
+        stopBeforeTokens: []
+        literalValue: amount
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.guard
+        valueId: right
+        stopBeforeTokens: []
+        literalValue: balance
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.guard
+        valueId: operator
+        stopBeforeTokens: []
+        literalValue: GreaterThan
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.guard
+        valueId: value
+        stopBeforeTokens: []
+        literalValue: False
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.update
+        valueId: method
+        stopBeforeTokens: []
+        literalValue: deposit|withdraw
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.update
+        valueId: field
+        stopBeforeTokens: []
+        literalValue: balance|balance
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.update
+        valueId: operator
+        stopBeforeTokens: []
+        literalValue: Add|Subtract
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.update
+        valueId: value
+        stopBeforeTokens: []
+        literalValue: amount|amount
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.result
+        valueId: method
+        stopBeforeTokens: []
+        literalValue: withdraw
+        collectionDelimiter: |
+      - factId: program.requirement.class.method.result
+        valueId: value
+        stopBeforeTokens: []
+        literalValue: True
+        collectionDelimiter: |
+  - id: recognize-loop-requirement
+    matchTokens[1]: loop
+    factId: program.loop
+  - id: recognize-iteration-requirement
+    matchTokens[1]: iterate
+    factId: program.loop
+  - id: recognize-dictionary-requirement
+    matchTokens[1]: dictionary
+    factId: program.collection
+  - id: recognize-dictionary-key-value-iteration
+    matchTokens[1]: dictionary
+    factId: program.dictionary-iteration
+    requiredAllSequences[3]:
+      - [1]: each
+      - [1]: with
+      - [1]: its
+    requiredAnySequences[4]:
+      - [1]: print
+      - [1]: prints
+      - [1]: display
+      - [1]: displays
+    captures[3]:
+      - factId: program.dictionary-iteration
+        valueId: key
+        startAfterTokens[1]: each
+        stopBeforeTokens[1]: with
+        preserveRawValue: true
+      - factId: program.dictionary-iteration
+        valueId: value
+        startAfterTokens[1]: its
+        stopBeforeTokens: []
+        preserveRawValue: true
+      - factId: program.dictionary-iteration
+        valueId: collection
+        startAfterTokens: []
+        stopBeforeTokens: []
+        literalValue: items
+  - id: recognize-list-requirement
+    matchTokens[1]: list
+    factId: program.collection
+  - id: recognize-filter-requirement
+    matchTokens[1]: filter
+    factId: program.filter
+  - id: recognize-sort-requirement
+    matchTokens[1]: sort
+    factId: program.sort
+  - id: recognize-aggregate-requirement
+    matchTokens[1]: sum
+    factId: program.aggregate
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+  - id: recognize-python-language
+    matchTokens[1]: python
+    factId: language.python
+  - id: recognize-javascript-language
+    matchTokens[1]: javascript
+    factId: language.javascript
+  - id: recognize-program-output
+    matchTokens[1]: program
+    factId: program.output
+  - id: recognize-script-output
+    matchTokens[1]: script
+    factId: program.output
+  - id: recognize-print-operation
+    matchTokens[1]: print
+    factId: program.output
+  - id: recognize-prints-operation
+    matchTokens[1]: prints
+    factId: program.output
+  - id: recognize-display-operation
+    matchTokens[1]: display
+    factId: program.output
+  - id: recognize-output-operation
+    matchTokens[1]: output
+    factId: program.output
+  - id: capture-printed-value
+    matchTokens[1]: print
+    factId: value.output
+    valueId: content
+  - id: capture-printed-values
+    matchTokens[1]: prints
+    factId: value.output
+    valueId: content
+  - id: capture-displayed-value
+    matchTokens[1]: display
+    factId: value.output
+    valueId: content
+  - id: capture-output-value
+    matchTokens[1]: output
+    factId: value.output
+    valueId: content
+  - id: unsupported-assignment-set
+    matchTokens[1]: set
+    factId: program.assignment
+  - id: unsupported-assignment-sets
+    matchTokens[1]: sets
+    factId: program.assignment
+  - id: unsupported-assignment-start
+    matchTokens[1]: starts
+    factId: program.assignment
+  - id: unsupported-assignment-assign
+    matchTokens[1]: assign
+    factId: program.assignment
+  - id: unsupported-assignment-assigns
+    matchTokens[1]: assigns
+    factId: program.assignment
+  - id: unsupported-arithmetic-add
+    matchTokens[1]: add
+    factId: program.arithmetic
+  - id: unsupported-arithmetic-adds
+    matchTokens[1]: adds
+    factId: program.arithmetic
+  - id: unsupported-iteration-each
+    matchTokens[1]: each
+    factId: program.iteration
+  - id: unsupported-iteration-range
+    matchTokens[1]: range
+    factId: program.iteration
+  - id: unsupported-condition-if
+    matchTokens[1]: if
+    factId: program.condition
+  - id: capture-generic-scalar-condition-when
+    matchTokens[1]: when
+    factId: program.requirement.condition
+    captures[1]:
+      - factId: program.requirement.condition
+        valueId: condition
+        stopBeforeTokens[1]: then
+        semanticExpressionKind: boolean
+        preserveRawValue: true
+    requiredAllSequences[1]:
+      - [1]: then
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-generic-scalar-condition-if
+    matchTokens[1]: if
+    factId: program.requirement.condition
+    captures[1]:
+      - factId: program.requirement.condition
+        valueId: condition
+        stopBeforeTokens[1]: then
+        semanticExpressionKind: boolean
+        preserveRawValue: true
+    requiredAllSequences[1]:
+      - [1]: then
+    forbiddenAnySequences[4]:
+      - [2]: function,named
+      - [1]: each
+      - [1]: every
+      - [2]: only,if
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-generic-scalar-condition-trailing-if
+    matchTokens[1]: if
+    factId: program.requirement.condition
+    captures[2]:
+      - factId: program.requirement.condition
+        valueId: condition
+        semanticExpressionKind: boolean
+        preserveRawValue: true
+        stopBeforeSequences[10]:
+          - [1]: print
+          - [1]: prints
+          - [1]: display
+          - [1]: displays
+          - [1]: output
+          - [1]: outputs
+          - [1]: show
+          - [1]: shows
+          - [1]: say
+          - [1]: says
+        optionalExpression: true
+      - factId: program.requirement.condition
+        valueId: layout
+        literalValue: trailing
+    forbiddenAnySequences[7]:
+      - [1]: then
+      - [1]: each
+      - [1]: every
+      - [2]: function,named
+      - [2]: only,if
+      - [2]: and,sets
+      - [2]: and,set
+  - id: capture-generic-output-print
+    matchTokens[1]: print
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    repeatMatches: true
+    requiredAllSequences[1]:
+      - [1]: then
+    requiredAnySequences[7]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+      - [2]: invoke,api
+      - [3]: saving,result,as
+      - [3]: save,result,as
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    searchAllSentences: true
+  - id: capture-generic-output-prints
+    matchTokens[1]: prints
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    repeatMatches: true
+    requiredAllSequences[1]:
+      - [1]: then
+    requiredAnySequences[5]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+      - [2]: invoke,api
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    searchAllSentences: true
+  - id: capture-generic-output-display
+    matchTokens[1]: display
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    repeatMatches: true
+    requiredAllSequences[1]:
+      - [1]: then
+    requiredAnySequences[5]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+      - [2]: invoke,api
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    searchAllSentences: true
+  - id: capture-generic-output-displays
+    matchTokens[1]: displays
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    repeatMatches: true
+    requiredAllSequences[1]:
+      - [1]: then
+    requiredAnySequences[5]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+      - [2]: invoke,api
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    searchAllSentences: true
+  - id: capture-generic-output-print-and
+    matchTokens[1]: print
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    repeatMatches: true
+    requiredAllSequences[1]:
+      - [1]: and
+    requiredAnySequences[4]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+    forbiddenAnySequences[4]:
+      - [1]: then
+      - [1]: if
+      - [1]: each
+      - [1]: every
+  - id: capture-generic-output-prints-and
+    matchTokens[1]: prints
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    repeatMatches: true
+    requiredAllSequences[1]:
+      - [1]: and
+    requiredAnySequences[4]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+    forbiddenAnySequences[4]:
+      - [1]: then
+      - [1]: if
+      - [1]: each
+      - [1]: every
+  - id: capture-generic-output-display-and
+    matchTokens[1]: display
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    repeatMatches: true
+    requiredAllSequences[1]:
+      - [1]: and
+    requiredAnySequences[4]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+    forbiddenAnySequences[4]:
+      - [1]: then
+      - [1]: if
+      - [1]: each
+      - [1]: every
+  - id: capture-generic-output-displays-and
+    matchTokens[1]: displays
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    repeatMatches: true
+    requiredAllSequences[1]:
+      - [1]: and
+    requiredAnySequences[4]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+    forbiddenAnySequences[4]:
+      - [1]: then
+      - [1]: if
+      - [1]: each
+      - [1]: every
+  - id: capture-generic-output-print-trailing-if
+    matchTokens[1]: print
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[4]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+          - [1]: if
+    repeatMatches: true
+    requiredAnySequences[1]:
+      - [1]: if
+    forbiddenAnySequences[4]:
+      - [1]: then
+      - [1]: each
+      - [1]: every
+      - [2]: function,named
+  - id: capture-generic-output-prints-trailing-if
+    matchTokens[1]: prints
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[4]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+          - [1]: if
+    repeatMatches: true
+    requiredAnySequences[1]:
+      - [1]: if
+    forbiddenAnySequences[4]:
+      - [1]: then
+      - [1]: each
+      - [1]: every
+      - [2]: function,named
+  - id: capture-generic-output-display-trailing-if
+    matchTokens[1]: display
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[4]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+          - [1]: if
+    repeatMatches: true
+    requiredAnySequences[1]:
+      - [1]: if
+    forbiddenAnySequences[4]:
+      - [1]: then
+      - [1]: each
+      - [1]: every
+      - [2]: function,named
+  - id: capture-generic-output-displays-trailing-if
+    matchTokens[1]: displays
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[4]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+          - [1]: if
+    repeatMatches: true
+    requiredAnySequences[1]:
+      - [1]: if
+    forbiddenAnySequences[4]:
+      - [1]: then
+      - [1]: each
+      - [1]: every
+      - [2]: function,named
+  - id: recognize-generic-branch-separator-otherwise
+    matchTokens[1]: otherwise
+    factId: program.requirement.output
+    valueId: branch
+    literalValue: otherwise
+    requiredAllSequences[1]:
+      - [1]: then
+    requiredAnySequences[6]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+      - [3]: saving,result,as
+      - [3]: save,result,as
+    forbiddenAnySequences[2]:
+      - [2]: function,named
+      - [1]: else
+    searchAllSentences: true
+  - id: recognize-generic-branch-separator-else
+    matchTokens[1]: else
+    factId: program.requirement.output
+    valueId: branch
+    literalValue: else
+    requiredAllSequences[1]:
+      - [1]: then
+    requiredAnySequences[6]:
+      - [1]: assign
+      - [1]: assigns
+      - [1]: set
+      - [1]: sets
+      - [3]: saving,result,as
+      - [3]: save,result,as
+    forbiddenAnySequences[2]:
+      - [2]: function,named
+      - [1]: otherwise
+    searchAllSentences: true
+  - id: capture-assignment-components-set
+    matchTokens[1]: set
+    factId: program.assignment
+    captures[2]:
+      - factId: program.assignment.target
+        valueId: name
+        stopBeforeTokens[1]: to
+      - factId: program.assignment.value
+        valueId: value
+        startAfterTokens[1]: to
+        stopBeforeTokens[2]: and,then
+        semanticExpressionKind: value
+        preserveRawValue: true
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-assignment-components-sets
+    matchTokens[1]: sets
+    factId: program.assignment
+    captures[2]:
+      - factId: program.assignment.target
+        valueId: name
+        stopBeforeTokens[1]: to
+      - factId: program.assignment.value
+        valueId: value
+        startAfterTokens[1]: to
+        stopBeforeTokens[2]: and,then
+        semanticExpressionKind: value
+        preserveRawValue: true
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-assignment-components-assign
+    matchTokens[1]: assign
+    factId: program.assignment
+    captures[2]:
+      - factId: program.assignment.target
+        valueId: name
+        stopBeforeTokens[1]: to
+      - factId: program.assignment.value
+        valueId: value
+        startAfterTokens[1]: to
+        stopBeforeTokens[2]: and,then
+        semanticExpressionKind: value
+        preserveRawValue: true
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-assignment-components-assigns
+    matchTokens[1]: assigns
+    factId: program.assignment
+    captures[2]:
+      - factId: program.assignment.target
+        valueId: name
+        stopBeforeTokens[1]: to
+      - factId: program.assignment.value
+        valueId: value
+        startAfterTokens[1]: to
+        stopBeforeTokens[2]: and,then
+        semanticExpressionKind: value
+        preserveRawValue: true
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    repeatMatches: true
+    searchAllSentences: true
+  - id: recognize-assignment-operator-set
+    matchTokens[1]: set
+    factId: program.assignment.operator
+  - id: recognize-assignment-operator-sets
+    matchTokens[1]: sets
+    factId: program.assignment.operator
+  - id: recognize-assignment-operator-assign
+    matchTokens[1]: assign
+    factId: program.assignment.operator
+  - id: recognize-assignment-operator-assigns
+    matchTokens[1]: assigns
+    factId: program.assignment.operator
+  - id: recognize-output-start-print
+    matchTokens[1]: print
+    factId: program.output.start
+  - id: recognize-output-start-prints
+    matchTokens[1]: prints
+    factId: program.output.start
+  - id: recognize-output-start-display
+    matchTokens[1]: display
+    factId: program.output.start
+  - id: recognize-output-start-output
+    matchTokens[1]: output
+    factId: program.output.start
+  - id: recognize-assignment-prefix-set
+    matchTokens[1]: set
+    factId: program.assignment.prefix
+  - id: recognize-assignment-prefix-sets
+    matchTokens[1]: sets
+    factId: program.assignment.prefix
+  - id: recognize-assignment-prefix-assign
+    matchTokens[1]: assign
+    factId: program.assignment.prefix
+  - id: recognize-assignment-prefix-assigns
+    matchTokens[1]: assigns
+    factId: program.assignment.prefix
+  - id: recognize-arithmetic-plus
+    matchTokens[1]: +
+    factId: program.arithmetic
+  - id: recognize-arithmetic-minus
+    matchTokens[1]: "-"
+    factId: program.arithmetic
+    forbiddenAnySequences[2]:
+      - [2]: file,named
+      - [2]: json,file
+  - id: recognize-arithmetic-multiply
+    matchTokens[1]: *
+    factId: program.arithmetic
+  - id: recognize-arithmetic-divide
+    matchTokens[1]: /
+    factId: program.arithmetic
+  - id: recognize-arithmetic-word-plus
+    matchTokens[1]: plus
+    factId: program.arithmetic
+  - id: recognize-arithmetic-word-minus
+    matchTokens[1]: minus
+    factId: program.arithmetic
+  - id: recognize-arithmetic-word-times
+    matchTokens[1]: times
+    factId: program.arithmetic
+  - id: recognize-arithmetic-word-divided
+    matchTokens[1]: divided
+    factId: program.arithmetic
+  - id: recognize-say-output-operation
+    matchTokens[2]: say,says
+    factId: program.output
+  - id: capture-say-value
+    matchTokens[1]: say
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-say
+    matchTokens[1]: say
+    factId: program.output.start
+  - id: capture-says-value
+    matchTokens[1]: says
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-says
+    matchTokens[1]: says
+    factId: program.output.start
+  - id: recognize-show-operation
+    matchTokens[1]: show
+    factId: program.output
+  - id: capture-shown-value
+    matchTokens[1]: show
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-show
+    matchTokens[1]: show
+    factId: program.output.start
+  - id: recognize-shows-operation
+    matchTokens[1]: shows
+    factId: program.output
+  - id: capture-shows-value
+    matchTokens[1]: shows
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-shows
+    matchTokens[1]: shows
+    factId: program.output.start
+  - id: recognize-displays-operation
+    matchTokens[1]: displays
+    factId: program.output
+  - id: capture-displays-value
+    matchTokens[1]: displays
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-displays
+    matchTokens[1]: displays
+    factId: program.output.start
+  - id: recognize-outputs-operation
+    matchTokens[1]: outputs
+    factId: program.output
+  - id: capture-outputs-value
+    matchTokens[1]: outputs
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-outputs
+    matchTokens[1]: outputs
+    factId: program.output.start
+  - id: recognize-emit-operation
+    matchTokens[1]: emit
+    factId: program.output
+  - id: capture-emitted-value
+    matchTokens[1]: emit
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-emit
+    matchTokens[1]: emit
+    factId: program.output.start
+  - id: recognize-emits-operation
+    matchTokens[1]: emits
+    factId: program.output
+  - id: capture-emitted-values
+    matchTokens[1]: emits
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-emits
+    matchTokens[1]: emits
+    factId: program.output.start
+  - id: recognize-echo-operation
+    matchTokens[1]: echo
+    factId: program.output
+  - id: capture-echoed-value
+    matchTokens[1]: echo
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-echo
+    matchTokens[1]: echo
+    factId: program.output.start
+  - id: recognize-echoes-operation
+    matchTokens[1]: echoes
+    factId: program.output
+  - id: capture-echoed-values
+    matchTokens[1]: echoes
+    factId: value.output
+    valueId: content
+  - id: recognize-output-start-echoes
+    matchTokens[1]: echoes
+    factId: program.output.start
+  - id: recognize-generation-intent-implement
+    matchTokens[3]: implement,program,prints
+    factId: intent.program-generation
+  - id: recognize-generation-intent-produce
+    matchTokens[3]: produce,program,prints
+    factId: intent.program-generation
+  - id: recognize-generation-intent-develop
+    matchTokens[3]: develop,program,prints
+    factId: intent.program-generation
+  - id: recognize-generation-intent-craft
+    matchTokens[3]: craft,program,prints
+    factId: intent.program-generation
+  - id: recognize-generation-intent-author
+    matchTokens[3]: author,program,prints
+    factId: intent.program-generation
+  - id: recognize-generation-intent-create-program
+    matchTokens[2]: create,program
+    factId: intent.program-generation
+  - id: recognize-generation-intent-create-script
+    matchTokens[2]: create,script
+    factId: intent.program-generation
+  - id: recognize-print-expression-plus
+    matchTokens[2]: print,+
+    factId: value.output.expression
+  - id: recognize-print-expression-minus
+    matchTokens[2]: print,"-"
+    factId: value.output.expression
+  - id: recognize-print-expression-multiply
+    matchTokens[2]: print,*
+    factId: value.output.expression
+  - id: recognize-print-expression-divide
+    matchTokens[2]: print,/
+    factId: value.output.expression
+  - id: recognize-prints-expression-plus
+    matchTokens[2]: prints,+
+    factId: value.output.expression
+  - id: recognize-prints-expression-minus
+    matchTokens[2]: prints,"-"
+    factId: value.output.expression
+  - id: recognize-prints-expression-multiply
+    matchTokens[2]: prints,*
+    factId: value.output.expression
+  - id: recognize-prints-expression-divide
+    matchTokens[2]: prints,/
+    factId: value.output.expression
+  - id: recognize-initializes-assignment
+    matchTokens[1]: initializes
+    factId: program.assignment
+  - id: recognize-declared-greeting-function
+    matchTokens[1]: function
+    factId: program.requirement.function
+    requiredAnySequences[2]:
+      - [6]: define,function,accepts,name,returns,greeting
+      - [6]: defines,function,accepts,name,returns,greeting
+    captures[4]:
+      - factId: program.requirement.function
+        valueId: name
+        stopBeforeTokens: []
+        literalValue: greet
+      - factId: program.requirement.function
+        valueId: parameters
+        stopBeforeTokens: []
+        literalValue: name
+      - factId: program.requirement.function.template
+        valueId: prefix
+        stopBeforeTokens: []
+        literalValue: "Hello, "
+      - factId: program.requirement.function.template
+        valueId: suffix
+        stopBeforeTokens: []
+        literalValue: !
+  - id: recognize-declared-greeting-samples
+    matchTokens[4]: call,two,different,names
+    factId: program.requirement.function.samples
+    searchAllSentences: true
+    captures[1]:
+      - factId: program.requirement.function.samples
+        valueId: sample
+        stopBeforeTokens: []
+        literalValue: Ada|Grace
+        collectionDelimiter: |
+  - id: recognize-declared-integer-conversion
+    matchTokens[7]: converts,text,to,integer,returns,clear,result
+    factId: program.requirement.function
+    captures[6]:
+      - factId: program.requirement.function
+        valueId: name
+        stopBeforeTokens: []
+        literalValue: convert_to_integer
+      - factId: program.requirement.function
+        valueId: parameters
+        stopBeforeTokens: []
+        literalValue: text
+      - factId: program.requirement.function.conversion
+        valueId: target
+        stopBeforeTokens: []
+        literalValue: Number
+      - factId: program.requirement.function.conversion
+        valueId: error
+        stopBeforeTokens: []
+        literalValue: ValueError
+      - factId: program.requirement.function.conversion
+        valueId: fallback
+        stopBeforeTokens: []
+        literalValue: Invalid integer
+      - factId: program.requirement.function.samples
+        valueId: sample
+        stopBeforeTokens: []
+        literalValue: 42|not-a-number
+        collectionDelimiter: |
+  - id: recognize-declared-named-integer-conversion
+    matchTokens[1]: named
+    factId: program.requirement.function
+    requiredAnySequences[1]:
+      - [8]: named,accepts,converts,to,integer,returns,clear,message
+    captures[6]:
+      - factId: program.requirement.function
+        valueId: name
+        stopBeforeSequences[1]:
+          - [1]: that
+        stopBeforeTokens: []
+      - factId: program.requirement.function
+        valueId: parameters
+        startAfterTokens[1]: accepts
+        stopBeforeSequences[1]:
+          - [2]: and,converts
+        stopBeforeTokens: []
+      - factId: program.requirement.function.conversion
+        valueId: target
+        stopBeforeTokens: []
+        literalValue: Number
+      - factId: program.requirement.function.conversion
+        valueId: error
+        stopBeforeTokens: []
+        literalValue: ValueError
+      - factId: program.requirement.function.conversion
+        valueId: fallback
+        stopBeforeTokens: []
+        literalValue: Invalid integer
+      - factId: program.requirement.function.samples
+        valueId: sample
+        stopBeforeTokens: []
+        literalValue: 42|not-a-number
+        collectionDelimiter: |
+  - id: recognize-generation-intent-write-function
+    matchTokens[3]: write,python,function
+    factId: intent.program-generation
+  - id: recognize-generation-intent-create-function
+    matchTokens[3]: create,python,function
+    factId: intent.program-generation
+  - id: recognize-declared-function-locals
+    matchTokens[1]: function
+    factId: program.requirement.function
+    captures[6]:
+      - factId: program.requirement.function
+        valueId: name
+        startAfterTokens[1]: named
+        stopBeforeSequences[1]:
+          - [1]: that
+        stopBeforeTokens: []
+      - factId: program.requirement.function
+        valueId: parameters
+        startAfterTokens[1]: takes
+        stopBeforeSequences[2]:
+          - [2]: and,sets
+          - [2]: and,set
+        collectionDelimiter: and
+        stopBeforeTokens: []
+      - factId: program.requirement.function.body
+        valueId: name
+        stopBeforeSequences[1]:
+          - [2]: and,returns
+        collectionFieldDelimiter: to
+        collectionFieldIndex: 0
+        stopBeforeTokens: []
+        collectionDelimiters[2]: and sets,and set
+        startAfterSequences[2]:
+          - [2]: and,sets
+          - [2]: and,set
+      - factId: program.requirement.function.body
+        valueId: value
+        stopBeforeSequences[1]:
+          - [2]: and,returns
+        collectionFieldDelimiter: to
+        collectionFieldIndex: 1
+        stopBeforeTokens: []
+        collectionDelimiters[2]: and sets,and set
+        startAfterSequences[2]:
+          - [2]: and,sets
+          - [2]: and,set
+        semanticExpressionKind: arithmetic
+      - factId: program.requirement.function.result
+        valueId: value
+        startAfterTokens[2]: and,returns
+        stopBeforeSequences[1]:
+          - [1]: then
+        trimSuffixCharacters: ","
+        stopBeforeTokens: []
+        semanticExpressionKind: arithmetic
+      - factId: program.requirement.function.call
+        valueId: call
+        startAfterTokens[1]: then
+        trimPrefixTokens[3]: print,display,output
+        stopBeforeTokens: []
+        semanticExpressionKind: functionCall
+    requiredAnySequences[2]:
+      - [2]: and,sets
+      - [2]: and,set
+  - id: capture-collection-loop-from
+    matchTokens[1]: each
+    factId: program.collection-loop
+    captures[2]:
+      - factId: program.collection-loop
+        valueId: item
+        stopBeforeTokens[1]: from
+      - factId: program.collection-loop
+        valueId: collection
+        startAfterTokens[1]: from
+        preserveRawValue: true
+        semanticCollectionFormat:
+          openingDelimiter: "["
+          closingDelimiter: "]"
+          itemSeparator: ","
+          itemFormats[3]:
+            - kind: number
+              escapes: []
+            - kind: text
+              openingDelimiter: '
+              closingDelimiter: '
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+            - kind: text
+              openingDelimiter: "\""
+              closingDelimiter: "\""
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+        trimSuffixCharacters: .
+    requiredAnySequences[1]:
+      - [1]: from
+    forbiddenAnySequences[6]:
+      - [1]: if
+      - [1]: only
+      - [1]: even
+      - [1]: odd
+      - [1]: to
+      - [1]: through
+  - id: capture-collection-loop-in-list
+    matchTokens[1]: each
+    factId: program.collection-loop
+    captures[2]:
+      - factId: program.collection-loop
+        valueId: item
+        stopBeforeTokens[1]: in
+      - factId: program.collection-loop
+        valueId: collection
+        startAfterTokens[1]: list
+        preserveRawValue: true
+        semanticCollectionFormat:
+          openingDelimiter: "["
+          closingDelimiter: "]"
+          itemSeparator: ","
+          itemFormats[3]:
+            - kind: number
+              escapes: []
+            - kind: text
+              openingDelimiter: '
+              closingDelimiter: '
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+            - kind: text
+              openingDelimiter: "\""
+              closingDelimiter: "\""
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+        trimSuffixCharacters: .
+    requiredAnySequences[1]:
+      - [3]: in,the,list
+    forbiddenAnySequences[5]:
+      - [1]: if
+      - [1]: only
+      - [1]: even
+      - [1]: odd
+      - [1]: to
+  - id: recognize-declared-arithmetic-function
+    matchTokens[1]: function
+    factId: program.requirement.function
+    captures[3]:
+      - factId: program.requirement.function
+        valueId: name
+        startAfterTokens[1]: named
+        stopBeforeSequences[1]:
+          - [1]: that
+      - factId: program.requirement.function
+        valueId: parameters
+        startAfterTokens[1]: takes
+        stopBeforeSequences[1]:
+          - [2]: and,returns
+        collectionDelimiter: and
+        collectionItemSeparator: ", "
+      - factId: program.requirement.function.result
+        valueId: value
+        startAfterTokens[1]: returns
+        stopBeforeSequences[7]:
+          - [2]: then,print
+          - [2]: then,display
+          - [2]: then,output
+          - [4]: and,a,function,named
+          - [3]: and,function,named
+          - [3]: a,function,named
+          - [2]: function,named
+        trimSuffixCharacters: ","
+        semanticExpressionKind: arithmetic
+    requiredAnySequences[1]:
+      - [3]: named,that,takes
+    forbiddenAnySequences[4]:
+      - [1]: when
+      - [1]: otherwise
+      - [2]: and,sets
+      - [2]: and,set
+    repeatMatches: true
+  - id: capture-range-loop-number
+    matchTokens[2]: number,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: number
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: capture-range-loop-numbers
+    matchTokens[2]: numbers,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: number
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: capture-range-loop-value
+    matchTokens[2]: value,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: value
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: capture-range-loop-values
+    matchTokens[2]: values,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: value
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: capture-range-loop-item
+    matchTokens[2]: item,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: item
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: capture-range-loop-items
+    matchTokens[2]: items,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: item
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: capture-range-loop-count
+    matchTokens[2]: count,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: count
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: capture-range-loop-counts
+    matchTokens[2]: counts,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: count
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: capture-range-loop-i
+    matchTokens[2]: i,from
+    factId: program.range-loop
+    captures[5]:
+      - factId: program.range-loop
+        valueId: item
+        literalValue: i
+      - factId: program.range-loop
+        valueId: start
+        startAfterTokens: []
+        stopBeforeTokens[2]: to,through
+      - factId: program.range-loop
+        valueId: end
+        startAfterSequences[2]:
+          - [1]: to
+          - [1]: through
+        numericOffset: 1
+      - factId: program.iteration
+        valueId: kind
+        literalValue: range
+      - factId: program.output.start
+        valueId: kind
+        literalValue: print
+    requiredAnySequences[2]:
+      - [1]: to
+      - [1]: through
+    forbiddenAnySequences[7]:
+      - [1]: function
+      - [1]: named
+      - [1]: list
+      - [1]: dictionary
+      - [1]: array
+      - [1]: map
+      - [1]: sort
+  - id: recognize-json-round-trip-python
+    matchTokens[1]: python
+    factId: language.python
+    requiredAnySequences[2]:
+      - [1]: program
+      - [1]: script
+  - id: recognize-json-round-trip-generation-intent
+    matchTokens[1]: program
+    factId: intent.program-generation
+    requiredAnySequences[6]:
+      - [1]: write
+      - [1]: create
+      - [1]: generate
+      - [1]: build
+      - [1]: make
+      - [1]: define
+  - id: capture-grouped-record-aggregation
+    matchTokens[2]: list,of
+    factId: program.record-aggregation
+    captures[3]:
+      - factId: program.record-aggregation
+        valueId: record
+        stopBeforeTokens[1]: records
+      - factId: program.record-aggregation
+        valueId: group
+        startAfterTokens[1]: by
+        stopBeforeTokens[1]: and
+      - factId: program.record-aggregation
+        valueId: measure
+        startAfterTokens[1]: total
+    requiredAnySequences[2]:
+      - [1]: groups
+      - [1]: organizes
+    forbiddenAnySequences: []
+  - id: recognize-record-aggregation-calculates
+    matchTokens[1]: calculates
+    factId: program.record-aggregation.intent
+    requiredAnySequences[2]:
+      - [1]: groups
+      - [1]: organizes
+  - id: recognize-record-aggregation-computes
+    matchTokens[1]: computes
+    factId: program.record-aggregation.intent
+    requiredAnySequences[2]:
+      - [1]: groups
+      - [1]: organizes
+  - id: recognize-record-aggregation-sums
+    matchTokens[1]: sums
+    factId: program.record-aggregation.intent
+    requiredAnySequences[2]:
+      - [1]: groups
+      - [1]: organizes
+  - id: recognize-declared-branching-function
+    matchTokens[1]: function
+    factId: program.requirement.function
+    captures[6]:
+      - factId: program.requirement.function
+        valueId: name
+        startAfterTokens[1]: named
+        stopBeforeSequences[1]:
+          - [1]: that
+        stopBeforeTokens: []
+      - factId: program.requirement.function
+        valueId: parameters
+        startAfterTokens[1]: takes
+        stopBeforeSequences[1]:
+          - [2]: and,returns
+        collectionDelimiter: and
+        stopBeforeTokens: []
+      - factId: program.requirement.function.branches
+        valueId: value
+        startAfterTokens[1]: returns
+        stopBeforeSequences[1]:
+          - [3]: and,otherwise,returns
+        collectionFieldDelimiter: when
+        collectionFieldIndex: 0
+        stopBeforeTokens: []
+        preserveRawValue: true
+        trimSuffixCharacters: ","
+        collectionDelimiters[2]: ", returns",", and returns"
+        semanticExpressionKind: value
+      - factId: program.requirement.function.branches
+        valueId: condition
+        startAfterTokens[1]: returns
+        stopBeforeSequences[1]:
+          - [3]: and,otherwise,returns
+        collectionFieldDelimiter: when
+        collectionFieldIndex: 1
+        stopBeforeTokens: []
+        preserveRawValue: true
+        trimSuffixCharacters: ","
+        collectionDelimiters[2]: ", returns",", and returns"
+        semanticExpressionKind: boolean
+      - factId: program.requirement.function.otherwise
+        valueId: value
+        startAfterSequences[1]:
+          - [3]: and,otherwise,returns
+        stopBeforeSequences[1]:
+          - [1]: then
+        trimSuffixCharacters: ","
+        stopBeforeTokens: []
+        preserveRawValue: true
+        semanticExpressionKind: value
+      - factId: program.requirement.function.call
+        valueId: call
+        startAfterTokens[1]: then
+        trimPrefixTokens[3]: print,display,output
+        stopBeforeTokens: []
+        preserveRawValue: true
+        semanticExpressionKind: functionCall
+    requiredAnySequences: []
+    requiredAllSequences[5]:
+      - [1]: named
+      - [1]: takes
+      - [1]: when
+      - [3]: and,otherwise,returns
+      - [1]: then
+  - id: recognize-collection-filter-function-name
+    matchTokens[2]: function,named
+    factId: program.collection-filter.signature
+    captures[1]:
+      - factId: program.collection-filter.signature
+        valueId: name
+        stopBeforeTokens[1]: that
+    requiredAllSequences[2]:
+      - [3]: function,named,that
+      - [4]: new,list,containing,only
+  - id: default-collection-filter-function-name
+    matchTokens[1]: function
+    factId: program.collection-filter.signature
+    captures[1]{factId,valueId,literalValue}:
+      program.collection-filter.signature,name,filter_values
+    forbiddenAnySequences[1]:
+      - [1]: average
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: default-average-filter-function-name
+    matchTokens[1]: average
+    factId: program.collection-filter.signature
+    captures[1]{factId,valueId,literalValue}:
+      program.collection-filter.signature,name,above_average
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-parameter-receives
+    matchTokens[3]: function,receives,list
+    factId: program.collection-filter.signature
+    captures[1]:
+      - factId: program.collection-filter.signature
+        valueId: parameter
+        startAfterSequences[1]:
+          - [2]: numbers,named
+        stopBeforeSequences[2]:
+          - [2]: and,returns
+          - [2]: and,return
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-parameter-accepts
+    matchTokens[3]: function,accepts,list
+    factId: program.collection-filter.signature
+    captures[1]:
+      - factId: program.collection-filter.signature
+        valueId: parameter
+        startAfterSequences[1]:
+          - [2]: numbers,named
+        stopBeforeSequences[2]:
+          - [2]: and,returns
+          - [2]: and,return
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: default-collection-filter-parameter
+    matchTokens[1]: function
+    factId: program.collection-filter.signature
+    captures[1]{factId,valueId,literalValue}:
+      program.collection-filter.signature,parameter,values
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-item
+    matchTokens[2]: function,only
+    factId: program.collection-filter.signature
+    captures[2]:
+      - factId: program.collection-filter.signature
+        valueId: item
+        stopBeforeTokens[1]: values
+      - factId: program.collection-filter.condition
+        valueId: item
+        stopBeforeTokens[1]: values
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: default-collection-filter-item
+    matchTokens[1]: function
+    factId: program.collection-filter.signature
+    captures[2]{factId,valueId,literalValue}:
+      program.collection-filter.signature,item,value
+      program.collection-filter.condition,item,value
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-1
+    matchTokens[5]: greater,than,or,equal,to
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,>=,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-2
+    matchTokens[2]: at,least
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,>=,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-3
+    matchTokens[5]: less,than,or,equal,to
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,<=,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-4
+    matchTokens[2]: at,most
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,<=,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-5
+    matchTokens[2]: greater,than
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,>,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-6
+    matchTokens[2]: more,than
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,>,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-7
+    matchTokens[2]: less,than
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,<,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-8
+    matchTokens[1]: below
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,<,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-9
+    matchTokens[3]: not,equal,to
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,!=,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-10
+    matchTokens[2]: equal,to
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,==,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: capture-collection-filter-operator-11
+    matchTokens[1]: equals
+    factId: program.collection-filter.comparison
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind}:
+      program.collection-filter.comparison,operator,==,comparisonOperator
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+  - id: recognize-collection-filter-average-threshold
+    matchTokens[1]: average
+    factId: program.collection-filter.average
+    requiredAllSequences[3]:
+      - [1]: function
+      - [1]: only
+      - [4]: new,list,containing,only
+  - id: recognize-collection-filter-requirement
+    matchTokens[4]: new,list,containing,only
+    factId: program.collection-filter
+  - id: capture-collection-filter-threshold-1
+    matchTokens[6]: only,greater,than,or,equal,to
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-2
+    matchTokens[3]: only,at,least
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-3
+    matchTokens[6]: only,less,than,or,equal,to
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-4
+    matchTokens[3]: only,at,most
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-5
+    matchTokens[3]: only,greater,than
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-6
+    matchTokens[3]: only,more,than
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-7
+    matchTokens[3]: only,less,than
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-8
+    matchTokens[2]: only,below
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-9
+    matchTokens[4]: only,not,equal,to
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-10
+    matchTokens[3]: only,equal,to
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: capture-collection-filter-threshold-11
+    matchTokens[2]: only,equals
+    factId: program.collection-filter.threshold
+    captures[1]:
+      - factId: program.collection-filter.threshold
+        valueId: expression
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+        preserveRawValue: true
+        semanticExpressionKind: arithmetic
+    requiredAllSequences[1]:
+      - [4]: new,list,containing,only
+    forbiddenAnySequences[1]:
+      - [1]: average
+  - id: recognize-declared-arithmetic-function-call
+    matchTokens[1]: then
+    factId: program.requirement.function.call
+    captures[1]:
+      - factId: program.requirement.function.call
+        valueId: call
+        startAfterSequences[3]:
+          - [1]: print
+          - [1]: display
+          - [1]: output
+        semanticExpressionKind: functionCall
+        optionalExpression: true
+    requiredAnySequences[3]:
+      - [2]: then,print
+      - [2]: then,display
+      - [2]: then,output
+    forbiddenAnySequences[4]:
+      - [1]: when
+      - [1]: otherwise
+      - [2]: and,sets
+      - [2]: and,set
+  - id: recognize-declared-file-line-count
+    matchTokens[6]: reads,text,file,counts,non-empty,lines
+    factId: program.requirement.file-lines
+    captures[4]:
+      - factId: program.requirement.file-lines
+        valueId: path
+        stopBeforeTokens: []
+        literalValue: input.txt
+        collectionDelimiter: |
+      - factId: program.requirement.file-lines
+        valueId: stream
+        stopBeforeTokens: []
+        literalValue: input_file
+        collectionDelimiter: |
+      - factId: program.requirement.file-lines
+        valueId: item
+        stopBeforeTokens: []
+        literalValue: line
+        collectionDelimiter: |
+      - factId: program.requirement.file-lines
+        valueId: counter
+        stopBeforeTokens: []
+        literalValue: line_count
+        collectionDelimiter: |
+  - id: recognize-declared-directory-listing
+    matchTokens[11]: directory,path,reports,names,sizes,files,inside,handling,missing,directory,cleanly
+    factId: program.requirement.directory-listing
+    captures[11]:
+      - factId: program.requirement.directory-listing
+        valueId: directory
+        stopBeforeTokens: []
+        literalValue: directory
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: item
+        stopBeforeTokens: []
+        literalValue: entry
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: member
+        stopBeforeTokens: []
+        literalValue: name
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: size-call
+        stopBeforeTokens: []
+        literalValue: stat
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: size-member
+        stopBeforeTokens: []
+        literalValue: st_size
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: filter
+        stopBeforeTokens: []
+        literalValue: is_file
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: error
+        stopBeforeTokens: []
+        literalValue: FileNotFoundError
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: position
+        stopBeforeTokens: []
+        literalValue: "1"
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: recovery
+        stopBeforeTokens: []
+        literalValue: "Directory not found: {0}"
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: imports
+        stopBeforeTokens: []
+        literalValue: os|sys
+        collectionDelimiter: |
+      - factId: program.requirement.directory-listing
+        valueId: message
+        stopBeforeTokens: []
+        literalValue: "{0}: {1} bytes"
+        collectionDelimiter: |
+  - id: recognize-declared-serialization-round-trip
+    matchTokens[1]: dictionaries
+    factId: program.requirement.serialization-round-trip
+    captures[10]:
+      - factId: program.requirement.serialization-round-trip
+        valueId: records
+        stopBeforeTokens: []
+        literalValue: records
+      - factId: program.requirement.serialization-round-trip
+        valueId: path
+        stopBeforeTokens: []
+        literalValue: records.json
+      - factId: program.requirement.serialization-round-trip
+        valueId: result-prefix
+        stopBeforeTokens: []
+        literalValue: loaded_
+      - factId: program.requirement.serialization-round-trip
+        valueId: output-stream
+        stopBeforeTokens: []
+        literalValue: output_file
+      - factId: program.requirement.serialization-round-trip
+        valueId: input-stream
+        stopBeforeTokens: []
+        literalValue: input_file
+      - factId: program.requirement.serialization-round-trip
+        valueId: format
+        stopBeforeTokens: []
+        literalValue: json
+      - factId: program.requirement.serialization-round-trip
+        valueId: indent
+        stopBeforeTokens: []
+        literalValue: "2"
+      - factId: program.requirement.serialization-round-trip
+        valueId: module
+        stopBeforeTokens: []
+        literalValue: json
+      - factId: program.requirement.serialization-round-trip
+        valueId: fields
+        stopBeforeTokens: []
+        literalValue: name|age
+        collectionDelimiter: |
+      - factId: program.requirement.serialization-round-trip
+        valueId: values
+        stopBeforeTokens: []
+        literalValue: Ada|36|Grace|85
+        collectionDelimiter: |
+    requiredAnySequences[2]:
+      - [3]: loads,it,back
+      - [3]: load,it,back
+  - id: capture-declared-serialization-records-name
+    matchTokens[2]: dictionaries,named
+    factId: program.requirement.serialization-round-trip
+    captures[1]:
+      - factId: program.requirement.serialization-round-trip
+        valueId: records
+        startAfterTokens: []
+        stopBeforeTokens[1]: to
+    requiredAnySequences[2]:
+      - [3]: loads,it,back
+      - [3]: load,it,back
+  - id: capture-declared-serialization-path-name
+    matchTokens[2]: file,named
+    factId: program.requirement.serialization-round-trip
+    captures[1]:
+      - factId: program.requirement.serialization-round-trip
+        valueId: path
+        startAfterTokens: []
+        stopBeforeTokens[1]: and
+    requiredAnySequences[2]:
+      - [3]: loads,it,back
+      - [3]: load,it,back
+  - id: recognize-accumulation-starts
+    matchTokens[2]: starts,adds
+    factId: program.accumulation
+  - id: recognize-accumulation-initializes
+    matchTokens[2]: initializes,adds
+    factId: program.accumulation
+  - id: capture-accumulation-name-starts
+    matchTokens[1]: starts
+    factId: program.accumulation
+    captures[1]:
+      - factId: program.accumulation
+        valueId: accumulator
+        stopBeforeTokens[1]: at
+    requiredAllSequences[2]:
+      - [1]: starts
+      - [2]: adds,each
+  - id: capture-accumulation-name-initializes
+    matchTokens[1]: initializes
+    factId: program.accumulation
+    captures[1]:
+      - factId: program.accumulation
+        valueId: accumulator
+        stopBeforeTokens[1]: to
+    requiredAllSequences[2]:
+      - [1]: initializes
+      - [2]: adds,each
+  - id: capture-accumulation-initial-starts
+    matchTokens[1]: at
+    factId: program.accumulation
+    requiredAllSequences[2]:
+      - [1]: starts
+      - [2]: adds,each
+    captures[1]:
+      - factId: program.accumulation
+        valueId: initial
+        stopBeforeTokens[1]: and
+  - id: capture-accumulation-initial-initializes
+    matchTokens[1]: to
+    factId: program.accumulation
+    requiredAllSequences[2]:
+      - [1]: initializes
+      - [2]: adds,each
+    captures[1]:
+      - factId: program.accumulation
+        valueId: initial
+        stopBeforeTokens[1]: and
+  - id: capture-accumulation-item
+    matchTokens[1]: each
+    factId: program.accumulation
+    requiredAllSequences[1]:
+      - [2]: adds,each
+    captures[1]:
+      - factId: program.accumulation
+        valueId: item
+        stopBeforeTokens[1]: in
+  - id: capture-accumulation-collection
+    matchTokens[1]: in
+    factId: program.accumulation
+    requiredAllSequences[1]:
+      - [2]: adds,each
+    captures[1]:
+      - factId: program.accumulation
+        valueId: collection
+        stopBeforeTokens[1]: to
+        preserveRawValue: true
+        semanticCollectionFormat:
+          openingDelimiter: "["
+          closingDelimiter: "]"
+          itemSeparator: ","
+          itemFormats[3]:
+            - kind: number
+              escapes: []
+            - kind: text
+              openingDelimiter: '
+              closingDelimiter: '
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+            - kind: text
+              openingDelimiter: "\""
+              closingDelimiter: "\""
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+        trimSuffixCharacters: .
+  - id: capture-accumulation-output-prints
+    matchTokens[1]: prints
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    requiredAllSequences[1]:
+      - [2]: adds,each
+  - id: capture-accumulation-output-displays
+    matchTokens[1]: displays
+    factId: program.requirement.output
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[3]:
+          - [1]: then
+          - [1]: otherwise
+          - [1]: else
+    requiredAllSequences[1]:
+      - [2]: adds,each
+  - id: recognize-manual-list-accumulation
+    matchTokens[3]: calculates,their,total
+    factId: program.accumulation
+    requiredAllSequences[1]:
+      - [3]: list,of,numbers
+  - id: capture-manual-list-accumulator
+    matchTokens[1]: their
+    factId: program.accumulation
+    requiredAllSequences[1]:
+      - [3]: list,of,numbers
+    captures[1]:
+      - factId: program.accumulation
+        valueId: accumulator
+        stopBeforeSequences[2]:
+          - [1]: without
+          - [1]: using
+  - id: capture-manual-list-output
+    matchTokens[2]: calculates,their
+    factId: program.requirement.output
+    requiredAllSequences[1]:
+      - [3]: list,of,numbers
+    captures[1]:
+      - factId: program.requirement.output
+        valueId: value
+        semanticExpressionKind: value
+        preserveRawValue: true
+        stopBeforeSequences[2]:
+          - [1]: without
+          - [1]: using
+  - id: recognize-number-variable-declarations
+    matchTokens[4]: stores,numbers,in,variables
+    factId: program.declaration.numbers
+  - id: capture-number-variable-count
+    matchTokens[1]: stores
+    factId: program.declaration.numbers
+    requiredAllSequences[1]:
+      - [2]: in,variables
+    captures[1]:
+      - factId: program.declaration.numbers
+        valueId: count
+        stopBeforeTokens[1]: numbers
+  - id: capture-number-variable-sum-name
+    matchTokens[2]: prints,the
+    factId: program.declaration.numbers
+    requiredAllSequences[1]:
+      - [2]: in,variables
+    captures[1]{factId,valueId}:
+      program.declaration.numbers,sum
+  - id: capture-number-variable-output
+    matchTokens[2]: prints,the
+    factId: program.requirement.output
+    requiredAllSequences[1]:
+      - [2]: in,variables
+    captures[1]{factId,valueId,semanticExpressionKind,preserveRawValue}:
+      program.requirement.output,value,value,true
+  - id: recognize-sign-classification
+    matchTokens[1]: integer
+    factId: program.classification.sign
+    requiredAnySequences[2]:
+      - [2]: integer,is
+      - [2]: integer,as
+    requiredAllSequences[3]:
+      - [1]: positive
+      - [1]: negative
+      - [1]: zero
+  - id: capture-sign-positive-label-report
+    matchTokens[1]: is
+    factId: program.classification.sign
+    requiredAllSequences[3]:
+      - [4]: whether,an,integer,is
+      - [1]: negative
+      - [1]: zero
+    captures[1]:
+      - factId: program.classification.sign
+        valueId: positive
+        stopBeforeTokens[1]: negative
+        trimSuffixCharacters: ",."
+  - id: capture-sign-positive-label-phrase
+    matchTokens[1]: as
+    factId: program.classification.sign
+    requiredAllSequences[3]:
+      - [4]: classifies,an,integer,as
+      - [1]: negative
+      - [1]: zero
+    captures[1]:
+      - factId: program.classification.sign
+        valueId: positive
+        stopBeforeTokens[1]: negative
+        trimSuffixCharacters: ",."
+  - id: capture-sign-negative-label-report
+    matchTokens[1]: positive
+    factId: program.classification.sign
+    requiredAllSequences[2]:
+      - [4]: whether,an,integer,is
+      - [1]: zero
+    captures[1]:
+      - factId: program.classification.sign
+        valueId: negative
+        trimSuffixCharacters: ",."
+        stopBeforeSequences[1]:
+          - [1]: or
+  - id: capture-sign-negative-label-phrase
+    matchTokens[1]: positive
+    factId: program.classification.sign
+    requiredAllSequences[2]:
+      - [4]: classifies,an,integer,as
+      - [1]: zero
+    captures[1]:
+      - factId: program.classification.sign
+        valueId: negative
+        trimSuffixCharacters: ",."
+        stopBeforeSequences[1]:
+          - [1]: or
+  - id: capture-sign-zero-label
+    matchTokens[1]: negative
+    factId: program.classification.sign
+    captures[1]:
+      - factId: program.classification.sign
+        valueId: zero
+        trimSuffixCharacters: ",."
+        startAfterTokens[1]: or
+    requiredAllSequences[1]:
+      - [1]: positive
+    requiredAnySequences[2]:
+      - [4]: whether,an,integer,is
+      - [4]: classifies,an,integer,as
+  - id: capture-parity-filter-predicate
+    matchTokens[3]: if,it,is
+    factId: program.parity-filter
+    requiredAllSequences[1]:
+      - [2]: only,if
+    captures[1]{factId,valueId,trimSuffixCharacters}:
+      program.parity-filter,parity,",."
+  - id: recognize-even-numbers-from-a-list
+    matchTokens[4]: only,the,even,numbers
+    factId: program.parity-filter
+    requiredAllSequences[1]:
+      - [3]: from,a,list
+    captures[1]{factId,valueId,literalValue}:
+      program.parity-filter,parity,even
+  - id: recognize-odd-numbers-from-a-list
+    matchTokens[4]: only,the,odd,numbers
+    factId: program.parity-filter
+    requiredAllSequences[1]:
+      - [3]: from,a,list
+    captures[1]{factId,valueId,literalValue}:
+      program.parity-filter,parity,odd
+  - id: capture-parity-filter-item-in-list
+    matchTokens[1]: each
+    factId: program.parity-filter
+    requiredAllSequences[2]:
+      - [2]: only,if
+      - [1]: in
+    captures[2]:
+      - factId: program.parity-filter
+        valueId: item
+        stopBeforeTokens[1]: in
+      - factId: program.parity-filter
+        valueId: collection
+        preserveRawValue: true
+        semanticCollectionFormat:
+          openingDelimiter: "["
+          closingDelimiter: "]"
+          itemSeparator: ","
+          itemFormats[3]:
+            - kind: number
+              escapes: []
+            - kind: text
+              openingDelimiter: '
+              closingDelimiter: '
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+            - kind: text
+              openingDelimiter: "\""
+              closingDelimiter: "\""
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+        stopBeforeSequences[1]:
+          - [2]: only,if
+        trimSuffixCharacters: ",."
+        startAfterTokens[1]: in
+  - id: capture-parity-filter-item-from-list
+    matchTokens[1]: each
+    factId: program.parity-filter
+    requiredAllSequences[2]:
+      - [2]: only,if
+      - [1]: from
+    captures[2]:
+      - factId: program.parity-filter
+        valueId: item
+        stopBeforeTokens[1]: from
+      - factId: program.parity-filter
+        valueId: collection
+        preserveRawValue: true
+        semanticCollectionFormat:
+          openingDelimiter: "["
+          closingDelimiter: "]"
+          itemSeparator: ","
+          itemFormats[3]:
+            - kind: number
+              escapes: []
+            - kind: text
+              openingDelimiter: '
+              closingDelimiter: '
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+            - kind: text
+              openingDelimiter: "\""
+              closingDelimiter: "\""
+              escapes[6]{sequence,value}:
+                "\\\\","\\"
+                "\\'",'
+                "\\\"","\""
+                "\\n","\n"
+                "\\r","\r"
+                "\\t","\t"
+        stopBeforeSequences[1]:
+          - [2]: only,if
+        trimSuffixCharacters: ",."
+        startAfterTokens[1]: from
+  - id: capture-dictionary-literal-name
+    matchTokens[1]: named
+    factId: program.declaration.dictionary
+    requiredAllSequences[2]:
+      - [2]: dictionary,named
+      - [1]: stores
+    captures[1]:
+      - factId: program.declaration.dictionary
+        valueId: name
+        stopBeforeTokens[1]: then
+    searchAllSentences: true
+  - id: capture-dictionary-literal-keys
+    matchTokens[1]: stores
+    factId: program.declaration.dictionary
+    requiredAllSequences[1]:
+      - [2]: dictionary,named
+    captures[1]:
+      - factId: program.declaration.dictionary
+        valueId: keys
+        stopBeforeSequences[2]:
+          - [1]: as
+          - [1]: in
+        collectionDelimiter: ","
+        collectionFieldDelimiter: ":"
+        collectionFieldIndex: 0
+        trimSuffixCharacters: .
+        preserveRawValue: true
+    searchAllSentences: true
+  - id: capture-dictionary-literal-values
+    matchTokens[1]: stores
+    factId: program.declaration.dictionary
+    requiredAllSequences[1]:
+      - [2]: dictionary,named
+    captures[1]:
+      - factId: program.declaration.dictionary
+        valueId: values
+        stopBeforeSequences[2]:
+          - [1]: as
+          - [1]: in
+        collectionDelimiter: ","
+        collectionFieldDelimiter: ":"
+        collectionFieldIndex: 1
+        trimSuffixCharacters: .
+        preserveRawValue: true
+    searchAllSentences: true
+  - id: capture-dictionary-literal-key-name
+    matchTokens[1]: each
+    factId: program.declaration.dictionary
+    requiredAllSequences[3]:
+      - [2]: dictionary,named
+      - [1]: stores
+      - [1]: its
+    captures[1]:
+      - factId: program.declaration.dictionary
+        valueId: key
+        stopBeforeTokens[2]: and,with
+    searchAllSentences: true
+  - id: capture-dictionary-literal-value-name
+    matchTokens[1]: its
+    factId: program.declaration.dictionary
+    requiredAllSequences[2]:
+      - [2]: dictionary,named
+      - [1]: stores
+    captures[1]{factId,valueId,trimSuffixCharacters}:
+      program.declaration.dictionary,value,.
+    searchAllSentences: true
+  - id: recognize-dictionary-mapping-length
+    matchTokens[2]: maps,each
+    factId: program.mapping.dictionary
+    requiredAllSequences[1]:
+      - [3]: number,of,characters
+    captures[2]:
+      - factId: program.mapping.dictionary
+        valueId: kind
+        literalValue: length
+      - factId: program.mapping.dictionary
+        valueId: item
+        stopBeforeTokens[1]: to
+    searchAllSentences: true
+  - id: recognize-dictionary-mapping-square
+    matchTokens[2]: maps,each
+    factId: program.mapping.dictionary
+    requiredAllSequences[1]:
+      - [2]: to,square
+    captures[2]:
+      - factId: program.mapping.dictionary
+        valueId: kind
+        literalValue: square
+      - factId: program.mapping.dictionary
+        valueId: item
+        stopBeforeTokens[1]: to
+    searchAllSentences: true
+  - id: recognize-dictionary-mapping-offset
+    matchTokens[2]: maps,each
+    factId: program.mapping.dictionary
+    requiredAllSequences[1]:
+      - [2]: to,value
+    captures[2]:
+      - factId: program.mapping.dictionary
+        valueId: kind
+        literalValue: offset
+      - factId: program.mapping.dictionary
+        valueId: item
+        stopBeforeTokens[1]: to
+    searchAllSentences: true
+  - id: capture-dictionary-mapping-parameter
+    matchTokens[2]: list,of
+    factId: program.mapping.dictionary
+    requiredAllSequences[1]:
+      - [2]: dictionary,maps
+    captures[1]:
+      - factId: program.mapping.dictionary
+        valueId: parameter
+        stopBeforeSequences[5]:
+          - [1]: creates
+          - [1]: builds
+          - [1]: makes
+          - [1]: which
+          - [1]: that
+        trimSuffixCharacters: ","
+    searchAllSentences: true
+  - id: capture-dictionary-mapping-offset
+    matchTokens[1]: +
+    factId: program.mapping.dictionary
+    requiredAllSequences[1]:
+      - [2]: to,value
+    captures[1]{factId,valueId,trimSuffixCharacters}:
+      program.mapping.dictionary,offset,.
+    searchAllSentences: true
+  - id: capture-dictionary-mapping-result
+    matchTokens[1]: named
+    factId: program.mapping.dictionary
+    requiredAllSequences[2]:
+      - [2]: dictionary,named
+      - [2]: maps,each
+    captures[1]:
+      - factId: program.mapping.dictionary
+        valueId: result
+        stopBeforeSequences[2]:
+          - [1]: that
+          - [1]: then
+    searchAllSentences: true
+  - id: recognize-record-sort-request
+    matchTokens[1]: sorted
+    factId: program.sort.records
+    captures[1]{factId,valueId,literalValue}:
+      program.sort.records,kind,records
+    requiredAllSequences[1]:
+      - [3]: records,sorted,by
+    searchAllSentences: true
+    forbiddenAnySequences[2]:
+      - [2]: those,fields
+      - [4]: list,of,field,names
+  - id: capture-record-sort-function-name
+    matchTokens[2]: function,named
+    factId: program.sort.records
+    captures[1]:
+      - factId: program.sort.records
+        valueId: function
+        stopBeforeTokens[1]: that
+    requiredAllSequences[1]:
+      - [3]: records,sorted,by
+    searchAllSentences: true
+    forbiddenAnySequences[2]:
+      - [2]: those,fields
+      - [4]: list,of,field,names
+  - id: capture-record-sort-records-name
+    matchTokens[2]: records,named
+    factId: program.sort.records
+    captures[1]:
+      - factId: program.sort.records
+        valueId: records
+        stopBeforeTokens[1]: and
+    requiredAllSequences[1]:
+      - [3]: records,sorted,by
+    searchAllSentences: true
+    forbiddenAnySequences[2]:
+      - [2]: those,fields
+      - [4]: list,of,field,names
+  - id: capture-record-sort-field-parameter
+    matchTokens[3]: field,name,named
+    factId: program.sort.records
+    captures[1]:
+      - factId: program.sort.records
+        valueId: field
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+    requiredAllSequences[1]:
+      - [3]: records,sorted,by
+    searchAllSentences: true
+    forbiddenAnySequences[2]:
+      - [2]: those,fields
+      - [4]: list,of,field,names
+  - id: recognize-record-sort-descending
+    matchTokens[2]: descending,order
+    factId: program.sort.records
+    captures[1]{factId,valueId,literalValue}:
+      program.sort.records,order,descending
+    requiredAllSequences[1]:
+      - [3]: records,sorted,by
+    searchAllSentences: true
+    forbiddenAnySequences[2]:
+      - [2]: those,fields
+      - [4]: list,of,field,names
+  - id: recognize-record-sort-reverse
+    matchTokens[2]: reverse,order
+    factId: program.sort.records
+    captures[1]{factId,valueId,literalValue}:
+      program.sort.records,order,descending
+    requiredAllSequences[1]:
+      - [3]: records,sorted,by
+    searchAllSentences: true
+    forbiddenAnySequences[2]:
+      - [2]: those,fields
+      - [4]: list,of,field,names
+  - id: recognize-record-sort-case-insensitive-spaced
+    matchTokens[2]: case,insensitively
+    factId: program.sort.records
+    captures[1]{factId,valueId,literalValue}:
+      program.sort.records,sensitivity,case-insensitive
+    requiredAllSequences[1]:
+      - [3]: records,sorted,by
+    searchAllSentences: true
+    forbiddenAnySequences[2]:
+      - [2]: those,fields
+      - [4]: list,of,field,names
+  - id: recognize-record-sort-case-insensitive
+    matchTokens[1]: case-insensitively
+    factId: program.sort.records
+    captures[1]{factId,valueId,literalValue}:
+      program.sort.records,sensitivity,case-insensitive
+    requiredAllSequences[1]:
+      - [3]: records,sorted,by
+    searchAllSentences: true
+    forbiddenAnySequences[2]:
+      - [2]: those,fields
+      - [4]: list,of,field,names
+  - id: recognize-record-sort-fields-request
+    matchTokens[2]: those,fields
+    factId: program.sort.fields
+    captures[1]{factId,valueId,literalValue}:
+      program.sort.fields,kind,fields
+    requiredAllSequences[1]:
+      - [2]: those,fields
+    searchAllSentences: true
+  - id: capture-record-sort-fields-function-name
+    matchTokens[2]: function,named
+    factId: program.sort.fields
+    captures[1]:
+      - factId: program.sort.fields
+        valueId: function
+        stopBeforeTokens[1]: that
+    requiredAllSequences[1]:
+      - [2]: those,fields
+    searchAllSentences: true
+  - id: capture-record-sort-fields-records-name
+    matchTokens[2]: records,named
+    factId: program.sort.fields
+    captures[1]:
+      - factId: program.sort.fields
+        valueId: records
+        stopBeforeTokens[1]: and
+    requiredAllSequences[1]:
+      - [2]: those,fields
+    searchAllSentences: true
+  - id: capture-record-sort-fields-keys-name
+    matchTokens[3]: field,names,named
+    factId: program.sort.fields
+    captures[1]:
+      - factId: program.sort.fields
+        valueId: keys
+        stopBeforeTokens[1]: then
+        trimSuffixCharacters: ","
+    requiredAllSequences[1]:
+      - [2]: those,fields
+    searchAllSentences: true
+  - id: recognize-record-sort-fields-case-insensitive-spaced
+    matchTokens[2]: case,insensitively
+    factId: program.sort.fields
+    captures[1]{factId,valueId,literalValue}:
+      program.sort.fields,sensitivity,case-insensitive
+    requiredAllSequences[1]:
+      - [2]: those,fields
+    searchAllSentences: true
+  - id: recognize-record-sort-fields-case-insensitive
+    matchTokens[1]: case-insensitively
+    factId: program.sort.fields
+    captures[1]{factId,valueId,literalValue}:
+      program.sort.fields,sensitivity,case-insensitive
+    requiredAllSequences[1]:
+      - [2]: those,fields
+    searchAllSentences: true
+  - id: capture-generic-while-condition
+    matchTokens[1]: while
+    factId: program.requirement.while
+    captures[1]:
+      - factId: program.requirement.while
+        valueId: condition
+        stopBeforeTokens[1]: then
+        semanticExpressionKind: boolean
+        preserveRawValue: true
+    requiredAllSequences[1]:
+      - [1]: then
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    repeatMatches: true
+    searchAllSentences: true
+    forbiddenFollowingMatchTokens[3]: key,is,held
+  - id: capture-generic-import
+    matchTokens[1]: import
+    factId: program.requirement.import
+    captures[1]:
+      - factId: program.requirement.import
+        valueId: module
+        stopBeforeTokens[2]: then,and
+    repeatMatches: true
+    searchAllSentences: true
+  - id: recognize-pygame-module-use
+    matchTokens[2]: using,pygame
+    factId: program.requirement.import
+    captures[1]{factId,valueId,literalValue}:
+      program.requirement.import,module,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-declared-api-invocation
+    matchTokens[2]: invoke,api
+    factId: program.requirement.api-call
+    captures[1]:
+      - factId: program.requirement.api-call
+        valueId: contract
+        stopBeforeTokens[5]: then,and,with,saving,save
+    repeatMatches: true
+    searchAllSentences: true
+  - id: recognize-pygame-initialize
+    matchTokens[2]: initialize,pygame
+    factId: program.requirement.api-call
+    captures[1]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-init
+    repeatMatches: true
+    searchAllSentences: true
+  - id: recognize-pygame-quit
+    matchTokens[2]: quit,pygame
+    factId: program.requirement.api-call
+    captures[1]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-quit
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-generic-collection-iteration
+    matchTokens[2]: for,each
+    factId: program.requirement.iteration
+    captures[2]:
+      - factId: program.requirement.iteration
+        valueId: item
+        stopBeforeTokens[1]: in
+      - factId: program.requirement.iteration
+        valueId: source
+        startAfterTokens[1]: in
+        stopBeforeTokens[1]: then
+        semanticExpressionKind: value
+        preserveRawValue: true
+    requiredAllSequences[1]:
+      - [1]: then
+    forbiddenAnySequences[1]:
+      - [2]: function,named
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-repetition-end
+    matchTokens[2]: end,repetition
+    factId: program.requirement.repetition-end
+    captures[1]{factId,valueId,literalValue}:
+      program.requirement.repetition-end,end,end
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-api-argument-values
+    matchTokens[2]: with,arguments
+    factId: program.requirement.api-arguments
+    captures[1]:
+      - factId: program.requirement.api-arguments
+        valueId: values
+        stopBeforeTokens[3]: then,saving,save
+        semanticExpressionKind: arguments
+        preserveRawValue: true
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-api-result-saving
+    matchTokens[3]: saving,result,as
+    factId: program.requirement.api-result
+    captures[1]:
+      - factId: program.requirement.api-result
+        valueId: name
+        stopBeforeTokens[2]: then,and
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-api-result-save
+    matchTokens[3]: save,result,as
+    factId: program.requirement.api-result
+    captures[1]:
+      - factId: program.requirement.api-result
+        valueId: name
+        stopBeforeTokens[2]: then,and
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-window-dimensions
+    matchTokens[2]: open,window
+    factId: program.requirement.api-call
+    captures[4]:
+      - factId: program.requirement.api-call
+        valueId: contract
+        literalValue: pygame-window-dimensions
+      - factId: program.requirement.api-parameters
+        valueId: argument0
+        startAfterTokens[1]: is
+        stopBeforeTokens[1]: wide
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-parameters
+        valueId: argument1
+        startAfterTokens[2]: wide,and
+        stopBeforeTokens[1]: tall
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-default-result
+        valueId: name
+        literalValue: screen
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-surface-clear
+    matchTokens[1]: clear
+    factId: program.requirement.api-call
+    captures[3]:
+      - factId: program.requirement.api-call
+        valueId: contract
+        literalValue: pygame-surface-fill
+      - factId: program.requirement.api-text-parameters
+        valueId: argument0
+        stopBeforeTokens[1]: to
+        trimPrefixTokens[1]: the
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-text-parameters
+        valueId: argument1
+        startAfterTokens[1]: to
+        stopBeforeTokens[1]: then
+        semanticExpressionKind: text
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-frame-presentation
+    matchTokens[2]: present,frame
+    factId: program.requirement.api-call
+    captures[1]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-present
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-clock-construction
+    matchTokens[2]: create,clock
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-clock
+      program.requirement.api-default-result,name,clock
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-frame-rate-limit
+    matchTokens[3]: limit,frames,to
+    factId: program.requirement.api-call
+    captures[3]:
+      - factId: program.requirement.api-call
+        valueId: contract
+        literalValue: pygame-tick
+      - factId: program.requirement.api-parameters
+        valueId: argument0
+        startAfterTokens[1]: using
+        stopBeforeTokens[3]: saving,save,then
+        trimPrefixTokens[1]: the
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-parameters
+        valueId: argument1
+        stopBeforeTokens[1]: frames
+        semanticExpressionKind: value
+        preserveRawValue: true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-frame-rate-cap
+    matchTokens[3]: cap,frames,to
+    factId: program.requirement.api-call
+    captures[3]:
+      - factId: program.requirement.api-call
+        valueId: contract
+        literalValue: pygame-tick
+      - factId: program.requirement.api-parameters
+        valueId: argument0
+        startAfterTokens[1]: using
+        stopBeforeTokens[3]: saving,save,then
+        trimPrefixTokens[1]: the
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-parameters
+        valueId: argument1
+        stopBeforeTokens[1]: frames
+        semanticExpressionKind: value
+        preserveRawValue: true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-rectangle-dimensions
+    matchTokens[1]: draw
+    factId: program.requirement.api-call
+    captures[7]:
+      - factId: program.requirement.api-call
+        valueId: contract
+        literalValue: pygame-draw-rectangle-dimensions
+      - factId: program.requirement.api-text-parameters
+        valueId: argument0
+        literalValue: screen
+        semanticExpressionKind: value
+      - factId: program.requirement.api-text-parameters
+        valueId: argument1
+        startAfterTokens[1]: as
+        trimPrefixTokens[1]: a
+        stopBeforeTokens[1]: rectangle
+        semanticExpressionKind: text
+      - factId: program.requirement.api-parameters
+        valueId: argument2
+        startAfterTokens[1]: x
+        stopBeforeTokens[1]: and
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-parameters
+        valueId: argument3
+        startAfterTokens[1]: y
+        stopBeforeTokens[1]: with
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-parameters
+        valueId: argument4
+        startAfterTokens[1]: width
+        stopBeforeTokens[1]: and
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-parameters
+        valueId: argument5
+        startAfterTokens[1]: height
+        stopBeforeTokens[1]: then
+        semanticExpressionKind: value
+        preserveRawValue: true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+    followingMatchTokens[2]: as,rectangle
+  - id: capture-pygame-circle-dimensions
+    matchTokens[1]: draw
+    factId: program.requirement.api-call
+    captures[6]:
+      - factId: program.requirement.api-call
+        valueId: contract
+        literalValue: pygame-draw-circle-dimensions
+      - factId: program.requirement.api-text-parameters
+        valueId: argument0
+        literalValue: screen
+        semanticExpressionKind: value
+      - factId: program.requirement.api-text-parameters
+        valueId: argument1
+        startAfterTokens[1]: as
+        trimPrefixTokens[1]: a
+        stopBeforeTokens[1]: circle
+        semanticExpressionKind: text
+      - factId: program.requirement.api-parameters
+        valueId: argument2
+        startAfterTokens[1]: x
+        stopBeforeTokens[1]: and
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-parameters
+        valueId: argument3
+        startAfterTokens[1]: y
+        stopBeforeTokens[1]: with
+        semanticExpressionKind: value
+        preserveRawValue: true
+      - factId: program.requirement.api-parameters
+        valueId: argument4
+        startAfterTokens[1]: radius
+        stopBeforeTokens[1]: then
+        semanticExpressionKind: value
+        preserveRawValue: true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+    followingMatchTokens[2]: as,circle
+  - id: capture-pygame-keyboard-state
+    matchTokens[3]: read,keyboard,state
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-keys
+      program.requirement.api-default-result,name,keys
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-pressed-keys
+    matchTokens[3]: read,pressed,keys
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-keys
+      program.requirement.api-default-result,name,keys
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-key-code-w
+    matchTokens[4]: read,w,key,code
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-key-w
+      program.requirement.api-default-result,name,key_code
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-key-code-s
+    matchTokens[4]: read,s,key,code
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-key-s
+      program.requirement.api-default-result,name,key_code
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-key-code-up
+    matchTokens[5]: read,up,arrow,key,code
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-key-up
+      program.requirement.api-default-result,name,key_code
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-key-code-down
+    matchTokens[5]: read,down,arrow,key,code
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-key-down
+      program.requirement.api-default-result,name,key_code
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-generic-repetition-leave
+    matchTokens[2]: leave,repetition
+    factId: program.requirement.break
+    captures[1]{factId,valueId,literalValue}:
+      program.requirement.break,marker,break
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-generic-repetition-stop
+    matchTokens[2]: stop,repetition
+    factId: program.requirement.break
+    captures[1]{factId,valueId,literalValue}:
+      program.requirement.break,marker,break
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-pending-events
+    matchTokens[3]: read,pending,events
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-events
+      program.requirement.api-default-result,name,events
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-queued-events
+    matchTokens[3]: read,queued,events
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-events
+      program.requirement.api-default-result,name,events
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-close-event-code
+    matchTokens[5]: read,window,close,event,code
+    factId: program.requirement.api-call
+    captures[2]{factId,valueId,literalValue}:
+      program.requirement.api-call,contract,pygame-quit-event
+      program.requirement.api-default-result,name,close_code
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-held-key-w
+    matchTokens[5]: while,w,key,is,held
+    factId: program.requirement.condition
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind,preserveRawValue}:
+      program.requirement.condition,condition,"api('pygame-keys')[api('pygame-key-w')] == True",boolean,true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-held-key-s
+    matchTokens[5]: while,s,key,is,held
+    factId: program.requirement.condition
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind,preserveRawValue}:
+      program.requirement.condition,condition,"api('pygame-keys')[api('pygame-key-s')] == True",boolean,true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-held-key-up
+    matchTokens[6]: while,up,arrow,key,is,held
+    factId: program.requirement.condition
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind,preserveRawValue}:
+      program.requirement.condition,condition,"api('pygame-keys')[api('pygame-key-up')] == True",boolean,true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-held-key-down
+    matchTokens[6]: while,down,arrow,key,is,held
+    factId: program.requirement.condition
+    captures[1]{factId,valueId,literalValue,semanticExpressionKind,preserveRawValue}:
+      program.requirement.condition,condition,"api('pygame-keys')[api('pygame-key-down')] == True",boolean,true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-requested-frame-rate
+    matchTokens[2]: run,at
+    followingMatchTokens[3]: frames,per,second
+    factId: program.requirement.repetition-hook
+    captures[4]:
+      - factId: program.requirement.repetition-hook
+        valueId: factory
+        literalValue: pygame-clock
+      - factId: program.requirement.repetition-hook
+        valueId: contract
+        literalValue: pygame-tick
+      - factId: program.requirement.repetition-hook
+        valueId: resource
+        literalValue: frame_clock
+      - factId: program.requirement.repetition-hook
+        valueId: value
+        stopBeforeTokens[1]: frames
+        semanticExpressionKind: value
+        preserveRawValue: true
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+  - id: capture-pygame-window-close-cancellation
+    matchTokens[7]: close,window,at,any,time,to,quit
+    factId: program.requirement.repetition-cancellation
+    captures[6]{factId,valueId,literalValue}:
+      program.requirement.repetition-cancellation,source,pygame-events
+      program.requirement.repetition-cancellation,member,type
+      program.requirement.repetition-cancellation,signal,pygame-quit-event
+      program.requirement.repetition-cancellation,cleanup,pygame-quit
+      program.requirement.repetition-cancellation,item,close_notification
+      program.requirement.repetition-cancellation,flag,close_requested
+    requiredAnySequences[2]:
+      - [2]: using,pygame
+      - [2]: import,pygame
+    repeatMatches: true
+    searchAllSentences: true
+validations[30]:
+  - id: collection-loop-item-is-identifier
+    kind: identifierValue
+    factId: program.collection-loop
+    valueId: item
+    appliesWhenFactId: program.collection-loop
+  - id: collection-loop-has-semantic-values
+    kind: semanticCollection
+    factId: program.collection-loop
+    valueId: collection
+    appliesWhenFactId: program.collection-loop
+  - id: range-loop-is-ascending-and-safe
+    kind: ascendingIntegerRange
+    factId: program.range-loop
+    valueId: start
+    relatedFactId: program.range-loop
+    relatedValueId: end
+    appliesWhenFactId: program.range-loop
+  - id: range-loop-variable-is-identifier
+    kind: identifierValue
+    factId: program.range-loop
+    valueId: item
+    appliesWhenFactId: program.range-loop
+  - id: range-loop-start-is-integer
+    kind: integerValue
+    factId: program.range-loop
+    valueId: start
+    appliesWhenFactId: program.range-loop
+  - id: range-loop-end-is-integer
+    kind: integerValue
+    factId: program.range-loop
+    valueId: end
+    appliesWhenFactId: program.range-loop
+  - id: range-loop-is-ascending
+    kind: ascendingIntegerRange
+    factId: program.range-loop
+    valueId: start
+    relatedFactId: program.range-loop
+    relatedValueId: end
+    appliesWhenFactId: program.range-loop
+  - id: record-aggregation-record-is-identifier
+    kind: identifierValue
+    factId: program.record-aggregation
+    valueId: record
+    appliesWhenFactId: program.record-aggregation.intent
+  - id: record-aggregation-group-is-identifier
+    kind: identifierValue
+    factId: program.record-aggregation
+    valueId: group
+    appliesWhenFactId: program.record-aggregation.intent
+  - id: record-aggregation-measure-is-identifier
+    kind: identifierValue
+    factId: program.record-aggregation
+    valueId: measure
+    appliesWhenFactId: program.record-aggregation.intent
+  - id: dictionary-iteration-key-is-identifier
+    kind: identifierValue
+    factId: program.dictionary-iteration
+    valueId: key
+    appliesWhenFactId: program.dictionary-iteration
+  - id: dictionary-iteration-value-is-identifier
+    kind: identifierValue
+    factId: program.dictionary-iteration
+    valueId: value
+    appliesWhenFactId: program.dictionary-iteration
+  - id: dictionary-iteration-collection-is-identifier
+    kind: identifierValue
+    factId: program.dictionary-iteration
+    valueId: collection
+    appliesWhenFactId: program.dictionary-iteration
+  - id: collection-filter-function-name-is-identifier
+    kind: identifierValue
+    factId: program.collection-filter.signature
+    valueId: name
+    appliesWhenFactId: program.collection-filter.signature
+  - id: collection-filter-parameter-is-identifier
+    kind: identifierValue
+    factId: program.collection-filter.signature
+    valueId: parameter
+    appliesWhenFactId: program.collection-filter.signature
+  - id: collection-filter-item-is-identifier
+    kind: identifierValue
+    factId: program.collection-filter.signature
+    valueId: item
+    appliesWhenFactId: program.collection-filter.signature
+  - id: collection-filter-threshold-is-arithmetic
+    kind: arithmeticValue
+    factId: program.collection-filter.threshold
+    valueId: expression
+    appliesWhenFactId: program.collection-filter.threshold
+  - id: collection-filter-condition-item-is-identifier
+    kind: identifierValue
+    factId: program.collection-filter.condition
+    valueId: item
+    appliesWhenFactId: program.collection-filter.condition
+  - id: function-name-is-identifier
+    kind: identifierValue
+    factId: program.requirement.function
+    valueId: name
+    appliesWhenFactId: program.requirement.function.body
+  - id: function-parameters-are-identifiers
+    kind: identifierCollection
+    factId: program.requirement.function
+    valueId: parameters
+    appliesWhenFactId: program.requirement.function.body
+  - id: function-parameters-are-unique
+    kind: uniqueCollection
+    factId: program.requirement.function
+    valueId: parameters
+    appliesWhenFactId: program.requirement.function.body
+  - id: function-local-names-are-identifiers
+    kind: identifierCollection
+    factId: program.requirement.function.body
+    valueId: name
+    appliesWhenFactId: program.requirement.function.body
+  - id: function-local-names-are-unique
+    kind: uniqueCollection
+    factId: program.requirement.function.body
+    valueId: name
+    appliesWhenFactId: program.requirement.function.body
+  - id: function-local-names-do-not-shadow-parameters
+    kind: disjointCollections
+    factId: program.requirement.function.body
+    valueId: name
+    relatedFactId: program.requirement.function
+    relatedValueId: parameters
+    appliesWhenFactId: program.requirement.function.body
+  - id: function-local-expressions-reference-earlier-names
+    kind: arithmeticCollectionReferences
+    factId: program.requirement.function.body
+    valueId: value
+    relatedFactId: program.requirement.function
+    relatedValueId: parameters
+    additionalFactId: program.requirement.function.body
+    additionalValueId: name
+    appliesWhenFactId: program.requirement.function.body
+  - id: function-local-return-references-available-names
+    kind: arithmeticValueReferences
+    factId: program.requirement.function.result
+    valueId: value
+    relatedFactId: program.requirement.function
+    relatedValueId: parameters
+    additionalFactId: program.requirement.function.body
+    additionalValueId: name
+    appliesWhenFactId: program.requirement.function.body
+  - id: function-local-call-matches-function-and-parameters
+    kind: matchingNumericFunctionCall
+    factId: program.requirement.function.call
+    valueId: call
+    relatedFactId: program.requirement.function
+    relatedValueId: name
+    additionalFactId: program.requirement.function
+    additionalValueId: parameters
+    appliesWhenFactId: program.requirement.function.body
+  - id: declared-class-field-is-identifier
+    kind: identifierCollection
+    factId: program.requirement.class.field
+    valueId: field
+    appliesWhenFactId: program.requirement.class
+  - id: declared-class-method-is-identifier
+    kind: identifierCollection
+    factId: program.requirement.class.method
+    valueId: method
+    appliesWhenFactId: program.requirement.class
+  - id: declared-class-method-is-unique
+    kind: uniqueCollection
+    factId: program.requirement.class.method
+    valueId: method
+    appliesWhenFactId: program.requirement.class

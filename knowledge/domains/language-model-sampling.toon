@@ -1,0 +1,94 @@
+formatVersion: 3
+id: core-language-model-sampling
+name: Language-model sampling
+concepts[18]{id,label,kind}:
+  llm-sampling-parameter,language-model sampling parameter,Type
+  llm-language-model,language model,Type
+  llm-sampling-mechanism,sampling mechanism,Type
+  llm-sampling-input,sampling input,Type
+  llm-sampling-stage,sampling stage,Type
+  llm-sampling-effect,sampling effect,Type
+  llm-temperature,temperature,Individual
+  llm-top-p,top-p (nucleus sampling),Individual
+  llm-language-model-example,language model,Individual
+  llm-logit-scaling,logit scaling,Individual
+  llm-nucleus-filtering,nucleus filtering,Individual
+  llm-next-token-logits,next-token logits,Individual
+  llm-softmax,softmax,Individual
+  llm-token-probabilities,token probabilities,Individual
+  llm-nucleus,smallest high-probability prefix reaching p,Individual
+  llm-retained-probability-distribution,a new probability distribution,Individual
+  llm-sharper-distribution,sharper probability distribution,Individual
+  llm-flatter-distribution,flatter probability distribution,Individual
+lexemes[4]{form,concept,partOfSpeech}:
+  temperature,llm-temperature,noun
+  top-p,llm-top-p,noun
+  nucleus sampling,llm-top-p,noun
+  language model,llm-language-model,noun
+relations[12]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  llm-parameter-of,llm-sampling-parameter,llm-language-model,is a parameter of,null,0,0,Individual,Individual
+  llm-uses-method,llm-sampling-parameter,llm-sampling-mechanism,uses,null,0,0,Individual,Individual
+  llm-method-acts-on,llm-sampling-mechanism,llm-sampling-input,acts on,null,0,0,Individual,Individual
+  llm-method-rescales,llm-sampling-mechanism,llm-sampling-input,rescales,null,0,0,Individual,Individual
+  llm-method-before,llm-sampling-mechanism,llm-sampling-stage,is applied before,null,0,0,Individual,Individual
+  llm-method-after,llm-sampling-mechanism,llm-sampling-stage,is applied after,null,0,0,Individual,Individual
+  llm-method-orders-by,llm-sampling-mechanism,llm-sampling-input,orders candidate tokens by,null,0,0,Individual,Individual
+  llm-method-retains,llm-sampling-mechanism,llm-sampling-effect,retains the,null,0,0,Individual,Individual
+  llm-method-renormalizes,llm-sampling-mechanism,llm-sampling-effect,renormalizes the retained token probabilities into,null,0,0,Individual,Individual
+  llm-lower-setting-effect,llm-sampling-parameter,llm-sampling-effect,makes the distribution more concentrated,null,0,0,Individual,Individual
+  llm-higher-setting-effect,llm-sampling-parameter,llm-sampling-effect,makes the distribution flatter,null,0,0,Individual,Individual
+  llm-stage-produces,llm-sampling-stage,llm-sampling-input,produces,null,0,0,Individual,Individual
+definitions[6]:
+  - concept: llm-sampling-parameter
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: llm-language-model
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: llm-sampling-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: llm-sampling-input
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: llm-sampling-stage
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: llm-sampling-effect
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[26]{subject,relation,object}:
+  llm-temperature,instance-of,llm-sampling-parameter
+  llm-top-p,instance-of,llm-sampling-parameter
+  llm-language-model-example,instance-of,llm-language-model
+  llm-temperature,llm-parameter-of,llm-language-model-example
+  llm-top-p,llm-parameter-of,llm-language-model-example
+  llm-logit-scaling,instance-of,llm-sampling-mechanism
+  llm-nucleus-filtering,instance-of,llm-sampling-mechanism
+  llm-temperature,llm-uses-method,llm-logit-scaling
+  llm-top-p,llm-uses-method,llm-nucleus-filtering
+  llm-next-token-logits,instance-of,llm-sampling-input
+  llm-token-probabilities,instance-of,llm-sampling-input
+  llm-softmax,instance-of,llm-sampling-stage
+  llm-logit-scaling,llm-method-rescales,llm-next-token-logits
+  llm-logit-scaling,llm-method-before,llm-softmax
+  llm-softmax,llm-stage-produces,llm-token-probabilities
+  llm-nucleus-filtering,llm-method-acts-on,llm-token-probabilities
+  llm-nucleus-filtering,llm-method-after,llm-softmax
+  llm-nucleus-filtering,llm-method-orders-by,llm-token-probabilities
+  llm-nucleus,instance-of,llm-sampling-effect
+  llm-retained-probability-distribution,instance-of,llm-sampling-effect
+  llm-nucleus-filtering,llm-method-retains,llm-nucleus
+  llm-nucleus-filtering,llm-method-renormalizes,llm-retained-probability-distribution
+  llm-sharper-distribution,instance-of,llm-sampling-effect
+  llm-flatter-distribution,instance-of,llm-sampling-effect
+  llm-temperature,llm-lower-setting-effect,llm-sharper-distribution
+  llm-temperature,llm-higher-setting-effect,llm-flatter-distribution
+dataProperties: []
+dataAssertions: []

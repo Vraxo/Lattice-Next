@@ -1,0 +1,509 @@
+formatVersion: 3
+id: core-instruments
+name: Musical instruments
+concepts[79]{id,label,kind}:
+  physical-object,physical object,Type
+  physical-process,physical process,Type
+  sound-production-mechanism,sound-production mechanism,Type
+  playing-interface,playing interface,Type
+  keyboard-interface,keyboard,Type
+  string-sound-mechanism,string-sound mechanism,Type
+  struck-string-mechanism,struck-string mechanism,Type
+  plucked-string-mechanism,plucked-string mechanism,Type
+  bowed-string-mechanism,bowed-string mechanism,Type
+  free-reed-mechanism,free-reed mechanism,Type
+  percussion-mechanism,percussion mechanism,Type
+  woodwind-mechanism,woodwind mechanism,Type
+  physical-component,physical component,Type
+  striking-component,striking component,Type
+  string-component,string,Type
+  resonator,resonator,Type
+  free-reed-component,free reed,Type
+  sound-event,sound,Type
+  musical-instrument,musical instrument,Type
+  keyboard-instrument,keyboard instrument,Type
+  string-instrument,string instrument,Type
+  struck-string-instrument,struck-string instrument,Type
+  free-reed-instrument,free-reed instrument,Type
+  percussion-instrument,percussion instrument,Type
+  woodwind-instrument,woodwind instrument,Type
+  piano,piano,Type
+  piano-keyboard,piano keyboard,Individual
+  piano-action,piano action,Individual
+  piano-hammers,piano hammers,Individual
+  piano-strings,piano strings,Individual
+  piano-soundboard,piano soundboard,Individual
+  acoustic-sound,acoustic sound,Individual
+  harmonium,harmonium,Individual
+  harmonium-keyboard,harmonium keyboard,Individual
+  harmonium-action,harmonium reed action,Individual
+  harmonium-bellows,harmonium bellows,Individual
+  harmonium-reeds,harmonium reeds,Individual
+  harmonium-sound,harmonium sound,Individual
+  accordion,accordion,Individual
+  accordion-keyboard,accordion keyboard,Individual
+  accordion-action,accordion reed action,Individual
+  accordion-bellows,accordion bellows,Individual
+  accordion-reeds,accordion reeds,Individual
+  accordion-sound,accordion sound,Individual
+  guitar,guitar,Individual
+  guitar-mechanism,guitar plucked-string mechanism,Individual
+  violin,violin,Individual
+  violin-mechanism,violin bowed-string mechanism,Individual
+  cello,cello,Individual
+  cello-mechanism,cello bowed-string mechanism,Individual
+  banjo,banjo,Individual
+  banjo-mechanism,banjo plucked-string mechanism,Individual
+  panduri,panduri,Individual
+  panduri-mechanism,panduri plucked-string mechanism,Individual
+  gudok,gudok,Individual
+  gudok-mechanism,gudok bowed-string mechanism,Individual
+  zurna,zurna,Individual
+  zurna-mechanism,zurna woodwind mechanism,Individual
+  cantaro,cantaro,Individual
+  piano-string-tension,piano string tension,Individual
+  piano-example,example piano,Individual
+  hammer-component,hammer,Type
+  piano-keyboard-interface,piano keyboard interface,Type
+  piano-hammer-action,piano hammer action,Type
+  elongated-component,elongated component,Type
+  flexible-component,flexible component,Type
+  piano-string-form,piano string form,Individual
+  piano-string-longitudinal-extent,piano string longitudinal extent,Individual
+  piano-string-cross-sectional-extent,piano string cross-sectional extent,Individual
+  piano-string-bending,piano string bending response,Individual
+  piano-string-longitudinal-direction,piano string longitudinal direction,Individual
+  piano-string-transverse-direction,piano string transverse direction,Individual
+  piano-string-pulling-mode,piano string pulling mode,Individual
+  piano-string-tensile-force,piano string tensile force,Individual
+  piano-string-bending-force,piano string bending force,Individual
+  piano-string-tensile-load,piano string tensile load,Individual
+  piano-string-transverse-load,piano string transverse load,Individual
+  piano-string-bending-deformation,piano string bending deformation,Individual
+  piano-string-bending-mode,piano string bending mode,Individual
+lexemes[79]{form,concept,partOfSpeech}:
+  physical object,physical-object,noun
+  physical process,physical-process,noun
+  sound-production mechanism,sound-production-mechanism,noun
+  playing interface,playing-interface,noun
+  keyboard,keyboard-interface,noun
+  string-sound mechanism,string-sound-mechanism,noun
+  struck-string mechanism,struck-string-mechanism,noun
+  plucked-string mechanism,plucked-string-mechanism,noun
+  bowed-string mechanism,bowed-string-mechanism,noun
+  free-reed mechanism,free-reed-mechanism,noun
+  percussion mechanism,percussion-mechanism,noun
+  woodwind mechanism,woodwind-mechanism,noun
+  physical component,physical-component,noun
+  striking component,striking-component,noun
+  string,string-component,noun
+  resonator,resonator,noun
+  free reed,free-reed-component,noun
+  sound,sound-event,noun
+  musical instrument,musical-instrument,noun
+  keyboard instrument,keyboard-instrument,noun
+  string instrument,string-instrument,noun
+  struck-string instrument,struck-string-instrument,noun
+  free-reed instrument,free-reed-instrument,noun
+  percussion instrument,percussion-instrument,noun
+  woodwind instrument,woodwind-instrument,noun
+  piano,piano,noun
+  piano keyboard,piano-keyboard,proper-noun
+  piano action,piano-action,proper-noun
+  piano hammers,piano-hammers,proper-noun
+  piano strings,piano-strings,proper-noun
+  piano soundboard,piano-soundboard,proper-noun
+  acoustic sound,acoustic-sound,proper-noun
+  harmonium,harmonium,proper-noun
+  harmonium keyboard,harmonium-keyboard,proper-noun
+  harmonium reed action,harmonium-action,proper-noun
+  harmonium bellows,harmonium-bellows,proper-noun
+  harmonium reeds,harmonium-reeds,proper-noun
+  harmonium sound,harmonium-sound,proper-noun
+  accordion,accordion,proper-noun
+  accordion keyboard,accordion-keyboard,proper-noun
+  accordion reed action,accordion-action,proper-noun
+  accordion bellows,accordion-bellows,proper-noun
+  accordion reeds,accordion-reeds,proper-noun
+  accordion sound,accordion-sound,proper-noun
+  guitar,guitar,proper-noun
+  guitar plucked-string mechanism,guitar-mechanism,proper-noun
+  violin,violin,proper-noun
+  violin bowed-string mechanism,violin-mechanism,proper-noun
+  cello,cello,proper-noun
+  cello bowed-string mechanism,cello-mechanism,proper-noun
+  banjo,banjo,proper-noun
+  banjo plucked-string mechanism,banjo-mechanism,proper-noun
+  panduri,panduri,proper-noun
+  panduri plucked-string mechanism,panduri-mechanism,proper-noun
+  gudok,gudok,proper-noun
+  gudok bowed-string mechanism,gudok-mechanism,proper-noun
+  zurna,zurna,proper-noun
+  zurna woodwind mechanism,zurna-mechanism,proper-noun
+  cantaro,cantaro,proper-noun
+  piano string tension,piano-string-tension,proper-noun
+  example piano,piano-example,proper-noun
+  hammer,hammer-component,noun
+  piano keyboard interface,piano-keyboard-interface,noun
+  piano hammer action,piano-hammer-action,noun
+  elongated component,elongated-component,noun
+  flexible component,flexible-component,noun
+  piano string form,piano-string-form,proper-noun
+  piano string longitudinal extent,piano-string-longitudinal-extent,proper-noun
+  piano string cross-sectional extent,piano-string-cross-sectional-extent,proper-noun
+  piano string bending response,piano-string-bending,proper-noun
+  piano string longitudinal direction,piano-string-longitudinal-direction,proper-noun
+  piano string transverse direction,piano-string-transverse-direction,proper-noun
+  piano string pulling mode,piano-string-pulling-mode,proper-noun
+  piano string tensile force,piano-string-tensile-force,proper-noun
+  piano string bending force,piano-string-bending-force,proper-noun
+  piano string tensile load,piano-string-tensile-load,proper-noun
+  piano string transverse load,piano-string-transverse-load,proper-noun
+  piano string bending deformation,piano-string-bending-deformation,proper-noun
+  piano string bending mode,piano-string-bending-mode,proper-noun
+relations[16]{id,domain,range,verb,objectRole,order,comparisonPriority}:
+  has-sound-production-mechanism,physical-object,sound-production-mechanism,uses,null,0,100
+  has-playing-interface,physical-object,playing-interface,has,as its playing interface,0,80
+  contains,physical-object,physical-component,contains,null,0,0
+  activates,keyboard-interface,sound-production-mechanism,activates,null,0,0
+  opens-valves-for,keyboard-interface,free-reed-mechanism,opens the valves for,null,0,0
+  strikes,physical-component,physical-component,strikes,null,2,0
+  transmits-vibration-to,physical-component,physical-component,transmits vibrations to,null,3,0
+  radiates,physical-component,sound-event,radiates,null,4,0
+  directs-air-through,sound-production-mechanism,free-reed-component,directs air through,null,1,0
+  vibrates-to-produce,physical-component,sound-event,vibrates to produce,null,2,0
+  actuates,sound-production-mechanism,physical-component,actuates,null,1,0
+  receives-vibration-from,physical-component,physical-component,receives vibrations from,null,0,0
+  has-mechanical-state,physical-component,mechanical-state,has mechanical state,null,0,0
+  receives-air-from,physical-component,physical-component,receives air from,null,0,0
+  has-geometric-form,physical-component,geometric-object,has the geometric form,null,0,0
+  exhibits-mechanical-behavior,physical-component,mechanical-behavior,exhibits mechanical behavior,null,0,0
+definitions[31]:
+  - concept: physical-object
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: physical-process
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: sound-production-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: playing-interface
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: keyboard-interface
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: string-sound-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: struck-string-mechanism
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: actuates
+      targetType: physical-component
+      filler:
+        kind: some
+        relation: strikes
+        targetType: string-component
+  - concept: plucked-string-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: bowed-string-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: free-reed-mechanism
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: directs-air-through
+      targetType: free-reed-component
+  - concept: percussion-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: woodwind-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: physical-component
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: striking-component
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: strikes
+      targetType: physical-component
+  - concept: string-component
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[5]{kind,relation,targetType}:
+        some,has-geometric-form,elongated-shape
+        some,exhibits-mechanical-behavior,bending-response
+        some,has-mechanical-state,tensioned-state
+        some,vibrates-to-produce,sound-event
+        some,transmits-vibration-to,resonator
+  - concept: resonator
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,receives-vibration-from,physical-component
+        some,radiates,sound-event
+  - concept: free-reed-component
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,receives-air-from,physical-component
+        some,vibrates-to-produce,sound-event
+  - concept: sound-event
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: musical-instrument
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-sound-production-mechanism
+      targetType: sound-production-mechanism
+  - concept: keyboard-instrument
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-playing-interface
+      targetType: keyboard-interface
+  - concept: string-instrument
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-sound-production-mechanism
+      targetType: string-sound-mechanism
+  - concept: struck-string-instrument
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-sound-production-mechanism
+      targetType: struck-string-mechanism
+  - concept: free-reed-instrument
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-sound-production-mechanism
+      targetType: free-reed-mechanism
+  - concept: percussion-instrument
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-sound-production-mechanism
+      targetType: percussion-mechanism
+  - concept: woodwind-instrument
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-sound-production-mechanism
+      targetType: woodwind-mechanism
+  - concept: hammer-component
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: piano-hammer-action
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: actuates
+      targetType: hammer-component
+      filler:
+        kind: some
+        relation: strikes
+        targetType: string-component
+  - concept: piano-keyboard-interface
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: activates
+      targetType: piano-hammer-action
+  - concept: piano
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,has-playing-interface,piano-keyboard-interface
+        some,has-sound-production-mechanism,piano-hammer-action
+  - concept: elongated-component
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-geometric-form
+      targetType: elongated-shape
+  - concept: flexible-component
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: exhibits-mechanical-behavior
+      targetType: bending-response
+relationAssertions[132]{subject,relation,object}:
+  piano-example,has-playing-interface,piano-keyboard
+  piano-example,has-sound-production-mechanism,piano-action
+  piano-example,contains,piano-hammers
+  piano-example,contains,piano-strings
+  piano-keyboard,activates,piano-action
+  piano-action,actuates,piano-hammers
+  piano-strings,transmits-vibration-to,piano-soundboard
+  piano-soundboard,radiates,acoustic-sound
+  harmonium,has-playing-interface,harmonium-keyboard
+  harmonium,has-sound-production-mechanism,harmonium-action
+  harmonium-action,directs-air-through,harmonium-reeds
+  harmonium-keyboard,opens-valves-for,harmonium-action
+  harmonium-reeds,vibrates-to-produce,harmonium-sound
+  accordion,has-playing-interface,accordion-keyboard
+  accordion,has-sound-production-mechanism,accordion-action
+  accordion-action,directs-air-through,accordion-reeds
+  accordion-reeds,vibrates-to-produce,accordion-sound
+  guitar,has-sound-production-mechanism,guitar-mechanism
+  violin,has-sound-production-mechanism,violin-mechanism
+  cello,has-sound-production-mechanism,cello-mechanism
+  banjo,has-sound-production-mechanism,banjo-mechanism
+  panduri,has-sound-production-mechanism,panduri-mechanism
+  gudok,has-sound-production-mechanism,gudok-mechanism
+  zurna,has-sound-production-mechanism,zurna-mechanism
+  cantaro,has-sound-production-mechanism,cantaro-mechanism
+  piano-hammers,strikes,piano-strings
+  piano-soundboard,receives-vibration-from,piano-strings
+  piano-strings,has-mechanical-state,piano-string-tension
+  physical-object,is-a,entity
+  physical-process,is-a,entity
+  sound-production-mechanism,is-a,entity
+  playing-interface,is-a,physical-object
+  keyboard-interface,is-a,playing-interface
+  string-sound-mechanism,is-a,sound-production-mechanism
+  struck-string-mechanism,is-a,string-sound-mechanism
+  plucked-string-mechanism,is-a,string-sound-mechanism
+  bowed-string-mechanism,is-a,string-sound-mechanism
+  free-reed-mechanism,is-a,sound-production-mechanism
+  percussion-mechanism,is-a,sound-production-mechanism
+  woodwind-mechanism,is-a,sound-production-mechanism
+  physical-component,is-a,physical-object
+  striking-component,is-a,physical-component
+  string-component,is-a,physical-component
+  resonator,is-a,physical-component
+  free-reed-component,is-a,physical-component
+  sound-event,is-a,entity
+  musical-instrument,is-a,physical-object
+  keyboard-instrument,is-a,musical-instrument
+  string-instrument,is-a,musical-instrument
+  struck-string-instrument,is-a,string-instrument
+  free-reed-instrument,is-a,musical-instrument
+  percussion-instrument,is-a,musical-instrument
+  woodwind-instrument,is-a,musical-instrument
+  piano-example,instance-of,physical-object
+  harmonium,instance-of,physical-object
+  accordion,instance-of,physical-object
+  guitar,instance-of,physical-object
+  violin,instance-of,physical-object
+  cello,instance-of,physical-object
+  banjo,instance-of,physical-object
+  panduri,instance-of,physical-object
+  gudok,instance-of,physical-object
+  zurna,instance-of,physical-object
+  cantaro,instance-of,physical-object
+  piano-keyboard,instance-of,keyboard-interface
+  acoustic-sound,instance-of,sound-event
+  harmonium-keyboard,instance-of,keyboard-interface
+  harmonium-action,instance-of,sound-production-mechanism
+  harmonium-bellows,instance-of,physical-component
+  harmonium-reeds,instance-of,physical-component
+  harmonium-sound,instance-of,sound-event
+  accordion-keyboard,instance-of,keyboard-interface
+  accordion-action,instance-of,sound-production-mechanism
+  accordion-bellows,instance-of,physical-component
+  accordion-reeds,instance-of,physical-component
+  accordion-sound,instance-of,sound-event
+  guitar-mechanism,instance-of,plucked-string-mechanism
+  violin-mechanism,instance-of,bowed-string-mechanism
+  cello-mechanism,instance-of,bowed-string-mechanism
+  banjo-mechanism,instance-of,plucked-string-mechanism
+  panduri-mechanism,instance-of,plucked-string-mechanism
+  gudok-mechanism,instance-of,bowed-string-mechanism
+  zurna-mechanism,instance-of,woodwind-mechanism
+  piano-strings,instance-of,physical-component
+  piano-hammers,instance-of,physical-component
+  piano-soundboard,instance-of,physical-component
+  harmonium-reeds,receives-air-from,harmonium-bellows
+  accordion-reeds,receives-air-from,accordion-bellows
+  piano,is-a,keyboard-instrument
+  piano,is-a,struck-string-instrument
+  piano-keyboard-interface,is-a,keyboard-interface
+  piano-hammer-action,is-a,struck-string-mechanism
+  piano-action,instance-of,sound-production-mechanism
+  piano-hammers,instance-of,hammer-component
+  hammer-component,is-a,physical-component
+  elongated-component,is-a,physical-component
+  flexible-component,is-a,physical-component
+  string-component,is-a,elongated-component
+  string-component,is-a,flexible-component
+  piano-strings,has-geometric-form,piano-string-form
+  piano-string-form,has-longitudinal-extent,piano-string-longitudinal-extent
+  piano-string-longitudinal-extent,exceeds-in-extent,piano-string-cross-sectional-extent
+  piano-strings,exhibits-mechanical-behavior,piano-string-bending
+  piano-strings,vibrates-to-produce,acoustic-sound
+  piano-string-form,instance-of,geometric-object
+  piano-string-longitudinal-extent,instance-of,longitudinal-extent
+  piano-string-cross-sectional-extent,instance-of,cross-sectional-extent
+  piano-string-tension,instance-of,mechanical-state
+  piano-string-bending,instance-of,mechanical-behavior
+  piano-string-longitudinal-direction,instance-of,longitudinal-direction
+  piano-string-transverse-direction,instance-of,geometric-direction
+  piano-string-pulling-mode,instance-of,pulling-mode
+  piano-string-tensile-force,instance-of,force
+  piano-string-bending-force,instance-of,force
+  piano-string-bending-deformation,instance-of,deformation
+  piano-string-bending-mode,instance-of,bending-mode
+  piano-string-form,has-longitudinal-direction,piano-string-longitudinal-direction
+  piano-string-transverse-direction,perpendicular-to,piano-string-longitudinal-direction
+  piano-string-tensile-force,force-has-mode,piano-string-pulling-mode
+  piano-string-tensile-force,force-has-direction,piano-string-longitudinal-direction
+  piano-string-bending-force,force-has-direction,piano-string-transverse-direction
+  piano-string-tensile-load,has-force,piano-string-tensile-force
+  piano-string-tensile-load,acts-on,piano-strings
+  piano-string-transverse-load,has-force,piano-string-bending-force
+  piano-string-transverse-load,acts-on,piano-strings
+  piano-string-tension,has-load,piano-string-tensile-load
+  piano-string-tension,state-of,piano-strings
+  piano-string-bending,occurs-under-load,piano-string-transverse-load
+  piano-string-bending,response-of,piano-strings
+  piano-string-bending,produces-deformation,piano-string-bending-deformation
+  piano-string-bending-deformation,has-deformation-mode,piano-string-bending-mode
+  piano-string-bending-deformation,deforms-component,piano-strings
+dataProperties: []
+dataAssertions: []

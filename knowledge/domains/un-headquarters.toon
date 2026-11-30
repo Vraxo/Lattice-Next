@@ -1,0 +1,76 @@
+formatVersion: 3
+id: core-un-headquarters
+name: United Nations headquarters site contributions
+concepts[11]{id,label,kind}:
+  organization,organization,Type
+  governmental-organization,governmental organization,Type
+  place,place,Type
+  site,site,Type
+  land-parcel,land parcel,Type
+  headquarters-site,headquarters site,Type
+  united-nations,United Nations,Individual
+  new-york-city,New York City,Individual
+  new-york-city-government,City of New York,Individual
+  john-d-rockefeller-jr,John D. Rockefeller Jr.,Individual
+  united-nations-headquarters-site,United Nations headquarters site,Individual
+lexemes[14]{form,concept,partOfSpeech}:
+  organization,organization,noun
+  governmental organization,governmental-organization,noun
+  place,place,noun
+  site,site,noun
+  land,land-parcel,noun
+  land parcel,land-parcel,noun
+  headquarters,headquarters-site,noun
+  HQ,headquarters-site,noun
+  UN,united-nations,proper-noun
+  United Nations,united-nations,proper-noun
+  NY,new-york-city,proper-noun
+  New York City,new-york-city,proper-noun
+  City of New York,new-york-city-government,proper-noun
+  John D. Rockefeller Jr.,john-d-rockefeller-jr,proper-noun
+relations[4]{id,domain,range,verb,order,comparisonPriority,subjectKind,objectKind}:
+  has-headquarters-in,organization,place,has headquarters in,0,0,Individual,Individual
+  situated-in,site,place,is situated in,0,0,Individual,Individual
+  funded-acquisition-of,person,land-parcel,funded the acquisition of,0,0,Individual,Individual
+  contributed-property-to,organization,land-parcel,contributed additional land and property rights to,0,0,Individual,Individual
+definitions[6]:
+  - concept: organization
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: governmental-organization
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: place
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: site
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: land-parcel
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: headquarters-site
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[13]{subject,relation,object}:
+  governmental-organization,is-a,organization
+  site,is-a,land-parcel
+  headquarters-site,is-a,site
+  land-parcel,is-a,place
+  united-nations,instance-of,organization
+  new-york-city,instance-of,place
+  new-york-city-government,instance-of,governmental-organization
+  john-d-rockefeller-jr,instance-of,person
+  united-nations-headquarters-site,instance-of,headquarters-site
+  united-nations,has-headquarters-in,new-york-city
+  united-nations-headquarters-site,situated-in,new-york-city
+  john-d-rockefeller-jr,funded-acquisition-of,united-nations-headquarters-site
+  new-york-city-government,contributed-property-to,united-nations-headquarters-site
+dataProperties: []
+dataAssertions: []

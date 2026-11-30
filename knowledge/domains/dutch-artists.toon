@@ -1,0 +1,40 @@
+formatVersion: 3
+id: dutch-artists
+name: Dutch artists and artworks
+concepts[5]{id,label,kind}:
+  artist,artist,Type
+  dutch-artist,Dutch artist,Type
+  artwork,artwork,Type
+  johannes-vermeer,Johannes Vermeer,Individual
+  girl-with-a-pearl-earring,“Girl with a Pearl Earring”,Individual
+lexemes[6]{form,concept,partOfSpeech}:
+  artist,artist,noun
+  Dutch artist,dutch-artist,noun
+  artwork,artwork,noun
+  Johannes Vermeer,johannes-vermeer,proper-noun
+  Vermeer,johannes-vermeer,proper-noun
+  Girl with a Pearl Earring,girl-with-a-pearl-earring,proper-noun
+relations[1]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  painted,artist,artwork,painted,null,0,0,individual,individual
+definitions[3]:
+  - concept: artist
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: dutch-artist
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: artwork
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[6]{subject,relation,object}:
+  artist,is-a,entity
+  dutch-artist,is-a,artist
+  artwork,is-a,entity
+  johannes-vermeer,instance-of,dutch-artist
+  girl-with-a-pearl-earring,instance-of,artwork
+  johannes-vermeer,painted,girl-with-a-pearl-earring
+dataProperties: []
+dataAssertions: []

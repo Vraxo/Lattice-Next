@@ -1,0 +1,101 @@
+formatVersion: 3
+id: core-mobile-phone-use
+name: Mobile phone use and human impacts
+concepts[16]{id,label,kind}:
+  technology-use,technology use,Type
+  adverse-effect,adverse effect,Type
+  adverse-effect-mechanism,adverse effect mechanism,Type
+  mobile-phone-use,mobile phone use,Individual
+  sleep-disruption,sleep disruption,Individual
+  attention-fragmentation,attention fragmentation,Individual
+  eye-strain,eye strain,Individual
+  neck-back-discomfort,neck and back discomfort,Individual
+  reduced-physical-activity,reduced physical activity,Individual
+  social-interaction-disruption,social interaction disruption,Individual
+  nighttime-screen-exposure,nighttime screen exposure and stimulating content,Individual
+  notifications-task-switching,notifications and repeated task-switching,Individual
+  prolonged-close-viewing,prolonged close viewing and reduced blinking,Individual
+  sustained-bent-neck-posture,sustained bent-neck posture,Individual
+  displaced-movement,screen time displacing movement,Individual
+  divided-social-attention,divided attention during face-to-face interaction,Individual
+lexemes[7]{form,concept,partOfSpeech}:
+  mobile,mobile-phone-use,noun
+  mobile phone,mobile-phone-use,noun
+  mobile phones,mobile-phone-use,noun
+  smartphone,mobile-phone-use,noun
+  smartphones,mobile-phone-use,noun
+  smartphone use,mobile-phone-use,noun
+  phone use,mobile-phone-use,noun
+relations[3]:
+  - id: can-contribute-to
+    domain: technology-use
+    range: adverse-effect
+    verb: can contribute to
+    objectRole: null
+    order: 0
+    comparisonPriority: 0
+  - id: can-arise-through
+    domain: adverse-effect
+    range: adverse-effect-mechanism
+    verb: can arise through
+    objectRole: null
+    order: 0
+    comparisonPriority: 0
+  - id: affects-person
+    domain: adverse-effect
+    verb: can affect
+    objectRole: null
+    order: 1
+    comparisonPriority: 0
+    subjectKind: Individual
+    objectKind: Type
+definitions[3]:
+  - concept: technology-use
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: adverse-effect
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: adverse-effect-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[34]{subject,relation,object}:
+  technology-use,is-a,entity
+  adverse-effect,is-a,entity
+  adverse-effect-mechanism,is-a,entity
+  mobile-phone-use,instance-of,technology-use
+  sleep-disruption,instance-of,adverse-effect
+  attention-fragmentation,instance-of,adverse-effect
+  eye-strain,instance-of,adverse-effect
+  neck-back-discomfort,instance-of,adverse-effect
+  reduced-physical-activity,instance-of,adverse-effect
+  social-interaction-disruption,instance-of,adverse-effect
+  nighttime-screen-exposure,instance-of,adverse-effect-mechanism
+  notifications-task-switching,instance-of,adverse-effect-mechanism
+  prolonged-close-viewing,instance-of,adverse-effect-mechanism
+  sustained-bent-neck-posture,instance-of,adverse-effect-mechanism
+  displaced-movement,instance-of,adverse-effect-mechanism
+  divided-social-attention,instance-of,adverse-effect-mechanism
+  mobile-phone-use,can-contribute-to,sleep-disruption
+  mobile-phone-use,can-contribute-to,attention-fragmentation
+  mobile-phone-use,can-contribute-to,eye-strain
+  mobile-phone-use,can-contribute-to,neck-back-discomfort
+  mobile-phone-use,can-contribute-to,reduced-physical-activity
+  mobile-phone-use,can-contribute-to,social-interaction-disruption
+  sleep-disruption,can-arise-through,nighttime-screen-exposure
+  attention-fragmentation,can-arise-through,notifications-task-switching
+  eye-strain,can-arise-through,prolonged-close-viewing
+  neck-back-discomfort,can-arise-through,sustained-bent-neck-posture
+  reduced-physical-activity,can-arise-through,displaced-movement
+  social-interaction-disruption,can-arise-through,divided-social-attention
+  sleep-disruption,affects-person,person
+  attention-fragmentation,affects-person,person
+  eye-strain,affects-person,person
+  neck-back-discomfort,affects-person,person
+  reduced-physical-activity,affects-person,person
+  social-interaction-disruption,affects-person,person
+dataProperties: []
+dataAssertions: []

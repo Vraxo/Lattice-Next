@@ -1,0 +1,32 @@
+formatVersion: 3
+id: family-matters-characters
+name: Family Matters characters and relationships
+concepts[4]{id,label,kind}:
+  family,family,Type
+  steve-urkel,Steve Urkel,Individual
+  winslow-family,Winslow family,Individual
+  family-matters,Family Matters,Individual
+lexemes[6]{form,concept,partOfSpeech}:
+  family,family,noun
+  Steve Urkel,steve-urkel,proper-noun
+  Winslow,winslow-family,proper-noun
+  Winslows,winslow-family,proper-noun
+  Winslow family,winslow-family,noun
+  Family Matters,family-matters,proper-noun
+relations[2]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  neighbor-of,person,family,is next-door neighbor of,null,0,0,Individual,Individual
+  character-in,person,television-series,appears in,null,0,0,Individual,Individual
+definitions[1]:
+  - concept: family
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[6]{subject,relation,object}:
+  family,is-a,entity
+  steve-urkel,instance-of,person
+  winslow-family,instance-of,family
+  family-matters,instance-of,television-series
+  steve-urkel,neighbor-of,winslow-family
+  steve-urkel,character-in,family-matters
+dataProperties: []
+dataAssertions: []

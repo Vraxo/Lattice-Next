@@ -1,0 +1,446 @@
+formatVersion: 3
+id: blender-object-replacement-script
+name: Blender object replacement with point lights
+concepts[117]{id,label,kind}:
+  blender-api,Blender Python API element,Type
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,replace matching Blender objects with point lights,Individual
+  step-snapshot-objects,Snapshot scene objects,Individual
+  step-iterate-objects,Iterate over the object snapshot,Individual
+  step-match-name,Match the requested object name,Individual
+  step-create-light-data,Create point-light data,Individual
+  step-create-light-object,Create the light object,Individual
+  step-copy-world-position,Copy the original world position,Individual
+  step-link-collections,Link the light into the original collections,Individual
+  step-remove-original,Remove the original object,Individual
+  api-object-datablocks,bpy.data.objects,Individual
+  api-object-name,object.name,Individual
+  api-light-datablocks,bpy.data.lights,Individual
+  api-object-construction,bpy.data.objects.new,Individual
+  api-world-matrix,object.matrix_world.translation,Individual
+  api-object-collections,object.users_collection,Individual
+  api-collection-link,collection.objects.link,Individual
+  api-object-removal,bpy.data.objects.remove,Individual
+  code-generation-task,code generation task,Type
+  code-generation-step,generation step,Type
+  code-generation-effect,generation effect,Type
+  code-generation-argument-kind,generation argument kind,Type
+  code-generation-binding,generation binding,Type
+  code-generation-binding-value,generation binding value,Type
+  software-application,software application,Type
+  blender,Blender,Individual
+  code-generation-emit-import,emit import,Individual
+  code-generation-emit-string-assignment,emit string assignment,Individual
+  code-generation-emit-assignment,emit assignment,Individual
+  code-generation-emit-loop-header,emit loop header,Individual
+  code-generation-module-name,module name,Individual
+  code-generation-assignment,assignment,Individual
+  code-generation-loop-header,loop header,Individual
+  code-generation-condition,condition,Individual
+  code-generation-none,none,Individual
+  code-generation-call,call,Individual
+  step-import-bpy,Import the Blender API,Individual
+  step-import-re,Import regular expressions,Individual
+  step-set-target-name,Set the target object name,Individual
+  step-build-name-pattern,Build the object-name pattern,Individual
+  step-continue-nonmatch,Skip objects that do not match,Individual
+  step-snapshot-collections,Snapshot original collections,Individual
+  step-check-collections,Check whether original collections exist,Individual
+  step-iterate-collections,Iterate over original collections,Individual
+  step-else,Use the scene collection when none exist,Individual
+  step-fallback-link,Link the light into the scene collection,Individual
+  binding-step-import-bpy-module,module,Individual
+  binding-value-step-import-bpy-module,bpy,Individual
+  binding-step-import-re-module,module,Individual
+  binding-value-step-import-re-module,re,Individual
+  binding-step-set-target-name-target,target,Individual
+  binding-value-step-set-target-name-target,target_name,Individual
+  binding-step-set-target-name-string-value,string-value,Individual
+  binding-value-step-set-target-name-string-value,YourObjectName,Individual
+  binding-step-build-name-pattern-target,target,Individual
+  binding-value-step-build-name-pattern-target,name_pattern,Individual
+  binding-step-build-name-pattern-expression,expression,Individual
+  binding-value-step-build-name-pattern-expression,"re.compile(rf\"{re.escape(target_name)}(?:\\.\\d+)?$\")",Individual
+  binding-step-snapshot-objects-target,target,Individual
+  binding-value-step-snapshot-objects-target,objects,Individual
+  binding-step-snapshot-objects-expression,expression,Individual
+  binding-value-step-snapshot-objects-expression,list(bpy.data.objects),Individual
+  binding-step-iterate-objects-variable,variable,Individual
+  binding-value-step-iterate-objects-variable,obj,Individual
+  binding-step-iterate-objects-iterable,iterable,Individual
+  binding-value-step-iterate-objects-iterable,objects,Individual
+  binding-step-match-name-condition,condition,Individual
+  binding-value-step-match-name-condition,name_pattern.fullmatch(obj.name) is None,Individual
+  binding-step-create-light-data-target,target,Individual
+  binding-value-step-create-light-data-target,light_data,Individual
+  binding-step-create-light-data-expression,expression,Individual
+  binding-value-step-create-light-data-expression,"bpy.data.lights.new(name=f\"{obj.name}_Point\", type=\"POINT\")",Individual
+  binding-step-create-light-object-target,target,Individual
+  binding-value-step-create-light-object-target,light_obj,Individual
+  binding-step-create-light-object-expression,expression,Individual
+  binding-value-step-create-light-object-expression,"bpy.data.objects.new(name=f\"{obj.name}_Point\", object_data=light_data)",Individual
+  binding-step-copy-world-position-target,target,Individual
+  binding-value-step-copy-world-position-target,light_obj.location,Individual
+  binding-step-copy-world-position-expression,expression,Individual
+  binding-value-step-copy-world-position-expression,obj.matrix_world.translation.copy(),Individual
+  binding-step-snapshot-collections-target,target,Individual
+  binding-value-step-snapshot-collections-target,collections,Individual
+  binding-step-snapshot-collections-expression,expression,Individual
+  binding-value-step-snapshot-collections-expression,list(obj.users_collection),Individual
+  binding-step-check-collections-condition,condition,Individual
+  binding-value-step-check-collections-condition,collections,Individual
+  binding-step-iterate-collections-variable,variable,Individual
+  binding-value-step-iterate-collections-variable,collection,Individual
+  binding-step-iterate-collections-iterable,iterable,Individual
+  binding-value-step-iterate-collections-iterable,collections,Individual
+  binding-step-link-collections-function,function,Individual
+  binding-value-step-link-collections-function,collection.objects.link,Individual
+  binding-step-link-collections-arguments,arguments,Individual
+  binding-value-step-link-collections-arguments,light_obj,Individual
+  binding-step-fallback-link-function,function,Individual
+  binding-value-step-fallback-link-function,bpy.context.scene.collection.objects.link,Individual
+  binding-step-fallback-link-arguments,arguments,Individual
+  binding-value-step-fallback-link-arguments,light_obj,Individual
+  binding-step-remove-original-function,function,Individual
+  binding-value-step-remove-original-function,bpy.data.objects.remove,Individual
+  binding-step-remove-original-arguments,arguments,Individual
+  binding-value-step-remove-original-arguments,"obj, do_unlink=True",Individual
+  code-generation-safety-note,code generation safety note,Type
+  safety-save-copy-before-run,Save a copy of your Blender file before running; the script removes the original objects.,Individual
+  blender-api-scene-collection-link,bpy.context.scene.collection.objects.link,Individual
+  code-generation-slot,code generation slot,Type
+  light-kind,light kind,Type
+  slot-object-name,YourObjectName,Individual
+  slot-light-kind,POINT,Individual
+  light-kind-point,POINT,Individual
+  light-kind-sun,SUN,Individual
+  light-kind-spot,SPOT,Individual
+  light-kind-area,AREA,Individual
+  code-generation-emit-conditional-header,emit conditional header,Individual
+  code-generation-emit-continue,emit continue,Individual
+  code-generation-emit-else,emit else,Individual
+  code-generation-emit-api-call,emit api call,Individual
+lexemes[7]:
+  - form: Blender object replacement script
+    concept: replaces-all-of-objects-with-a-specific-name-with-a-point-light
+    partOfSpeech: noun
+  - form: replaces all of objects with a specific name with a point light
+    concept: replaces-all-of-objects-with-a-specific-name-with-a-point-light
+    partOfSpeech: verb phrase
+  - form: "replaces all of objects named {objectName} with a {lightKind}"
+    concept: replaces-all-of-objects-with-a-specific-name-with-a-point-light
+    partOfSpeech: verb phrase
+    slots[2]{name,concept,kind}:
+      objectName,slot-object-name,text
+      lightKind,slot-light-kind,light-kind
+  - form: point light
+    concept: light-kind-point
+    partOfSpeech: noun
+  - form: sun light
+    concept: light-kind-sun
+    partOfSpeech: noun
+  - form: spot light
+    concept: light-kind-spot
+    partOfSpeech: noun
+  - form: area light
+    concept: light-kind-area
+    partOfSpeech: noun
+relations[11]{id,domain,range,verb,subjectKind,objectKind,order,comparisonPriority}:
+  application-uses-language,software-application,programming-language,uses programming language,Individual,Individual,0,0
+  has-generation-step,code-generation-task,code-generation-step,has generation step,Individual,Individual,0,0
+  step-has-generation-effect,code-generation-step,code-generation-effect,has generation effect,Individual,Individual,0,0
+  step-has-argument-kind,code-generation-step,code-generation-argument-kind,requires argument kind,Individual,Individual,0,0
+  step-has-binding,code-generation-step,code-generation-binding,has binding,Individual,Individual,0,0
+  binding-has-value,code-generation-binding,code-generation-binding-value,has value,Individual,Individual,0,0
+  code-generation-task-has-safety-note,code-generation-task,code-generation-safety-note,has safety note,Individual,Individual,0,0
+  step-references-api,code-generation-step,application-programming-interface,references API,Individual,Individual,0,0
+  binding-value-has-slot,code-generation-binding-value,code-generation-slot,is filled by,Individual,Individual,0,0
+  step-has-body,code-generation-step,code-generation-step,has body step,Individual,Individual,0,0
+  step-has-alternative-branch,code-generation-step,code-generation-step,has alternative branch,Individual,Individual,0,0
+definitions[11]:
+  - concept: blender-api
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: code-generation-task
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: code-generation-step
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: code-generation-effect
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: code-generation-argument-kind
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: code-generation-binding
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: code-generation-binding-value
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: software-application
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: code-generation-safety-note
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: code-generation-slot
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: light-kind
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[240]{subject,relation,object}:
+  blender-api,is-a,entity
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,instance-of,code-generation-task
+  step-snapshot-objects,instance-of,code-generation-step
+  step-iterate-objects,instance-of,code-generation-step
+  step-match-name,instance-of,code-generation-step
+  step-create-light-data,instance-of,code-generation-step
+  step-create-light-object,instance-of,code-generation-step
+  step-copy-world-position,instance-of,code-generation-step
+  step-link-collections,instance-of,code-generation-step
+  step-remove-original,instance-of,code-generation-step
+  api-object-datablocks,instance-of,blender-api
+  api-object-name,instance-of,blender-api
+  api-light-datablocks,instance-of,blender-api
+  api-object-construction,instance-of,blender-api
+  api-world-matrix,instance-of,blender-api
+  api-object-collections,instance-of,blender-api
+  api-collection-link,instance-of,blender-api
+  api-object-removal,instance-of,blender-api
+  code-generation-task,is-a,entity
+  code-generation-step,is-a,entity
+  code-generation-effect,is-a,entity
+  code-generation-argument-kind,is-a,entity
+  code-generation-binding,is-a,entity
+  code-generation-binding-value,is-a,entity
+  software-application,is-a,entity
+  blender,instance-of,software-application
+  code-generation-emit-import,instance-of,code-generation-effect
+  code-generation-emit-string-assignment,instance-of,code-generation-effect
+  code-generation-emit-assignment,instance-of,code-generation-effect
+  code-generation-emit-loop-header,instance-of,code-generation-effect
+  code-generation-module-name,instance-of,code-generation-argument-kind
+  code-generation-assignment,instance-of,code-generation-argument-kind
+  code-generation-loop-header,instance-of,code-generation-argument-kind
+  code-generation-condition,instance-of,code-generation-argument-kind
+  code-generation-none,instance-of,code-generation-argument-kind
+  code-generation-call,instance-of,code-generation-argument-kind
+  step-import-bpy,instance-of,code-generation-step
+  step-import-re,instance-of,code-generation-step
+  step-set-target-name,instance-of,code-generation-step
+  step-build-name-pattern,instance-of,code-generation-step
+  step-continue-nonmatch,instance-of,code-generation-step
+  step-snapshot-collections,instance-of,code-generation-step
+  step-check-collections,instance-of,code-generation-step
+  step-iterate-collections,instance-of,code-generation-step
+  step-else,instance-of,code-generation-step
+  step-fallback-link,instance-of,code-generation-step
+  step-import-bpy,step-has-generation-effect,code-generation-emit-import
+  step-import-bpy,step-has-argument-kind,code-generation-module-name
+  binding-step-import-bpy-module,instance-of,code-generation-binding
+  binding-value-step-import-bpy-module,instance-of,code-generation-binding-value
+  step-import-bpy,step-has-binding,binding-step-import-bpy-module
+  binding-step-import-bpy-module,binding-has-value,binding-value-step-import-bpy-module
+  step-import-re,step-has-generation-effect,code-generation-emit-import
+  step-import-re,step-has-argument-kind,code-generation-module-name
+  binding-step-import-re-module,instance-of,code-generation-binding
+  binding-value-step-import-re-module,instance-of,code-generation-binding-value
+  step-import-re,step-has-binding,binding-step-import-re-module
+  binding-step-import-re-module,binding-has-value,binding-value-step-import-re-module
+  step-set-target-name,step-has-generation-effect,code-generation-emit-string-assignment
+  step-set-target-name,step-has-argument-kind,code-generation-assignment
+  binding-step-set-target-name-target,instance-of,code-generation-binding
+  binding-value-step-set-target-name-target,instance-of,code-generation-binding-value
+  step-set-target-name,step-has-binding,binding-step-set-target-name-target
+  binding-step-set-target-name-target,binding-has-value,binding-value-step-set-target-name-target
+  binding-step-set-target-name-string-value,instance-of,code-generation-binding
+  binding-value-step-set-target-name-string-value,instance-of,code-generation-binding-value
+  step-set-target-name,step-has-binding,binding-step-set-target-name-string-value
+  binding-step-set-target-name-string-value,binding-has-value,binding-value-step-set-target-name-string-value
+  step-build-name-pattern,step-has-generation-effect,code-generation-emit-assignment
+  step-build-name-pattern,step-has-argument-kind,code-generation-assignment
+  binding-step-build-name-pattern-target,instance-of,code-generation-binding
+  binding-value-step-build-name-pattern-target,instance-of,code-generation-binding-value
+  step-build-name-pattern,step-has-binding,binding-step-build-name-pattern-target
+  binding-step-build-name-pattern-target,binding-has-value,binding-value-step-build-name-pattern-target
+  binding-step-build-name-pattern-expression,instance-of,code-generation-binding
+  binding-value-step-build-name-pattern-expression,instance-of,code-generation-binding-value
+  step-build-name-pattern,step-has-binding,binding-step-build-name-pattern-expression
+  binding-step-build-name-pattern-expression,binding-has-value,binding-value-step-build-name-pattern-expression
+  step-snapshot-objects,step-has-generation-effect,code-generation-emit-assignment
+  step-snapshot-objects,step-has-argument-kind,code-generation-assignment
+  binding-step-snapshot-objects-target,instance-of,code-generation-binding
+  binding-value-step-snapshot-objects-target,instance-of,code-generation-binding-value
+  step-snapshot-objects,step-has-binding,binding-step-snapshot-objects-target
+  binding-step-snapshot-objects-target,binding-has-value,binding-value-step-snapshot-objects-target
+  binding-step-snapshot-objects-expression,instance-of,code-generation-binding
+  binding-value-step-snapshot-objects-expression,instance-of,code-generation-binding-value
+  step-snapshot-objects,step-has-binding,binding-step-snapshot-objects-expression
+  binding-step-snapshot-objects-expression,binding-has-value,binding-value-step-snapshot-objects-expression
+  step-iterate-objects,step-has-generation-effect,code-generation-emit-loop-header
+  step-iterate-objects,step-has-argument-kind,code-generation-loop-header
+  binding-step-iterate-objects-variable,instance-of,code-generation-binding
+  binding-value-step-iterate-objects-variable,instance-of,code-generation-binding-value
+  step-iterate-objects,step-has-binding,binding-step-iterate-objects-variable
+  binding-step-iterate-objects-variable,binding-has-value,binding-value-step-iterate-objects-variable
+  binding-step-iterate-objects-iterable,instance-of,code-generation-binding
+  binding-value-step-iterate-objects-iterable,instance-of,code-generation-binding-value
+  step-iterate-objects,step-has-binding,binding-step-iterate-objects-iterable
+  binding-step-iterate-objects-iterable,binding-has-value,binding-value-step-iterate-objects-iterable
+  step-match-name,step-has-generation-effect,code-generation-emit-conditional-header
+  step-match-name,step-has-argument-kind,code-generation-condition
+  binding-step-match-name-condition,instance-of,code-generation-binding
+  binding-value-step-match-name-condition,instance-of,code-generation-binding-value
+  step-match-name,step-has-binding,binding-step-match-name-condition
+  binding-step-match-name-condition,binding-has-value,binding-value-step-match-name-condition
+  step-continue-nonmatch,step-has-generation-effect,code-generation-emit-continue
+  step-continue-nonmatch,step-has-argument-kind,code-generation-none
+  step-create-light-data,step-has-argument-kind,code-generation-assignment
+  binding-step-create-light-data-target,instance-of,code-generation-binding
+  binding-value-step-create-light-data-target,instance-of,code-generation-binding-value
+  step-create-light-data,step-has-binding,binding-step-create-light-data-target
+  binding-step-create-light-data-target,binding-has-value,binding-value-step-create-light-data-target
+  binding-step-create-light-data-expression,instance-of,code-generation-binding
+  binding-value-step-create-light-data-expression,instance-of,code-generation-binding-value
+  step-create-light-data,step-has-binding,binding-step-create-light-data-expression
+  binding-step-create-light-data-expression,binding-has-value,binding-value-step-create-light-data-expression
+  step-create-light-object,step-has-argument-kind,code-generation-assignment
+  binding-step-create-light-object-target,instance-of,code-generation-binding
+  binding-value-step-create-light-object-target,instance-of,code-generation-binding-value
+  step-create-light-object,step-has-binding,binding-step-create-light-object-target
+  binding-step-create-light-object-target,binding-has-value,binding-value-step-create-light-object-target
+  binding-step-create-light-object-expression,instance-of,code-generation-binding
+  binding-value-step-create-light-object-expression,instance-of,code-generation-binding-value
+  step-create-light-object,step-has-binding,binding-step-create-light-object-expression
+  binding-step-create-light-object-expression,binding-has-value,binding-value-step-create-light-object-expression
+  step-copy-world-position,step-has-argument-kind,code-generation-assignment
+  binding-step-copy-world-position-target,instance-of,code-generation-binding
+  binding-value-step-copy-world-position-target,instance-of,code-generation-binding-value
+  step-copy-world-position,step-has-binding,binding-step-copy-world-position-target
+  binding-step-copy-world-position-target,binding-has-value,binding-value-step-copy-world-position-target
+  binding-step-copy-world-position-expression,instance-of,code-generation-binding
+  binding-value-step-copy-world-position-expression,instance-of,code-generation-binding-value
+  step-copy-world-position,step-has-binding,binding-step-copy-world-position-expression
+  binding-step-copy-world-position-expression,binding-has-value,binding-value-step-copy-world-position-expression
+  step-snapshot-collections,step-has-argument-kind,code-generation-assignment
+  binding-step-snapshot-collections-target,instance-of,code-generation-binding
+  binding-value-step-snapshot-collections-target,instance-of,code-generation-binding-value
+  step-snapshot-collections,step-has-binding,binding-step-snapshot-collections-target
+  binding-step-snapshot-collections-target,binding-has-value,binding-value-step-snapshot-collections-target
+  binding-step-snapshot-collections-expression,instance-of,code-generation-binding
+  binding-value-step-snapshot-collections-expression,instance-of,code-generation-binding-value
+  step-snapshot-collections,step-has-binding,binding-step-snapshot-collections-expression
+  binding-step-snapshot-collections-expression,binding-has-value,binding-value-step-snapshot-collections-expression
+  step-check-collections,step-has-argument-kind,code-generation-condition
+  binding-step-check-collections-condition,instance-of,code-generation-binding
+  binding-value-step-check-collections-condition,instance-of,code-generation-binding-value
+  step-check-collections,step-has-binding,binding-step-check-collections-condition
+  binding-step-check-collections-condition,binding-has-value,binding-value-step-check-collections-condition
+  step-iterate-collections,step-has-argument-kind,code-generation-loop-header
+  binding-step-iterate-collections-variable,instance-of,code-generation-binding
+  binding-value-step-iterate-collections-variable,instance-of,code-generation-binding-value
+  step-iterate-collections,step-has-binding,binding-step-iterate-collections-variable
+  binding-step-iterate-collections-variable,binding-has-value,binding-value-step-iterate-collections-variable
+  binding-step-iterate-collections-iterable,instance-of,code-generation-binding
+  binding-value-step-iterate-collections-iterable,instance-of,code-generation-binding-value
+  step-iterate-collections,step-has-binding,binding-step-iterate-collections-iterable
+  binding-step-iterate-collections-iterable,binding-has-value,binding-value-step-iterate-collections-iterable
+  step-link-collections,step-has-argument-kind,code-generation-call
+  binding-step-link-collections-function,instance-of,code-generation-binding
+  binding-value-step-link-collections-function,instance-of,code-generation-binding-value
+  step-link-collections,step-has-binding,binding-step-link-collections-function
+  binding-step-link-collections-function,binding-has-value,binding-value-step-link-collections-function
+  binding-step-link-collections-arguments,instance-of,code-generation-binding
+  binding-value-step-link-collections-arguments,instance-of,code-generation-binding-value
+  step-link-collections,step-has-binding,binding-step-link-collections-arguments
+  binding-step-link-collections-arguments,binding-has-value,binding-value-step-link-collections-arguments
+  step-else,step-has-argument-kind,code-generation-none
+  step-fallback-link,step-has-argument-kind,code-generation-call
+  binding-step-fallback-link-function,instance-of,code-generation-binding
+  binding-value-step-fallback-link-function,instance-of,code-generation-binding-value
+  step-fallback-link,step-has-binding,binding-step-fallback-link-function
+  binding-step-fallback-link-function,binding-has-value,binding-value-step-fallback-link-function
+  binding-step-fallback-link-arguments,instance-of,code-generation-binding
+  binding-value-step-fallback-link-arguments,instance-of,code-generation-binding-value
+  step-fallback-link,step-has-binding,binding-step-fallback-link-arguments
+  binding-step-fallback-link-arguments,binding-has-value,binding-value-step-fallback-link-arguments
+  step-remove-original,step-has-argument-kind,code-generation-call
+  binding-step-remove-original-function,instance-of,code-generation-binding
+  binding-value-step-remove-original-function,instance-of,code-generation-binding-value
+  step-remove-original,step-has-binding,binding-step-remove-original-function
+  binding-step-remove-original-function,binding-has-value,binding-value-step-remove-original-function
+  binding-step-remove-original-arguments,instance-of,code-generation-binding
+  binding-value-step-remove-original-arguments,instance-of,code-generation-binding-value
+  step-remove-original,step-has-binding,binding-step-remove-original-arguments
+  binding-step-remove-original-arguments,binding-has-value,binding-value-step-remove-original-arguments
+  code-generation-safety-note,is-a,entity
+  safety-save-copy-before-run,instance-of,code-generation-safety-note
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,code-generation-task-has-safety-note,safety-save-copy-before-run
+  blender-api,is-a,application-programming-interface
+  blender-api-scene-collection-link,instance-of,blender-api
+  step-snapshot-objects,step-references-api,api-object-datablocks
+  step-iterate-objects,step-references-api,api-object-datablocks
+  step-match-name,step-references-api,api-object-name
+  step-create-light-data,step-references-api,api-light-datablocks
+  step-create-light-object,step-references-api,api-object-construction
+  step-copy-world-position,step-references-api,api-world-matrix
+  step-snapshot-collections,step-references-api,api-object-collections
+  step-link-collections,step-references-api,api-collection-link
+  step-fallback-link,step-references-api,blender-api-scene-collection-link
+  step-remove-original,step-references-api,api-object-removal
+  step-create-light-data,step-has-generation-effect,code-generation-emit-assignment
+  step-create-light-object,step-has-generation-effect,code-generation-emit-assignment
+  step-copy-world-position,step-has-generation-effect,code-generation-emit-assignment
+  step-snapshot-collections,step-has-generation-effect,code-generation-emit-assignment
+  step-check-collections,step-has-generation-effect,code-generation-emit-conditional-header
+  step-link-collections,step-has-generation-effect,code-generation-emit-api-call
+  step-else,step-has-generation-effect,code-generation-emit-else
+  step-fallback-link,step-has-generation-effect,code-generation-emit-api-call
+  step-iterate-collections,step-has-generation-effect,code-generation-emit-loop-header
+  step-remove-original,step-has-generation-effect,code-generation-emit-api-call
+  blender,application-uses-language,python
+  slot-object-name,instance-of,code-generation-slot
+  slot-light-kind,instance-of,code-generation-slot
+  light-kind-point,instance-of,light-kind
+  light-kind-sun,instance-of,light-kind
+  light-kind-spot,instance-of,light-kind
+  light-kind-area,instance-of,light-kind
+  binding-value-step-set-target-name-string-value,binding-value-has-slot,slot-object-name
+  binding-value-step-create-light-data-expression,binding-value-has-slot,slot-light-kind
+  code-generation-emit-conditional-header,instance-of,code-generation-effect
+  code-generation-emit-continue,instance-of,code-generation-effect
+  code-generation-emit-else,instance-of,code-generation-effect
+  code-generation-emit-api-call,instance-of,code-generation-effect
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,has-generation-step,step-import-bpy
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,has-generation-step,step-import-re
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,has-generation-step,step-set-target-name
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,has-generation-step,step-build-name-pattern
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,has-generation-step,step-snapshot-objects
+  replaces-all-of-objects-with-a-specific-name-with-a-point-light,has-generation-step,step-iterate-objects
+  step-iterate-objects,step-has-body,step-match-name
+  step-iterate-objects,step-has-body,step-create-light-data
+  step-iterate-objects,step-has-body,step-create-light-object
+  step-iterate-objects,step-has-body,step-copy-world-position
+  step-iterate-objects,step-has-body,step-snapshot-collections
+  step-iterate-objects,step-has-body,step-check-collections
+  step-iterate-objects,step-has-body,step-remove-original
+  step-match-name,step-has-body,step-continue-nonmatch
+  step-check-collections,step-has-body,step-iterate-collections
+  step-check-collections,step-has-alternative-branch,step-else
+  step-else,step-has-body,step-fallback-link
+  step-iterate-collections,step-has-body,step-link-collections
+dataProperties: []
+dataAssertions: []

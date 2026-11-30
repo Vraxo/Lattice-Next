@@ -1,0 +1,1799 @@
+formatVersion: 1
+language: python
+startSymbol: program
+productions[115]:
+  - head: program
+    symbols[1]{kind,value}:
+      nonterminal,statement
+  - head: statement
+    symbols[1]{kind,value}:
+      nonterminal,call-expression
+  - head: call-expression
+    symbols[4]{kind,value}:
+      binding,operation
+      terminal,(
+      binding,argument-text
+      terminal,)
+  - head: expression-call
+    symbols[4]{kind,value}:
+      binding,operation
+      terminal,(
+      binding,argument-expression
+      terminal,)
+  - head: assignment-statement
+    symbols[1]{kind,value}:
+      binding,argument-assignment
+  - head: if-statement
+    symbols[3]{kind,value}:
+      terminal,"if "
+      binding,argument-expression
+      terminal,":"
+  - head: indented-if-statement
+    symbols[3]{kind,value}:
+      terminal,"    if "
+      binding,argument-expression
+      terminal,":"
+  - head: elif-statement
+    symbols[3]{kind,value}:
+      terminal,"elif "
+      binding,argument-expression
+      terminal,":"
+  - head: indented-elif-statement
+    symbols[3]{kind,value}:
+      terminal,"    elif "
+      binding,argument-expression
+      terminal,":"
+  - head: double-indented-elif-statement
+    symbols[3]{kind,value}:
+      terminal,"        elif "
+      binding,argument-expression
+      terminal,":"
+  - head: double-indented-return-expression
+    symbols[2]{kind,value}:
+      terminal,"        return "
+      binding,argument-expression
+  - head: indented-call-expression
+    symbols[5]{kind,value}:
+      terminal,"    "
+      binding,operation
+      terminal,(
+      binding,argument-text
+      terminal,)
+  - head: for-statement
+    symbols[3]{kind,value}:
+      terminal,"for "
+      binding,argument-expression
+      terminal,":"
+  - head: indented-expression-call
+    symbols[5]{kind,value}:
+      terminal,"    "
+      binding,operation
+      terminal,(
+      binding,argument-expression
+      terminal,)
+  - head: double-indented-expression-call
+    symbols[5]{kind,value}:
+      terminal,"        "
+      binding,operation
+      terminal,(
+      binding,argument-expression
+      terminal,)
+  - head: indented-assignment-statement
+    symbols[2]{kind,value}:
+      terminal,"    "
+      binding,argument-assignment
+  - head: function-definition
+    symbols[3]{kind,value}:
+      terminal,"def "
+      binding,argument-expression
+      terminal,":"
+  - head: indented-return-expression
+    symbols[2]{kind,value}:
+      terminal,"    return "
+      binding,argument-expression
+  - head: indented-try-statement
+    symbols[1]{kind,value}:
+      terminal,"    try:"
+  - head: indented-except-statement
+    symbols[3]{kind,value}:
+      terminal,"    except "
+      binding,argument-expression
+      terminal,":"
+  - head: with-statement
+    symbols[3]{kind,value}:
+      terminal,"with "
+      binding,argument-expression
+      terminal,":"
+  - head: indented-for-statement
+    symbols[3]{kind,value}:
+      terminal,"    for "
+      binding,argument-expression
+      terminal,":"
+  - head: double-indented-if-statement
+    symbols[3]{kind,value}:
+      terminal,"        if "
+      binding,argument-expression
+      terminal,":"
+  - head: triple-indented-assignment-statement
+    symbols[2]{kind,value}:
+      terminal,"            "
+      binding,argument-assignment
+  - head: import-statement
+    symbols[3]{kind,value}:
+      binding,operation
+      terminal," "
+      binding,argument-expression
+  - head: class-definition
+    symbols[3]{kind,value}:
+      terminal,"class "
+      binding,argument-expression
+      terminal,":"
+  - head: class-method-definition
+    symbols[3]{kind,value}:
+      terminal,"    def "
+      binding,argument-expression
+      terminal,":"
+  - head: double-indented-assignment-statement
+    symbols[2]{kind,value}:
+      terminal,"        "
+      binding,argument-assignment
+  - head: triple-indented-return-expression
+    symbols[2]{kind,value}:
+      terminal,"            return "
+      binding,argument-expression
+  - head: try-statement
+    symbols[1]{kind,value}:
+      terminal,"try:"
+  - head: except-statement
+    symbols[3]{kind,value}:
+      terminal,"except "
+      binding,argument-expression
+      terminal,":"
+  - head: triple-indented-call-expression
+    symbols[5]{kind,value}:
+      terminal,"            "
+      binding,operation
+      terminal,(
+      binding,argument-expression
+      terminal,)
+  - head: bound-assignment-statement
+    symbols[3]{kind,value}:
+      binding,target
+      terminal," = "
+      binding,expression
+  - head: bound-for-statement
+    symbols[5]{kind,value}:
+      terminal,"for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,":"
+  - head: bound-for-collection-statement
+    symbols[5]{kind,value}:
+      terminal,"for "
+      binding,variable
+      terminal," in "
+      binding,iterable-collection
+      terminal,":"
+  - head: bound-if-statement
+    symbols[3]{kind,value}:
+      terminal,"if "
+      binding,condition
+      terminal,":"
+  - head: bound-import-statement
+    symbols[2]{kind,value}:
+      terminal,"import "
+      binding,module
+  - head: bound-call-statement
+    symbols[4]{kind,value}:
+      binding,function
+      terminal,(
+      binding,arguments
+      terminal,)
+  - head: else-statement
+    symbols[1]{kind,value}:
+      terminal,"else:"
+  - head: continue-statement
+    symbols[1]{kind,value}:
+      terminal,continue
+  - head: bound-string-assignment-statement
+    symbols[3]{kind,value}:
+      binding,target
+      terminal," = "
+      binding,string-value
+  - head: bound-indented-assignment
+    symbols[4]{kind,value}:
+      terminal,"    "
+      binding,target
+      terminal," = "
+      binding,expression
+  - head: bound-double-indented-assignment
+    symbols[4]{kind,value}:
+      terminal,"        "
+      binding,target
+      terminal," = "
+      binding,expression
+  - head: bound-triple-indented-assignment
+    symbols[4]{kind,value}:
+      terminal,"            "
+      binding,target
+      terminal," = "
+      binding,expression
+  - head: bound-indented-for
+    symbols[5]{kind,value}:
+      terminal,"    for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,":"
+  - head: bound-double-indented-for
+    symbols[5]{kind,value}:
+      terminal,"        for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,":"
+  - head: bound-indented-if
+    symbols[3]{kind,value}:
+      terminal,"    if "
+      binding,condition
+      terminal,":"
+  - head: bound-double-indented-if
+    symbols[3]{kind,value}:
+      terminal,"        if "
+      binding,condition
+      terminal,":"
+  - head: bound-indented-call
+    symbols[5]{kind,value}:
+      terminal,"    "
+      binding,function
+      terminal,(
+      binding,arguments
+      terminal,)
+  - head: bound-double-indented-call
+    symbols[5]{kind,value}:
+      terminal,"        "
+      binding,function
+      terminal,(
+      binding,arguments
+      terminal,)
+  - head: bound-triple-indented-call
+    symbols[5]{kind,value}:
+      terminal,"            "
+      binding,function
+      terminal,(
+      binding,arguments
+      terminal,)
+  - head: bound-quadruple-indented-call
+    symbols[5]{kind,value}:
+      terminal,"                "
+      binding,function
+      terminal,(
+      binding,arguments
+      terminal,)
+  - head: bound-double-indented-else
+    symbols[1]{kind,value}:
+      terminal,"        else:"
+  - head: bound-double-indented-continue
+    symbols[1]{kind,value}:
+      terminal,"        continue"
+  - head: bound-triple-indented-for
+    symbols[5]{kind,value}:
+      terminal,"            for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,":"
+  - head: bound-indented-else
+    symbols[1]{kind,value}:
+      terminal,"    else:"
+  - head: bound-filter-assignment
+    symbols[10]{kind,value}:
+      binding,target
+      terminal," = ["
+      binding,variable
+      terminal," for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal," if "
+      binding,predicate
+      terminal,"]"
+  - head: bound-map-assignment
+    symbols[8]{kind,value}:
+      binding,target
+      terminal," = ["
+      binding,expression
+      terminal," for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,"]"
+  - head: bound-sort-assignment
+    symbols[8]{kind,value}:
+      binding,target
+      terminal," = sorted("
+      binding,iterable
+      terminal,", key=lambda "
+      binding,variable
+      terminal,": "
+      binding,key
+      terminal,)
+  - head: bound-reverse-sort-assignment
+    symbols[8]{kind,value}:
+      binding,target
+      terminal," = sorted("
+      binding,iterable
+      terminal,", key=lambda "
+      binding,variable
+      terminal,": "
+      binding,key
+      terminal,", reverse=True)"
+  - head: indented-bound-filter-assignment
+    symbols[11]{kind,value}:
+      terminal,"    "
+      binding,target
+      terminal," = ["
+      binding,variable
+      terminal," for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal," if "
+      binding,predicate
+      terminal,"]"
+  - head: indented-bound-map-assignment
+    symbols[9]{kind,value}:
+      terminal,"    "
+      binding,target
+      terminal," = ["
+      binding,expression
+      terminal," for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,"]"
+  - head: indented-bound-sort-assignment
+    symbols[9]{kind,value}:
+      terminal,"    "
+      binding,target
+      terminal," = sorted("
+      binding,iterable
+      terminal,", key=lambda "
+      binding,variable
+      terminal,": "
+      binding,key
+      terminal,)
+  - head: indented-bound-reverse-sort-assignment
+    symbols[9]{kind,value}:
+      terminal,"    "
+      binding,target
+      terminal," = sorted("
+      binding,iterable
+      terminal,", key=lambda "
+      binding,variable
+      terminal,": "
+      binding,key
+      terminal,", reverse=True)"
+  - head: double-indented-bound-filter-assignment
+    symbols[11]{kind,value}:
+      terminal,"        "
+      binding,target
+      terminal," = ["
+      binding,variable
+      terminal," for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal," if "
+      binding,predicate
+      terminal,"]"
+  - head: double-indented-bound-map-assignment
+    symbols[9]{kind,value}:
+      terminal,"        "
+      binding,target
+      terminal," = ["
+      binding,expression
+      terminal," for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,"]"
+  - head: double-indented-bound-sort-assignment
+    symbols[9]{kind,value}:
+      terminal,"        "
+      binding,target
+      terminal," = sorted("
+      binding,iterable
+      terminal,", key=lambda "
+      binding,variable
+      terminal,": "
+      binding,key
+      terminal,)
+  - head: double-indented-bound-reverse-sort-assignment
+    symbols[9]{kind,value}:
+      terminal,"        "
+      binding,target
+      terminal," = sorted("
+      binding,iterable
+      terminal,", key=lambda "
+      binding,variable
+      terminal,": "
+      binding,key
+      terminal,", reverse=True)"
+  - head: bound-dictionary-loop-header
+    symbols[7]{kind,value}:
+      terminal,"for "
+      binding,key
+      terminal,", "
+      binding,value
+      terminal," in "
+      binding,iterable
+      terminal,".items():"
+  - head: indented-bound-dictionary-loop-header
+    symbols[8]{kind,value}:
+      terminal,"    "
+      terminal,"for "
+      binding,key
+      terminal,", "
+      binding,value
+      terminal," in "
+      binding,iterable
+      terminal,".items():"
+  - head: double-indented-bound-dictionary-loop-header
+    symbols[8]{kind,value}:
+      terminal,"        "
+      terminal,"for "
+      binding,key
+      terminal,", "
+      binding,value
+      terminal," in "
+      binding,iterable
+      terminal,".items():"
+  - head: bound-function-header
+    symbols[5]{kind,value}:
+      terminal,"def "
+      binding,function
+      terminal,(
+      binding,arguments
+      terminal,"):"
+  - head: bound-nullary-function-header
+    symbols[3]{kind,value}:
+      terminal,"def "
+      binding,function
+      terminal,"():"
+  - head: bound-nullary-call
+    symbols[2]{kind,value}:
+      binding,function
+      terminal,()
+  - head: bound-indented-nullary-call
+    symbols[3]{kind,value}:
+      terminal,"    "
+      binding,function
+      terminal,()
+  - head: bound-double-indented-nullary-call
+    symbols[3]{kind,value}:
+      terminal,"        "
+      binding,function
+      terminal,()
+  - head: bound-class-header
+    symbols[3]{kind,value}:
+      terminal,"class "
+      binding,argument-expression
+      terminal,":"
+  - head: indented-bound-function-header
+    symbols[5]{kind,value}:
+      terminal,"    def "
+      binding,function
+      terminal,(
+      binding,arguments
+      terminal,"):"
+  - head: bound-double-indented-field-assignment
+    symbols[6]{kind,value}:
+      terminal,"        "
+      binding,instance
+      terminal,.
+      binding,target
+      terminal," = "
+      binding,expression
+  - head: bound-try-header
+    symbols[1]{kind,value}:
+      terminal,"try:"
+  - head: bound-handler-header
+    symbols[3]{kind,value}:
+      terminal,"except "
+      binding,error-type
+      terminal,":"
+  - head: bound-raise
+    symbols[2]{kind,value}:
+      terminal,"raise "
+      binding,error-type
+  - head: indented-bound-try-header
+    symbols[1]{kind,value}:
+      terminal,"    try:"
+  - head: indented-bound-handler-header
+    symbols[3]{kind,value}:
+      terminal,"    except "
+      binding,error-type
+      terminal,":"
+  - head: indented-bound-raise
+    symbols[2]{kind,value}:
+      terminal,"    raise "
+      binding,error-type
+  - head: double-indented-bound-try-header
+    symbols[1]{kind,value}:
+      terminal,"        try:"
+  - head: double-indented-bound-handler-header
+    symbols[3]{kind,value}:
+      terminal,"        except "
+      binding,error-type
+      terminal,":"
+  - head: double-indented-bound-raise
+    symbols[2]{kind,value}:
+      terminal,"        raise "
+      binding,error-type
+  - head: bound-augmented-assignment-statement
+    symbols[5]{kind,value}:
+      binding,target
+      terminal," "
+      binding,operator
+      terminal,"= "
+      binding,expression
+  - head: bound-indented-augmented-assignment
+    symbols[6]{kind,value}:
+      terminal,"    "
+      binding,target
+      terminal," "
+      binding,operator
+      terminal,"= "
+      binding,expression
+  - head: bound-double-indented-augmented-assignment
+    symbols[6]{kind,value}:
+      terminal,"        "
+      binding,target
+      terminal," "
+      binding,operator
+      terminal,"= "
+      binding,expression
+  - head: bound-triple-indented-augmented-assignment
+    symbols[6]{kind,value}:
+      terminal,"            "
+      binding,target
+      terminal," "
+      binding,operator
+      terminal,"= "
+      binding,expression
+  - head: bound-with-open-read-statement
+    symbols[5]{kind,value}:
+      terminal,with open(
+      binding,path
+      terminal,", \"r\", encoding=\"utf-8\") as "
+      binding,file
+      terminal,":"
+  - head: bound-directory-iteration-statement
+    symbols[9]{kind,value}:
+      terminal,"for "
+      binding,item
+      terminal," in sorted(os.scandir("
+      binding,directory
+      terminal,"), key=lambda "
+      binding,item
+      terminal,": "
+      binding,key
+      terminal,"):"
+  - head: indented-bound-directory-iteration-statement
+    symbols[9]{kind,value}:
+      terminal,"    for "
+      binding,item
+      terminal," in sorted(os.scandir("
+      binding,directory
+      terminal,"), key=lambda "
+      binding,item
+      terminal,": "
+      binding,key
+      terminal,"):"
+  - head: bound-write-with-open-statement
+    symbols[5]{kind,value}:
+      terminal,with open(
+      binding,path
+      terminal,", \"w\", encoding=\"utf-8\") as "
+      binding,file
+      terminal,":"
+  - head: indented-serialize-statement
+    symbols[7]{kind,value}:
+      terminal,"    json.dump("
+      binding,value
+      terminal,", "
+      binding,file
+      terminal,", indent="
+      binding,indent
+      terminal,)
+  - head: indented-deserialize-statement
+    symbols[5]{kind,value}:
+      terminal,"    "
+      binding,result
+      terminal," = json.load("
+      binding,file
+      terminal,)
+  - head: indented-bound-with-open-read-statement
+    symbols[5]{kind,value}:
+      terminal,"    with open("
+      binding,path
+      terminal,", \"r\", encoding=\"utf-8\") as "
+      binding,file
+      terminal,":"
+  - head: indented-indented-deserialize-statement
+    symbols[5]{kind,value}:
+      terminal,"        "
+      binding,result
+      terminal," = json.load("
+      binding,file
+      terminal,)
+  - head: bound-dictionary-map-assignment
+    symbols[10]{kind,value}:
+      binding,target
+      terminal," = {"
+      binding,key
+      terminal,": "
+      binding,expression
+      terminal," for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,"}"
+  - head: indented-bound-dictionary-map-assignment
+    symbols[11]{kind,value}:
+      terminal,"    "
+      binding,target
+      terminal," = {"
+      binding,key
+      terminal,": "
+      binding,expression
+      terminal," for "
+      binding,variable
+      terminal," in "
+      binding,iterable
+      terminal,"}"
+  - head: bound-indented-continue
+    symbols[1]{kind,value}:
+      terminal,"    continue"
+  - head: bound-triple-indented-continue
+    symbols[1]{kind,value}:
+      terminal,"            continue"
+  - head: bound-while
+    symbols[3]{kind,value}:
+      terminal,"while "
+      binding,condition
+      terminal,":"
+  - head: bound-indented-while
+    symbols[3]{kind,value}:
+      terminal,"    while "
+      binding,condition
+      terminal,":"
+  - head: bound-double-indented-while
+    symbols[3]{kind,value}:
+      terminal,"        while "
+      binding,condition
+      terminal,":"
+  - head: bound-expression-statement
+    symbols[1]{kind,value}:
+      binding,expression
+  - head: bound-indented-expression-statement
+    symbols[2]{kind,value}:
+      terminal,"    "
+      binding,expression
+  - head: bound-double-indented-expression-statement
+    symbols[2]{kind,value}:
+      terminal,"        "
+      binding,expression
+  - head: bound-triple-indented-expression-statement
+    symbols[2]{kind,value}:
+      terminal,"            "
+      binding,expression
+  - head: break-statement
+    symbols[1]{kind,value}:
+      terminal,break
+  - head: bound-double-indented-break
+    symbols[1]{kind,value}:
+      terminal,"        break"
+  - head: bound-indented-break
+    symbols[1]{kind,value}:
+      terminal,"    break"
+  - head: bound-triple-indented-break
+    symbols[1]{kind,value}:
+      terminal,"            break"
+bindings[26]:
+  - name: operation
+    source: selected-operation
+    encoding: none
+  - name: argument-text
+    source: goal-argument
+    encoding: string-literal
+  - name: argument-expression
+    source: goal-argument
+    encoding: none
+  - name: argument-assignment
+    source: goal-argument
+    encoding: none
+  - name: target
+    source: goal-binding
+    encoding: none
+    key: target
+  - name: expression
+    source: goal-binding
+    encoding: none
+    key: expression
+  - name: variable
+    source: goal-binding
+    encoding: none
+    key: variable
+  - name: iterable
+    source: goal-binding
+    encoding: none
+    key: iterable
+  - name: iterable-collection
+    source: goal-collection
+    encoding: collection-literal
+    key: iterable
+  - name: condition
+    source: goal-binding
+    encoding: none
+    key: condition
+  - name: module
+    source: goal-binding
+    encoding: none
+    key: module
+  - name: function
+    source: goal-binding
+    encoding: none
+    key: function
+  - name: arguments
+    source: goal-binding
+    encoding: none
+    key: arguments
+  - name: string-value
+    source: goal-binding
+    encoding: string-literal
+    key: string-value
+  - name: predicate
+    source: goal-binding
+    encoding: none
+    key: predicate
+  - name: key
+    source: goal-binding
+    encoding: none
+    key: key
+  - name: value
+    source: goal-binding
+    encoding: none
+    key: value
+  - name: instance
+    source: goal-binding
+    encoding: none
+    key: instance
+  - name: error-type
+    source: goal-binding
+    encoding: none
+    key: error-type
+  - name: operator
+    source: goal-binding
+    encoding: none
+    key: operator
+  - name: path
+    source: goal-binding
+    encoding: string-literal
+    key: path
+  - name: file
+    source: goal-binding
+    encoding: none
+    key: file
+  - name: directory
+    source: goal-binding
+    encoding: none
+    key: directory
+  - name: item
+    source: goal-binding
+    encoding: none
+    key: item
+  - name: indent
+    source: goal-binding
+    encoding: none
+    key: indent
+  - name: result
+    source: goal-binding
+    encoding: none
+    key: result
+operations[120]:
+  - id: python-print
+    symbol: print
+    effect: write-standard-output
+    argumentKind: text
+    prerequisites: []
+    startSymbol: call-expression
+  - id: python-print-expression
+    symbol: print
+    effect: write-standard-output
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: expression-call
+  - id: python-assign-variable
+    symbol: =
+    effect: assign-variable
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: assignment-statement
+  - id: python-if
+    symbol: if
+    effect: begin-conditional
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: if-statement
+  - id: python-if-indented
+    symbol: if
+    effect: begin-conditional-indented
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: indented-if-statement
+  - id: python-elif
+    symbol: elif
+    effect: begin-alternative-branch
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: elif-statement
+  - id: python-elif-indented
+    symbol: elif
+    effect: begin-alternative-branch-indented
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: indented-elif-statement
+  - id: python-elif-double-indented
+    symbol: elif
+    effect: begin-alternative-branch-double-indented
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: double-indented-elif-statement
+  - id: python-return-double-indented-expression
+    symbol: return
+    effect: return-value-double-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: double-indented-return-expression
+  - id: python-print-indented
+    symbol: print
+    effect: write-standard-output-indented
+    argumentKind: text
+    prerequisites: []
+    startSymbol: indented-call-expression
+  - id: python-sys-stdout-write
+    symbol: sys.stdout.write
+    effect: write-standard-output
+    argumentKind: text
+    prerequisites[1]: "module:sys"
+    startSymbol: call-expression
+  - id: python-input
+    symbol: input
+    effect: read-standard-input
+    argumentKind: prompt-text
+    prerequisites: []
+    startSymbol: call-expression
+  - id: python-open
+    symbol: open
+    effect: open-file
+    argumentKind: path
+    prerequisites: []
+    startSymbol: call-expression
+  - id: python-for-loop
+    symbol: for
+    effect: begin-loop
+    argumentKind: loop-header
+    prerequisites: []
+    startSymbol: for-statement
+  - id: python-print-indented-expression
+    symbol: print
+    effect: write-standard-output-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: indented-expression-call
+  - id: python-assign-variable-indented
+    symbol: =
+    effect: assign-variable-indented
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: indented-assignment-statement
+  - id: python-print-double-indented-expression
+    symbol: print
+    effect: write-standard-output-double-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: double-indented-expression-call
+  - id: python-function-definition
+    symbol: def
+    effect: begin-function
+    argumentKind: function-header
+    prerequisites: []
+    startSymbol: function-definition
+  - id: python-return-indented-expression
+    symbol: return
+    effect: return-value-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: indented-return-expression
+  - id: python-try-indented
+    symbol: try
+    effect: begin-try-indented
+    argumentKind: statement
+    prerequisites: []
+    startSymbol: indented-try-statement
+  - id: python-except-indented
+    symbol: except
+    effect: begin-except-indented
+    argumentKind: exception-type
+    prerequisites: []
+    startSymbol: indented-except-statement
+  - id: python-with-file
+    symbol: with
+    effect: begin-with
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: with-statement
+  - id: python-for-loop-indented
+    symbol: for
+    effect: begin-loop-indented
+    argumentKind: loop-header
+    prerequisites: []
+    startSymbol: indented-for-statement
+  - id: python-if-double-indented
+    symbol: if
+    effect: begin-conditional-double-indented
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: double-indented-if-statement
+  - id: python-assign-variable-triple-indented
+    symbol: =
+    effect: assign-variable-triple-indented
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: triple-indented-assignment-statement
+  - id: python-import-module
+    symbol: import
+    effect: import-module
+    argumentKind: module-name
+    prerequisites: []
+    startSymbol: import-statement
+  - id: python-json-dump-indented
+    symbol: json.dump
+    effect: write-expression-indented
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: indented-expression-call
+  - id: python-class-definition
+    symbol: class
+    effect: begin-class
+    argumentKind: class-name
+    prerequisites: []
+    startSymbol: class-definition
+  - id: python-class-method-definition
+    symbol: def
+    effect: begin-class-method
+    argumentKind: method-header
+    prerequisites: []
+    startSymbol: class-method-definition
+  - id: python-assign-variable-double-indented
+    symbol: =
+    effect: assign-variable-double-indented
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: double-indented-assignment-statement
+  - id: python-return-triple-indented-expression
+    symbol: return
+    effect: return-value-triple-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: triple-indented-return-expression
+  - id: python-try
+    symbol: try
+    effect: begin-try
+    argumentKind: statement
+    prerequisites: []
+    startSymbol: try-statement
+  - id: python-except
+    symbol: except
+    effect: begin-except
+    argumentKind: exception-type
+    prerequisites: []
+    startSymbol: except-statement
+  - id: python-print-triple-indented-expression
+    symbol: print
+    effect: write-standard-output-triple-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: triple-indented-call-expression
+  - id: python-bound-assignment
+    symbol: =
+    effect: emit-assignment
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: bound-assignment-statement
+  - id: python-bound-for-loop
+    symbol: for
+    effect: emit-loop-header
+    argumentKind: loop-header
+    prerequisites: []
+    startSymbol: bound-for-statement
+  - id: python-bound-for-collection-loop
+    symbol: for
+    effect: emit-loop-header
+    argumentKind: collection-loop-header
+    prerequisites: []
+    startSymbol: bound-for-collection-statement
+  - id: python-bound-conditional
+    symbol: if
+    effect: emit-conditional-header
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: bound-if-statement
+  - id: python-bound-import
+    symbol: import
+    effect: emit-import
+    argumentKind: module-name
+    prerequisites: []
+    startSymbol: bound-import-statement
+  - id: python-bound-call
+    symbol: call
+    effect: emit-call
+    argumentKind: call
+    prerequisites: []
+    startSymbol: bound-call-statement
+  - id: python-else
+    symbol: else
+    effect: emit-else
+    argumentKind: none
+    prerequisites: []
+    startSymbol: else-statement
+  - id: python-continue
+    symbol: continue
+    effect: emit-continue
+    argumentKind: none
+    prerequisites: []
+    startSymbol: continue-statement
+  - id: python-bound-string-assignment
+    symbol: =
+    effect: emit-string-assignment
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: bound-string-assignment-statement
+  - id: python-bound-indented-assignment
+    symbol: =
+    effect: emit-indented-assignment
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: bound-indented-assignment
+  - id: python-bound-double-indented-assignment
+    symbol: =
+    effect: emit-double-indented-assignment
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: bound-double-indented-assignment
+  - id: python-bound-triple-indented-assignment
+    symbol: =
+    effect: emit-triple-indented-assignment
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: bound-triple-indented-assignment
+  - id: python-bound-indented-for
+    symbol: for
+    effect: emit-indented-loop-header
+    argumentKind: loop-header
+    prerequisites: []
+    startSymbol: bound-indented-for
+  - id: python-bound-double-indented-for
+    symbol: for
+    effect: emit-double-indented-loop-header
+    argumentKind: loop-header
+    prerequisites: []
+    startSymbol: bound-double-indented-for
+  - id: python-bound-indented-if
+    symbol: if
+    effect: emit-indented-conditional-header
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: bound-indented-if
+  - id: python-bound-double-indented-if
+    symbol: if
+    effect: emit-double-indented-conditional-header
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: bound-double-indented-if
+  - id: python-bound-indented-call
+    symbol: call
+    effect: emit-indented-call
+    argumentKind: call
+    prerequisites: []
+    startSymbol: bound-indented-call
+  - id: python-bound-double-indented-call
+    symbol: call
+    effect: emit-double-indented-call
+    argumentKind: call
+    prerequisites: []
+    startSymbol: bound-double-indented-call
+  - id: python-bound-triple-indented-call
+    symbol: call
+    effect: emit-triple-indented-call
+    argumentKind: call
+    prerequisites: []
+    startSymbol: bound-triple-indented-call
+  - id: python-bound-quadruple-indented-call
+    symbol: call
+    effect: emit-quadruple-indented-call
+    argumentKind: call
+    prerequisites: []
+    startSymbol: bound-quadruple-indented-call
+  - id: python-bound-double-indented-else
+    symbol: else
+    effect: emit-double-indented-else
+    argumentKind: none
+    prerequisites: []
+    startSymbol: bound-double-indented-else
+  - id: python-bound-double-indented-continue
+    symbol: continue
+    effect: emit-double-indented-continue
+    argumentKind: none
+    prerequisites: []
+    startSymbol: bound-double-indented-continue
+  - id: python-bound-triple-indented-for
+    symbol: for
+    effect: emit-triple-indented-loop-header
+    argumentKind: loop-header
+    prerequisites: []
+    startSymbol: bound-triple-indented-for
+  - id: python-bound-indented-else
+    symbol: else
+    effect: emit-indented-else
+    argumentKind: none
+    prerequisites: []
+    startSymbol: bound-indented-else
+  - id: python-bound-filter
+    symbol: "["
+    effect: emit-filter-binding
+    argumentKind: filter-binding
+    prerequisites: []
+    startSymbol: bound-filter-assignment
+  - id: python-bound-map
+    symbol: "["
+    effect: emit-map-binding
+    argumentKind: map-binding
+    prerequisites: []
+    startSymbol: bound-map-assignment
+  - id: python-bound-sort
+    symbol: sorted
+    effect: emit-sort-binding
+    argumentKind: sort-binding
+    prerequisites: []
+    startSymbol: bound-sort-assignment
+  - id: python-bound-reverse-sort
+    symbol: sorted
+    effect: emit-reverse-sort-binding
+    argumentKind: sort-binding
+    prerequisites: []
+    startSymbol: bound-reverse-sort-assignment
+  - id: python-indented-bound-filter
+    symbol: "["
+    effect: emit-indented-filter-binding
+    argumentKind: filter-binding
+    prerequisites: []
+    startSymbol: indented-bound-filter-assignment
+  - id: python-indented-bound-map
+    symbol: "["
+    effect: emit-indented-map-binding
+    argumentKind: map-binding
+    prerequisites: []
+    startSymbol: indented-bound-map-assignment
+  - id: python-indented-bound-sort
+    symbol: sorted
+    effect: emit-indented-sort-binding
+    argumentKind: sort-binding
+    prerequisites: []
+    startSymbol: indented-bound-sort-assignment
+  - id: python-indented-bound-reverse-sort
+    symbol: sorted
+    effect: emit-indented-reverse-sort-binding
+    argumentKind: sort-binding
+    prerequisites: []
+    startSymbol: indented-bound-reverse-sort-assignment
+  - id: python-double-indented-bound-filter
+    symbol: "["
+    effect: emit-double-indented-filter-binding
+    argumentKind: filter-binding
+    prerequisites: []
+    startSymbol: double-indented-bound-filter-assignment
+  - id: python-double-indented-bound-map
+    symbol: "["
+    effect: emit-double-indented-map-binding
+    argumentKind: map-binding
+    prerequisites: []
+    startSymbol: double-indented-bound-map-assignment
+  - id: python-double-indented-bound-sort
+    symbol: sorted
+    effect: emit-double-indented-sort-binding
+    argumentKind: sort-binding
+    prerequisites: []
+    startSymbol: double-indented-bound-sort-assignment
+  - id: python-double-indented-bound-reverse-sort
+    symbol: sorted
+    effect: emit-double-indented-reverse-sort-binding
+    argumentKind: sort-binding
+    prerequisites: []
+    startSymbol: double-indented-bound-reverse-sort-assignment
+  - id: python-bound-dictionary-loop
+    symbol: for
+    effect: emit-dictionary-loop-header
+    argumentKind: dictionary-loop-header
+    prerequisites: []
+    startSymbol: bound-dictionary-loop-header
+  - id: python-indented-bound-dictionary-loop
+    symbol: for
+    effect: emit-indented-dictionary-loop-header
+    argumentKind: dictionary-loop-header
+    prerequisites: []
+    startSymbol: indented-bound-dictionary-loop-header
+  - id: python-double-indented-bound-dictionary-loop
+    symbol: for
+    effect: emit-double-indented-dictionary-loop-header
+    argumentKind: dictionary-loop-header
+    prerequisites: []
+    startSymbol: double-indented-bound-dictionary-loop-header
+  - id: python-bound-function-header
+    symbol: def
+    effect: emit-function-header
+    argumentKind: function-header
+    prerequisites: []
+    startSymbol: bound-function-header
+  - id: python-bound-nullary-function-header
+    symbol: def
+    effect: emit-nullary-function-header
+    argumentKind: function-header
+    prerequisites: []
+    startSymbol: bound-nullary-function-header
+  - id: python-bound-nullary-call
+    symbol: call
+    effect: emit-nullary-call
+    argumentKind: call
+    prerequisites: []
+    startSymbol: bound-nullary-call
+  - id: python-bound-indented-nullary-call
+    symbol: call
+    effect: emit-indented-nullary-call
+    argumentKind: call
+    prerequisites: []
+    startSymbol: bound-indented-nullary-call
+  - id: python-bound-double-indented-nullary-call
+    symbol: call
+    effect: emit-double-indented-nullary-call
+    argumentKind: call
+    prerequisites: []
+    startSymbol: bound-double-indented-nullary-call
+  - id: python-bound-class-header
+    symbol: class
+    effect: emit-class-header
+    argumentKind: class-header
+    prerequisites: []
+    startSymbol: bound-class-header
+  - id: python-indented-bound-function-header
+    symbol: def
+    effect: emit-indented-function-header
+    argumentKind: function-header
+    prerequisites: []
+    startSymbol: indented-bound-function-header
+  - id: python-bound-double-indented-field-assignment
+    symbol: self
+    effect: emit-double-indented-field-assignment
+    argumentKind: field-assignment
+    prerequisites: []
+    startSymbol: bound-double-indented-field-assignment
+  - id: python-bound-try-header
+    symbol: try
+    effect: emit-try-header
+    argumentKind: try-header
+    prerequisites: []
+    startSymbol: bound-try-header
+  - id: python-bound-handler-header
+    symbol: except
+    effect: emit-handler-header
+    argumentKind: handler-header
+    prerequisites: []
+    startSymbol: bound-handler-header
+  - id: python-bound-raise
+    symbol: raise
+    effect: emit-raise
+    argumentKind: raise
+    prerequisites: []
+    startSymbol: bound-raise
+  - id: python-indented-bound-try-header
+    symbol: try
+    effect: emit-indented-try-header
+    argumentKind: try-header
+    prerequisites: []
+    startSymbol: indented-bound-try-header
+  - id: python-indented-bound-handler-header
+    symbol: except
+    effect: emit-indented-handler-header
+    argumentKind: handler-header
+    prerequisites: []
+    startSymbol: indented-bound-handler-header
+  - id: python-indented-bound-raise
+    symbol: raise
+    effect: emit-indented-raise
+    argumentKind: raise
+    prerequisites: []
+    startSymbol: indented-bound-raise
+  - id: python-double-indented-bound-try-header
+    symbol: try
+    effect: emit-double-indented-try-header
+    argumentKind: try-header
+    prerequisites: []
+    startSymbol: double-indented-bound-try-header
+  - id: python-double-indented-bound-handler-header
+    symbol: except
+    effect: emit-double-indented-handler-header
+    argumentKind: handler-header
+    prerequisites: []
+    startSymbol: double-indented-bound-handler-header
+  - id: python-double-indented-bound-raise
+    symbol: raise
+    effect: emit-double-indented-raise
+    argumentKind: raise
+    prerequisites: []
+    startSymbol: double-indented-bound-raise
+  - id: python-bound-augmented-assignment
+    symbol: =
+    effect: emit-augmented-assignment
+    argumentKind: augmented-assignment
+    prerequisites: []
+    startSymbol: bound-augmented-assignment-statement
+  - id: python-bound-indented-augmented-assignment
+    symbol: =
+    effect: emit-indented-augmented-assignment
+    argumentKind: augmented-assignment
+    prerequisites: []
+    startSymbol: bound-indented-augmented-assignment
+  - id: python-bound-double-indented-augmented-assignment
+    symbol: =
+    effect: emit-double-indented-augmented-assignment
+    argumentKind: augmented-assignment
+    prerequisites: []
+    startSymbol: bound-double-indented-augmented-assignment
+  - id: python-bound-triple-indented-augmented-assignment
+    symbol: =
+    effect: emit-triple-indented-augmented-assignment
+    argumentKind: augmented-assignment
+    prerequisites: []
+    startSymbol: bound-triple-indented-augmented-assignment
+  - id: python-bound-with-open-read
+    symbol: with
+    effect: read-text-file
+    argumentKind: path
+    prerequisites: []
+    startSymbol: bound-with-open-read-statement
+  - id: python-bound-directory-loop
+    symbol: for
+    effect: emit-directory-loop-header
+    argumentKind: directory-loop-header
+    prerequisites: []
+    startSymbol: bound-directory-iteration-statement
+  - id: python-bound-indented-directory-loop
+    symbol: for
+    effect: emit-indented-directory-loop-header
+    argumentKind: directory-loop-header
+    prerequisites: []
+    startSymbol: indented-bound-directory-iteration-statement
+  - id: python-bound-with-open-write
+    symbol: with
+    effect: write-text-file
+    argumentKind: path
+    prerequisites: []
+    startSymbol: bound-write-with-open-statement
+  - id: python-json-serialize
+    symbol: json.dump
+    effect: serialize-value-to-stream
+    argumentKind: serialization-format
+    prerequisites: []
+    startSymbol: indented-serialize-statement
+    matchesArgumentValue: json
+  - id: python-json-deserialize
+    symbol: json.load
+    effect: deserialize-value-from-stream
+    argumentKind: serialization-format
+    prerequisites: []
+    startSymbol: indented-deserialize-statement
+    matchesArgumentValue: json
+  - id: python-bound-indented-with-open-read
+    symbol: with
+    effect: read-text-file-indented
+    argumentKind: path
+    prerequisites: []
+    startSymbol: indented-bound-with-open-read-statement
+  - id: python-indented-indented-json-deserialize
+    symbol: json.load
+    effect: deserialize-value-from-stream-indented
+    argumentKind: serialization-format
+    prerequisites: []
+    startSymbol: indented-indented-deserialize-statement
+    matchesArgumentValue: json
+  - id: python-bound-dictionary-map
+    symbol: "{"
+    effect: emit-dictionary-map-binding
+    argumentKind: dictionary-map-binding
+    prerequisites: []
+    startSymbol: bound-dictionary-map-assignment
+  - id: python-indented-bound-dictionary-map
+    symbol: "{"
+    effect: emit-indented-dictionary-map-binding
+    argumentKind: dictionary-map-binding
+    prerequisites: []
+    startSymbol: indented-bound-dictionary-map-assignment
+  - id: python-bound-indented-continue
+    symbol: continue
+    effect: emit-indented-continue
+    argumentKind: none
+    prerequisites: []
+    startSymbol: bound-indented-continue
+  - id: python-bound-triple-indented-continue
+    symbol: continue
+    effect: emit-triple-indented-continue
+    argumentKind: none
+    prerequisites: []
+    startSymbol: bound-triple-indented-continue
+  - id: python-bound-indented-api-call-object-removal
+    symbol: call
+    effect: emit-indented-api-call
+    argumentKind: call
+    prerequisites[1]: "api:api-object-removal"
+    startSymbol: bound-indented-call
+  - id: python-bound-double-indented-api-call-scene-collection-link
+    symbol: call
+    effect: emit-double-indented-api-call
+    argumentKind: call
+    prerequisites[1]: "api:blender-api-scene-collection-link"
+    startSymbol: bound-double-indented-call
+  - id: python-bound-triple-indented-api-call-collection-link
+    symbol: call
+    effect: emit-triple-indented-api-call
+    argumentKind: call
+    prerequisites[1]: "api:api-collection-link"
+    startSymbol: bound-triple-indented-call
+  - id: python-bound-while
+    symbol: while
+    effect: emit-while-header
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: bound-while
+  - id: python-bound-indented-while
+    symbol: while
+    effect: emit-indented-while-header
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: bound-indented-while
+  - id: python-bound-double-indented-while
+    symbol: while
+    effect: emit-double-indented-while-header
+    argumentKind: condition
+    prerequisites: []
+    startSymbol: bound-double-indented-while
+  - id: python-bound-expression-statement
+    symbol: expression
+    effect: emit-expression-statement
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: bound-expression-statement
+  - id: python-bound-indented-expression-statement
+    symbol: expression
+    effect: emit-indented-expression-statement
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: bound-indented-expression-statement
+  - id: python-bound-double-indented-expression-statement
+    symbol: expression
+    effect: emit-double-indented-expression-statement
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: bound-double-indented-expression-statement
+  - id: python-bound-triple-indented-expression-statement
+    symbol: expression
+    effect: emit-triple-indented-expression-statement
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: bound-triple-indented-expression-statement
+  - id: python-break
+    symbol: break
+    effect: emit-break
+    argumentKind: none
+    prerequisites: []
+    startSymbol: break-statement
+  - id: python-bound-double-indented-break
+    symbol: break
+    effect: emit-double-indented-break
+    argumentKind: none
+    prerequisites: []
+    startSymbol: bound-double-indented-break
+  - id: python-bound-indented-break
+    symbol: break
+    effect: emit-indented-break
+    argumentKind: none
+    prerequisites: []
+    startSymbol: bound-indented-break
+  - id: python-bound-triple-indented-break
+    symbol: break
+    effect: emit-triple-indented-break
+    argumentKind: none
+    prerequisites: []
+    startSymbol: bound-triple-indented-break
+stringLiteralFormat:
+  openingDelimiter: "\""
+  closingDelimiter: "\""
+  escapes[5]{character,replacement}:
+    "\\","\\\\"
+    "\"","\\\""
+    "\n","\\n"
+    "\r","\\r"
+    "\t","\\t"
+collectionLiteralFormat:
+  openingDelimiter: "["
+  closingDelimiter: "]"
+  itemSeparator: ", "
+  itemFormats[2]{kind,encoding}:
+    number,none
+    text,string-literal
+inputSyntax:
+  identifierStartCharacters: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_
+  identifierContinuationCharacters: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789
+  numberLiteralFormat:
+    digits: "0123456789"
+    decimalSeparator: .
+    positiveSign: +
+    negativeSign: "-"
+  booleanLiteralFormat:
+    trueLiteral: True
+    falseLiteral: False
+  stringLiteralFormats[2]:
+    - openingDelimiter: "\""
+      closingDelimiter: "\""
+      escapePrefix: "\\"
+      escapeSequences[6]{sequence,value}:
+        "\\\\","\\"
+        "\\\"","\""
+        "\\'",'
+        "\\n","\n"
+        "\\r","\r"
+        "\\t","\t"
+      allowUnknownEscapes: true
+    - openingDelimiter: '
+      closingDelimiter: '
+      escapePrefix: "\\"
+      escapeSequences[6]{sequence,value}:
+        "\\\\","\\"
+        "\\\"","\""
+        "\\'",'
+        "\\n","\n"
+        "\\r","\r"
+        "\\t","\t"
+      allowUnknownEscapes: true
+  functionCallFormat:
+    openingDelimiter: (
+    closingDelimiter: )
+    argumentSeparator: ","
+    renderingArgumentSeparator: ", "
+  groupingDelimiters[2]{openingDelimiter,closingDelimiter}:
+    "[","]"
+    "{","}"
+  expressionOperators[16]{kind,token,fixity,precedence}:
+    add,+,infix,50
+    subtract,"-",infix,50
+    multiply,*,infix,60
+    divide,/,infix,60
+    remainder,%,infix,60
+    equal,==,infix,40
+    notEqual,!=,infix,40
+    lessThan,<,infix,40
+    lessThanOrEqual,<=,infix,40
+    greaterThan,>,infix,40
+    greaterThanOrEqual,>=,infix,40
+    and,and,infix,20
+    or,or,infix,10
+    not,not,prefix,30
+    positive,+,prefix,80
+    negative,"-",prefix,80
+  expressionGroupingDelimiter:
+    openingDelimiter: (
+    closingDelimiter: )
+  memberAccessFormat:
+    separator: .
+  programArgumentFormat:
+    format: "sys.argv[{0}]"
+  subscriptDelimiter:
+    openingDelimiter: "["
+    closingDelimiter: "]"
+  listLiteralDelimiter:
+    openingDelimiter: "["
+    closingDelimiter: "]"
+  apiReferenceFunctionName: api
+interpolationFormat:
+  opening: "f\""
+  placeholderOpening: "{"
+  placeholderClosing: "}"
+  closing: "\""
+conversionFormats[1]{target,format}:
+  Number,"int({0})"
+recordLiteralFormat:
+  openingDelimiter: "{"
+  closingDelimiter: "}"
+  entrySeparator: ", "
+  entryFormat: "\"{0}\": {1}"
+exampleData:
+  numbers[5]: "1","2","3","4","5"
+  numberItemName: number
+  accumulatorInitialValue: "0"
+  numberVariableValues[3]: "10","20","30"
+  ordinals[3]: first,second,third
+  integerValue: "-5"
+  sampleCall:
+    functionName: map_values
+    numbers[3]: "1","2","3"
+    texts[3]: Ada,Grace,Linus
+    resultName: mapped_values
+    sort:
+      functionName: sort_records
+      recordsName: records
+      fieldName: field
+      itemName: record
+      fields[2]{name,isText}:
+        name,true
+        age,false
+      samples[2]:
+        - field: age
+          caseInsensitive: false
+          recordsLiteral: record
+          records[3]:
+            - [2]: Ada,"36"
+            - [2]: Grace,"85"
+            - [2]: Linus,"55"
+        - field: name
+          caseInsensitive: true
+          recordsLiteral: map
+          records[3]:
+            - [2]: ada,"36"
+            - [2]: BOB,"42"
+            - [2]: Grace,"85"
+      multiField:
+        functionName: order_records
+        recordsName: people
+        keysName: sort_keys
+        itemName: record
+        keyItemName: field
+        fields[2]{name,isText}:
+          department,true
+          name,true
+        sortKeys[2]: department,name
+        records[3]:
+          - [2]: Engineering,Ada
+          - [2]: Design,Grace
+          - [2]: Engineering,Linus
+        recordsLiteral: record
+    groupedAggregation:
+      recordsName: records
+      totalsName: totals
+      keyName: key
+      totalName: total
+      groups[3]: Ada,Grace,Ada
+      measures[3]: "25.0","40.0","15.0"
+  emptyMappingNote: Add dictionary entries here.
+mapLiteralFormat:
+  openingDelimiter: "{"
+  closingDelimiter: "}"
+  entrySeparator: ", "
+  entryFormat: "'{0}': {1}"
+  textFormat: "'{0}'"
+lengthFormat: "len({0})"
+subscriptFormat: "{0}[{1}]"
+caseFoldFormat: "{0}.casefold()"
+sortedExpressionFormat: "sorted({0}, key=lambda {1}: {2})"
+sortedExpressionReverseFormat: "sorted({0}, key=lambda {1}: {2}, reverse=True)"
+generatorExpressionFormat: "{0} for {1} in {2}"
+tupleFormat: "tuple({0})"
+totalExpressionFormat: "sum({0})"
+rangeExpressionFormat: "range({0}, {1})"
+filterExpressionFormat: "[{0} for {1} in {2} if {3}]"
+placeholderMappingFormat: "{}  # {0}"
+apiExpressionFormats[34]:
+  - contract: api-object-datablocks
+    format: bpy.data.objects
+  - contract: api-object-name
+    format: object.name
+  - contract: api-light-datablocks
+    format: bpy.data.lights
+  - contract: api-object-construction
+    format: bpy.data.objects.new
+  - contract: api-world-matrix
+    format: object.matrix_world.translation
+  - contract: api-object-collections
+    format: object.users_collection
+  - contract: api-collection-link
+    format: collection.objects.link
+  - contract: api-object-removal
+    format: bpy.data.objects.remove
+  - contract: blender-api-scene-collection-link
+    format: bpy.context.scene.collection.objects.link
+  - contract: pygame-init
+    format: pygame.init()
+    argumentCount: 0
+  - contract: pygame-quit
+    format: pygame.quit()
+    argumentCount: 0
+  - contract: pygame-window
+    format: "pygame.display.set_mode({0})"
+    argumentCount: 1
+  - contract: pygame-clock
+    format: pygame.time.Clock()
+    argumentCount: 0
+  - contract: pygame-events
+    format: pygame.event.get()
+    argumentCount: 0
+  - contract: pygame-quit-event
+    format: pygame.QUIT
+    argumentCount: 0
+  - contract: pygame-event-type
+    format: "({0}).type"
+    argumentCount: 1
+  - contract: pygame-event
+    format: "pygame.event.Event({0})"
+    argumentCount: 1
+  - contract: pygame-post-event
+    format: "pygame.event.post({0})"
+    argumentCount: 1
+  - contract: pygame-keys
+    format: pygame.key.get_pressed()
+    argumentCount: 0
+  - contract: pygame-key-w
+    format: pygame.K_w
+    argumentCount: 0
+  - contract: pygame-key-s
+    format: pygame.K_s
+    argumentCount: 0
+  - contract: pygame-key-up
+    format: pygame.K_UP
+    argumentCount: 0
+  - contract: pygame-key-down
+    format: pygame.K_DOWN
+    argumentCount: 0
+  - contract: pygame-surface-fill
+    format: "({0}).fill({1})"
+    argumentCount: 2
+  - contract: pygame-draw-rectangle
+    format: "pygame.draw.rect({0}, {1}, {2})"
+    argumentCount: 3
+  - contract: pygame-draw-circle
+    format: "pygame.draw.circle({0}, {1}, {2}, {3})"
+    argumentCount: 4
+  - contract: pygame-draw-line
+    format: "pygame.draw.line({0}, {1}, {2}, {3}, {4})"
+    argumentCount: 5
+  - contract: pygame-present
+    format: pygame.display.flip()
+    argumentCount: 0
+  - contract: pygame-tick
+    format: "({0}).tick({1})"
+    argumentCount: 2
+  - contract: pygame-surface-size
+    format: "({0}).get_size()"
+    argumentCount: 1
+  - contract: pygame-surface-pixel
+    format: "({0}).get_at({1})"
+    argumentCount: 2
+  - contract: pygame-window-dimensions
+    format: "pygame.display.set_mode([{0}, {1}])"
+    argumentCount: 2
+  - contract: pygame-draw-rectangle-dimensions
+    format: "pygame.draw.rect({0}, {1}, [{2}, {3}, {4}, {5}])"
+    argumentCount: 6
+  - contract: pygame-draw-circle-dimensions
+    format: "pygame.draw.circle({0}, {1}, [{2}, {3}], {4})"
+    argumentCount: 5

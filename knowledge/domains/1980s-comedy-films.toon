@@ -1,0 +1,118 @@
+formatVersion: 3
+id: 1980s-comedy-films
+name: Notable comedy films of the 1980s
+concepts[27]{id,label,kind}:
+  film,film,Type
+  comedy-film,comedy film,Type
+  comedy-film-1980s,1980s comedy film,Type
+  film-genre,film genre,Type
+  spoof-comedy,spoof comedy,Individual
+  musical-comedy,musical comedy,Individual
+  comedy-drama,comedy-drama,Individual
+  satirical-comedy,satirical comedy,Individual
+  supernatural-comedy,supernatural comedy,Individual
+  mockumentary-comedy,mockumentary comedy,Individual
+  science-fiction-comedy,science-fiction comedy,Individual
+  teen-comedy,teen comedy,Individual
+  fantasy-comedy,fantasy comedy,Individual
+  crime-comedy,crime comedy,Individual
+  romantic-comedy,romantic comedy,Individual
+  airplane,Airplane!,Individual
+  blues-brothers,The Blues Brothers,Individual
+  tootsie,Tootsie,Individual
+  trading-places,Trading Places,Individual
+  ghostbusters,Ghostbusters,Individual
+  this-is-spinal-tap,This Is Spinal Tap,Individual
+  back-to-the-future,Back to the Future,Individual
+  ferris-buellers-day-off,Ferris Bueller's Day Off,Individual
+  the-princess-bride,The Princess Bride,Individual
+  a-fish-called-wanda,A Fish Called Wanda,Individual
+  the-naked-gun,"The Naked Gun: From the Files of Police Squad!",Individual
+  when-harry-met-sally,When Harry Met Sally...,Individual
+lexemes[12]{form,concept,partOfSpeech}:
+  Airplane!,airplane,noun
+  The Blues Brothers,blues-brothers,noun
+  Tootsie,tootsie,noun
+  Trading Places,trading-places,noun
+  Ghostbusters,ghostbusters,noun
+  This Is Spinal Tap,this-is-spinal-tap,noun
+  Back to the Future,back-to-the-future,noun
+  Ferris Bueller's Day Off,ferris-buellers-day-off,noun
+  The Princess Bride,the-princess-bride,noun
+  A Fish Called Wanda,a-fish-called-wanda,noun
+  "The Naked Gun: From the Files of Police Squad!",the-naked-gun,noun
+  When Harry Met Sally...,when-harry-met-sally,noun
+relations[1]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-film-genre,film,film-genre,has genre,null,0,0,Individual,Individual
+definitions[4]:
+  - concept: film
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: comedy-film
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: comedy-film-1980s
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: film-genre
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[39]{subject,relation,object}:
+  film,is-a,entity
+  comedy-film,is-a,film
+  comedy-film-1980s,is-a,comedy-film
+  film-genre,is-a,entity
+  spoof-comedy,instance-of,film-genre
+  musical-comedy,instance-of,film-genre
+  comedy-drama,instance-of,film-genre
+  satirical-comedy,instance-of,film-genre
+  supernatural-comedy,instance-of,film-genre
+  mockumentary-comedy,instance-of,film-genre
+  science-fiction-comedy,instance-of,film-genre
+  teen-comedy,instance-of,film-genre
+  fantasy-comedy,instance-of,film-genre
+  crime-comedy,instance-of,film-genre
+  romantic-comedy,instance-of,film-genre
+  airplane,instance-of,comedy-film-1980s
+  airplane,has-film-genre,spoof-comedy
+  blues-brothers,instance-of,comedy-film-1980s
+  blues-brothers,has-film-genre,musical-comedy
+  tootsie,instance-of,comedy-film-1980s
+  tootsie,has-film-genre,comedy-drama
+  trading-places,instance-of,comedy-film-1980s
+  trading-places,has-film-genre,satirical-comedy
+  ghostbusters,instance-of,comedy-film-1980s
+  ghostbusters,has-film-genre,supernatural-comedy
+  this-is-spinal-tap,instance-of,comedy-film-1980s
+  this-is-spinal-tap,has-film-genre,mockumentary-comedy
+  back-to-the-future,instance-of,comedy-film-1980s
+  back-to-the-future,has-film-genre,science-fiction-comedy
+  ferris-buellers-day-off,instance-of,comedy-film-1980s
+  ferris-buellers-day-off,has-film-genre,teen-comedy
+  the-princess-bride,instance-of,comedy-film-1980s
+  the-princess-bride,has-film-genre,fantasy-comedy
+  a-fish-called-wanda,instance-of,comedy-film-1980s
+  a-fish-called-wanda,has-film-genre,crime-comedy
+  the-naked-gun,instance-of,comedy-film-1980s
+  the-naked-gun,has-film-genre,spoof-comedy
+  when-harry-met-sally,instance-of,comedy-film-1980s
+  when-harry-met-sally,has-film-genre,romantic-comedy
+dataProperties[1]{id,domainType,valueType}:
+  film-release-year,film,number
+dataAssertions[12]{subject,property,value}:
+  airplane,film-release-year,"1980"
+  blues-brothers,film-release-year,"1980"
+  tootsie,film-release-year,"1982"
+  trading-places,film-release-year,"1983"
+  ghostbusters,film-release-year,"1984"
+  this-is-spinal-tap,film-release-year,"1984"
+  back-to-the-future,film-release-year,"1985"
+  ferris-buellers-day-off,film-release-year,"1986"
+  the-princess-bride,film-release-year,"1987"
+  a-fish-called-wanda,film-release-year,"1988"
+  the-naked-gun,film-release-year,"1988"
+  when-harry-met-sally,film-release-year,"1989"

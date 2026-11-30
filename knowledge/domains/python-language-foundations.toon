@@ -1,0 +1,798 @@
+formatVersion: 3
+id: python-language-foundations
+name: Python programming language foundations
+concepts[56]{id,label,kind}:
+  programming-language,programming language,Type
+  program,program,Type
+  program-goal,program goal,Type
+  statement,statement,Type
+  expression,expression,Type
+  value,value,Type
+  literal,literal,Type
+  identifier,identifier,Type
+  variable,variable,Type
+  binding,binding,Type
+  assignment-statement,assignment statement,Type
+  expression-statement,expression statement,Type
+  conditional-statement,conditional statement,Type
+  loop-statement,loop statement,Type
+  function-definition,function definition,Type
+  function-call,function call,Type
+  parameter,parameter,Type
+  argument,argument,Type
+  return-statement,return statement,Type
+  collection,collection,Type
+  sequence,sequence,Type
+  mapping,mapping,Type
+  integer,integer,Type
+  floating-point-number,floating-point number,Type
+  string,string,Type
+  boolean,boolean,Type
+  list,list,Type
+  dictionary,dictionary,Type
+  module,module,Type
+  import-statement,import statement,Type
+  exception,exception,Type
+  exception-handler,exception handler,Type
+  class,class,Type
+  object,object,Type
+  method,method,Type
+  interpreter,interpreter,Type
+  library,library,Type
+  application-programming-interface,application programming interface,Type
+  built-in-function,built-in function,Type
+  output,program output,Type
+  python-syntax,Python syntax,Type
+  iteration,iteration,Type
+  program-condition,condition,Type
+  python,Python,Individual
+  python-interpreter,Python interpreter,Individual
+  python-standard-library,Python standard library,Individual
+  print-function,print function,Individual
+  function,function,Type
+  callable,callable,Type
+  programming-operation,programming operation,Type
+  operation-input,operation input slot,Type
+  operation-result,operation result slot,Type
+  programming-effect,programming effect,Type
+  programming-capability,programming capability,Type
+  operation-constraint,operation constraint,Type
+  input,program input,Type
+lexemes[57]{form,concept,partOfSpeech}:
+  programming language,programming-language,noun
+  program,program,noun
+  statement,statement,noun
+  expression,expression,noun
+  value,value,noun
+  literal,literal,noun
+  identifier,identifier,noun
+  variable,variable,noun
+  assignment statement,assignment-statement,noun
+  expression statement,expression-statement,noun
+  conditional statement,conditional-statement,noun
+  loop statement,loop-statement,noun
+  function definition,function-definition,noun
+  function call,function-call,noun
+  parameter,parameter,noun
+  argument,argument,noun
+  return statement,return-statement,noun
+  collection,collection,noun
+  sequence,sequence,noun
+  mapping,mapping,noun
+  integer,integer,noun
+  floating-point number,floating-point-number,noun
+  string value,string,noun
+  boolean,boolean,noun
+  list,list,noun
+  dictionary,dictionary,noun
+  module,module,noun
+  import statement,import-statement,noun
+  exception,exception,noun
+  exception handler,exception-handler,noun
+  class,class,noun
+  object,object,noun
+  method,method,noun
+  interpreter,interpreter,noun
+  library,library,noun
+  application programming interface,application-programming-interface,noun
+  built-in function,built-in-function,noun
+  program output,output,noun
+  Python syntax,python-syntax,noun
+  iteration,iteration,noun
+  condition,program-condition,noun
+  Python,python,proper-noun
+  Python interpreter,python-interpreter,noun
+  Python standard library,python-standard-library,noun
+  print,print-function,noun
+  print(),print-function,noun
+  function,function,noun
+  callable,callable,noun
+  program goal,program-goal,noun
+  binding,binding,noun
+  programming operation,programming-operation,noun
+  operation input slot,operation-input,noun
+  operation result slot,operation-result,noun
+  programming effect,programming-effect,noun
+  programming capability,programming-capability,noun
+  operation constraint,operation-constraint,noun
+  program input,input,noun
+relations[50]:
+  - id: language-has-syntax
+    domain: programming-language
+    range: null
+    verb: has syntax
+    order: 0
+    comparisonPriority: 0
+    objectKind: type
+  - id: program-consists-of-statement
+    domain: null
+    range: null
+    verb: consists of statement
+    order: 1
+    comparisonPriority: 0
+    subjectKind: type
+    objectKind: type
+  - id: statement-contains-expression
+    domain: null
+    range: null
+    verb: contains expression
+    order: 2
+    comparisonPriority: 0
+    subjectKind: type
+    objectKind: type
+  - id: expression-evaluates-to-value
+    domain: null
+    range: null
+    verb: evaluates to value
+    order: 3
+    comparisonPriority: 0
+    subjectKind: type
+    objectKind: type
+  - id: assignment-stores-in-variable
+    domain: null
+    range: null
+    verb: stores a value in variable
+    order: 4
+    comparisonPriority: 0
+    subjectKind: type
+    objectKind: type
+  - id: variable-refers-to-value
+    domain: null
+    range: null
+    verb: refers to value
+    order: 5
+    comparisonPriority: 0
+    subjectKind: type
+    objectKind: type
+  - id: function-has-parameter
+    domain: function
+    range: parameter
+    verb: has parameter
+    order: 6
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: call-passes-argument
+    domain: function-call
+    range: argument
+    verb: passes argument
+    order: 7
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: function-returns-value
+    domain: function
+    range: value
+    verb: returns value
+    order: 8
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: import-brings-module-into-scope
+    domain: import-statement
+    range: module
+    verb: imports module
+    order: 9
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: handler-handles-exception
+    domain: exception-handler
+    range: exception
+    verb: handles exception
+    order: 10
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: interpreter-executes-program
+    domain: interpreter
+    range: null
+    verb: executes program
+    order: 11
+    comparisonPriority: 0
+    objectKind: type
+  - id: library-provides-api
+    domain: library
+    range: null
+    verb: provides API
+    order: 12
+    comparisonPriority: 0
+    objectKind: type
+  - id: library-written-in-language
+    domain: library
+    range: programming-language
+    verb: is written in language
+    order: 13
+    comparisonPriority: 0
+    objectKind: individual
+  - id: call-invokes-callable
+    domain: null
+    range: null
+    verb: invokes callable
+    order: 14
+    comparisonPriority: 0
+    subjectKind: type
+    objectKind: type
+  - id: print-produces-output
+    domain: built-in-function
+    range: null
+    verb: produces output
+    order: 15
+    comparisonPriority: 0
+    objectKind: type
+    subjectKind: individual
+  - id: collection-contains-element
+    domain: null
+    range: null
+    verb: contains element
+    order: 16
+    comparisonPriority: 0
+    subjectKind: type
+    objectKind: type
+  - id: function-definition-defines-function
+    domain: function-definition
+    range: function
+    verb: defines function
+    order: 17
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: class-has-method
+    domain: class
+    range: method
+    verb: has method
+    order: 18
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: program-goal-has-statement
+    domain: program-goal
+    range: statement
+    verb: requires statement
+    order: 19
+    comparisonPriority: 0
+  - id: statement-has-expression
+    domain: statement
+    range: expression
+    verb: uses expression
+    order: 20
+    comparisonPriority: 0
+  - id: assignment-targets-variable
+    domain: assignment-statement
+    range: variable
+    verb: targets variable
+    order: 21
+    comparisonPriority: 0
+  - id: binding-binds-variable
+    domain: binding
+    range: variable
+    verb: binds variable
+    order: 22
+    comparisonPriority: 0
+  - id: binding-supplies-value
+    domain: binding
+    range: value
+    verb: supplies value
+    order: 23
+    comparisonPriority: 0
+  - id: operation-has-input
+    domain: programming-operation
+    range: operation-input
+    verb: accepts input slot
+    order: 24
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-has-result
+    domain: programming-operation
+    range: operation-result
+    verb: produces result slot
+    order: 25
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-input-requires-type
+    domain: operation-input
+    range: null
+    verb: requires value type
+    order: 26
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: type
+  - id: operation-result-has-type
+    domain: operation-result
+    range: null
+    verb: has value type
+    order: 27
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: type
+  - id: operation-has-effect
+    domain: programming-operation
+    range: programming-effect
+    verb: has effect
+    order: 28
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-requires-capability
+    domain: programming-operation
+    range: programming-capability
+    verb: requires capability
+    order: 29
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-has-constraint
+    domain: programming-operation
+    range: operation-constraint
+    verb: has constraint
+    order: 30
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-requires-operation
+    domain: programming-operation
+    range: programming-operation
+    verb: requires operation
+    order: 31
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-input-receives-value
+    domain: operation-input
+    range: value
+    verb: receives value
+    order: 32
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-input-reads-variable
+    domain: operation-input
+    range: variable
+    verb: reads variable
+    order: 33
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-result-produces-value
+    domain: operation-result
+    range: value
+    verb: produces value
+    order: 34
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: operation-result-writes-variable
+    domain: operation-result
+    range: variable
+    verb: writes variable
+    order: 35
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: function-definition-has-body-statement
+    domain: function-definition
+    range: statement
+    verb: has body statement
+    order: 36
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: call-argument-binds-parameter
+    domain: argument
+    range: parameter
+    verb: binds parameter
+    order: 37
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: conditional-has-condition
+    domain: conditional-statement
+    range: expression
+    verb: has condition
+    order: 38
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: conditional-has-then-statement
+    domain: conditional-statement
+    range: statement
+    verb: has then statement
+    order: 39
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: conditional-has-else-statement
+    domain: conditional-statement
+    range: statement
+    verb: has else statement
+    order: 40
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: loop-has-iterable
+    domain: loop-statement
+    range: expression
+    verb: iterates over
+    order: 41
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: loop-binds-variable
+    domain: loop-statement
+    range: variable
+    verb: binds iteration variable
+    order: 42
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: loop-has-body-statement
+    domain: loop-statement
+    range: statement
+    verb: has body statement
+    order: 43
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: statement-depends-on-statement
+    domain: statement
+    range: statement
+    verb: depends on statement
+    order: 44
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: program-receives-input
+    domain: program
+    range: input
+    verb: receives input
+    order: 45
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: program-produces-output
+    domain: program
+    range: output
+    verb: produces output
+    order: 46
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: statement-may-raise-exception
+    domain: statement
+    range: exception
+    verb: may raise exception
+    order: 47
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: exception-handler-handles-statement
+    domain: exception-handler
+    range: statement
+    verb: handles statement failure
+    order: 48
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+  - id: import-targets-module
+    domain: import-statement
+    range: module
+    verb: imports module
+    order: 49
+    comparisonPriority: 0
+    subjectKind: individual
+    objectKind: individual
+definitions[52]:
+  - concept: programming-language
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: program
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: statement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: expression
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: value
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: literal
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: identifier
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: variable
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: assignment-statement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: expression-statement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: conditional-statement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: loop-statement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: function-definition
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: function-call
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: parameter
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: argument
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: return-statement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: collection
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: sequence
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: mapping
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: integer
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: floating-point-number
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: string
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: boolean
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: list
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: dictionary
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: module
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: import-statement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: exception
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: exception-handler
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: class
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: object
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: method
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: interpreter
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: library
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: application-programming-interface
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: built-in-function
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: output
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: python-syntax
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: iteration
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: program-condition
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: function
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: callable
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: program-goal
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: binding
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: programming-operation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: operation-input
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: operation-result
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: programming-effect
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: programming-capability
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: operation-constraint
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: input
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[76]{subject,relation,object}:
+  programming-language,is-a,entity
+  program,is-a,entity
+  statement,is-a,entity
+  expression,is-a,entity
+  value,is-a,entity
+  literal,is-a,entity
+  identifier,is-a,entity
+  variable,is-a,entity
+  assignment-statement,is-a,entity
+  expression-statement,is-a,entity
+  conditional-statement,is-a,entity
+  loop-statement,is-a,entity
+  function-definition,is-a,entity
+  function-call,is-a,entity
+  parameter,is-a,entity
+  argument,is-a,entity
+  return-statement,is-a,entity
+  collection,is-a,entity
+  sequence,is-a,entity
+  mapping,is-a,entity
+  integer,is-a,entity
+  floating-point-number,is-a,entity
+  string,is-a,entity
+  boolean,is-a,entity
+  list,is-a,entity
+  dictionary,is-a,entity
+  module,is-a,entity
+  import-statement,is-a,entity
+  exception,is-a,entity
+  exception-handler,is-a,entity
+  class,is-a,entity
+  object,is-a,entity
+  method,is-a,entity
+  interpreter,is-a,entity
+  library,is-a,entity
+  application-programming-interface,is-a,entity
+  built-in-function,is-a,entity
+  output,is-a,entity
+  python-syntax,is-a,entity
+  iteration,is-a,entity
+  program-condition,is-a,entity
+  python,instance-of,programming-language
+  python-interpreter,instance-of,interpreter
+  python-standard-library,instance-of,library
+  print-function,instance-of,built-in-function
+  literal,is-a,expression
+  assignment-statement,is-a,statement
+  expression-statement,is-a,statement
+  conditional-statement,is-a,statement
+  loop-statement,is-a,statement
+  function-definition,is-a,statement
+  return-statement,is-a,statement
+  import-statement,is-a,statement
+  function-call,is-a,expression
+  integer,is-a,value
+  floating-point-number,is-a,value
+  string,is-a,value
+  boolean,is-a,value
+  list,is-a,collection
+  dictionary,is-a,collection
+  list,is-a,value
+  dictionary,is-a,value
+  sequence,is-a,collection
+  mapping,is-a,collection
+  python,language-has-syntax,python-syntax
+  python-interpreter,interpreter-executes-program,program
+  python-standard-library,library-written-in-language,python
+  python-standard-library,library-provides-api,application-programming-interface
+  print-function,print-produces-output,output
+  function,is-a,entity
+  callable,is-a,entity
+  function,is-a,callable
+  method,is-a,callable
+  built-in-function,is-a,callable
+  class,is-a,callable
+  function-call,call-invokes-callable,callable
+dataProperties[5]{id,domainType,valueType}:
+  operation-input-position,operation-input,number
+  operation-result-position,operation-result,number
+  function-parameter-position,parameter,number
+  call-argument-position,argument,number
+  statement-sequence-position,statement,number
+dataAssertions: []

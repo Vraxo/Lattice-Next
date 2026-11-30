@@ -1,0 +1,85 @@
+formatVersion: 3
+id: core-language
+name: Lexical semantics
+concepts[11]{id,label,kind}:
+  lexical-item,lexical item,Type
+  semantic-content,semantic content,Type
+  action-or-state,action or state,Type
+  action,action,Type
+  state,state,Type
+  verb,verb,Type
+  run-lexeme,run,Individual
+  running-action,running action,Individual
+  economic-concept,economic concept,Type
+  market-structure,market structure,Type
+  economic-market-structure,economic market structure,Type
+lexemes[11]{form,concept,partOfSpeech}:
+  lexical item,lexical-item,noun
+  semantic content,semantic-content,noun
+  action or state,action-or-state,noun
+  action,action,noun
+  state,state,noun
+  verb,verb,noun
+  run,run-lexeme,proper-noun
+  running action,running-action,proper-noun
+  economic concept,economic-concept,noun
+  market structure,market-structure,noun
+  economic market structure,economic-market-structure,noun
+relations[1]{id,domain,range,verb,objectRole,order,comparisonPriority}:
+  expresses-content,lexical-item,semantic-content,expresses,null,0,0
+definitions[9]:
+  - concept: lexical-item
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: semantic-content
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: action-or-state
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: action
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: state
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: verb
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: expresses-content
+      targetType: action-or-state
+  - concept: economic-concept
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: market-structure
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: economic-market-structure
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[13]{subject,relation,object}:
+  run-lexeme,expresses-content,running-action
+  lexical-item,is-a,entity
+  semantic-content,is-a,entity
+  action-or-state,is-a,semantic-content
+  action,is-a,action-or-state
+  state,is-a,action-or-state
+  verb,is-a,part-of-speech
+  verb,is-a,lexical-item
+  economic-concept,is-a,entity
+  market-structure,is-a,economic-concept
+  economic-market-structure,is-a,market-structure
+  run-lexeme,instance-of,lexical-item
+  running-action,instance-of,action
+dataProperties: []
+dataAssertions: []

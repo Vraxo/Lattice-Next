@@ -1,0 +1,204 @@
+formatVersion: 3
+id: empty-beverage-can-reuse
+name: Repurposing an empty beverage can
+concepts[39]{id,label,kind}:
+  beverage-can,beverage can,Type
+  beverage-brand,beverage brand,Type
+  can-material,can material,Type
+  object-feature,object feature,Type
+  container-state,container state,Type
+  repurposing-idea,repurposing idea,Type
+  reuse-purpose,reuse purpose,Type
+  reuse-action,reuse action,Type
+  reuse-safety-note,reuse safety note,Type
+  la-croix,La Croix,Individual
+  aluminum,aluminum,Individual
+  empty-state,empty,Individual
+  hollow,hollow,Individual
+  open-top,open at the top,Individual
+  cylindrical,cylindrical,Individual
+  lightweight,lightweight,Individual
+  thin-metal-wall,thin metal wall,Individual
+  sharp-rim,sharp metal rim,Individual
+  empty-beverage-can,empty beverage can,Individual
+  empty-la-croix-can,empty La Croix can,Individual
+  pen-holder-use,pen holder,Individual
+  small-parts-organizer-use,small-parts organizer,Individual
+  seedling-starter-use,seedling starter pot,Individual
+  dried-flower-display-use,dried-flower display,Individual
+  percussion-shaker-use,percussion shaker,Individual
+  purpose-hold-writing-tools,hold pens and pencils upright,Individual
+  purpose-store-small-items,"store paper clips, screws, beads, or rubber bands",Individual
+  purpose-start-seedlings,start a small seedling,Individual
+  purpose-display-dried-flowers,display dried flowers,Individual
+  purpose-make-percussion,make a simple percussion shaker,Individual
+  action-rinse-dry,rinse and dry the can,Individual
+  action-cover-rim,cover the sharp rim with tape,Individual
+  action-add-drainage-holes,make small drainage holes in the base,Individual
+  action-add-dry-filling,add dry beans or rice,Individual
+  action-seal-opening,seal the opening securely,Individual
+  note-sharp-rim,Cover the rim before handling; thin metal edges can cut skin,Individual
+  note-seedling-holes,Make drainage holes carefully and protect hands from the sharp rim,Individual
+  note-shaker-seal,Seal securely and keep away from young children,Individual
+  note-no-heat,Do not use the can as a candle holder or near open flames,Individual
+lexemes[4]{form,concept,partOfSpeech}:
+  beverage can,beverage-can,noun
+  aluminum can,beverage-can,noun
+  soda can,beverage-can,noun
+  La Croix,la-croix,proper-noun
+relations[10]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-material,beverage-can,can-material,has material,null,0,0,Individual,Individual
+  has-feature,beverage-can,object-feature,has feature,null,0,0,Individual,Individual
+  has-state,beverage-can,container-state,has state,null,0,0,Individual,Individual
+  has-brand,beverage-can,beverage-brand,has brand,null,0,0,Individual,Individual
+  idea-for-object,repurposing-idea,null,is a potential use for,null,0,0,Individual,Type
+  idea-has-purpose,repurposing-idea,reuse-purpose,serves purpose,null,0,0,Individual,Individual
+  idea-exploits-feature,repurposing-idea,object-feature,uses feature,null,0,0,Individual,Individual
+  idea-requires-action,repurposing-idea,reuse-action,requires preparation,null,0,0,Individual,Individual
+  idea-has-safety-note,repurposing-idea,reuse-safety-note,has safety note,null,0,0,Individual,Individual
+  object-has-safety-note,beverage-can,reuse-safety-note,has safety note,null,0,0,Individual,Individual
+definitions[9]:
+  - concept: beverage-can
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: beverage-brand
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: can-material
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: object-feature
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: container-state
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: repurposing-idea
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: reuse-purpose
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: reuse-action
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: reuse-safety-note
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[99]{subject,relation,object}:
+  beverage-can,is-a,entity
+  beverage-brand,is-a,entity
+  can-material,is-a,entity
+  object-feature,is-a,entity
+  container-state,is-a,entity
+  repurposing-idea,is-a,entity
+  reuse-purpose,is-a,entity
+  reuse-action,is-a,entity
+  reuse-safety-note,is-a,entity
+  la-croix,instance-of,beverage-brand
+  aluminum,instance-of,can-material
+  empty-state,instance-of,container-state
+  hollow,instance-of,object-feature
+  open-top,instance-of,object-feature
+  cylindrical,instance-of,object-feature
+  lightweight,instance-of,object-feature
+  thin-metal-wall,instance-of,object-feature
+  sharp-rim,instance-of,object-feature
+  empty-beverage-can,instance-of,beverage-can
+  empty-la-croix-can,instance-of,beverage-can
+  pen-holder-use,instance-of,repurposing-idea
+  small-parts-organizer-use,instance-of,repurposing-idea
+  seedling-starter-use,instance-of,repurposing-idea
+  dried-flower-display-use,instance-of,repurposing-idea
+  percussion-shaker-use,instance-of,repurposing-idea
+  purpose-hold-writing-tools,instance-of,reuse-purpose
+  purpose-store-small-items,instance-of,reuse-purpose
+  purpose-start-seedlings,instance-of,reuse-purpose
+  purpose-display-dried-flowers,instance-of,reuse-purpose
+  purpose-make-percussion,instance-of,reuse-purpose
+  action-rinse-dry,instance-of,reuse-action
+  action-cover-rim,instance-of,reuse-action
+  action-add-drainage-holes,instance-of,reuse-action
+  action-add-dry-filling,instance-of,reuse-action
+  action-seal-opening,instance-of,reuse-action
+  note-sharp-rim,instance-of,reuse-safety-note
+  note-seedling-holes,instance-of,reuse-safety-note
+  note-shaker-seal,instance-of,reuse-safety-note
+  note-no-heat,instance-of,reuse-safety-note
+  empty-beverage-can,has-material,aluminum
+  empty-beverage-can,has-state,empty-state
+  empty-beverage-can,has-feature,hollow
+  empty-beverage-can,has-feature,open-top
+  empty-beverage-can,has-feature,cylindrical
+  empty-beverage-can,has-feature,lightweight
+  empty-beverage-can,has-feature,thin-metal-wall
+  empty-beverage-can,has-feature,sharp-rim
+  empty-la-croix-can,has-material,aluminum
+  empty-la-croix-can,has-state,empty-state
+  empty-la-croix-can,has-feature,hollow
+  empty-la-croix-can,has-feature,open-top
+  empty-la-croix-can,has-feature,cylindrical
+  empty-la-croix-can,has-feature,lightweight
+  empty-la-croix-can,has-feature,thin-metal-wall
+  empty-la-croix-can,has-feature,sharp-rim
+  empty-la-croix-can,has-brand,la-croix
+  pen-holder-use,idea-for-object,beverage-can
+  pen-holder-use,idea-has-purpose,purpose-hold-writing-tools
+  pen-holder-use,idea-exploits-feature,hollow
+  pen-holder-use,idea-exploits-feature,open-top
+  pen-holder-use,idea-exploits-feature,cylindrical
+  pen-holder-use,idea-requires-action,action-rinse-dry
+  pen-holder-use,idea-requires-action,action-cover-rim
+  pen-holder-use,idea-has-safety-note,note-sharp-rim
+  small-parts-organizer-use,idea-for-object,beverage-can
+  small-parts-organizer-use,idea-has-purpose,purpose-store-small-items
+  small-parts-organizer-use,idea-exploits-feature,hollow
+  small-parts-organizer-use,idea-exploits-feature,open-top
+  small-parts-organizer-use,idea-exploits-feature,lightweight
+  small-parts-organizer-use,idea-requires-action,action-rinse-dry
+  small-parts-organizer-use,idea-requires-action,action-cover-rim
+  small-parts-organizer-use,idea-has-safety-note,note-sharp-rim
+  seedling-starter-use,idea-for-object,beverage-can
+  seedling-starter-use,idea-has-purpose,purpose-start-seedlings
+  seedling-starter-use,idea-exploits-feature,hollow
+  seedling-starter-use,idea-exploits-feature,open-top
+  seedling-starter-use,idea-exploits-feature,lightweight
+  seedling-starter-use,idea-requires-action,action-add-drainage-holes
+  seedling-starter-use,idea-requires-action,action-cover-rim
+  seedling-starter-use,idea-has-safety-note,note-seedling-holes
+  dried-flower-display-use,idea-for-object,beverage-can
+  dried-flower-display-use,idea-has-purpose,purpose-display-dried-flowers
+  dried-flower-display-use,idea-exploits-feature,hollow
+  dried-flower-display-use,idea-exploits-feature,open-top
+  dried-flower-display-use,idea-exploits-feature,cylindrical
+  dried-flower-display-use,idea-requires-action,action-rinse-dry
+  dried-flower-display-use,idea-requires-action,action-cover-rim
+  dried-flower-display-use,idea-has-safety-note,note-sharp-rim
+  percussion-shaker-use,idea-for-object,beverage-can
+  percussion-shaker-use,idea-has-purpose,purpose-make-percussion
+  percussion-shaker-use,idea-exploits-feature,hollow
+  percussion-shaker-use,idea-exploits-feature,lightweight
+  percussion-shaker-use,idea-exploits-feature,thin-metal-wall
+  percussion-shaker-use,idea-requires-action,action-add-dry-filling
+  percussion-shaker-use,idea-requires-action,action-seal-opening
+  percussion-shaker-use,idea-requires-action,action-cover-rim
+  percussion-shaker-use,idea-has-safety-note,note-shaker-seal
+  empty-beverage-can,object-has-safety-note,note-no-heat
+  empty-la-croix-can,object-has-safety-note,note-no-heat
+dataProperties[1]{id,domainType,valueType}:
+  idea-order,repurposing-idea,number
+dataAssertions[5]{subject,property,value}:
+  pen-holder-use,idea-order,"1"
+  small-parts-organizer-use,idea-order,"2"
+  seedling-starter-use,idea-order,"3"
+  dried-flower-display-use,idea-order,"4"
+  percussion-shaker-use,idea-order,"5"

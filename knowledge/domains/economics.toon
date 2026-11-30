@@ -1,0 +1,384 @@
+formatVersion: 3
+id: core-economics
+name: Economics and research
+concepts[65]{id,label,kind}:
+  market-participant,market participant,Type
+  buyer,buyer,Type
+  seller,seller,Type
+  dominant-buyer,dominant buyer,Type
+  buyer-market-structure,buyer market structure,Type
+  monopsony,monopsony,Type
+  market-power,market power,Type
+  buyer-market-power,buyer market power,Type
+  market-power-effect,market power effect,Type
+  wage-markdown,wage markdown,Type
+  monopsony-power,monopsony power,Type
+  labor-market,labor market,Type
+  employer,employer,Type
+  worker,worker,Type
+  worker-group,worker group,Type
+  labor-market-feature,labor market feature,Type
+  employer-concentration,employer concentration,Type
+  job-differentiation,job differentiation,Type
+  search-frictions,search frictions,Type
+  limited-outside-options,limited outside options,Type
+  switching-friction,switching friction,Type
+  relocation-cost,relocation cost,Type
+  non-compete-restriction,non-compete restriction,Type
+  geographic-area,geographic area,Type
+  employment-opportunity,employment opportunity,Type
+  market-power-mechanism,market power mechanism,Type
+  research-publication,research publication,Type
+  person,person,Type
+  journal,academic journal,Type
+  rural-town-labor-market,rural town labor market,Individual
+  rural-town,rural town,Individual
+  rural-hospital,rural hospital,Individual
+  rural-nurses,nurses in the rural town,Individual
+  limited-outside-options-example,limited outside options in the rural labor market,Individual
+  regional-healthcare-labor-market,regional healthcare labor market,Individual
+  regional-hospital-a,regional hospital A,Individual
+  regional-hospital-b,regional hospital B,Individual
+  regional-nurses,regional nurses,Individual
+  regional-job-differentiation,job differentiation in regional healthcare,Individual
+  regional-search-frictions,search frictions in regional healthcare,Individual
+  worker-with-switching-barriers,worker with switching barriers,Individual
+  worker-relocation-cost,relocation cost faced by worker,Individual
+  worker-non-compete,non-compete restriction faced by worker,Individual
+  employer-concentration-mechanism,employer concentration,Individual
+  job-differentiation-mechanism,job differentiation,Individual
+  search-friction-mechanism,search frictions,Individual
+  wage-markdown-effect,wage markdown below marginal revenue product,Individual
+  labor-market-monopsony-power,labor-market monopsony power,Individual
+  alan-manning,Alan Manning,Individual
+  jose-azar,José Azar,Individual
+  ioana-marinescu,Ioana Marinescu,Individual
+  yeh-author,Yeh,Individual
+  macaluso-author,Macaluso,Individual
+  hershbein-author,Hershbein,Individual
+  ilr-review,ILR Review,Individual
+  annual-review-economics,Annual Review of Economics,Individual
+  american-economic-review,American Economic Review,Individual
+  manning-2021-publication,"Monopsony in Labor Markets: A Review",Individual
+  azar-marinescu-2024-publication,"Monopsony Power in the Labor Market: From Theory to Policy",Individual
+  yeh-macaluso-hershbein-2022-publication,Monopsony in the US Labor Market,Individual
+  wage-setting-power,wage-setting power,Type
+  calendar-year,calendar year,Type
+  year-2021,"2021",Individual
+  year-2022,"2022",Individual
+  year-2024,"2024",Individual
+lexemes[59]{form,concept,partOfSpeech}:
+  market participant,market-participant,noun
+  buyer,buyer,noun
+  seller,seller,noun
+  dominant buyer,dominant-buyer,noun
+  buyer market structure,buyer-market-structure,noun
+  monopsony,monopsony,noun
+  market power,market-power,noun
+  buyer market power,buyer-market-power,noun
+  market power effect,market-power-effect,noun
+  wage markdown,wage-markdown,noun
+  monopsony power,monopsony-power,noun
+  labor market,labor-market,noun
+  employer,employer,noun
+  worker,worker,noun
+  worker group,worker-group,noun
+  labor market feature,labor-market-feature,noun
+  employer concentration,employer-concentration,noun
+  job differentiation,job-differentiation,noun
+  search frictions,search-frictions,noun
+  limited outside options,limited-outside-options,noun
+  switching friction,switching-friction,noun
+  relocation cost,relocation-cost,noun
+  non-compete restriction,non-compete-restriction,noun
+  geographic area,geographic-area,noun
+  employment opportunity,employment-opportunity,noun
+  market power mechanism,market-power-mechanism,noun
+  research publication,research-publication,noun
+  person,person,noun
+  academic journal,journal,noun
+  rural town labor market,rural-town-labor-market,proper-noun
+  rural town,rural-town,proper-noun
+  rural hospital,rural-hospital,proper-noun
+  nurses in the rural town,rural-nurses,proper-noun
+  limited outside options in the rural labor market,limited-outside-options-example,proper-noun
+  regional healthcare labor market,regional-healthcare-labor-market,proper-noun
+  regional hospital A,regional-hospital-a,proper-noun
+  regional hospital B,regional-hospital-b,proper-noun
+  regional nurses,regional-nurses,proper-noun
+  job differentiation in regional healthcare,regional-job-differentiation,proper-noun
+  search frictions in regional healthcare,regional-search-frictions,proper-noun
+  worker with switching barriers,worker-with-switching-barriers,proper-noun
+  relocation cost faced by worker,worker-relocation-cost,proper-noun
+  non-compete restriction faced by worker,worker-non-compete,proper-noun
+  wage markdown below marginal revenue product,wage-markdown-effect,proper-noun
+  labor-market monopsony power,labor-market-monopsony-power,proper-noun
+  Alan Manning,alan-manning,proper-noun
+  José Azar,jose-azar,proper-noun
+  Ioana Marinescu,ioana-marinescu,proper-noun
+  Yeh,yeh-author,proper-noun
+  Macaluso,macaluso-author,proper-noun
+  Hershbein,hershbein-author,proper-noun
+  ILR Review,ilr-review,proper-noun
+  Annual Review of Economics,annual-review-economics,proper-noun
+  American Economic Review,american-economic-review,proper-noun
+  "Monopsony in Labor Markets: A Review",manning-2021-publication,proper-noun
+  "Monopsony Power in the Labor Market: From Theory to Policy",azar-marinescu-2024-publication,proper-noun
+  Monopsony in the US Labor Market,yeh-macaluso-hershbein-2022-publication,proper-noun
+  wage-setting power,wage-setting-power,noun
+  calendar year,calendar-year,noun
+relations[13]{id,domain,range,verb,objectRole,order,comparisonPriority}:
+  has-dominant-buyer,buyer-market-structure,dominant-buyer,has,null,0,0
+  has-market-power-effect,buyer-market-power,market-power-effect,has,null,1,0
+  has-mechanism,buyer-market-power,market-power-mechanism,has,null,0,0
+  has-employer,labor-market,employer,has,null,0,0
+  has-worker-group,labor-market,worker-group,has,null,1,0
+  has-market-feature,labor-market,labor-market-feature,has,null,2,0
+  faces-switching-friction,worker,switching-friction,faces,null,0,0
+  has-outside-option,worker,employment-opportunity,has,null,1,0
+  located-in,market-participant,geographic-area,is located in,null,2,0
+  has-research-reference,buyer-market-power,research-publication,has research reference,null,5,0
+  authored-by,research-publication,person,is authored by,null,1,0
+  published-in,research-publication,journal,is published in,null,2,0
+  published-in-year,research-publication,calendar-year,published in,null,3,0
+definitions[31]:
+  - concept: market-participant
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: buyer
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: seller
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: dominant-buyer
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: buyer-market-structure
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: monopsony
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-dominant-buyer
+      targetType: dominant-buyer
+  - concept: market-power
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: buyer-market-power
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: market-power-effect
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: wage-markdown
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: monopsony-power
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-market-power-effect
+      targetType: wage-markdown
+  - concept: labor-market
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: employer
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: worker
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: worker-group
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: labor-market-feature
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: employer-concentration
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: job-differentiation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: search-frictions
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: limited-outside-options
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: switching-friction
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: relocation-cost
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: non-compete-restriction
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: geographic-area
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: employment-opportunity
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: market-power-mechanism
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: research-publication
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: person
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: journal
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: wage-setting-power
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-market-power-effect
+      targetType: wage-markdown
+  - concept: calendar-year
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[104]{subject,relation,object}:
+  rural-town-labor-market,has-dominant-buyer,rural-hospital
+  rural-town-labor-market,has-employer,rural-hospital
+  rural-town-labor-market,has-worker-group,rural-nurses
+  rural-town-labor-market,has-market-feature,limited-outside-options-example
+  rural-hospital,located-in,rural-town
+  regional-healthcare-labor-market,has-employer,regional-hospital-a
+  regional-healthcare-labor-market,has-employer,regional-hospital-b
+  regional-healthcare-labor-market,has-worker-group,regional-nurses
+  regional-healthcare-labor-market,has-market-feature,regional-job-differentiation
+  regional-healthcare-labor-market,has-market-feature,regional-search-frictions
+  worker-with-switching-barriers,faces-switching-friction,worker-relocation-cost
+  worker-with-switching-barriers,faces-switching-friction,worker-non-compete
+  labor-market-monopsony-power,has-market-power-effect,wage-markdown-effect
+  labor-market-monopsony-power,has-mechanism,employer-concentration-mechanism
+  labor-market-monopsony-power,has-mechanism,job-differentiation-mechanism
+  labor-market-monopsony-power,has-mechanism,search-friction-mechanism
+  labor-market-monopsony-power,has-research-reference,manning-2021-publication
+  labor-market-monopsony-power,has-research-reference,azar-marinescu-2024-publication
+  labor-market-monopsony-power,has-research-reference,yeh-macaluso-hershbein-2022-publication
+  manning-2021-publication,authored-by,alan-manning
+  manning-2021-publication,published-in,ilr-review
+  azar-marinescu-2024-publication,authored-by,jose-azar
+  azar-marinescu-2024-publication,authored-by,ioana-marinescu
+  azar-marinescu-2024-publication,published-in,annual-review-economics
+  yeh-macaluso-hershbein-2022-publication,authored-by,yeh-author
+  yeh-macaluso-hershbein-2022-publication,authored-by,macaluso-author
+  yeh-macaluso-hershbein-2022-publication,authored-by,hershbein-author
+  yeh-macaluso-hershbein-2022-publication,published-in,american-economic-review
+  manning-2021-publication,published-in-year,year-2021
+  azar-marinescu-2024-publication,published-in-year,year-2024
+  yeh-macaluso-hershbein-2022-publication,published-in-year,year-2022
+  market-participant,is-a,entity
+  buyer,is-a,market-participant
+  seller,is-a,market-participant
+  dominant-buyer,is-a,buyer
+  buyer-market-structure,is-a,economic-market-structure
+  monopsony,is-a,buyer-market-structure
+  market-power,is-a,economic-concept
+  buyer-market-power,is-a,market-power
+  market-power-effect,is-a,economic-concept
+  wage-markdown,is-a,market-power-effect
+  monopsony-power,is-a,wage-setting-power
+  labor-market,is-a,economic-market-structure
+  labor-market,is-a,buyer-market-structure
+  employer,is-a,buyer
+  worker,is-a,seller
+  worker-group,is-a,worker
+  labor-market-feature,is-a,economic-concept
+  employer-concentration,is-a,labor-market-feature
+  job-differentiation,is-a,labor-market-feature
+  search-frictions,is-a,labor-market-feature
+  limited-outside-options,is-a,labor-market-feature
+  switching-friction,is-a,labor-market-feature
+  relocation-cost,is-a,switching-friction
+  non-compete-restriction,is-a,switching-friction
+  geographic-area,is-a,entity
+  employment-opportunity,is-a,entity
+  market-power-mechanism,is-a,entity
+  research-publication,is-a,entity
+  person,is-a,entity
+  journal,is-a,entity
+  wage-setting-power,is-a,buyer-market-power
+  calendar-year,is-a,entity
+  rural-town-labor-market,instance-of,labor-market
+  rural-town,instance-of,geographic-area
+  rural-hospital,instance-of,employer
+  rural-hospital,instance-of,dominant-buyer
+  rural-nurses,instance-of,worker-group
+  rural-nurses,instance-of,limited-outside-options
+  limited-outside-options-example,instance-of,limited-outside-options
+  regional-healthcare-labor-market,instance-of,labor-market
+  regional-hospital-a,instance-of,employer
+  regional-hospital-b,instance-of,employer
+  regional-nurses,instance-of,worker-group
+  regional-job-differentiation,instance-of,job-differentiation
+  regional-job-differentiation,instance-of,market-power-mechanism
+  regional-search-frictions,instance-of,search-frictions
+  regional-search-frictions,instance-of,market-power-mechanism
+  worker-with-switching-barriers,instance-of,worker
+  worker-relocation-cost,instance-of,relocation-cost
+  worker-non-compete,instance-of,non-compete-restriction
+  employer-concentration-mechanism,instance-of,employer-concentration
+  employer-concentration-mechanism,instance-of,market-power-mechanism
+  job-differentiation-mechanism,instance-of,job-differentiation
+  job-differentiation-mechanism,instance-of,market-power-mechanism
+  search-friction-mechanism,instance-of,search-frictions
+  search-friction-mechanism,instance-of,market-power-mechanism
+  wage-markdown-effect,instance-of,wage-markdown
+  labor-market-monopsony-power,instance-of,monopsony-power
+  alan-manning,instance-of,person
+  jose-azar,instance-of,person
+  ioana-marinescu,instance-of,person
+  yeh-author,instance-of,person
+  macaluso-author,instance-of,person
+  hershbein-author,instance-of,person
+  ilr-review,instance-of,journal
+  annual-review-economics,instance-of,journal
+  american-economic-review,instance-of,journal
+  manning-2021-publication,instance-of,research-publication
+  azar-marinescu-2024-publication,instance-of,research-publication
+  yeh-macaluso-hershbein-2022-publication,instance-of,research-publication
+  year-2021,instance-of,calendar-year
+  year-2022,instance-of,calendar-year
+  year-2024,instance-of,calendar-year
+dataProperties: []
+dataAssertions: []

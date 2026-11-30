@@ -8,7 +8,7 @@ This is an as-built source inventory for [M-01 in the active migration queue](..
 
 ## Verified baseline
 
-The counts in [`knowledge/sequences/python.core.json`](../knowledge/sequences/python.core.json) were **21 sequence rules, 241 input rules, 30 validations, and one string encoding** at this checkpoint; M-16 removed the token rules and the encoding, leaving **245 input rules and 30 validations**. All rule, input-rule, and validation IDs in that file are unique. The module is the only current sequence module. The separate [`knowledge/languages/python.core.json`](../knowledge/languages/python.core.json) has **102 productions, 26 bindings, and 104 operations**, and [`knowledge/languages/javascript.core.json`](../knowledge/languages/javascript.core.json) has **16 productions, 9 bindings, and 14 operations**; the extra input rule is the JavaScript language recogniser (M-14). [`knowledge/domains/python-language-foundations.json`](../knowledge/domains/python-language-foundations.json) has **43 type concepts, four individual concepts, 43 primitive type declarations, 19 relation signatures, and 76 relation assertions**; it has no defined types. These are verified against the checked-in JSON, not inferred from older PR descriptions.
+The counts in [`knowledge/sequences/python.core.toon`](../knowledge/sequences/python.core.toon) were **21 sequence rules, 241 input rules, 30 validations, and one string encoding** at this checkpoint; M-16 removed the token rules and the encoding, leaving **245 input rules and 30 validations**. All rule, input-rule, and validation IDs in that file are unique. The module is the only current sequence module. The separate [`knowledge/languages/python.core.toon`](../knowledge/languages/python.core.toon) has **102 productions, 26 bindings, and 104 operations**, and [`knowledge/languages/javascript.core.toon`](../knowledge/languages/javascript.core.toon) has **16 productions, 9 bindings, and 14 operations**; the extra input rule is the JavaScript language recogniser (M-14). [`knowledge/domains/python-language-foundations.toon`](../knowledge/domains/python-language-foundations.toon) has **43 type concepts, four individual concepts, 43 primitive type declarations, 19 relation signatures, and 76 relation assertions**; it has no defined types. These are verified against the checked-in JSON, not inferred from older PR descriptions.
 
 One detail in the queue's examples is stale: there is no current fact ID beginning `program.sign-classification.`. The corresponding input facts are `program.assignment.classification` and `program.classification.positive`, `.negative`, and `.zero`; they are still task-specific.
 
@@ -17,7 +17,7 @@ One detail in the queue's examples is stale: there is no current fact ID beginni
 ### A. Raw-input Python sequence path (first in runtime dispatch)
 
 1. [`LatticeRuntimeSession.Process`](../src/Lattice.Runtime/LatticeRuntimeSession.cs) calls `KnowledgeDrivenGenerationResponder.TryGenerate(input, ...)` **before** `LceParser.ParseText`. A successful result returns immediately; the task-request parser is not consulted.
-2. [`KnowledgeDrivenGenerationResponder`](../src/Lattice.Runtime/KnowledgeDrivenGenerationResponder.cs) lazily loads the embedded sequence modules, calls [`SequenceInputFactExtractor`](../src/Lattice.Core/Generation/SequenceInputFactExtractor.cs), and gets `SequenceSemanticFact` IDs, string values, and string collections. Extraction is driven by the English-token match/capture rules in `python.core.json`; it is not a language-neutral program AST or world-model query.
+2. [`KnowledgeDrivenGenerationResponder`](../src/Lattice.Runtime/KnowledgeDrivenGenerationResponder.cs) lazily loads the embedded sequence modules, calls [`SequenceInputFactExtractor`](../src/Lattice.Core/Generation/SequenceInputFactExtractor.cs), and gets `SequenceSemanticFact` IDs, string values, and string collections. Extraction is driven by the English-token match/capture rules in `python.core.toon`; it is not a language-neutral program AST or world-model query.
 3. It builds `KnowledgeDrivenSequenceGenerationRequest` with the extracted IDs as `ActiveFacts`, the captured values as `FactValues`, an empty context, and a **null** token model. It calls [`KnowledgeDrivenSequenceGenerator`](../src/Lattice.Core/Generation/KnowledgeDrivenSequenceGenerator.cs), then returns that generator's text as a completed runtime result with `semantic-facts(...)` meaning and empty evidence.
 4. This path does **not** create a `TaskRequestFormula` or `GenerationGoal`; it does not query the semantic world model, select a `GenerationLanguagePack`, or call `SequenceGenerationPipeline`. Python syntax, task facts, bindings, and many whole outputs are in the sequence module itself.
 
@@ -159,7 +159,7 @@ There are no literal/reference sub-kinds in this capture metadata. The separate 
 
 ## M-05B expression input inventory — boolean rules (M-05B.1c)
 
-This inventory covers input captures tagged `semanticExpressionKind: boolean` and boolean-specific recognizers in `python.core.json`. There is one boolean capture site and no standalone Boolean-operator input rule family.
+This inventory covers input captures tagged `semanticExpressionKind: boolean` and boolean-specific recognizers in `python.core.toon`. There is one boolean capture site and no standalone Boolean-operator input rule family.
 
 | Rule ID | Match conditions | Captures / emitted fact IDs |
 |---|---|---|
@@ -169,7 +169,7 @@ The match conditions constrain the outer function/branch frame, not the Boolean 
 
 ## M-05B expression input inventory — comparison rules (M-05B.1b)
 
-This subsection is inventory-only; it does not change recognition or generation. Comparison coverage in `python.core.json` is concentrated in a task-specific collection-filter schema, plus three fully fixed conditional-output recognizers.
+This subsection is inventory-only; it does not change recognition or generation. Comparison coverage in `python.core.toon` is concentrated in a task-specific collection-filter schema, plus three fully fixed conditional-output recognizers.
 
 | Rule IDs | Match conditions | Captures / emitted fact IDs |
 |---|---|---|
@@ -183,7 +183,7 @@ Comparison operators are therefore represented as source-symbol strings in captu
 
 ## M-05B expression input inventory — arithmetic rules (M-05B.1a)
 
-This subsection is inventory-only; no matching or generation behavior is changed. It records each arithmetic-oriented input-rule family in `python.core.json` (the exact rule IDs and JSON entries remain authoritative).
+This subsection is inventory-only; no matching or generation behavior is changed. It records each arithmetic-oriented input-rule family in `python.core.toon` (the exact rule IDs and TOON entries remain authoritative).
 
 | Rule IDs | Match conditions | Captures / emitted fact IDs |
 |---|---|---|
@@ -199,7 +199,7 @@ This subsection is inventory-only; no matching or generation behavior is changed
 
 ## Input-rule inventory: all 231 rules
 
-Every rule below is an entry in [`python.core.json`'s `inputRules`](../knowledge/sequences/python.core.json). “Reusable-shaped” means the captured meaning could be reusable; it does **not** mean the current phrase recognizer is broad, language-neutral, or compliant with the benchmark's anti-shortcut rule.
+Every rule below is an entry in [`python.core.toon`'s `inputRules`](../knowledge/sequences/python.core.toon). “Reusable-shaped” means the captured meaning could be reusable; it does **not** mean the current phrase recognizer is broad, language-neutral, or compliant with the benchmark's anti-shortcut rule.
 
 | Classification | Rule IDs | What the rules currently do |
 |---|---|---|
@@ -229,7 +229,7 @@ The row counts sum to **231**. The file's task-specific fact families include (a
 
 ## Sequence-rule inventory: all 136 rules
 
-Every rule below is an entry in [`python.core.json`'s `rules`](../knowledge/sequences/python.core.json). “Syntax fragment” means the rule contains legitimate Python spelling/formatting; it remains tied to this Python-only, fact-ID-based generator. “Solution/template” means its rule or its fixed bindings encode an answer/recipe, not just a language production.
+Every rule below is an entry in [`python.core.toon`'s `rules`](../knowledge/sequences/python.core.toon). “Syntax fragment” means the rule contains legitimate Python spelling/formatting; it remains tied to this Python-only, fact-ID-based generator. “Solution/template” means its rule or its fixed bindings encode an answer/recipe, not just a language production.
 
 | Classification | Rule IDs | Audit finding |
 |---|---|---|
@@ -251,16 +251,16 @@ The row counts sum to **136**. Complete or near-complete task outputs include th
 
 ## Relevant knowledge modules
 
-The Core project embeds all `knowledge/languages/**/*.json` and `knowledge/sequences/**/*.json`; the Runtime embeds all `knowledge/domains/**/*.json`. The modules below are the code-generation-relevant subset; unrelated Python tools, benchmark fixtures, and other ontology domains are not code-generation modules and should not be removed merely because they mention Python.
+The Core project embeds all `knowledge/languages/**/*.toon` and `knowledge/sequences/**/*.toon`; the Runtime embeds all `knowledge/domains/**/*.toon`. The modules below are the code-generation-relevant subset; unrelated Python tools, benchmark fixtures, and other ontology domains are not code-generation modules and should not be removed merely because they mention Python.
 
 | Module | Classification and role |
 |---|---|
-| [`knowledge/sequences/python.core.json`](../knowledge/sequences/python.core.json) | **Mixed: phrase/task recognizers + request fact schema + Python token output + full/near-full task solutions.** 240 input rules and 30 validations produce `program.*`/`value.*` facts; 21 rules output Python text and fences; one `quoted-string` encoding escapes source text. It is the only sequence module and the main source of single-task shortcuts. |
-| [`knowledge/languages/python.core.json`](../knowledge/languages/python.core.json) | **Legitimate declarative target-language knowledge.** 102 Python productions contain statement/call/assignment/control-flow spellings and indentation; 26 bindings describe generic argument/goal-binding sources; 104 operations map effects/argument kinds to Python operation symbols and start productions (including standard APIs such as `open`, `input`, `json.dump`, and `sys.stdout.write`). Keep Python syntax and API spellings here. It contains no single benchmark task's full program, but is only exercised in production through the Blender route today. |
-| [`knowledge/domains/python-language-foundations.json`](../knowledge/domains/python-language-foundations.json) | **Foundational but shallow programming ontology.** It supplies generic concepts such as program, statement, expression, value, variable, functions, parameters, collections, modules, exceptions, classes and APIs, plus Python individuals and graph assertions. All 43 type declarations are primitive; relations do not yet model reusable typed operation signatures/effects/prerequisites or enough construction dependencies to drive generation. |
-| [`knowledge/domains/blender-object-replacement-script.json`](../knowledge/domains/blender-object-replacement-script.json) | **Mixed: legitimate Blender API/domain facts plus a task-specific ordered solution plan.** It has 118 concepts (9 types, 109 individuals), 8 relation signatures, 241 relation assertions, one data property, and 18 step-order assertions. The 18 steps hard-code the object-replacement plan (imports, target name/pattern, snapshot/iteration/match, light creation, transform/collection linking, fallback, removal) and provide generation effects, argument kinds, and literal source-expression bindings. The eight `api-*` concepts (plus `blender-codegen-api-scene-collection-link`) and their API references are legitimate domain knowledge; the task's selected, ordered answer plan is not reusable programming semantics. |
-| [`knowledge/domains/core.json`](../knowledge/domains/core.json) | **Generic ontology infrastructure.** Declares shared `is-a`/`instance-of` signatures; not a code-generation recipe. |
-| [`knowledge/domains/software.json`](../knowledge/domains/software.json) | **Adjacent non-codegen domain knowledge.** Used by software recommendation, including Python package classification; not a dependency of either program-emission path. Preserve it. |
+| [`knowledge/sequences/python.core.toon`](../knowledge/sequences/python.core.toon) | **Mixed: phrase/task recognizers + request fact schema + Python token output + full/near-full task solutions.** 240 input rules and 30 validations produce `program.*`/`value.*` facts; 21 rules output Python text and fences; one `quoted-string` encoding escapes source text. It is the only sequence module and the main source of single-task shortcuts. |
+| [`knowledge/languages/python.core.toon`](../knowledge/languages/python.core.toon) | **Legitimate declarative target-language knowledge.** 102 Python productions contain statement/call/assignment/control-flow spellings and indentation; 26 bindings describe generic argument/goal-binding sources; 104 operations map effects/argument kinds to Python operation symbols and start productions (including standard APIs such as `open`, `input`, `json.dump`, and `sys.stdout.write`). Keep Python syntax and API spellings here. It contains no single benchmark task's full program, but is only exercised in production through the Blender route today. |
+| [`knowledge/domains/python-language-foundations.toon`](../knowledge/domains/python-language-foundations.toon) | **Foundational but shallow programming ontology.** It supplies generic concepts such as program, statement, expression, value, variable, functions, parameters, collections, modules, exceptions, classes and APIs, plus Python individuals and graph assertions. All 43 type declarations are primitive; relations do not yet model reusable typed operation signatures/effects/prerequisites or enough construction dependencies to drive generation. |
+| [`knowledge/domains/blender-object-replacement-script.toon`](../knowledge/domains/blender-object-replacement-script.toon) | **Mixed: legitimate Blender API/domain facts plus a task-specific ordered solution plan.** It has 118 concepts (9 types, 109 individuals), 8 relation signatures, 241 relation assertions, one data property, and 18 step-order assertions. The 18 steps hard-code the object-replacement plan (imports, target name/pattern, snapshot/iteration/match, light creation, transform/collection linking, fallback, removal) and provide generation effects, argument kinds, and literal source-expression bindings. The eight `api-*` concepts (plus `blender-codegen-api-scene-collection-link`) and their API references are legitimate domain knowledge; the task's selected, ordered answer plan is not reusable programming semantics. |
+| [`knowledge/domains/core.toon`](../knowledge/domains/core.toon) | **Generic ontology infrastructure.** Declares shared `is-a`/`instance-of` signatures; not a code-generation recipe. |
+| [`knowledge/domains/software.toon`](../knowledge/domains/software.toon) | **Adjacent non-codegen domain knowledge.** Used by software recommendation, including Python package classification; not a dependency of either program-emission path. Preserve it. |
 
 The queue's pre-authored Blender plan finding is verified in the domain assertions and, as inventoried, in `TaskCodeGenerationResponder`'s `blender-codegen-has-generation-step` / `blender-codegen-generation-step-order` reads; M-12.10 has since deleted the order property, so the steps are planned in assertion order. The general semantic model loader composes the domain modules; that fact does not mean the Core sequence generator reasons over them.
 
@@ -287,7 +287,7 @@ The target-path decision based on these findings is documented in the [M-02 arch
 
 ## M-07.1 scalar task-fact inventory
 
-The queued path `python.core.json` refers to the sequence module [`knowledge/sequences/python.core.json`](../knowledge/sequences/python.core.json), not the target-language pack [`knowledge/languages/python.core.json`](../knowledge/languages/python.core.json), which has grammar/bindings/operations but no request input rules. The input rules emit facts and captures as follows:
+The queued path `python.core.toon` refers to the sequence module [`knowledge/sequences/python.core.toon`](../knowledge/sequences/python.core.toon), not the target-language pack [`knowledge/languages/python.core.toon`](../knowledge/languages/python.core.toon), which has grammar/bindings/operations but no request input rules. The input rules emit facts and captures as follows:
 
 | Request family | Input rules and emitted facts | Values currently captured |
 |---|---|---|
@@ -590,7 +590,7 @@ and the assumption that steps are ordered by a stored integer.
 
 The Blender path is distinct in four ways: the concept-type gate (M-12.1), the stored step order, the
 domain-specific relation names, and the message assembly that prints the ordered step labels and safety
-notes. `knowledge/domains/blender-object-replacement-script.json` holds 118 concepts (109 individuals, 9
+notes. `knowledge/domains/blender-object-replacement-script.toon` holds 118 concepts (109 individuals, 9
 types), 241 relation assertions, and 18 data assertions; the 18 `blender-codegen-has-generation-step`
 assertions already appear in step order 1–18, so the stored order is redundant with declaration order.
 
@@ -646,7 +646,7 @@ can express (M-12.7/M-12.8) and *how* a request phrase reaches a model (M-12.9/M
 
 ## M-13.1 through M-13.5 — classification of the Python sequence knowledge
 
-Classified from the files themselves (`knowledge/sequences/python.core.json`). Every identifier below is
+Classified from the files themselves (`knowledge/sequences/python.core.toon`). Every identifier below is
 counted, not estimated.
 
 ### M-13.1 — emission rules (88)
@@ -725,7 +725,7 @@ Two sites reference a language name outside the packs:
 | `TaskRecommendationResponder.cs:26` | reads `Requirements.Contains("python")` | same |
 
 `src/Lattice.Core/Generation` contains no language-specific parsing, validation, or realization branch: every
-Python token lives in `knowledge/languages/python.core.json`.
+Python token lives in `knowledge/languages/python.core.toon`.
 
 ## M-13.18 — reconciled counts
 
@@ -1214,7 +1214,7 @@ exception table by exactly the rows it owns.
 ## M-14 — the second-language proof
 
 The generator is proved language-neutral by realizing one interpretation in two languages. A JavaScript pack
-(`knowledge/languages/javascript.core.json`) joins the Python one, and a request that names either language is
+(`knowledge/languages/javascript.core.toon`) joins the Python one, and a request that names either language is
 planned by the same mapper, validator, and planner; only the selected pack differs.
 
 Three fixtures cover the shapes the proof needs — a statement with its output, a returned literal over a
@@ -1509,7 +1509,7 @@ records that.
 `SequenceTokenBinding`, `SequenceTokenEncoding`, and `SequenceTokenEscape` records, the loader's rule/encoding parsers and
 the helpers that only served them (`TryReadEncodings`, `TryGetTokenBinding`, `TryGetOptionalToken`, `TryGetWeight`,
 `HasUniqueIdentifiers`, `IsValidCollectionKey`, `IsValidToken`), the `rules` and `encodings` sections of
-`knowledge/sequences/python.core.json`, `KnowledgeDrivenGenerationResponder`'s legacy branch, and
+`knowledge/sequences/python.core.toon`, `KnowledgeDrivenGenerationResponder`'s legacy branch, and
 `CompositionalTaskParser`'s preflight. `SequenceKnowledgeBase` is `(InputRules, Validations)`; `TryLoad` accepts exactly
 `formatVersion`, `inputRules`, and `validations` and rejects anything else with the message naming the field.
 

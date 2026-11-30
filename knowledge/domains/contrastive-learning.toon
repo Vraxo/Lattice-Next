@@ -1,0 +1,112 @@
+formatVersion: 3
+id: contrastive-learning
+name: Contrastive learning
+concepts[21]{id,label,kind}:
+  machine-learning-method,machine-learning method,Type
+  learning-principle,learning principle,Type
+  training-pair,training pair,Type
+  pair-role,pair role,Type
+  learned-representation,learned representation,Type
+  training-objective,training objective,Type
+  illustrative-example,illustrative example,Type
+  contrastive-application-domain,application domain,Type
+  contrastive-learning,contrastive learning,Individual
+  comparing-examples,learning by comparing examples,Individual
+  positive-pair,positive pair,Individual
+  negative-pair,negative pair,Individual
+  same-underlying-item,different views of the same underlying item,Individual
+  different-underlying-items,different underlying items,Individual
+  embedding,embedding,Individual
+  contrastive-training-objective,contrastive training objective,Individual
+  two-views-of-one-image,two views of the same image,Individual
+  two-augmented-views-of-photograph,two slightly altered versions of one photograph,Individual
+  different-subject-photograph,a photograph of a different subject,Individual
+  image-retrieval,image retrieval,Individual
+  image-classification,image classification,Individual
+lexemes[1]{form,concept,partOfSpeech}:
+  contrastive learning,contrastive-learning,noun
+relations[11]{id,domain,range,verb,objectRole,order,comparisonPriority}:
+  method-has-principle,machine-learning-method,learning-principle,is based on,null,0,0
+  principle-uses-pair,learning-principle,training-pair,compares,null,0,0
+  pair-has-role,training-pair,pair-role,represents,null,0,0
+  method-learns-representation,machine-learning-method,learned-representation,learns,null,0,0
+  method-uses-objective,machine-learning-method,training-objective,uses,null,0,0
+  objective-pulls-positive-pairs-together,training-objective,training-pair,pulls closer,null,0,0
+  objective-pushes-negative-pairs-apart,training-objective,training-pair,pushes farther apart,null,0,0
+  method-has-example,machine-learning-method,illustrative-example,can be illustrated by,null,0,0
+  example-demonstrates-positive-pair,illustrative-example,training-pair,shows positive pair,null,0,0
+  example-demonstrates-negative-pair,illustrative-example,training-pair,shows negative pair,null,0,0
+  method-used-for,machine-learning-method,contrastive-application-domain,is useful for,null,0,0
+definitions[8]:
+  - concept: machine-learning-method
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: learning-principle
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: training-pair
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: pair-role
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: learned-representation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: training-objective
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: illustrative-example
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: contrastive-application-domain
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[37]{subject,relation,object}:
+  machine-learning-method,is-a,entity
+  learning-principle,is-a,entity
+  training-pair,is-a,entity
+  pair-role,is-a,entity
+  learned-representation,is-a,entity
+  training-objective,is-a,entity
+  illustrative-example,is-a,entity
+  contrastive-application-domain,is-a,entity
+  contrastive-learning,instance-of,machine-learning-method
+  comparing-examples,instance-of,learning-principle
+  positive-pair,instance-of,training-pair
+  negative-pair,instance-of,training-pair
+  same-underlying-item,instance-of,pair-role
+  different-underlying-items,instance-of,pair-role
+  embedding,instance-of,learned-representation
+  contrastive-training-objective,instance-of,training-objective
+  two-views-of-one-image,instance-of,illustrative-example
+  image-retrieval,instance-of,contrastive-application-domain
+  image-classification,instance-of,contrastive-application-domain
+  contrastive-learning,method-has-principle,comparing-examples
+  comparing-examples,principle-uses-pair,positive-pair
+  comparing-examples,principle-uses-pair,negative-pair
+  positive-pair,pair-has-role,same-underlying-item
+  negative-pair,pair-has-role,different-underlying-items
+  contrastive-learning,method-learns-representation,embedding
+  contrastive-learning,method-uses-objective,contrastive-training-objective
+  contrastive-training-objective,objective-pulls-positive-pairs-together,positive-pair
+  contrastive-training-objective,objective-pushes-negative-pairs-apart,negative-pair
+  contrastive-learning,method-has-example,two-views-of-one-image
+  contrastive-learning,method-used-for,image-retrieval
+  contrastive-learning,method-used-for,image-classification
+  two-augmented-views-of-photograph,instance-of,training-pair
+  different-subject-photograph,instance-of,training-pair
+  two-views-of-one-image,example-demonstrates-positive-pair,two-augmented-views-of-photograph
+  two-views-of-one-image,example-demonstrates-negative-pair,different-subject-photograph
+  two-augmented-views-of-photograph,pair-has-role,same-underlying-item
+  different-subject-photograph,pair-has-role,different-underlying-items
+dataProperties: []
+dataAssertions: []
