@@ -231,7 +231,7 @@ relationAssertions[170]{subject,relation,object}:
   move-ball-horizontally,movement-rule-uses-axis,x-axis
   move-ball-horizontally,movement-rule-has-direction,positive-direction
   move-ball-vertically,movement-rule-uses-axis,y-axis
-  move-ball-vertically,movement-rule-has-direction,positive-direction
+  move-ball-vertically,movement-rule-has-direction,downward-direction
   ball-wall-collision,collision-rule-reverses-axis,y-axis
   ball-paddle-collision,collision-rule-reverses-axis,x-axis
   x-axis,coordinate-axis-has-positive-direction,positive-direction

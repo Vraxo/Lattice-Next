@@ -119,7 +119,7 @@ public static class SemanticGameRequirementProjector
         return true;
     }
 
-    private static string CreateIdentifier(string value)
+    internal static string CreateIdentifier(string value)
     {
         var builder = new StringBuilder(value.Length);
         var underscorePending = false;

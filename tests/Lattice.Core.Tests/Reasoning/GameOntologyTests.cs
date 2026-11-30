@@ -61,6 +61,14 @@ public sealed class GameOntologyTests
         Assert.True(languageLoader.TryLoadEmbedded(out var packs, out projectionError), projectionError);
         Assert.True(SemanticProgramPlanner.TryPlan(program, packs["python"], out var statements, out projectionError), projectionError);
         Assert.Contains("left_score_winning_score_value = 15", SemanticProgramPlanner.Render(statements), StringComparison.Ordinal);
+        Assert.True(SemanticGameMovementRequirementProjector.TryCreate(profile,
+            out var movementInitialValues, out var movementFunction, out projectionError), projectionError);
+        Assert.Equal(2, movementInitialValues.Length);
+        Assert.Equal(4, movementFunction!.Parameters.Count(parameter => parameter.Kind == SemanticValueKind.Boolean));
+        Assert.Equal(4, movementFunction.Body.OfType<ConditionalRequirement>().Count());
+        Assert.Equal(2, movementFunction.Body.OfType<AugmentedAssignmentRequirement>().Count());
+        Assert.Contains(movementFunction.Parameters, parameter => parameter.Name == "w_key_pressed");
+        Assert.Contains(movementFunction.Parameters, parameter => parameter.Name == "up_arrow_key_pressed");
         Assert.False(SemanticGameProfileResolver.TryResolve(world, reasoner,
             "Make an unsupported space shooter game.", out _));
     }
