@@ -247,6 +247,8 @@ relationAssertions[181]{subject,relation,object}:
   left-paddle,entity-position-measured-from,top-left-corner
   right-paddle,entity-position-measured-from,top-left-corner
   pong-ball,entity-position-measured-from,center-point
+  left-goal-boundary,entity-position-measured-from,center-point
+  right-goal-boundary,entity-position-measured-from,center-point
   top-boundary,boundary-has-edge-direction,upward-direction
   bottom-boundary,boundary-has-edge-direction,downward-direction
   left-goal-boundary,boundary-has-edge-direction,negative-direction
