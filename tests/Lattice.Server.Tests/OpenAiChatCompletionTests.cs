@@ -166,7 +166,7 @@ public sealed class OpenAiChatCompletionTests
                             {
                                 id = "call_calculator_1",
                                 type = "function",
-                                function = new { name = "calculator", arguments = "{\\"left\\":12,\\"operation\\":\\"multiply\\",\\"right\\":3}" }
+                                function = new { name = "calculator", arguments = """{"left":12,"operation":"multiply","right":3}""" }
                             }
                         }
                     },
