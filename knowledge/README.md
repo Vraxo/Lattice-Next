@@ -1,6 +1,6 @@
 # Foundational semantic world model
 
-The default ontology is authored in thirty-nine independent modules under `knowledge/domains/`. The runtime composes all modules before validating references and reasoning over the graph.
+The default ontology is authored in forty-one independent modules under `knowledge/domains/`. The runtime composes all modules before validating references and reasoning over the graph.
 
 ## One relation graph
 
@@ -32,6 +32,8 @@ The current expression language does not support negation, cardinality, equality
 - `python-language-foundations.toon`: programming-language concepts, types, operations, and structural relationships.
 - `geometry.toon`: geometric structures and directions.
 - `mechanics.toon`: forces, loads, mechanical states, deformation, and behavior.
+- `games.toon`: reusable game, player, field, entity, control, rule, objective, score, and condition concepts.
+- `pong.toon`: Pong's semantic entities, relationships, rules, and typed numeric defaults; it contains no source or generation recipe.
 - `language.toon`: lexical semantics.
 - `economics.toon`: economics, labour markets, and research references.
 - `software.toon`: scientific software, capabilities, and application domains.
@@ -89,18 +91,18 @@ External evidence and retrieval metadata belong in a separate evidence/ingestion
 
 ## Model size
 
-Counts after composing all thirty-six modules:
+Declared collection counts across all forty-one modules (as of 2026-11-30):
 
-- 742 concepts
-- 254 type declarations (217 primitive, 37 defined)
-- 163 relation signatures
-- 1264 relation assertions:
-  - 257 `is-a`
-  - 504 `instance-of`
-  - 503 ordinary individual-to-individual relations
-- 399 lexical forms
-- 10 numeric data properties
-- 62 numeric data assertions
+- 995 concepts
+- 349 type declarations (311 primitive, 38 defined)
+- 265 relation signatures
+- 1774 relation assertions:
+  - 356 `is-a`
+  - 667 `instance-of`
+  - 751 ordinary individual-to-individual relations
+- 541 lexical forms
+- 33 numeric data properties
+- 80 numeric data assertions
 
 ## Audit boundary
 

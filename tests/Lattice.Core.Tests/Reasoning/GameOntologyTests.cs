@@ -1,0 +1,153 @@
+using System.Text.Json.Nodes;
+using Lattice.Core.Generation;
+using Lattice.Core.Knowledge;
+using Lattice.Core.Reasoning;
+using Xunit;
+
+namespace Lattice.Core.Tests.Reasoning;
+
+public sealed class GameOntologyTests
+{
+    private static readonly string[] Collections =
+    [
+        "concepts", "lexemes", "relations", "definitions",
+        "relationAssertions", "dataProperties", "dataAssertions"
+    ];
+
+    [Theory]
+    [InlineData("Write Pong in Python.")]
+    [InlineData("Create a Pong game.")]
+    [InlineData("Make a two-player paddle-and-ball game where the first player to 11 wins.")]
+    public void Game_resolver_matches_names_and_descriptive_lexemes_to_the_same_profile(string request)
+    {
+        var json = ComposeModel(includeNumericExample: false);
+        Assert.True(new SemanticWorldModelLoader().TryLoad(json, out var model, out var error), error);
+        var world = model!;
+        var reasoner = new SemanticWorldModelReasoner(world);
+
+        Assert.True(SemanticGameProfileResolver.TryResolve(world, reasoner, request, out var profile));
+        Assert.Equal("pong", profile!.Game.Id);
+        Assert.Equal(2, profile.GetRelations("game-has-player").Length);
+        Assert.Contains(profile.Configuration, assertion =>
+            assertion.Property == "field-width-pixels" && assertion.Value == "640");
+        Assert.Contains(profile.Configuration, assertion =>
+            assertion.Property == "winning-score-value" && assertion.Value == "11");
+        Assert.True(Lattice.Core.Generation.SemanticGameRequirementProjector.TryCreate(
+            profile, new Dictionary<string, string> { ["winning-score-value"] = "15" },
+            out var program, out var projectionError), projectionError);
+        Assert.Contains(program!.Requirements, requirement =>
+            requirement is AssignmentRequirement assignment &&
+            assignment.VariableName == "left_score_winning_score_value" &&
+            assignment.Value is SemanticNumberExpression { Value: "15" });
+        var languageLoader = new GenerationLanguagePackLoader();
+        Assert.True(languageLoader.TryLoadEmbedded(out var packs, out projectionError), projectionError);
+        Assert.True(SemanticProgramPlanner.TryPlan(program, packs["python"], out var statements, out projectionError), projectionError);
+        Assert.Contains("left_score_winning_score_value = 15", SemanticProgramPlanner.Render(statements), StringComparison.Ordinal);
+        Assert.False(SemanticGameProfileResolver.TryResolve(world, reasoner,
+            "Make an unsupported space shooter game.", out _));
+    }
+
+    [Fact]
+    public void Game_ontology_loads_with_lexical_aliases_typed_relations_and_numeric_data()
+    {
+        var json = ComposeModel(includeNumericExample: true);
+        Assert.True(new SemanticWorldModelLoader().TryLoad(json, out var model, out var error), error);
+        var world = model!;
+        var reasoner = new SemanticWorldModelReasoner(world);
+
+        Assert.Equal("game", world.FindConcept("play", SemanticConceptKind.Type)?.Id);
+        Assert.Equal("player", world.FindConcept("participant", SemanticConceptKind.Type)?.Id);
+        Assert.Equal("game-entity", world.FindConcept("game object", SemanticConceptKind.Type)?.Id);
+        Assert.True(reasoner.IsSubtypeOf("movement-rule", "game-rule"));
+        Assert.True(reasoner.IsSubtypeOf("collision-rule", "game-rule"));
+        Assert.True(reasoner.IsSubtypeOf("playing-field", "geometric-object"));
+        Assert.True(reasoner.IsInstanceOf("pong", "game"));
+        Assert.True(world.TryMatchLexeme("two-player paddle-and-ball game", out var game, out _, out _));
+        Assert.Equal("pong", game!.Id);
+        Assert.Equal(2, reasoner.GetRelations("pong", "game-has-player").Length);
+        Assert.Equal(7, reasoner.GetRelations("pong", "game-has-entity").Length);
+        Assert.Equal("640", Assert.Single(world.GetDataAssertions("pong-field", "field-width-pixels")).Value);
+        Assert.Equal("480", Assert.Single(world.GetDataAssertions("pong-field", "field-height-pixels")).Value);
+        Assert.Equal("11", Assert.Single(world.GetDataAssertions("left-score", "winning-score-value")).Value);
+        Assert.Equal("5", Assert.Single(world.GetDataAssertions("move-left-paddle-up", "movement-speed-per-frame")).Value);
+
+        var playerRelation = world.FindRelation("game-has-player");
+        Assert.NotNull(playerRelation);
+        Assert.Equal("game", playerRelation.DomainType);
+        Assert.Equal("player", playerRelation.RangeType);
+        Assert.Equal(SemanticRelationArgumentKind.Individual, playerRelation.SubjectKind);
+        Assert.Equal(SemanticRelationArgumentKind.Individual, playerRelation.ObjectKind);
+
+        Assert.Equal("playing-field", world.FindDataProperty("field-width-pixels")?.DomainType);
+        Assert.Equal(SemanticDataValueKind.Number, world.FindDataProperty("field-width-pixels")?.ValueKind);
+        var winningScore = Assert.Single(world.GetDataAssertions("sample-winning-score"));
+        Assert.Equal("winning-score-value", winningScore.Property);
+        Assert.Equal("11", winningScore.Value);
+    }
+
+    private static string ComposeModel(bool includeNumericExample)
+    {
+        var root = FindRepositoryRoot();
+        var coreText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "core.toon"));
+        var geometryText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "geometry.toon"));
+        var gamesText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "games.toon"));
+        var pongText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "pong.toon"));
+        var core = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(coreText))!.AsObject();
+        var geometry = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(geometryText))!.AsObject();
+        var games = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(gamesText))!.AsObject();
+        var pong = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(pongText))!.AsObject();
+
+        if (includeNumericExample)
+        {
+            games["concepts"]!.AsArray().Add(new JsonObject
+            {
+                ["id"] = "sample-winning-score",
+                ["label"] = "sample winning score",
+                ["kind"] = "individual"
+            });
+            games["relationAssertions"]!.AsArray().Add(new JsonObject
+            {
+                ["subject"] = "sample-winning-score",
+                ["relation"] = "instance-of",
+                ["object"] = "score",
+                ["sourceText"] = "A score example."
+            });
+            games["dataAssertions"]!.AsArray().Add(new JsonObject
+            {
+                ["subject"] = "sample-winning-score",
+                ["property"] = "winning-score-value",
+                ["value"] = "11"
+            });
+        }
+
+        foreach (var module in new[] { geometry, games, pong })
+        {
+            foreach (var collection in Collections)
+            {
+                var destination = core[collection]!.AsArray();
+                foreach (var item in module[collection]!.AsArray())
+                {
+                    destination.Add(item!.DeepClone());
+                }
+            }
+        }
+
+        return core.ToJsonString();
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
+            {
+                if (File.Exists(Path.Combine(directory.FullName, "knowledge", "domains", "games.toon")))
+                {
+                    return directory.FullName;
+                }
+            }
+        }
+
+        throw new DirectoryNotFoundException("Could not locate the repository root containing games.toon.");
+    }
+}

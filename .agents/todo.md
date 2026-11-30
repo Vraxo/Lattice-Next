@@ -29,7 +29,7 @@ The knowledge base must describe what the game is and how it works, not how to w
 
 ## 1. Establish the short-prompt baseline
 
-- [ ] Freeze three acceptance prompts: "Write Pong in Python.", "Create a Pong game.", and "Make a two-player paddle-and-ball game where the first player to 11 wins."
+- [ ] Freeze three acceptance prompts: "Write Pong in Python.", "Create a Pong game.", and "Make a two-player paddle-and-ball game where the first player to 11 wins." (baseline record: [docs/game-short-prompt-baseline.md](../docs/game-short-prompt-baseline.md))
 - [ ] Keep the existing detailed Pong request as the behavioral reference; do not replace its proven movement, collision, scoring, rendering, and cleanup tests.
 - [ ] Submit the three short prompts through the ordinary session entry point and record what Lattice currently recognizes, generates, or rejects.
 - [ ] Trace the existing world-model lexicon/reasoner and the interactive request-to-program path; record only the missing domain lookup and projection capabilities.

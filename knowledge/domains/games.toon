@@ -1,0 +1,176 @@
+formatVersion: 4
+id: core-games
+name: General game concepts and relations
+concepts[16]{id,label,kind}:
+  game,game,Type
+  player,player,Type
+  playing-field,playing field,Type
+  game-entity,game entity,Type
+  control,control,Type
+  game-state,game state,Type
+  objective,objective,Type
+  score,score,Type
+  game-rule,game rule,Type
+  movement-rule,movement rule,Type
+  collision-rule,collision rule,Type
+  scoring-rule,scoring rule,Type
+  winning-condition,winning condition,Type
+  termination-condition,termination condition,Type
+  game-interaction,game interaction,Type
+  control-input,control input,Type
+lexemes[30]{form,concept,partOfSpeech}:
+  game,game,noun
+  play,game,noun
+  player,player,noun
+  participant,player,noun
+  playing field,playing-field,noun
+  game field,playing-field,noun
+  play area,playing-field,noun
+  game entity,game-entity,noun
+  game object,game-entity,noun
+  control,control,noun
+  input control,control,noun
+  game state,game-state,noun
+  state of play,game-state,noun
+  objective,objective,noun
+  goal,objective,noun
+  score,score,noun
+  game rule,game-rule,noun
+  rule,game-rule,noun
+  movement rule,movement-rule,noun
+  movement,movement-rule,noun
+  collision rule,collision-rule,noun
+  collision,collision-rule,noun
+  scoring rule,scoring-rule,noun
+  scoring,scoring-rule,noun
+  winning condition,winning-condition,noun
+  win condition,winning-condition,noun
+  termination condition,termination-condition,noun
+  end condition,termination-condition,noun
+  game interaction,game-interaction,noun
+  control input,control-input,noun
+relations[29]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  game-has-player,game,player,has player,null,0,0,Individual,Individual
+  game-has-entity,game,game-entity,has entity,null,1,0,Individual,Individual
+  game-has-field,game,playing-field,has playing field,null,2,0,Individual,Individual
+  game-has-state,game,game-state,has game state,null,3,0,Individual,Individual
+  game-has-objective,game,objective,has objective,null,4,0,Individual,Individual
+  game-has-score,game,score,tracks score,null,5,0,Individual,Individual
+  game-has-rule,game,game-rule,has rule,null,6,0,Individual,Individual
+  game-has-winning-condition,game,winning-condition,has winning condition,null,7,0,Individual,Individual
+  game-has-termination-condition,game,termination-condition,ends under,null,8,0,Individual,Individual
+  player-uses-control,player,control,uses control,null,0,0,Individual,Individual
+  control-affects-entity,control,game-entity,controls,null,0,0,Individual,Individual
+  control-enables-movement,control,movement-rule,enables movement,null,1,0,Individual,Individual
+  entity-on-field,game-entity,playing-field,is on,null,0,0,Individual,Individual
+  movement-applies-to,movement-rule,game-entity,moves,null,0,0,Individual,Individual
+  movement-constrained-by-field,movement-rule,playing-field,is constrained by,null,1,0,Individual,Individual
+  collision-involves,collision-rule,game-entity,involves,null,0,0,Individual,Individual
+  collision-occurs-on,collision-rule,playing-field,occurs on,null,1,0,Individual,Individual
+  collision-causes-scoring,collision-rule,scoring-rule,can cause,null,2,0,Individual,Individual
+  scoring-rule-updates-score,scoring-rule,score,updates,null,0,0,Individual,Individual
+  scoring-rule-rewards-player,scoring-rule,player,awards point to,null,1,0,Individual,Individual
+  scoring-rule-serves-objective,scoring-rule,objective,advances,null,2,0,Individual,Individual
+  winning-condition-requires-objective,winning-condition,objective,requires,null,0,0,Individual,Individual
+  winning-condition-targets-score,winning-condition,score,is reached at,null,1,0,Individual,Individual
+  termination-condition-stops-game,termination-condition,game,stops,null,0,0,Individual,Individual
+  game-has-interaction,game,game-interaction,has interaction,null,9,0,Individual,Individual
+  control-activated-by,control,control-input,is activated by,null,2,0,Individual,Individual
+  game-rule-triggered-by,game-rule,game-interaction,is triggered by,null,7,0,Individual,Individual
+  interaction-involves-entity,game-interaction,game-entity,involves,null,0,0,Individual,Individual
+  interaction-occurs-on,game-interaction,playing-field,occurs on,null,1,0,Individual,Individual
+definitions[16]:
+  - concept: game
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: player
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: playing-field
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: game-entity
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: control
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: game-state
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: objective
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: score
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: game-rule
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: movement-rule
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: collision-rule
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: scoring-rule
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: winning-condition
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: termination-condition
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: game-interaction
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: control-input
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[17]{subject,relation,object}:
+  game,is-a,entity
+  player,is-a,entity
+  playing-field,is-a,entity
+  playing-field,is-a,geometric-object
+  game-entity,is-a,entity
+  control,is-a,entity
+  game-state,is-a,entity
+  objective,is-a,entity
+  score,is-a,entity
+  game-rule,is-a,entity
+  movement-rule,is-a,game-rule
+  collision-rule,is-a,game-rule
+  scoring-rule,is-a,game-rule
+  winning-condition,is-a,game-rule
+  termination-condition,is-a,game-rule
+  game-interaction,is-a,entity
+  control-input,is-a,entity
+dataProperties[10]{id,domainType,valueType}:
+  field-width-pixels,playing-field,number
+  field-height-pixels,playing-field,number
+  movement-speed-per-frame,movement-rule,number
+  winning-score-value,score,number
+  current-score-value,score,number
+  entity-width-pixels,game-entity,number
+  entity-height-pixels,game-entity,number
+  entity-radius-pixels,game-entity,number
+  entity-x-position-pixels,game-entity,number
+  entity-y-position-pixels,game-entity,number
+dataAssertions[0]:
