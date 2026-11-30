@@ -48,16 +48,25 @@ public static class SemanticGameRenderRequirementProjector
             return false;
         }
 
+        var backgroundColors = profile.Relations
+            .Where(assertion => assertion.Subject == profile.Game.Id && assertion.Relation == "game-has-background-color")
+            .Select(assertion => assertion.Object)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (backgroundColors.Length != 1)
+        {
+            error = "The game profile must declare exactly one background color.";
+            return false;
+        }
+
         var parameters = new Dictionary<string, FunctionParameter>(StringComparer.Ordinal)
         {
-            ["screen"] = new FunctionParameter("screen", null),
-            ["background_color"] = new FunctionParameter("background_color", null),
-            ["entity_color"] = new FunctionParameter("entity_color", null)
+            ["screen"] = new FunctionParameter("screen", null)
         };
         var body = ImmutableArray.CreateBuilder<ProgramRequirement>();
         body.Add(ApiCall(clearSurfaceContract,
             new SemanticNameExpression("screen"),
-            new SemanticNameExpression("background_color")));
+            new SemanticTextExpression(backgroundColors[0])));
 
         var drawnEntities = 0;
         foreach (var entity in drawables)
@@ -68,6 +77,12 @@ public static class SemanticGameRenderRequirementProjector
             if (hasRadius && (hasWidth || hasHeight))
             {
                 error = $"Entity '{entity}' declares both circular and rectangular geometry.";
+                return false;
+            }
+
+            var entityColor = ResolveColor(profile.Relations, entity, out error);
+            if (entityColor is null)
+            {
                 return false;
             }
 
@@ -102,7 +117,7 @@ public static class SemanticGameRenderRequirementProjector
                 var radius = AddNumericParameter(entity, "entity-radius-pixels", parameters);
                 body.Add(ApiCall(circleDrawContract,
                     new SemanticNameExpression("screen"),
-                    new SemanticNameExpression("entity_color"),
+                    entityColor,
                     new SemanticListLiteralExpression([x, y]),
                     radius));
             }
@@ -119,7 +134,7 @@ public static class SemanticGameRenderRequirementProjector
                 var height = AddNumericParameter(entity, "entity-height-pixels", parameters);
                 body.Add(ApiCall(rectangleDrawContract,
                     new SemanticNameExpression("screen"),
-                    new SemanticNameExpression("entity_color"),
+                    entityColor,
                     new SemanticListLiteralExpression([x, y, width, height])));
             }
 
@@ -190,6 +205,26 @@ public static class SemanticGameRenderRequirementProjector
 
     private static bool TryParseNonNegative(string value, out decimal number) =>
         decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out number) && number >= 0;
+
+    private static SemanticExpression? ResolveColor(
+        ImmutableArray<SemanticRelationAssertion> relations,
+        string entity,
+        out string? error)
+    {
+        var color = relations
+            .Where(assertion => assertion.Subject == entity && assertion.Relation == "entity-has-display-color")
+            .Select(assertion => assertion.Object)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (color.Length != 1)
+        {
+            error = "Each drawable entity type must declare exactly one display color.";
+            return null;
+        }
+
+        error = null;
+        return new SemanticTextExpression(color[0]);
+    }
 
     private static bool IsInstanceOf(
         ImmutableArray<SemanticRelationAssertion> relations,

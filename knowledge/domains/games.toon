@@ -1,7 +1,7 @@
 formatVersion: 4
 id: core-games
 name: General game concepts and relations
-concepts[29]{id,label,kind}:
+concepts[32]{id,label,kind}:
   game,game,Type
   player,player,Type
   playing-field,playing field,Type
@@ -31,6 +31,9 @@ concepts[29]{id,label,kind}:
   top-left-corner,top-left corner,Individual
   game-boundary,game boundary,Type
   goal-boundary,goal boundary,Type
+  color,color,Type
+  black,black,Individual
+  white,white,Individual
 lexemes[43]{form,concept,partOfSpeech}:
   game,game,noun
   play,game,noun
@@ -75,7 +78,7 @@ lexemes[43]{form,concept,partOfSpeech}:
   top-left corner,top-left-corner,noun
   game boundary,game-boundary,noun
   goal boundary,goal-boundary,noun
-relations[36]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+relations[38]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
   game-has-player,game,player,has player,null,0,0,Individual,Individual
   game-has-entity,game,game-entity,has entity,null,1,0,Individual,Individual
   game-has-field,game,playing-field,has playing field,null,2,0,Individual,Individual
@@ -112,6 +115,8 @@ relations[36]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKi
   movement-direction-opposite,movement-direction,movement-direction,is opposite direction to,null,6,0,Individual,Individual
   entity-position-measured-from,game-entity,position-anchor,is measured from,null,10,0,Individual,Individual
   boundary-has-edge-direction,game-boundary,movement-direction,bounds the field on,null,11,0,Individual,Individual
+  entity-has-display-color,game-entity,color,has display color,null,12,0,Individual,Individual
+  game-has-background-color,game,color,has background color,null,10,0,Individual,Individual
 definitions[21]:
   - concept: game
     definitionKind: primitive
@@ -197,7 +202,7 @@ definitions[21]:
     definitionKind: primitive
     necessaryConditions: []
     sufficientExpression: null
-relationAssertions[30]{subject,relation,object}:
+relationAssertions[33]{subject,relation,object}:
   game,is-a,entity
   player,is-a,entity
   playing-field,is-a,entity
@@ -228,6 +233,9 @@ relationAssertions[30]{subject,relation,object}:
   goal-boundary,is-a,game-boundary
   center-point,instance-of,position-anchor
   top-left-corner,instance-of,position-anchor
+  color,is-a,entity
+  black,instance-of,color
+  white,instance-of,color
 dataProperties[11]{id,domainType,valueType}:
   field-width-pixels,playing-field,number
   field-height-pixels,playing-field,number

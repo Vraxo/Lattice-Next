@@ -147,11 +147,14 @@ public static class SemanticGameLoopRequirementProjector
         var loop = new WhileRequirement(
             new SemanticFunctionCallExpression(gameActiveFunction.Name, activeArguments),
             body.ToImmutable());
+        var finalState = new SemanticRecordLiteralExpression(stateRecord.Entries
+            .Select(field => new SemanticRecordEntry(field.Name, new SemanticNameExpression(field.Name)))
+            .ToImmutableArray());
         gameLoopFunction = new FunctionRequirement(
             "run_game_frames",
             parameters.Values.OrderBy(parameter => parameter.Name, StringComparer.Ordinal).ToImmutableArray(),
             ReturnKind: null,
-            [loop]);
+            [loop, new ReturnRequirement(finalState)]);
         return true;
     }
 }

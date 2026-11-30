@@ -69,8 +69,12 @@ lexemes[23]{form,concept,partOfSpeech}:
   right player's score,right-score,noun
 relations[0]:
 definitions[0]:
-relationAssertions[183]{subject,relation,object}:
+relationAssertions[187]{subject,relation,object}:
   pong,instance-of,game
+  pong,game-has-background-color,black
+  left-paddle,entity-has-display-color,white
+  right-paddle,entity-has-display-color,white
+  pong-ball,entity-has-display-color,white
   left-player,instance-of,player
   right-player,instance-of,player
   pong-field,instance-of,playing-field
