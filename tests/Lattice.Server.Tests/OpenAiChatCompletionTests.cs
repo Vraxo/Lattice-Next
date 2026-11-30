@@ -141,6 +141,133 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_honor_a_forced_function_tool_choice()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Echo hello from Lattice." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "string" } },
+                                required = new[] { "message" }
+                            }
+                        }
+                    }
+                },
+                tool_choice = new
+                {
+                    type = "function",
+                    function = new { name = "echo" }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
+        Assert.Equal(
+            "echo",
+            choice.GetProperty("message").GetProperty("tool_calls")[0]
+                .GetProperty("function").GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task Chat_completions_reject_a_forced_function_that_does_not_match_the_resolved_intent()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Echo hello from Lattice." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "string" } },
+                                required = new[] { "message" }
+                            }
+                        }
+                    }
+                },
+                tool_choice = new
+                {
+                    type = "function",
+                    function = new { name = "another_function" }
+                }
+            });
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Chat_completions_reject_required_tool_choice_when_no_intent_matches()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Tell me a story." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "string" } },
+                                required = new[] { "message" }
+                            }
+                        }
+                    }
+                },
+                tool_choice = "required"
+            });
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Chat_completions_use_a_matching_tool_result_for_a_follow_up_tool_call()
     {
         using var toolDirectory = new TemporaryCalculatorToolDirectory();
