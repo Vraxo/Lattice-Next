@@ -112,7 +112,15 @@ public sealed class GameOntologyTests
         Assert.True(reasoner.IsSubtypeOf("movement-rule", "game-rule"));
         Assert.True(reasoner.IsSubtypeOf("collision-rule", "game-rule"));
         Assert.True(reasoner.IsSubtypeOf("playing-field", "geometric-object"));
+        Assert.True(reasoner.IsInstanceOf("x-axis", "coordinate-axis"));
+        Assert.True(reasoner.IsInstanceOf("upward-direction", "movement-direction"));
         Assert.True(reasoner.IsInstanceOf("pong", "game"));
+        Assert.Contains(reasoner.GetRelations("move-ball-horizontally"), assertion =>
+            assertion.Relation == "movement-rule-uses-axis" && assertion.Object == "x-axis");
+        Assert.Contains(reasoner.GetRelations("move-ball-horizontally"), assertion =>
+            assertion.Relation == "movement-rule-has-direction" && assertion.Object == "positive-direction");
+        Assert.Contains(reasoner.GetRelations("ball-wall-collision"), assertion =>
+            assertion.Relation == "collision-rule-reverses-axis" && assertion.Object == "y-axis");
         Assert.True(world.TryMatchLexeme("two-player paddle-and-ball game", out var game, out _, out _));
         Assert.Equal("pong", game!.Id);
         Assert.Equal(2, reasoner.GetRelations("pong", "game-has-player").Length);

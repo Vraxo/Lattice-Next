@@ -1,7 +1,7 @@
 formatVersion: 4
 id: core-games
 name: General game concepts and relations
-concepts[16]{id,label,kind}:
+concepts[24]{id,label,kind}:
   game,game,Type
   player,player,Type
   playing-field,playing field,Type
@@ -18,7 +18,15 @@ concepts[16]{id,label,kind}:
   termination-condition,termination condition,Type
   game-interaction,game interaction,Type
   control-input,control input,Type
-lexemes[30]{form,concept,partOfSpeech}:
+  coordinate-axis,coordinate axis,Type
+  movement-direction,movement direction,Type
+  x-axis,x axis,Individual
+  y-axis,y axis,Individual
+  positive-direction,positive direction,Individual
+  negative-direction,negative direction,Individual
+  upward-direction,upward direction,Individual
+  downward-direction,downward direction,Individual
+lexemes[38]{form,concept,partOfSpeech}:
   game,game,noun
   play,game,noun
   player,player,noun
@@ -49,7 +57,15 @@ lexemes[30]{form,concept,partOfSpeech}:
   end condition,termination-condition,noun
   game interaction,game-interaction,noun
   control input,control-input,noun
-relations[29]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  coordinate axis,coordinate-axis,noun
+  movement direction,movement-direction,noun
+  x axis,x-axis,noun
+  y axis,y-axis,noun
+  positive direction,positive-direction,noun
+  negative direction,negative-direction,noun
+  upward direction,upward-direction,noun
+  downward direction,downward-direction,noun
+relations[32]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
   game-has-player,game,player,has player,null,0,0,Individual,Individual
   game-has-entity,game,game-entity,has entity,null,1,0,Individual,Individual
   game-has-field,game,playing-field,has playing field,null,2,0,Individual,Individual
@@ -79,7 +95,10 @@ relations[29]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKi
   game-rule-triggered-by,game-rule,game-interaction,is triggered by,null,7,0,Individual,Individual
   interaction-involves-entity,game-interaction,game-entity,involves,null,0,0,Individual,Individual
   interaction-occurs-on,game-interaction,playing-field,occurs on,null,1,0,Individual,Individual
-definitions[16]:
+  movement-rule-uses-axis,movement-rule,coordinate-axis,uses axis,null,3,0,Individual,Individual
+  movement-rule-has-direction,movement-rule,movement-direction,has direction,null,4,0,Individual,Individual
+  collision-rule-reverses-axis,collision-rule,coordinate-axis,reverses axis,null,3,0,Individual,Individual
+definitions[18]:
   - concept: game
     definitionKind: primitive
     necessaryConditions: []
@@ -144,7 +163,15 @@ definitions[16]:
     definitionKind: primitive
     necessaryConditions: []
     sufficientExpression: null
-relationAssertions[17]{subject,relation,object}:
+  - concept: coordinate-axis
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: movement-direction
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[25]{subject,relation,object}:
   game,is-a,entity
   player,is-a,entity
   playing-field,is-a,entity
@@ -162,6 +189,14 @@ relationAssertions[17]{subject,relation,object}:
   termination-condition,is-a,game-rule
   game-interaction,is-a,entity
   control-input,is-a,entity
+  coordinate-axis,is-a,entity
+  movement-direction,is-a,entity
+  x-axis,instance-of,coordinate-axis
+  y-axis,instance-of,coordinate-axis
+  positive-direction,instance-of,movement-direction
+  negative-direction,instance-of,movement-direction
+  upward-direction,instance-of,movement-direction
+  downward-direction,instance-of,movement-direction
 dataProperties[10]{id,domainType,valueType}:
   field-width-pixels,playing-field,number
   field-height-pixels,playing-field,number
