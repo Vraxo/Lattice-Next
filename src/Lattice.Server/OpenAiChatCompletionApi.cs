@@ -240,6 +240,7 @@ internal static class OpenAiChatCompletionApi
     {
         if (schema.ValueKind != JsonValueKind.Object ||
             !schema.TryGetProperty("type", out var schemaType) ||
+            schemaType.ValueKind != JsonValueKind.String ||
             schemaType.GetString() != "object" ||
             !schema.TryGetProperty("properties", out var properties) ||
             properties.ValueKind != JsonValueKind.Object)
@@ -298,6 +299,7 @@ internal static class OpenAiChatCompletionApi
         {
             if (!properties.TryGetProperty(argument.Name, out var property) ||
                 !property.TryGetProperty("type", out var propertyType) ||
+                propertyType.ValueKind != JsonValueKind.String ||
                 !MatchesJsonSchemaValue(argument.Value, propertyType.GetString()))
             {
                 return false;
