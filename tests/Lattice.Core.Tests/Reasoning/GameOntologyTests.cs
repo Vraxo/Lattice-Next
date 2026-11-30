@@ -209,7 +209,7 @@ public sealed class GameOntologyTests
             assignment.Value is SemanticNumberExpression { Value: "15" });
 
         Assert.True(SemanticGameProgramComposer.TryCreateFromRequest(profile!,
-            "Create a Pong game with field width of 900 pixels; first player to 15 wins.",
+            "Create a Pong game with field width of 900 pixels, movement speed 7, points awarded 2; first player to 15 wins.",
             out var composedProgram, out error), error);
         Assert.Contains(composedProgram!.Requirements, requirement =>
             requirement is FunctionRequirement function && function.Name == "detect_game_interactions");
@@ -220,6 +220,9 @@ public sealed class GameOntologyTests
         Assert.Contains(composedProgram.Requirements.OfType<AssignmentRequirement>(), assignment =>
             assignment.VariableName == "pong_field_field_width_pixels" &&
             assignment.Value is SemanticNumberExpression { Value: "900" });
+        Assert.Contains(composedProgram.Requirements.OfType<AssignmentRequirement>(), assignment =>
+            assignment.VariableName == "pong_move_ball_horizontally_movement_speed_per_frame" &&
+            assignment.Value is SemanticNumberExpression { Value: "7" });
         var languageLoader = new GenerationLanguagePackLoader();
         Assert.True(languageLoader.TryLoadEmbedded(out var packs, out error), error);
         Assert.True(SemanticProgramPlanner.TryPlan(composedProgram, packs["python"],
@@ -228,6 +231,8 @@ public sealed class GameOntologyTests
         Assert.Contains("def detect_game_interactions(", composedSource, StringComparison.Ordinal);
         Assert.Contains("def advance_game_state(", composedSource, StringComparison.Ordinal);
         Assert.Contains("def is_game_active(", composedSource, StringComparison.Ordinal);
+        Assert.Contains("pong_ball_x_axis_velocity_per_frame = 7", composedSource, StringComparison.Ordinal);
+        Assert.Contains("right_score_current_score_value += 2", composedSource, StringComparison.Ordinal);
 
         Assert.False(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
             "Set the field width to 900 and 1000.", out _, out error));

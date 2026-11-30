@@ -15,6 +15,14 @@ public static class SemanticGameMovementRequirementProjector
         SemanticGameProfile profile,
         out ImmutableArray<AssignmentRequirement> initialValues,
         out FunctionRequirement? updateFunction,
+        out string? error) =>
+        TryCreate(profile, null, out initialValues, out updateFunction, out error);
+
+    public static bool TryCreate(
+        SemanticGameProfile profile,
+        IReadOnlyDictionary<string, string>? configurationOverrides,
+        out ImmutableArray<AssignmentRequirement> initialValues,
+        out FunctionRequirement? updateFunction,
         out string? error)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -73,8 +81,12 @@ public static class SemanticGameMovementRequirementProjector
 
             var speedAssertion = profile.Configuration.FirstOrDefault(assertion =>
                 assertion.Subject == rule && assertion.Property == "movement-speed-per-frame");
-            if (speedAssertion is null ||
-                !decimal.TryParse(speedAssertion.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var speed) ||
+            var speedValue = configurationOverrides is not null &&
+                configurationOverrides.TryGetValue("movement-speed-per-frame", out var requestedSpeed)
+                    ? requestedSpeed
+                    : speedAssertion?.Value;
+            if (speedValue is null ||
+                !decimal.TryParse(speedValue, NumberStyles.Number, CultureInfo.InvariantCulture, out var speed) ||
                 speed < 0)
             {
                 error = $"Movement rule '{rule}' has no non-negative numeric speed.";

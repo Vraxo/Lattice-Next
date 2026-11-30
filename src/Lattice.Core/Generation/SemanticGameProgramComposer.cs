@@ -29,7 +29,7 @@ public static class SemanticGameProgramComposer
             return false;
         }
 
-        if (!SemanticGameMovementRequirementProjector.TryCreate(profile,
+        if (!SemanticGameMovementRequirementProjector.TryCreate(profile, overrides,
                 out var initialValues, out var movementFunction, out error) || movementFunction is null)
         {
             return false;
@@ -47,7 +47,7 @@ public static class SemanticGameProgramComposer
             return false;
         }
 
-        if (!SemanticGameScoringRequirementProjector.TryAddToUpdateFunction(profile, collisionFunction,
+        if (!SemanticGameScoringRequirementProjector.TryAddToUpdateFunction(profile, collisionFunction, overrides,
                 out var scoringFunction, out error) || scoringFunction is null)
         {
             return false;

@@ -15,6 +15,14 @@ public static class SemanticGameScoringRequirementProjector
         SemanticGameProfile profile,
         FunctionRequirement updateFunction,
         out FunctionRequirement? projectedFunction,
+        out string? error) =>
+        TryAddToUpdateFunction(profile, updateFunction, null, out projectedFunction, out error);
+
+    public static bool TryAddToUpdateFunction(
+        SemanticGameProfile profile,
+        FunctionRequirement updateFunction,
+        IReadOnlyDictionary<string, string>? configurationOverrides,
+        out FunctionRequirement? projectedFunction,
         out string? error)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -48,8 +56,13 @@ public static class SemanticGameScoringRequirementProjector
                 .Select(assertion => assertion.Value)
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
+            var pointsValueText = configurationOverrides is not null &&
+                configurationOverrides.TryGetValue("points-awarded-value", out var requestedPoints)
+                    ? requestedPoints
+                    : points.Length == 1 ? points[0] : null;
             if (scores.Length == 0 || interactions.Length == 0 || points.Length != 1 ||
-                !decimal.TryParse(points[0], NumberStyles.Number, CultureInfo.InvariantCulture, out var pointsValue) ||
+                pointsValueText is null ||
+                !decimal.TryParse(pointsValueText, NumberStyles.Number, CultureInfo.InvariantCulture, out var pointsValue) ||
                 pointsValue < 0)
             {
                 error = $"Scoring rule '{rule}' requires score targets, triggers, and one non-negative point value.";
