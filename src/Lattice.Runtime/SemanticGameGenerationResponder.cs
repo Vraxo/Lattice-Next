@@ -33,8 +33,27 @@ internal static class SemanticGameGenerationResponder
         // Pygame is the currently embedded interactive-game API adapter. The game profile remains language
         // neutral; a later adapter can be selected by the same language-pack capability boundary.
         var loader = new GenerationLanguagePackLoader();
-        if (!loader.TryLoadEmbedded(out var packs, out _) || !packs.TryGetValue("python", out var pack) ||
-            !TryCreatePygameBindings(profile, out var inputBindings, out var apiContracts, out var error) ||
+        if (!loader.TryLoadEmbedded(out var packs, out _))
+        {
+            return false;
+        }
+
+        var pygamePacks = packs.Values
+            .Where(candidate => candidate.ApiExpressionFormats.Any(format => format.Contract == "pygame-key-w"))
+            .ToArray();
+        var explicitlyRequestedPacks = packs.Values
+            .Where(candidate => Regex.IsMatch(input,
+                $@"(?<![\p{{L}}\p{{N}}_]){Regex.Escape(candidate.Language)}(?![\p{{L}}\p{{N}}_])",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            .ToArray();
+        if (pygamePacks.Length != 1 || explicitlyRequestedPacks.Length > 1 ||
+            (explicitlyRequestedPacks.Length == 1 && explicitlyRequestedPacks[0] != pygamePacks[0]))
+        {
+            return false;
+        }
+
+        var pack = pygamePacks[0];
+        if (!TryCreatePygameBindings(profile, out var inputBindings, out var apiContracts, out var error) ||
             !SemanticGameProgramComposer.TryCreateFromRequest(profile, input,
                 inputBindings, new SemanticApiExpression("pygame-keys"), apiContracts,
                 out var projected, out error) || projected is null ||
@@ -46,7 +65,7 @@ internal static class SemanticGameGenerationResponder
         var fence = new string((char)96, 3);
         result = new LatticeUtteranceResult(
             LatticeUtteranceResultKind.TaskCompleted,
-            $"## {profile.Game.Label}\n### Script\n{fence}python\n{source}\n{fence}",
+            $"## {profile.Game.Label}\n### Script\n{fence}{pack.Language}\n{source}\n{fence}",
             "semantic-game-profile-and-requirements",
             SupportingEvidence: ImmutableArray<LatticeEvidence>.Empty,
             OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty);
