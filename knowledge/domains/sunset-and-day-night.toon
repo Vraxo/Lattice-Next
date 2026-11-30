@@ -1,0 +1,77 @@
+formatVersion: 3
+id: sunset-and-day-night
+name: "Sunset, daylight, and nighttime"
+concepts[12]{id,label,kind}:
+  earth-rotation,Earth's rotation,Individual
+  sun-goes-down,sunset,Individual
+  sun,the Sun,Individual
+  daylight,daylight,Individual
+  night,night,Individual
+  local-horizon,the local horizon,Individual
+  astronomical-event,astronomical event,Type
+  time-of-day-period,time-of-day period,Type
+  horizon-boundary,horizon boundary,Type
+  sunset-physical-process,sunset-related physical process,Type
+  sunset-celestial-body,sunset-related celestial body,Type
+  evening-twilight,evening twilight,Individual
+lexemes[11]{form,concept,partOfSpeech}:
+  sunset,sun-goes-down,noun
+  the sun goes down,sun-goes-down,verb
+  sun goes down,sun-goes-down,verb
+  the sun sets,sun-goes-down,verb
+  sun sets,sun-goes-down,verb
+  daylight,daylight,noun
+  night,night,noun
+  earth's rotation,earth-rotation,noun
+  the sun,sun,noun
+  local horizon,local-horizon,noun
+  evening twilight,evening-twilight,noun
+relations[6]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  causes,sunset-physical-process,astronomical-event,causes,null,0,0,Individual,Individual
+  ends,astronomical-event,time-of-day-period,ends,null,1,0,Individual,Individual
+  begins,astronomical-event,time-of-day-period,begins,null,2,0,Individual,Individual
+  turns-location-away-from,sunset-physical-process,sunset-celestial-body,turns your location away from,null,0,0,Individual,Individual
+  appears-below,sunset-celestial-body,horizon-boundary,appears below,null,0,0,Individual,Individual
+  leads-to,astronomical-event,time-of-day-period,leads to,null,3,0,Individual,Individual
+definitions[5]:
+  - concept: astronomical-event
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: time-of-day-period
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: horizon-boundary
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: sunset-physical-process
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: sunset-celestial-body
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[18]{subject,relation,object}:
+  earth-rotation,causes,sun-goes-down
+  sun-goes-down,ends,daylight
+  earth-rotation,turns-location-away-from,sun
+  sun,appears-below,local-horizon
+  astronomical-event,is-a,entity
+  time-of-day-period,is-a,entity
+  horizon-boundary,is-a,entity
+  earth-rotation,instance-of,sunset-physical-process
+  sun-goes-down,instance-of,astronomical-event
+  sun,instance-of,sunset-celestial-body
+  daylight,instance-of,time-of-day-period
+  night,instance-of,time-of-day-period
+  local-horizon,instance-of,horizon-boundary
+  sunset-physical-process,is-a,entity
+  sunset-celestial-body,is-a,entity
+  evening-twilight,instance-of,time-of-day-period
+  sun-goes-down,begins,evening-twilight
+  sun-goes-down,leads-to,night
+dataProperties: []
+dataAssertions: []

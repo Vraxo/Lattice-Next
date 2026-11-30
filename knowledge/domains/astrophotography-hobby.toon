@@ -1,0 +1,136 @@
+formatVersion: 3
+id: core-astrophotography-hobby
+name: Astrophotography as a beginner hobby
+concepts[29]{id,label,kind}:
+  hobby,hobby,Type
+  hobby-activity,hobby activity,Type
+  hobby-goal,hobby goal,Type
+  hobby-equipment,hobby equipment,Type
+  skill-level,skill level,Type
+  hobby-safety-note,hobby safety note,Type
+  astrophotography,astrophotography,Individual
+  constellation-learning,learning constellations and navigating the night sky,Individual
+  wide-field-photography,wide-field night-sky photography,Individual
+  lunar-photography,photographing the Moon,Individual
+  deep-sky-imaging,deep-sky imaging of nebulae and galaxies,Individual
+  constellation-identification-goal,recognizing constellations and learning where to find night-sky targets,Individual
+  wide-field-capture-goal,capturing broad night-sky scenes such as constellations and the Milky Way,Individual
+  lunar-detail-goal,"capturing lunar phases, craters, and surface detail",Individual
+  deep-sky-capture-goal,capturing faint nebulae and galaxies through tracked long exposures,Individual
+  naked-eye,unaided eyes and a simple sky chart or planetarium app,Individual
+  camera-or-smartphone,a camera or smartphone with manual exposure and focus controls,Individual
+  sturdy-tripod,a stable tripod to prevent camera shake,Individual
+  binoculars-or-telescope,binoculars or a small telescope,Individual
+  phone-adapter,a smartphone eyepiece adapter,Individual
+  tracking-mount,an equatorial tracking mount,Individual
+  telescope-and-astro-camera,a telescope and dedicated astronomy camera,Individual
+  beginner-level,beginner,Individual
+  intermediate-level,intermediate,Individual
+  advanced-level,advanced,Individual
+  solar-observation-warning,"Never view the Sun through optics without a correctly fitted, instrument-rated solar filter.",Individual
+  first-night-practice,a first night-sky photo session,Individual
+  first-night-practice-goal,"choose a bright target, focus carefully, take a short test exposure, then review and adjust",Individual
+  phone-or-camera-timer,a camera timer or inexpensive remote shutter release,Individual
+lexemes[7]{form,concept,partOfSpeech}:
+  hobby,hobby,noun
+  astrophotography,astrophotography,noun
+  constellations,constellation-learning,noun
+  wide-field astrophotography,wide-field-photography,noun
+  Moon photography,lunar-photography,noun
+  deep-sky astrophotography,deep-sky-imaging,noun
+  first night-sky photo,first-night-practice,noun
+relations[5]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  hobby-has-starter-activity,hobby,hobby-activity,can be explored through,null,0,0,Individual,Individual
+  activity-has-goal,hobby-activity,hobby-goal,develops the ability to,null,0,0,Individual,Individual
+  activity-uses-equipment,hobby-activity,hobby-equipment,can use,null,0,0,Individual,Individual
+  activity-has-level,hobby-activity,skill-level,is suitable for,null,0,0,Individual,Individual
+  hobby-has-safety-note,hobby,hobby-safety-note,requires attention to,null,0,0,Individual,Individual
+definitions[6]:
+  - concept: hobby
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: hobby-activity
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: hobby-goal
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: hobby-equipment
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: skill-level
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: hobby-safety-note
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[55]{subject,relation,object}:
+  hobby,is-a,entity
+  hobby-activity,is-a,entity
+  hobby-goal,is-a,entity
+  hobby-equipment,is-a,entity
+  skill-level,is-a,entity
+  hobby-safety-note,is-a,entity
+  astrophotography,instance-of,hobby
+  astrophotography,hobby-has-starter-activity,constellation-learning
+  astrophotography,hobby-has-starter-activity,wide-field-photography
+  astrophotography,hobby-has-starter-activity,lunar-photography
+  astrophotography,hobby-has-starter-activity,deep-sky-imaging
+  constellation-learning,instance-of,hobby-activity
+  wide-field-photography,instance-of,hobby-activity
+  lunar-photography,instance-of,hobby-activity
+  deep-sky-imaging,instance-of,hobby-activity
+  constellation-learning,activity-has-goal,constellation-identification-goal
+  wide-field-photography,activity-has-goal,wide-field-capture-goal
+  lunar-photography,activity-has-goal,lunar-detail-goal
+  deep-sky-imaging,activity-has-goal,deep-sky-capture-goal
+  constellation-learning,activity-uses-equipment,naked-eye
+  wide-field-photography,activity-uses-equipment,camera-or-smartphone
+  wide-field-photography,activity-uses-equipment,sturdy-tripod
+  lunar-photography,activity-uses-equipment,binoculars-or-telescope
+  lunar-photography,activity-uses-equipment,phone-adapter
+  deep-sky-imaging,activity-uses-equipment,telescope-and-astro-camera
+  deep-sky-imaging,activity-uses-equipment,tracking-mount
+  constellation-learning,activity-has-level,beginner-level
+  wide-field-photography,activity-has-level,beginner-level
+  lunar-photography,activity-has-level,beginner-level
+  deep-sky-imaging,activity-has-level,advanced-level
+  astrophotography,hobby-has-safety-note,solar-observation-warning
+  constellation-identification-goal,instance-of,hobby-goal
+  wide-field-capture-goal,instance-of,hobby-goal
+  lunar-detail-goal,instance-of,hobby-goal
+  deep-sky-capture-goal,instance-of,hobby-goal
+  naked-eye,instance-of,hobby-equipment
+  camera-or-smartphone,instance-of,hobby-equipment
+  sturdy-tripod,instance-of,hobby-equipment
+  binoculars-or-telescope,instance-of,hobby-equipment
+  phone-adapter,instance-of,hobby-equipment
+  tracking-mount,instance-of,hobby-equipment
+  telescope-and-astro-camera,instance-of,hobby-equipment
+  beginner-level,instance-of,skill-level
+  intermediate-level,instance-of,skill-level
+  advanced-level,instance-of,skill-level
+  solar-observation-warning,instance-of,hobby-safety-note
+  astrophotography,hobby-has-starter-activity,first-night-practice
+  first-night-practice,instance-of,hobby-activity
+  first-night-practice,activity-has-goal,first-night-practice-goal
+  first-night-practice,activity-uses-equipment,camera-or-smartphone
+  first-night-practice,activity-uses-equipment,sturdy-tripod
+  first-night-practice,activity-uses-equipment,phone-or-camera-timer
+  first-night-practice,activity-has-level,beginner-level
+  first-night-practice-goal,instance-of,hobby-goal
+  phone-or-camera-timer,instance-of,hobby-equipment
+dataProperties[1]{id,domainType,valueType}:
+  activity-order,hobby-activity,number
+dataAssertions[5]{subject,property,value}:
+  constellation-learning,activity-order,"1"
+  wide-field-photography,activity-order,"2"
+  lunar-photography,activity-order,"3"
+  deep-sky-imaging,activity-order,"4"
+  first-night-practice,activity-order,"5"

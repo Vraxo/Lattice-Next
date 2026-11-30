@@ -1,0 +1,45 @@
+formatVersion: 3
+id: core-biology
+name: Biology
+concepts[6]{id,label,kind}:
+  animal,animal,Type
+  fish,fish,Type
+  tope,Tope,Individual
+  female-person,female person,Type
+  male-person,male person,Type
+  alice,Alice,Individual
+lexemes[6]{form,concept,partOfSpeech}:
+  animal,animal,noun
+  fish,fish,noun
+  Tope,tope,proper-noun
+  female person,female-person,noun
+  male person,male-person,noun
+  Alice,alice,proper-noun
+relations: []
+definitions[4]:
+  - concept: animal
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: fish
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: female-person
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: male-person
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[7]{subject,relation,object}:
+  animal,is-a,entity
+  fish,is-a,animal
+  tope,instance-of,fish
+  person,is-a,animal
+  female-person,is-a,person
+  male-person,is-a,person
+  alice,instance-of,female-person
+dataProperties: []
+dataAssertions: []

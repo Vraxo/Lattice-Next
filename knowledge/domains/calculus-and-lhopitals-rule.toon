@@ -1,0 +1,95 @@
+formatVersion: 3
+id: calculus-and-lhopitals-rule
+name: Calculus methods and L'Hôpital's Rule
+concepts[18]{id,label,kind}:
+  mathematical-method,mathematical method,Type
+  limit-evaluation-method,limit-evaluation method,Type
+  indeterminate-form,indeterminate form,Type
+  calculus-condition,calculus condition,Type
+  calculus-application,calculus application,Type
+  mathematical-purpose,mathematical purpose,Type
+  mathematical-limit,mathematical limit,Type
+  lhopitals-rule,L'Hôpital's Rule,Individual
+  quotient-limit-evaluation,evaluating a quotient limit by differentiating its numerator and denominator,Individual
+  zero-over-zero-form,zero divided by zero (0/0),Individual
+  infinity-over-infinity-form,infinity divided by infinity (∞/∞),Individual
+  differentiable-near-limit-point,the numerator and denominator are differentiable on a punctured interval around the limit point,Individual
+  denominator-derivative-nonzero,the derivative of the denominator is nonzero on that interval,Individual
+  derivative-quotient-has-limit,the quotient of the derivatives approaches a limit,Individual
+  instantaneous-speed-analysis,instantaneous speed and acceleration analysis,Individual
+  marginal-cost-analysis,marginal cost analysis,Individual
+  long-term-growth-comparison,comparing long-term growth rates,Individual
+  engineering-limit-model,engineering models of behavior near limiting conditions,Individual
+lexemes[6]{form,concept,partOfSpeech}:
+  L'Hôpital's Rule,lhopitals-rule,noun
+  L’Hôpital’s Rule,lhopitals-rule,noun
+  L'Hopital's Rule,lhopitals-rule,noun
+  L’Hopital’s Rule,lhopitals-rule,noun
+  L'Hopital Rule,lhopitals-rule,noun
+  L’Hopital Rule,lhopitals-rule,noun
+relations[4]{id,domain,range,verb,objectRole,order,comparisonPriority}:
+  has-purpose,limit-evaluation-method,mathematical-purpose,is used for,null,0,0
+  applies-to-indeterminate-form,limit-evaluation-method,indeterminate-form,applies to,null,1,0
+  requires-condition,limit-evaluation-method,calculus-condition,requires,null,2,0
+  broader-calculus-context,limit-evaluation-method,calculus-application,connects to broader calculus used in,null,3,0
+definitions[7]:
+  - concept: mathematical-method
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: limit-evaluation-method
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: indeterminate-form
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: calculus-condition
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: calculus-application
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: mathematical-purpose
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: mathematical-limit
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[29]{subject,relation,object}:
+  mathematical-method,is-a,entity
+  limit-evaluation-method,is-a,entity
+  indeterminate-form,is-a,entity
+  calculus-condition,is-a,entity
+  calculus-application,is-a,entity
+  mathematical-purpose,is-a,entity
+  mathematical-limit,is-a,entity
+  limit-evaluation-method,is-a,mathematical-method
+  lhopitals-rule,instance-of,limit-evaluation-method
+  quotient-limit-evaluation,instance-of,mathematical-purpose
+  zero-over-zero-form,instance-of,indeterminate-form
+  infinity-over-infinity-form,instance-of,indeterminate-form
+  differentiable-near-limit-point,instance-of,calculus-condition
+  denominator-derivative-nonzero,instance-of,calculus-condition
+  derivative-quotient-has-limit,instance-of,calculus-condition
+  instantaneous-speed-analysis,instance-of,calculus-application
+  marginal-cost-analysis,instance-of,calculus-application
+  long-term-growth-comparison,instance-of,calculus-application
+  engineering-limit-model,instance-of,calculus-application
+  lhopitals-rule,has-purpose,quotient-limit-evaluation
+  lhopitals-rule,applies-to-indeterminate-form,zero-over-zero-form
+  lhopitals-rule,applies-to-indeterminate-form,infinity-over-infinity-form
+  lhopitals-rule,requires-condition,differentiable-near-limit-point
+  lhopitals-rule,requires-condition,denominator-derivative-nonzero
+  lhopitals-rule,requires-condition,derivative-quotient-has-limit
+  lhopitals-rule,broader-calculus-context,instantaneous-speed-analysis
+  lhopitals-rule,broader-calculus-context,marginal-cost-analysis
+  lhopitals-rule,broader-calculus-context,long-term-growth-comparison
+  lhopitals-rule,broader-calculus-context,engineering-limit-model
+dataProperties: []
+dataAssertions: []

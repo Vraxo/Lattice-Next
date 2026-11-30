@@ -1,0 +1,79 @@
+formatVersion: 3
+id: full-english-breakfast
+name: Full English breakfast and common ingredients
+concepts[14]{id,label,kind}:
+  prepared-dish,prepared dish,Type
+  breakfast-dish,breakfast dish,Type
+  ingredient,food ingredient,Type
+  full-english-breakfast,full English breakfast,Individual
+  egg,eggs,Individual
+  bacon,bacon,Individual
+  sausage,sausages,Individual
+  baked-beans,baked beans,Individual
+  grilled-tomato,grilled tomatoes,Individual
+  mushroom,mushrooms,Individual
+  toast,toast,Individual
+  black-pudding,black pudding,Individual
+  fried-bread,fried bread,Individual
+  hash-brown,hash browns,Individual
+lexemes[17]{form,concept,partOfSpeech}:
+  full English breakfast,full-english-breakfast,noun
+  full english,full-english-breakfast,noun
+  egg,egg,noun
+  eggs,egg,noun
+  bacon,bacon,noun
+  back bacon,bacon,noun
+  sausage,sausage,noun
+  sausages,sausage,noun
+  baked beans,baked-beans,noun
+  grilled tomato,grilled-tomato,noun
+  grilled tomatoes,grilled-tomato,noun
+  mushroom,mushroom,noun
+  mushrooms,mushroom,noun
+  toast,toast,noun
+  black pudding,black-pudding,noun
+  fried bread,fried-bread,noun
+  hash browns,hash-brown,noun
+relations[2]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-common-ingredient,breakfast-dish,ingredient,commonly includes,null,0,0,Individual,Individual
+  may-include-ingredient,breakfast-dish,ingredient,may include,null,0,0,Individual,Individual
+definitions[3]:
+  - concept: prepared-dish
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: breakfast-dish
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: ingredient
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[24]{subject,relation,object}:
+  prepared-dish,is-a,entity
+  breakfast-dish,is-a,prepared-dish
+  ingredient,is-a,entity
+  full-english-breakfast,instance-of,breakfast-dish
+  egg,instance-of,ingredient
+  bacon,instance-of,ingredient
+  sausage,instance-of,ingredient
+  baked-beans,instance-of,ingredient
+  grilled-tomato,instance-of,ingredient
+  mushroom,instance-of,ingredient
+  toast,instance-of,ingredient
+  black-pudding,instance-of,ingredient
+  fried-bread,instance-of,ingredient
+  hash-brown,instance-of,ingredient
+  full-english-breakfast,has-common-ingredient,egg
+  full-english-breakfast,has-common-ingredient,bacon
+  full-english-breakfast,has-common-ingredient,sausage
+  full-english-breakfast,has-common-ingredient,baked-beans
+  full-english-breakfast,has-common-ingredient,grilled-tomato
+  full-english-breakfast,has-common-ingredient,mushroom
+  full-english-breakfast,has-common-ingredient,toast
+  full-english-breakfast,has-common-ingredient,black-pudding
+  full-english-breakfast,may-include-ingredient,fried-bread
+  full-english-breakfast,may-include-ingredient,hash-brown
+dataProperties: []
+dataAssertions: []

@@ -1,0 +1,102 @@
+formatVersion: 3
+id: core-diy-curtain-tiebacks
+name: DIY curtain tie-back ideas
+concepts[25]{id,label,kind}:
+  diy-project,DIY project,Type
+  diy-material,DIY material,Type
+  diy-technique,DIY technique,Type
+  fastening-method,fastening method,Type
+  curtain-tie-backs,curtain tie-backs,Individual
+  braided-fabric-tieback,braided fabric tie-back,Individual
+  rope-bead-tieback,rope and bead tie-back,Individual
+  repurposed-belt-tieback,repurposed belt tie-back,Individual
+  vintage-scarf-tieback,vintage scarf tie-back,Individual
+  wooden-dowel-tieback,wooden dowel tie-back,Individual
+  reclaimed-cotton-fabric,reclaimed cotton fabric,Individual
+  cotton-rope,cotton rope,Individual
+  wooden-beads,large wooden beads,Individual
+  narrow-leather-belt,narrow leather belt,Individual
+  vintage-scarf,vintage scarf,Individual
+  wooden-dowel,smooth wooden dowel,Individual
+  braid-fabric-strips,braiding fabric strips into a thick cord and sewing the ends,Individual
+  thread-beads-and-knot-cord,threading large beads onto the cord and knotting both ends,Individual
+  buckle-around-curtain,buckling the belt around gathered fabric and securing its loose end,Individual
+  knot-scarf-around-curtain,knotting the scarf around gathered fabric,Individual
+  sand-and-finish-dowel,sanding the dowel smooth and sealing or painting it,Individual
+  wall-mounted-cup-hook,wall-mounted cup hook,Individual
+  decorative-wall-hook,decorative wall hook,Individual
+  pair-of-wall-mounted-dowel-brackets,pair of wall-mounted dowel brackets,Individual
+  mount-dowel-horizontally,mounting the finished dowel horizontally beside the window as a support for the gathered curtain,Individual
+lexemes: []
+relations[4]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-diy-idea,diy-project,diy-project,can be made as,null,0,0,Individual,Individual
+  uses-material,diy-project,diy-material,uses,null,0,0,Individual,Individual
+  made-by-method,diy-project,diy-technique,is made by,null,0,0,Individual,Individual
+  attaches-with,diy-project,fastening-method,attaches with,null,0,0,Individual,Individual
+definitions[4]:
+  - concept: diy-project
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: diy-material
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: diy-technique
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: fastening-method
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[47]{subject,relation,object}:
+  diy-project,is-a,entity
+  diy-material,is-a,entity
+  diy-technique,is-a,entity
+  fastening-method,is-a,entity
+  curtain-tie-backs,instance-of,diy-project
+  braided-fabric-tieback,instance-of,diy-project
+  rope-bead-tieback,instance-of,diy-project
+  repurposed-belt-tieback,instance-of,diy-project
+  vintage-scarf-tieback,instance-of,diy-project
+  wooden-dowel-tieback,instance-of,diy-project
+  reclaimed-cotton-fabric,instance-of,diy-material
+  cotton-rope,instance-of,diy-material
+  wooden-beads,instance-of,diy-material
+  narrow-leather-belt,instance-of,diy-material
+  vintage-scarf,instance-of,diy-material
+  wooden-dowel,instance-of,diy-material
+  braid-fabric-strips,instance-of,diy-technique
+  thread-beads-and-knot-cord,instance-of,diy-technique
+  buckle-around-curtain,instance-of,diy-technique
+  knot-scarf-around-curtain,instance-of,diy-technique
+  sand-and-finish-dowel,instance-of,diy-technique
+  wall-mounted-cup-hook,instance-of,fastening-method
+  decorative-wall-hook,instance-of,fastening-method
+  curtain-tie-backs,has-diy-idea,braided-fabric-tieback
+  curtain-tie-backs,has-diy-idea,rope-bead-tieback
+  curtain-tie-backs,has-diy-idea,repurposed-belt-tieback
+  curtain-tie-backs,has-diy-idea,vintage-scarf-tieback
+  curtain-tie-backs,has-diy-idea,wooden-dowel-tieback
+  braided-fabric-tieback,uses-material,reclaimed-cotton-fabric
+  braided-fabric-tieback,made-by-method,braid-fabric-strips
+  braided-fabric-tieback,attaches-with,decorative-wall-hook
+  rope-bead-tieback,uses-material,cotton-rope
+  rope-bead-tieback,made-by-method,thread-beads-and-knot-cord
+  rope-bead-tieback,attaches-with,wall-mounted-cup-hook
+  repurposed-belt-tieback,uses-material,narrow-leather-belt
+  repurposed-belt-tieback,made-by-method,buckle-around-curtain
+  repurposed-belt-tieback,attaches-with,decorative-wall-hook
+  vintage-scarf-tieback,uses-material,vintage-scarf
+  vintage-scarf-tieback,made-by-method,knot-scarf-around-curtain
+  vintage-scarf-tieback,attaches-with,decorative-wall-hook
+  wooden-dowel-tieback,uses-material,wooden-dowel
+  wooden-dowel-tieback,made-by-method,sand-and-finish-dowel
+  rope-bead-tieback,uses-material,wooden-beads
+  pair-of-wall-mounted-dowel-brackets,instance-of,fastening-method
+  mount-dowel-horizontally,instance-of,diy-technique
+  wooden-dowel-tieback,made-by-method,mount-dowel-horizontally
+  wooden-dowel-tieback,attaches-with,pair-of-wall-mounted-dowel-brackets
+dataProperties: []
+dataAssertions: []

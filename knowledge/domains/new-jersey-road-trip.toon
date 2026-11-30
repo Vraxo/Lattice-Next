@@ -1,0 +1,126 @@
+formatVersion: 3
+id: new-jersey-road-trip
+name: Central New Jersey road-trip places and activities
+concepts[28]{id,label,kind}:
+  road-trip-route,road trip route,Type
+  town,town,Type
+  trip-day,trip day,Type
+  road-trip-place,road trip place,Type
+  activity,activity,Type
+  activity-type,activity type,Type
+  westfield-new-jersey,"Westfield, New Jersey",Individual
+  central-new-jersey-spring-loop,Central New Jersey spring loop,Individual
+  day-one,Day 1,Individual
+  day-two,Day 2,Individual
+  day-three,Day 3,Individual
+  morristown-national-historical-park,Morristown National Historical Park,Individual
+  cross-estate-gardens,Cross Estate Gardens,Individual
+  princeton-university,Princeton University campus,Individual
+  princeton-battlefield-state-park,Princeton Battlefield State Park,Individual
+  lambertville,Lambertville,Individual
+  delaware-raritan-canal-towpath,Delaware and Raritan Canal Towpath,Individual
+  trail-walk,wooded trail walk,Individual
+  museum-visit,history museum visit,Individual
+  garden-walk,garden walk,Individual
+  campus-stroll,university campus stroll,Individual
+  battlefield-walk,battlefield walk,Individual
+  river-town-stroll,river-town stroll,Individual
+  canal-towpath-walk,canal towpath walk,Individual
+  outdoor-activity,outdoor activity,Individual
+  history-activity,history activity,Individual
+  garden-activity,garden activity,Individual
+  sightseeing-activity,sightseeing activity,Individual
+lexemes[3]{form,concept,partOfSpeech}:
+  Westfield,westfield-new-jersey,noun
+  "Westfield, NJ",westfield-new-jersey,noun
+  "Westfield, New Jersey",westfield-new-jersey,noun
+relations[5]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  route-starts-near,road-trip-route,town,starts near,null,0,0,Individual,Individual
+  route-has-day,road-trip-route,trip-day,includes day,null,0,0,Individual,Individual
+  day-has-stop,trip-day,road-trip-place,includes stop,null,0,0,Individual,Individual
+  place-offers-activity,road-trip-place,activity,offers activity,null,0,0,Individual,Individual
+  activity-kind,activity,activity-type,is a kind of,null,0,0,Individual,Individual
+definitions[6]:
+  - concept: road-trip-route
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: town
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: trip-day
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: road-trip-place
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: activity
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: activity-type
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[52]{subject,relation,object}:
+  road-trip-route,is-a,entity
+  town,is-a,entity
+  trip-day,is-a,entity
+  road-trip-place,is-a,entity
+  activity,is-a,entity
+  activity-type,is-a,entity
+  westfield-new-jersey,instance-of,town
+  central-new-jersey-spring-loop,instance-of,road-trip-route
+  day-one,instance-of,trip-day
+  day-two,instance-of,trip-day
+  day-three,instance-of,trip-day
+  morristown-national-historical-park,instance-of,road-trip-place
+  cross-estate-gardens,instance-of,road-trip-place
+  princeton-university,instance-of,road-trip-place
+  princeton-battlefield-state-park,instance-of,road-trip-place
+  lambertville,instance-of,road-trip-place
+  delaware-raritan-canal-towpath,instance-of,road-trip-place
+  trail-walk,instance-of,activity
+  museum-visit,instance-of,activity
+  garden-walk,instance-of,activity
+  campus-stroll,instance-of,activity
+  battlefield-walk,instance-of,activity
+  river-town-stroll,instance-of,activity
+  canal-towpath-walk,instance-of,activity
+  outdoor-activity,instance-of,activity-type
+  history-activity,instance-of,activity-type
+  garden-activity,instance-of,activity-type
+  sightseeing-activity,instance-of,activity-type
+  central-new-jersey-spring-loop,route-starts-near,westfield-new-jersey
+  central-new-jersey-spring-loop,route-has-day,day-one
+  central-new-jersey-spring-loop,route-has-day,day-two
+  central-new-jersey-spring-loop,route-has-day,day-three
+  day-one,day-has-stop,morristown-national-historical-park
+  day-one,day-has-stop,cross-estate-gardens
+  day-two,day-has-stop,princeton-university
+  day-two,day-has-stop,princeton-battlefield-state-park
+  day-three,day-has-stop,lambertville
+  day-three,day-has-stop,delaware-raritan-canal-towpath
+  morristown-national-historical-park,place-offers-activity,trail-walk
+  morristown-national-historical-park,place-offers-activity,museum-visit
+  cross-estate-gardens,place-offers-activity,garden-walk
+  princeton-university,place-offers-activity,campus-stroll
+  princeton-battlefield-state-park,place-offers-activity,battlefield-walk
+  lambertville,place-offers-activity,river-town-stroll
+  delaware-raritan-canal-towpath,place-offers-activity,canal-towpath-walk
+  trail-walk,activity-kind,outdoor-activity
+  museum-visit,activity-kind,history-activity
+  garden-walk,activity-kind,garden-activity
+  campus-stroll,activity-kind,sightseeing-activity
+  battlefield-walk,activity-kind,history-activity
+  river-town-stroll,activity-kind,sightseeing-activity
+  canal-towpath-walk,activity-kind,outdoor-activity
+dataProperties[1]{id,domainType,valueType}:
+  day-number,trip-day,number
+dataAssertions[3]{subject,property,value}:
+  day-one,day-number,"1"
+  day-two,day-number,"2"
+  day-three,day-number,"3"

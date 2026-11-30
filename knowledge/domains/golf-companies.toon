@@ -1,0 +1,64 @@
+formatVersion: 3
+id: core-golf-companies
+name: Golf equipment companies
+concepts[10]{id,label,kind}:
+  golf-equipment-company,golf equipment company,Type
+  acushnet-holdings,Acushnet Holdings Corp.,Individual
+  callaway-golf-company,Callaway Golf Company,Individual
+  sumitomo-rubber-industries,"Sumitomo Rubber Industries, Ltd.",Individual
+  ping-inc,PING Inc.,Individual
+  taylormade-golf-company,TaylorMade Golf Company,Individual
+  company,company,Type
+  sport,sport,Type
+  golf,golf,Type
+  golf-sport-example,Golf,Individual
+lexemes[10]{form,concept,partOfSpeech}:
+  golf equipment company,golf-equipment-company,noun
+  golf equipment companies,golf-equipment-company,noun
+  Acushnet,acushnet-holdings,proper-noun
+  Callaway,callaway-golf-company,proper-noun
+  PING,ping-inc,proper-noun
+  TaylorMade,taylormade-golf-company,proper-noun
+  Sumitomo Rubber Industries,sumitomo-rubber-industries,proper-noun
+  SRI Sports,sumitomo-rubber-industries,proper-noun
+  Srixon,sumitomo-rubber-industries,proper-noun
+  Cleveland Golf,sumitomo-rubber-industries,proper-noun
+relations[1]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  makes-equipment-for,company,golf,makes equipment for,null,0,0,Individual,Individual
+definitions[4]:
+  - concept: golf-equipment-company
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: makes-equipment-for
+      targetType: golf
+  - concept: company
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: sport
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: golf
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[14]{subject,relation,object}:
+  golf,is-a,sport
+  golf-equipment-company,is-a,company
+  golf-sport-example,instance-of,golf
+  acushnet-holdings,instance-of,company
+  acushnet-holdings,makes-equipment-for,golf-sport-example
+  callaway-golf-company,instance-of,company
+  callaway-golf-company,makes-equipment-for,golf-sport-example
+  sumitomo-rubber-industries,instance-of,company
+  sumitomo-rubber-industries,makes-equipment-for,golf-sport-example
+  ping-inc,instance-of,company
+  ping-inc,makes-equipment-for,golf-sport-example
+  taylormade-golf-company,instance-of,company
+  taylormade-golf-company,makes-equipment-for,golf-sport-example
+  golf-sport-example,instance-of,sport
+dataProperties: []
+dataAssertions: []

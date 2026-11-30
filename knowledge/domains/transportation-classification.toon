@@ -1,0 +1,56 @@
+formatVersion: 3
+id: core-transportation-classification
+name: Transportation suitability examples
+concepts[11]{id,label,kind}:
+  thing-for-transportation,thing for transportation,Type
+  useful-thing-for-transportation,useful thing for transportation,Type
+  not-useful-thing-for-transportation,not useful thing for transportation,Type
+  glass-of-wine,glass of wine,Individual
+  lamp,lamp,Individual
+  train,train,Individual
+  iced-cube-tray,ice cube tray,Individual
+  plane,plane,Individual
+  bicycle,bicycle,Individual
+  apple,apple,Individual
+  scooter,scooter,Individual
+lexemes[12]{form,concept,partOfSpeech}:
+  thing for transportation,thing-for-transportation,noun
+  useful thing for transportation,useful-thing-for-transportation,noun
+  not useful thing for transportation,not-useful-thing-for-transportation,noun
+  glass of wine,glass-of-wine,noun
+  lamp,lamp,noun
+  train,train,noun
+  iced cube tray,iced-cube-tray,noun
+  ice cube tray,iced-cube-tray,noun
+  plane,plane,noun
+  bicycle,bicycle,noun
+  apple,apple,noun
+  scooter,scooter,noun
+relations: []
+definitions[3]:
+  - concept: thing-for-transportation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: useful-thing-for-transportation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: not-useful-thing-for-transportation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[11]{subject,relation,object}:
+  thing-for-transportation,is-a,entity
+  useful-thing-for-transportation,is-a,thing-for-transportation
+  not-useful-thing-for-transportation,is-a,thing-for-transportation
+  glass-of-wine,instance-of,not-useful-thing-for-transportation
+  lamp,instance-of,not-useful-thing-for-transportation
+  train,instance-of,useful-thing-for-transportation
+  iced-cube-tray,instance-of,not-useful-thing-for-transportation
+  plane,instance-of,useful-thing-for-transportation
+  bicycle,instance-of,useful-thing-for-transportation
+  apple,instance-of,not-useful-thing-for-transportation
+  scooter,instance-of,useful-thing-for-transportation
+dataProperties: []
+dataAssertions: []

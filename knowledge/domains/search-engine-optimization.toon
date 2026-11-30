@@ -1,0 +1,122 @@
+formatVersion: 3
+id: search-engine-optimization
+name: Search engine optimization learning path
+concepts[29]{id,label,kind}:
+  digital-marketing-practice,digital marketing practice,Type
+  seo-learning-step,SEO learning step,Type
+  seo-topic,search optimization topic,Type
+  seo-exercise,practical SEO exercise,Type
+  search-engine-optimization,search-engine optimization,Individual
+  discoverability,search engine discovery and indexing,Individual
+  search-intent,search intent and query relevance,Individual
+  useful-content,helpful content that satisfies a search,Individual
+  on-page-elements,"titles, headings, and page descriptions",Individual
+  mobile-usability,mobile usability and page experience,Individual
+  page-performance,page loading performance,Individual
+  internal-linking,internal links and site structure,Individual
+  search-measurement,search performance measurement,Individual
+  inspect-indexing,check whether important pages can be crawled and indexed,Individual
+  map-searches,identify the questions and intent behind relevant searches,Individual
+  improve-content,rewrite a page to answer the visitor's question clearly and completely,Individual
+  review-page-elements,write a descriptive title and organize the page with useful headings,Individual
+  test-mobile-page,test the page on a phone and fix usability problems,Individual
+  measure-performance,measure loading performance and improve major bottlenecks,Individual
+  connect-related-pages,add useful internal links between related pages,Individual
+  compare-search-results,"track impressions, clicks, and queries over time",Individual
+  discoverability-step,Understand crawling and indexing,Individual
+  intent-step,Understand search intent,Individual
+  content-step,Create genuinely useful content,Individual
+  on-page-step,Improve page structure and usability,Individual
+  experience-step,Improve mobile experience and performance,Individual
+  performance-step,Measure and improve loading performance,Individual
+  linking-step,Build a clear internal link structure,Individual
+  measurement-step,Monitor results and iterate,Individual
+lexemes[2]{form,concept,partOfSpeech}:
+  search engine optimization,search-engine-optimization,noun
+  SEO,search-engine-optimization,noun
+relations[3]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  seo-has-learning-step,digital-marketing-practice,seo-learning-step,has learning step,null,0,0,Individual,Individual
+  step-focuses-on,seo-learning-step,seo-topic,focuses on,null,0,0,Individual,Individual
+  step-has-practice,seo-learning-step,seo-exercise,includes practice,null,0,0,Individual,Individual
+definitions[4]:
+  - concept: digital-marketing-practice
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: seo-learning-step
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: seo-topic
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: seo-exercise
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[53]{subject,relation,object}:
+  digital-marketing-practice,is-a,entity
+  seo-learning-step,is-a,entity
+  seo-topic,is-a,entity
+  seo-exercise,is-a,entity
+  search-engine-optimization,instance-of,digital-marketing-practice
+  discoverability-step,instance-of,seo-learning-step
+  search-engine-optimization,seo-has-learning-step,discoverability-step
+  discoverability-step,step-focuses-on,discoverability
+  discoverability-step,step-has-practice,inspect-indexing
+  intent-step,instance-of,seo-learning-step
+  search-engine-optimization,seo-has-learning-step,intent-step
+  intent-step,step-focuses-on,search-intent
+  intent-step,step-has-practice,map-searches
+  content-step,instance-of,seo-learning-step
+  search-engine-optimization,seo-has-learning-step,content-step
+  content-step,step-focuses-on,useful-content
+  content-step,step-has-practice,improve-content
+  on-page-step,instance-of,seo-learning-step
+  search-engine-optimization,seo-has-learning-step,on-page-step
+  on-page-step,step-focuses-on,on-page-elements
+  on-page-step,step-has-practice,review-page-elements
+  experience-step,instance-of,seo-learning-step
+  search-engine-optimization,seo-has-learning-step,experience-step
+  experience-step,step-focuses-on,mobile-usability
+  experience-step,step-has-practice,test-mobile-page
+  performance-step,instance-of,seo-learning-step
+  search-engine-optimization,seo-has-learning-step,performance-step
+  performance-step,step-focuses-on,page-performance
+  performance-step,step-has-practice,measure-performance
+  linking-step,instance-of,seo-learning-step
+  search-engine-optimization,seo-has-learning-step,linking-step
+  linking-step,step-focuses-on,internal-linking
+  linking-step,step-has-practice,connect-related-pages
+  measurement-step,instance-of,seo-learning-step
+  search-engine-optimization,seo-has-learning-step,measurement-step
+  measurement-step,step-focuses-on,search-measurement
+  measurement-step,step-has-practice,compare-search-results
+  discoverability,instance-of,seo-topic
+  inspect-indexing,instance-of,seo-exercise
+  search-intent,instance-of,seo-topic
+  map-searches,instance-of,seo-exercise
+  useful-content,instance-of,seo-topic
+  improve-content,instance-of,seo-exercise
+  on-page-elements,instance-of,seo-topic
+  review-page-elements,instance-of,seo-exercise
+  mobile-usability,instance-of,seo-topic
+  test-mobile-page,instance-of,seo-exercise
+  page-performance,instance-of,seo-topic
+  measure-performance,instance-of,seo-exercise
+  internal-linking,instance-of,seo-topic
+  connect-related-pages,instance-of,seo-exercise
+  search-measurement,instance-of,seo-topic
+  compare-search-results,instance-of,seo-exercise
+dataProperties[1]{id,domainType,valueType}:
+  learning-step-number,seo-learning-step,number
+dataAssertions[8]{subject,property,value}:
+  discoverability-step,learning-step-number,"1"
+  intent-step,learning-step-number,"2"
+  content-step,learning-step-number,"3"
+  on-page-step,learning-step-number,"4"
+  experience-step,learning-step-number,"5"
+  performance-step,learning-step-number,"6"
+  linking-step,learning-step-number,"7"
+  measurement-step,learning-step-number,"8"

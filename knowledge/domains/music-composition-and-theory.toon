@@ -1,0 +1,94 @@
+formatVersion: 3
+id: music-composition-and-theory
+name: Music composition and theory knowledge
+concepts[20]{id,label,kind}:
+  creative-activity,creative activity,Type
+  knowledge-domain,knowledge domain,Type
+  music-theory-topic,music theory topic,Type
+  advanced-music-theory-topic,advanced music theory topic,Type
+  entry-level-guidance,entry-level guidance,Type
+  composition-method,composition method,Type
+  music-composition,composing music,Individual
+  music-theory-knowledge,music theory knowledge,Individual
+  no-formal-theory-required,formal music-theory training,Individual
+  compose-by-ear,experimenting by ear,Individual
+  start-with-a-melody,writing a melody,Individual
+  start-with-a-rhythm,building a rhythm,Individual
+  simple-chord-progression,trying a simple chord progression,Individual
+  basic-rhythm,basic rhythm,Individual
+  notes-and-intervals,notes and intervals,Individual
+  scales-and-keys,scales and keys,Individual
+  simple-chords-and-harmony,simple chords and harmony,Individual
+  advanced-harmony,advanced harmony,Individual
+  counterpoint,counterpoint,Individual
+  orchestration,orchestration,Individual
+lexemes[4]{form,concept,partOfSpeech}:
+  compose music,music-composition,verb
+  composing music,music-composition,noun
+  music composition,music-composition,noun
+  music theory knowledge,music-theory-knowledge,noun
+relations[4]{id,domain,range,verb,objectRole,order,comparisonPriority}:
+  has-entry-requirement,creative-activity,entry-level-guidance,requires,null,0,0
+  can-begin-through,creative-activity,composition-method,can begin through,null,1,0
+  benefits-from,creative-activity,music-theory-topic,benefits from,null,2,0
+  later-benefits-from,creative-activity,advanced-music-theory-topic,can later benefit from,null,3,0
+definitions[6]:
+  - concept: creative-activity
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: knowledge-domain
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: music-theory-topic
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: advanced-music-theory-topic
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: entry-level-guidance
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: composition-method
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[32]{subject,relation,object}:
+  creative-activity,is-a,entity
+  knowledge-domain,is-a,entity
+  music-theory-topic,is-a,entity
+  advanced-music-theory-topic,is-a,entity
+  entry-level-guidance,is-a,entity
+  composition-method,is-a,entity
+  advanced-music-theory-topic,is-a,music-theory-topic
+  music-composition,instance-of,creative-activity
+  music-theory-knowledge,instance-of,knowledge-domain
+  no-formal-theory-required,instance-of,entry-level-guidance
+  compose-by-ear,instance-of,composition-method
+  start-with-a-melody,instance-of,composition-method
+  start-with-a-rhythm,instance-of,composition-method
+  simple-chord-progression,instance-of,composition-method
+  basic-rhythm,instance-of,music-theory-topic
+  notes-and-intervals,instance-of,music-theory-topic
+  scales-and-keys,instance-of,music-theory-topic
+  simple-chords-and-harmony,instance-of,music-theory-topic
+  advanced-harmony,instance-of,advanced-music-theory-topic
+  counterpoint,instance-of,advanced-music-theory-topic
+  orchestration,instance-of,advanced-music-theory-topic
+  music-composition,has-entry-requirement,no-formal-theory-required
+  music-composition,can-begin-through,compose-by-ear
+  music-composition,can-begin-through,start-with-a-melody
+  music-composition,can-begin-through,start-with-a-rhythm
+  music-composition,benefits-from,basic-rhythm
+  music-composition,benefits-from,notes-and-intervals
+  music-composition,benefits-from,scales-and-keys
+  music-composition,benefits-from,simple-chords-and-harmony
+  music-composition,later-benefits-from,advanced-harmony
+  music-composition,later-benefits-from,counterpoint
+  music-composition,later-benefits-from,orchestration
+dataProperties: []
+dataAssertions: []

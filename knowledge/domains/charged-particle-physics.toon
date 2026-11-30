@@ -1,0 +1,22 @@
+formatVersion: 3
+id: core-charged-particle-physics
+name: Charged-particle physics
+concepts[2]{id,label,kind}:
+  charged-particle,charged particle,Type
+  proton,proton,Individual
+lexemes[1]{form,concept,partOfSpeech}:
+  proton,proton,noun
+relations: []
+definitions[1]:
+  - concept: charged-particle
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[1]{subject,relation,object}:
+  proton,instance-of,charged-particle
+dataProperties[2]{id,domainType,valueType}:
+  mass-atomic-mass-units,charged-particle,number
+  charge-elementary-charge-units,charged-particle,number
+dataAssertions[2]{subject,property,value}:
+  proton,mass-atomic-mass-units,"1.007276466621"
+  proton,charge-elementary-charge-units,"1"

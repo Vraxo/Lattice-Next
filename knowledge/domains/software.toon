@@ -1,0 +1,169 @@
+formatVersion: 3
+id: core-software
+name: Scientific software
+concepts[28]{id,label,kind}:
+  software,software,Type
+  open-source-software,open-source software,Type
+  python-package,Python package,Type
+  process-simulation-framework,process simulation framework,Type
+  process-modeling-framework,process modeling framework,Type
+  optimization-framework,optimization framework,Type
+  process-optimizer,process optimizer,Type
+  process-systems-engineering-framework,process systems engineering framework,Type
+  biorefinery-modeling-framework,biorefinery modeling framework,Type
+  optimization-modeling-framework,optimization modeling framework,Type
+  capability,software capability,Type
+  application-domain,application domain,Type
+  idaes,IDAES,Individual
+  biosteam,BioSTEAM,Individual
+  pyomo,Pyomo,Individual
+  equation-oriented-process-modeling,equation-oriented process modeling,Individual
+  process-modeling,process modeling,Individual
+  flowsheet-optimization,flowsheet optimization,Individual
+  unit-operation-modeling,unit-operation modeling,Individual
+  techno-economic-analysis,techno-economic analysis,Individual
+  life-cycle-assessment,life-cycle assessment,Individual
+  algebraic-optimization-modeling,algebraic optimization modeling,Individual
+  linear-optimization,linear optimization,Individual
+  nonlinear-optimization,nonlinear optimization,Individual
+  mixed-integer-optimization,mixed-integer optimization,Individual
+  process-systems-engineering-domain,process systems engineering,Individual
+  biorefinery-domain,biorefineries and bioprocesses,Individual
+  optimization-domain,optimization modeling,Individual
+lexemes[28]{form,concept,partOfSpeech}:
+  software,software,noun
+  open-source software,open-source-software,noun
+  Python package,python-package,noun
+  process simulation framework,process-simulation-framework,noun
+  process modeling framework,process-modeling-framework,noun
+  optimization framework,optimization-framework,noun
+  process optimizer,process-optimizer,noun
+  process systems engineering framework,process-systems-engineering-framework,noun
+  biorefinery modeling framework,biorefinery-modeling-framework,noun
+  optimization modeling framework,optimization-modeling-framework,noun
+  software capability,capability,noun
+  application domain,application-domain,noun
+  IDAES,idaes,proper-noun
+  BioSTEAM,biosteam,proper-noun
+  Pyomo,pyomo,proper-noun
+  equation-oriented process modeling,equation-oriented-process-modeling,proper-noun
+  process modeling,process-modeling,proper-noun
+  flowsheet optimization,flowsheet-optimization,proper-noun
+  unit-operation modeling,unit-operation-modeling,proper-noun
+  techno-economic analysis,techno-economic-analysis,proper-noun
+  life-cycle assessment,life-cycle-assessment,proper-noun
+  algebraic optimization modeling,algebraic-optimization-modeling,proper-noun
+  linear optimization,linear-optimization,proper-noun
+  nonlinear optimization,nonlinear-optimization,proper-noun
+  mixed-integer optimization,mixed-integer-optimization,proper-noun
+  process systems engineering,process-systems-engineering-domain,proper-noun
+  biorefineries and bioprocesses,biorefinery-domain,proper-noun
+  optimization modeling,optimization-domain,proper-noun
+relations[2]{id,domain,range,verb,objectRole,order,comparisonPriority}:
+  supports-capability,software,capability,supports,null,0,0
+  used-for-domain,software,application-domain,is used for,null,1,0
+definitions[12]:
+  - concept: software
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: open-source-software
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: python-package
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: process-simulation-framework
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: process-modeling-framework
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: optimization-framework
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: process-optimizer
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: process-systems-engineering-framework
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: biorefinery-modeling-framework
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: optimization-modeling-framework
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: capability
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: application-domain
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[53]{subject,relation,object}:
+  idaes,supports-capability,equation-oriented-process-modeling
+  idaes,supports-capability,process-modeling
+  idaes,supports-capability,flowsheet-optimization
+  idaes,used-for-domain,process-systems-engineering-domain
+  biosteam,supports-capability,unit-operation-modeling
+  biosteam,supports-capability,techno-economic-analysis
+  biosteam,supports-capability,life-cycle-assessment
+  biosteam,used-for-domain,biorefinery-domain
+  pyomo,supports-capability,algebraic-optimization-modeling
+  pyomo,supports-capability,linear-optimization
+  pyomo,supports-capability,nonlinear-optimization
+  pyomo,supports-capability,mixed-integer-optimization
+  pyomo,used-for-domain,optimization-domain
+  software,is-a,entity
+  open-source-software,is-a,software
+  python-package,is-a,software
+  process-simulation-framework,is-a,software
+  process-modeling-framework,is-a,software
+  optimization-framework,is-a,software
+  process-optimizer,is-a,optimization-framework
+  process-systems-engineering-framework,is-a,process-modeling-framework
+  process-systems-engineering-framework,is-a,process-optimizer
+  biorefinery-modeling-framework,is-a,process-simulation-framework
+  biorefinery-modeling-framework,is-a,process-modeling-framework
+  optimization-modeling-framework,is-a,optimization-framework
+  optimization-modeling-framework,is-a,process-modeling-framework
+  capability,is-a,entity
+  application-domain,is-a,entity
+  idaes,instance-of,software
+  idaes,instance-of,open-source-software
+  idaes,instance-of,python-package
+  idaes,instance-of,process-systems-engineering-framework
+  biosteam,instance-of,software
+  biosteam,instance-of,open-source-software
+  biosteam,instance-of,python-package
+  biosteam,instance-of,biorefinery-modeling-framework
+  pyomo,instance-of,software
+  pyomo,instance-of,open-source-software
+  pyomo,instance-of,python-package
+  pyomo,instance-of,optimization-modeling-framework
+  equation-oriented-process-modeling,instance-of,capability
+  process-modeling,instance-of,capability
+  flowsheet-optimization,instance-of,capability
+  unit-operation-modeling,instance-of,capability
+  techno-economic-analysis,instance-of,capability
+  life-cycle-assessment,instance-of,capability
+  algebraic-optimization-modeling,instance-of,capability
+  linear-optimization,instance-of,capability
+  nonlinear-optimization,instance-of,capability
+  mixed-integer-optimization,instance-of,capability
+  process-systems-engineering-domain,instance-of,application-domain
+  biorefinery-domain,instance-of,application-domain
+  optimization-domain,instance-of,application-domain
+dataProperties: []
+dataAssertions: []

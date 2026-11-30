@@ -1,0 +1,98 @@
+formatVersion: 3
+id: core-animal-survival
+name: Animal survival adaptations
+concepts[17]{id,label,kind}:
+  camel,camel,Type
+  biological-ability,biological ability,Type
+  survival-adaptation,survival adaptation,Type
+  survive-for-long-without-water,survive for long without water,Individual
+  water-conserving-kidneys,"their kidneys produce highly concentrated urine, reducing water lost in urine",Individual
+  water-extracting-digestive-system,"their intestines reabsorb water, leaving dry feces and reducing water lost in waste",Individual
+  nasal-moisture-recovery,their nasal passages recover moisture from exhaled air before it is lost,Individual
+  dehydration-tolerance,"they tolerate dehydration and body-temperature changes, so they need to sweat less",Individual
+  condition,condition,Type
+  water-deprivation,water deprivation,Type
+  water-deprivation-condition,water deprivation condition,Individual
+  water-conservation,water conservation,Type
+  dehydration-tolerance-adaptation,dehydration tolerance adaptation,Type
+  water-loss-reduction-process,water-loss reduction process,Type
+  urine-concentration,urine concentration,Individual
+  reduced-fecal-water-loss,reduced fecal water loss,Individual
+  nasal-water-recovery,nasal water recovery,Individual
+lexemes[6]{form,concept,partOfSpeech}:
+  camel,camel,noun
+  camels,camel,noun
+  biological ability,biological-ability,noun
+  survival adaptation,survival-adaptation,noun
+  survive for long without water,survive-for-long-without-water,verb
+  water deprivation,water-deprivation,noun
+relations[4]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-adaptation,null,survival-adaptation,have,null,0,0,Type,Individual
+  enables-ability,survival-adaptation,biological-ability,enable,null,0,0,Individual,Individual
+  supports-survival-under,survival-adaptation,condition,supports survival under,null,0,0,Individual,Individual
+  reduces-water-loss,water-conservation,water-loss-reduction-process,reduces water loss through,null,0,0,Individual,Individual
+definitions[8]:
+  - concept: camel
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: biological-ability
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: survival-adaptation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: condition
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: water-deprivation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: water-conservation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: dehydration-tolerance-adaptation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: water-loss-reduction-process
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[29]{subject,relation,object}:
+  survive-for-long-without-water,instance-of,biological-ability
+  water-conserving-kidneys,instance-of,survival-adaptation
+  water-extracting-digestive-system,instance-of,survival-adaptation
+  nasal-moisture-recovery,instance-of,survival-adaptation
+  dehydration-tolerance,instance-of,survival-adaptation
+  camel,has-adaptation,water-conserving-kidneys
+  camel,has-adaptation,water-extracting-digestive-system
+  camel,has-adaptation,nasal-moisture-recovery
+  camel,has-adaptation,dehydration-tolerance
+  water-conserving-kidneys,enables-ability,survive-for-long-without-water
+  water-extracting-digestive-system,enables-ability,survive-for-long-without-water
+  nasal-moisture-recovery,enables-ability,survive-for-long-without-water
+  dehydration-tolerance,enables-ability,survive-for-long-without-water
+  water-deprivation,is-a,condition
+  water-deprivation-condition,instance-of,water-deprivation
+  water-conserving-kidneys,instance-of,water-conservation
+  water-extracting-digestive-system,instance-of,water-conservation
+  nasal-moisture-recovery,instance-of,water-conservation
+  dehydration-tolerance,instance-of,dehydration-tolerance-adaptation
+  urine-concentration,instance-of,water-loss-reduction-process
+  reduced-fecal-water-loss,instance-of,water-loss-reduction-process
+  nasal-water-recovery,instance-of,water-loss-reduction-process
+  water-conserving-kidneys,supports-survival-under,water-deprivation-condition
+  water-extracting-digestive-system,supports-survival-under,water-deprivation-condition
+  nasal-moisture-recovery,supports-survival-under,water-deprivation-condition
+  dehydration-tolerance,supports-survival-under,water-deprivation-condition
+  water-conserving-kidneys,reduces-water-loss,urine-concentration
+  water-extracting-digestive-system,reduces-water-loss,reduced-fecal-water-loss
+  nasal-moisture-recovery,reduces-water-loss,nasal-water-recovery
+dataProperties: []
+dataAssertions: []

@@ -1,0 +1,86 @@
+formatVersion: 3
+id: core-running-guidance
+name: Beginner running practice
+concepts[18]{id,label,kind}:
+  physical-activity,physical activity,Type
+  beginner-practice,beginner practice,Type
+  training-purpose,training purpose,Type
+  safety-guidance,safety guidance,Type
+  running,running,Individual
+  running-warm-up,five-minute brisk-walking warm-up,Individual
+  run-walk-intervals,one-minute easy jogs alternating with 90-second walks,Individual
+  conversational-pace,conversational jogging pace,Individual
+  recovery-schedule,two or three weekly sessions with recovery days,Individual
+  gradual-progression,gradual increases in jogging intervals,Individual
+  warm-up-purpose,muscle readiness,Individual
+  run-walk-purpose,endurance development,Individual
+  easy-pace-purpose,effort regulation,Individual
+  recovery-purpose,recovery and adaptation,Individual
+  progression-purpose,training-load management,Individual
+  equipment-and-route-safety,"comfortable running shoes and a safe, level route",Individual
+  medical-safety,pre-exercise medical advice for health concerns or prolonged inactivity,Individual
+  warning-symptoms,"chest pain, faintness, or severe breathlessness",Individual
+lexemes[6]{form,concept,partOfSpeech}:
+  physical activity,physical-activity,noun
+  beginner practice,beginner-practice,noun
+  training purpose,training-purpose,noun
+  safety guidance,safety-guidance,noun
+  running,running,noun
+  jogging,running,noun
+relations[5]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-first-beginner-step,physical-activity,beginner-practice,start with,null,0,0,Individual,Individual
+  followed-by,beginner-practice,beginner-practice,is followed by,null,0,0,Individual,Individual
+  has-practice-purpose,beginner-practice,training-purpose,supports,null,0,0,Individual,Individual
+  has-safety-guidance,physical-activity,safety-guidance,requires consideration of,null,0,0,Individual,Individual
+  stop-and-seek-help-for,physical-activity,safety-guidance,requires stopping and seeking medical help for,null,0,0,Individual,Individual
+definitions[4]:
+  - concept: physical-activity
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: beginner-practice
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: training-purpose
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: safety-guidance
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[31]{subject,relation,object}:
+  physical-activity,is-a,entity
+  beginner-practice,is-a,entity
+  training-purpose,is-a,entity
+  safety-guidance,is-a,entity
+  running,instance-of,physical-activity
+  running,has-first-beginner-step,running-warm-up
+  running-warm-up,followed-by,run-walk-intervals
+  run-walk-intervals,followed-by,conversational-pace
+  conversational-pace,followed-by,recovery-schedule
+  recovery-schedule,followed-by,gradual-progression
+  running-warm-up,has-practice-purpose,warm-up-purpose
+  run-walk-intervals,has-practice-purpose,run-walk-purpose
+  conversational-pace,has-practice-purpose,easy-pace-purpose
+  recovery-schedule,has-practice-purpose,recovery-purpose
+  gradual-progression,has-practice-purpose,progression-purpose
+  running,has-safety-guidance,equipment-and-route-safety
+  running,has-safety-guidance,medical-safety
+  running-warm-up,instance-of,beginner-practice
+  run-walk-intervals,instance-of,beginner-practice
+  conversational-pace,instance-of,beginner-practice
+  recovery-schedule,instance-of,beginner-practice
+  gradual-progression,instance-of,beginner-practice
+  warm-up-purpose,instance-of,training-purpose
+  run-walk-purpose,instance-of,training-purpose
+  easy-pace-purpose,instance-of,training-purpose
+  recovery-purpose,instance-of,training-purpose
+  progression-purpose,instance-of,training-purpose
+  equipment-and-route-safety,instance-of,safety-guidance
+  medical-safety,instance-of,safety-guidance
+  warning-symptoms,instance-of,safety-guidance
+  running,stop-and-seek-help-for,warning-symptoms
+dataProperties: []
+dataAssertions: []

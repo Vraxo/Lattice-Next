@@ -1,0 +1,43 @@
+formatVersion: 3
+id: golf-regional-terms
+name: Golf scoring terms and regional names
+concepts[6]{id,label,kind}:
+  golf-score,golf score,Type
+  golf-term,golf scoring term,Type
+  language-variety,language variety,Type
+  albatross,albatross,Individual
+  double-eagle,double eagle,Individual
+  american-english,American English,Individual
+lexemes[3]{form,concept,partOfSpeech}:
+  albatross,albatross,noun
+  double eagle,double-eagle,noun
+  American English,american-english,proper-noun
+relations[2]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-alternate-name,golf-score,golf-term,has alternate name,null,0,0,Individual,Individual
+  term-used-in-variant,golf-term,language-variety,is used in,null,0,0,Individual,Individual
+definitions[3]:
+  - concept: golf-score
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: golf-term
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: language-variety
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[8]{subject,relation,object}:
+  golf-score,is-a,entity
+  golf-term,is-a,entity
+  language-variety,is-a,entity
+  albatross,instance-of,golf-score
+  double-eagle,instance-of,golf-term
+  american-english,instance-of,language-variety
+  albatross,has-alternate-name,double-eagle
+  double-eagle,term-used-in-variant,american-english
+dataProperties[1]{id,domainType,valueType}:
+  strokes-relative-to-par,golf-score,number
+dataAssertions[1]{subject,property,value}:
+  albatross,strokes-relative-to-par,"-3"

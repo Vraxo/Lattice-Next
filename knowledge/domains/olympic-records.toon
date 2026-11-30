@@ -1,0 +1,57 @@
+formatVersion: 3
+id: olympic-records
+name: Olympic gold medal records
+concepts[9]{id,label,kind}:
+  athlete,athlete,Type
+  michael-phelps,Michael Phelps,Individual
+  larisa-latynina,Larisa Latynina,Individual
+  paavo-nurmi,Paavo Nurmi,Individual
+  mark-spitz,Mark Spitz,Individual
+  carl-lewis,Carl Lewis,Individual
+  katie-ledecky,Katie Ledecky,Individual
+  birgit-fischer,Birgit Fischer,Individual
+  isabell-werth,Isabell Werth,Individual
+lexemes[17]{form,concept,partOfSpeech}:
+  athlete,athlete,noun
+  Michael Phelps,michael-phelps,proper-noun
+  Phelps,michael-phelps,proper-noun
+  Larisa Latynina,larisa-latynina,proper-noun
+  Latynina,larisa-latynina,proper-noun
+  Paavo Nurmi,paavo-nurmi,proper-noun
+  Nurmi,paavo-nurmi,proper-noun
+  Mark Spitz,mark-spitz,proper-noun
+  Spitz,mark-spitz,proper-noun
+  Carl Lewis,carl-lewis,proper-noun
+  Lewis,carl-lewis,proper-noun
+  Katie Ledecky,katie-ledecky,proper-noun
+  Ledecky,katie-ledecky,proper-noun
+  Birgit Fischer,birgit-fischer,proper-noun
+  Fischer,birgit-fischer,proper-noun
+  Isabell Werth,isabell-werth,proper-noun
+  Werth,isabell-werth,proper-noun
+relations: []
+definitions[1]:
+  - concept: athlete
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[8]{subject,relation,object}:
+  michael-phelps,instance-of,athlete
+  larisa-latynina,instance-of,athlete
+  paavo-nurmi,instance-of,athlete
+  mark-spitz,instance-of,athlete
+  carl-lewis,instance-of,athlete
+  katie-ledecky,instance-of,athlete
+  birgit-fischer,instance-of,athlete
+  isabell-werth,instance-of,athlete
+dataProperties[1]{id,domainType,valueType}:
+  olympic-gold-medal-count,athlete,number
+dataAssertions[8]{subject,property,value}:
+  michael-phelps,olympic-gold-medal-count,"23"
+  larisa-latynina,olympic-gold-medal-count,"9"
+  paavo-nurmi,olympic-gold-medal-count,"9"
+  mark-spitz,olympic-gold-medal-count,"9"
+  carl-lewis,olympic-gold-medal-count,"9"
+  katie-ledecky,olympic-gold-medal-count,"9"
+  birgit-fischer,olympic-gold-medal-count,"8"
+  isabell-werth,olympic-gold-medal-count,"8"

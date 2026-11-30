@@ -1,0 +1,160 @@
+formatVersion: 3
+id: conversational-ai-assistants
+name: Conversational AI assistants and projects
+concepts[35]{id,label,kind}:
+  conversational-ai-assistant,conversational AI assistant,Type
+  project-status,project status,Type
+  access-model,model access arrangement,Type
+  licensing-model,licensing arrangement,Type
+  assistant-benefit,assistant project resource,Type
+  demo-status,demonstration availability status,Type
+  model-quality-status,model quality status,Type
+  hardware-requirement,hardware requirement,Type
+  advanced-chatbot,advanced chatbot,Type
+  open-assistant,Open Assistant,Individual
+  chatgpt,ChatGPT,Individual
+  claude,Claude,Individual
+  gemini,Gemini,Individual
+  microsoft-copilot,Microsoft Copilot,Individual
+  huggingchat,HuggingChat,Individual
+  perplexity,Perplexity,Individual
+  concluded-research-project,concluded research project,Individual
+  active-hosted-service,active hosted AI service,Individual
+  downloadable-model-access,downloadable model weights with self-hosting,Individual
+  provider-hosted-access,provider-hosted access,Individual
+  apache-code-data-model-specific-licenses,open-source code-and-data release under Apache 2.0 with base-model-specific weight licenses,Individual
+  proprietary-hosted-model-service,proprietary hosted model-and-service offering,Individual
+  released-model-weights,released model weights,Individual
+  released-research-datasets,released research datasets,Individual
+  apache-licensed-code,Apache-2.0-licensed code,Individual
+  public-demo-discontinued,public demo is no longer available,Individual
+  public-hosted-access,public hosted access,Individual
+  experimental-models-poor-outputs,some experimental models may produce poor or undesirable outputs,Individual
+  seven-billion-parameter-models,smallest models have 7 billion parameters and can challenge consumer hardware,Individual
+  concluded-project-status,concluded research project,Type
+  active-service-status,active hosted AI service,Type
+  downloadable-model-access-type,models available for download and self-hosting,Type
+  provider-hosted-access-type,hosted service,Type
+  open-source-license-arrangement,open-source release under Apache 2.0 with base-model-specific weight licenses,Type
+  proprietary-license-arrangement,proprietary hosted service,Type
+lexemes: []
+relations[7]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-project-status,conversational-ai-assistant,project-status,is,null,0,1,Individual,Individual
+  has-access-model,conversational-ai-assistant,access-model,offers,null,0,2,Individual,Individual
+  has-licensing-model,conversational-ai-assistant,licensing-model,uses,null,0,3,Individual,Individual
+  offers-benefit,conversational-ai-assistant,assistant-benefit,offers,null,0,0,Individual,Individual
+  has-demo-status,conversational-ai-assistant,demo-status,has,null,0,0,Individual,Individual
+  has-model-quality,conversational-ai-assistant,model-quality-status,has,null,0,0,Individual,Individual
+  has-hardware-requirement,conversational-ai-assistant,hardware-requirement,has,null,0,0,Individual,Individual
+definitions[15]:
+  - concept: conversational-ai-assistant
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: project-status
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: access-model
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: licensing-model
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: assistant-benefit
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: demo-status
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: model-quality-status
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: hardware-requirement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: advanced-chatbot
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: concluded-project-status
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: active-service-status
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: downloadable-model-access-type
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: provider-hosted-access-type
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: open-source-license-arrangement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: proprietary-license-arrangement
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[48]{subject,relation,object}:
+  conversational-ai-assistant,is-a,entity
+  project-status,is-a,entity
+  access-model,is-a,entity
+  licensing-model,is-a,entity
+  assistant-benefit,is-a,entity
+  demo-status,is-a,entity
+  model-quality-status,is-a,entity
+  hardware-requirement,is-a,entity
+  advanced-chatbot,is-a,entity
+  open-assistant,instance-of,conversational-ai-assistant
+  chatgpt,instance-of,conversational-ai-assistant
+  claude,instance-of,advanced-chatbot
+  gemini,instance-of,advanced-chatbot
+  microsoft-copilot,instance-of,advanced-chatbot
+  huggingchat,instance-of,advanced-chatbot
+  perplexity,instance-of,advanced-chatbot
+  concluded-research-project,instance-of,concluded-project-status
+  active-hosted-service,instance-of,active-service-status
+  downloadable-model-access,instance-of,downloadable-model-access-type
+  provider-hosted-access,instance-of,provider-hosted-access-type
+  apache-code-data-model-specific-licenses,instance-of,open-source-license-arrangement
+  proprietary-hosted-model-service,instance-of,proprietary-license-arrangement
+  released-model-weights,instance-of,assistant-benefit
+  released-research-datasets,instance-of,assistant-benefit
+  apache-licensed-code,instance-of,assistant-benefit
+  public-demo-discontinued,instance-of,demo-status
+  public-hosted-access,instance-of,demo-status
+  experimental-models-poor-outputs,instance-of,model-quality-status
+  seven-billion-parameter-models,instance-of,hardware-requirement
+  open-assistant,has-project-status,concluded-research-project
+  chatgpt,has-project-status,active-hosted-service
+  open-assistant,has-access-model,downloadable-model-access
+  chatgpt,has-access-model,provider-hosted-access
+  open-assistant,has-licensing-model,apache-code-data-model-specific-licenses
+  chatgpt,has-licensing-model,proprietary-hosted-model-service
+  open-assistant,offers-benefit,released-model-weights
+  open-assistant,offers-benefit,released-research-datasets
+  open-assistant,offers-benefit,apache-licensed-code
+  open-assistant,has-demo-status,public-demo-discontinued
+  chatgpt,has-demo-status,public-hosted-access
+  open-assistant,has-model-quality,experimental-models-poor-outputs
+  open-assistant,has-hardware-requirement,seven-billion-parameter-models
+  concluded-project-status,is-a,project-status
+  active-service-status,is-a,project-status
+  downloadable-model-access-type,is-a,access-model
+  provider-hosted-access-type,is-a,access-model
+  open-source-license-arrangement,is-a,licensing-model
+  proprietary-license-arrangement,is-a,licensing-model
+dataProperties: []
+dataAssertions: []

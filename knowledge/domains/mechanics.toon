@@ -1,0 +1,172 @@
+formatVersion: 4
+id: core-mechanics
+name: Mechanics
+concepts[16]{id,label,kind}:
+  mechanical-state,mechanical state,Type
+  tensioned-state,tensioned state,Type
+  mechanical-behavior,mechanical behavior,Type
+  bending-response,bending response,Type
+  force,force,Type
+  force-mode,force mode,Type
+  pulling-mode,pulling mode,Type
+  mechanical-load,mechanical load,Type
+  tensile-force,tensile force,Type
+  transverse-force,transverse force,Type
+  tensile-load,tensile load,Type
+  transverse-load,transverse load,Type
+  deformation,deformation,Type
+  deformation-mode,deformation mode,Type
+  bending-mode,bending mode,Type
+  bending-deformation,bending deformation,Type
+lexemes[16]{form,concept,partOfSpeech}:
+  mechanical state,mechanical-state,noun
+  tensioned state,tensioned-state,noun
+  mechanical behavior,mechanical-behavior,noun
+  bending response,bending-response,noun
+  force,force,noun
+  force mode,force-mode,noun
+  pulling mode,pulling-mode,noun
+  mechanical load,mechanical-load,noun
+  tensile force,tensile-force,noun
+  transverse force,transverse-force,noun
+  tensile load,tensile-load,noun
+  transverse load,transverse-load,noun
+  deformation,deformation,noun
+  deformation mode,deformation-mode,noun
+  bending mode,bending-mode,noun
+  bending deformation,bending-deformation,noun
+relations[11]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-load,mechanical-state,mechanical-load,has load,null,0,0,Individual,Individual
+  state-of,mechanical-state,physical-component,is state of,null,0,0,Individual,Individual
+  has-force,mechanical-load,force,has force,null,0,0,Individual,Individual
+  acts-on,mechanical-load,physical-component,acts on,null,0,0,Individual,Individual
+  force-has-mode,force,force-mode,has force mode,null,0,0,Individual,Individual
+  force-has-direction,force,geometric-direction,has force direction,null,0,0,Individual,Individual
+  occurs-under-load,mechanical-behavior,mechanical-load,occurs under load,null,0,0,Individual,Individual
+  response-of,mechanical-behavior,physical-component,is response of,null,0,0,Individual,Individual
+  produces-deformation,mechanical-behavior,deformation,produces deformation,null,0,0,Individual,Individual
+  has-deformation-mode,deformation,deformation-mode,has deformation mode,null,0,0,Individual,Individual
+  deforms-component,deformation,physical-component,deforms component,null,0,0,Individual,Individual
+definitions[16]:
+  - concept: mechanical-state
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: mechanical-behavior
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: force
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: force-mode
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: pulling-mode
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: deformation
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: deformation-mode
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: bending-mode
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: mechanical-load
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,has-force,force
+        some,acts-on,physical-component
+  - concept: tensile-force
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,force-has-mode,pulling-mode
+        some,force-has-direction,longitudinal-direction
+  - concept: transverse-force
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: force-has-direction
+      targetType: transverse-direction
+  - concept: tensile-load
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,has-force,tensile-force
+        some,acts-on,physical-component
+  - concept: transverse-load
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,has-force,transverse-force
+        some,acts-on,physical-component
+  - concept: tensioned-state
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,has-load,tensile-load
+        some,state-of,physical-component
+  - concept: bending-deformation
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,has-deformation-mode,bending-mode
+        some,deforms-component,physical-component
+  - concept: bending-response
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[3]{kind,relation,targetType}:
+        some,occurs-under-load,transverse-load
+        some,response-of,physical-component
+        some,produces-deformation,bending-deformation
+relationAssertions[16]{subject,relation,object}:
+  mechanical-state,is-a,entity
+  tensioned-state,is-a,mechanical-state
+  mechanical-behavior,is-a,entity
+  bending-response,is-a,mechanical-behavior
+  force,is-a,entity
+  force-mode,is-a,entity
+  pulling-mode,is-a,force-mode
+  mechanical-load,is-a,entity
+  tensile-force,is-a,force
+  transverse-force,is-a,force
+  tensile-load,is-a,mechanical-load
+  transverse-load,is-a,mechanical-load
+  deformation,is-a,physical-process
+  deformation-mode,is-a,entity
+  bending-mode,is-a,deformation-mode
+  bending-deformation,is-a,deformation
+dataProperties[7]{id,domainType,valueType,dimensionUnit}:
+  force-magnitude,force,decimal,N
+  cross-sectional-area,physical-component,decimal,m2
+  youngs-modulus,physical-component,decimal,Pa
+  component-length,physical-component,decimal,m
+  linear-mass-density,physical-component,decimal,kg/m
+  effective-vibrating-length,physical-component,decimal,m
+  second-moment-of-area,physical-component,decimal,m4
+dataAssertions: []

@@ -1,0 +1,102 @@
+formatVersion: 3
+id: georgia-film-production
+name: Georgia film production advantages
+concepts[21]{id,label,kind}:
+  production-advantage,film production advantage,Type
+  production-detail,film production detail,Type
+  georgia,Georgia,Individual
+  tax-credit-advantage,competitive production tax credits,Individual
+  infrastructure-advantage,established production infrastructure,Individual
+  workforce-advantage,a deep local workforce,Individual
+  location-diversity-advantage,a wide range of filming locations,Individual
+  climate-advantage,year-round filming conditions,Individual
+  cost-advantage,cost competitiveness,Individual
+  local-support-advantage,local location-scouting and coordination,Individual
+  base-credit-detail,20% base transferable tax credit,Individual
+  promotional-uplift-detail,additional 10% promotional uplift for eligible projects,Individual
+  no-cap-detail,no annual cap on earned credits,Individual
+  no-sunset-detail,no sunset clause,Individual
+  stage-space-detail,4 million+ square feet of production stage space,Individual
+  vendor-network-detail,"established studios, vendors, and production support services",Individual
+  local-workforce-detail,experienced crews and established production vendors,Individual
+  filming-location-count-detail,"10,000+ filming locations across the state",Individual
+  year-round-climate-detail,moderate climate supports filming throughout the year,Individual
+  lower-cost-detail,lower operating costs,Individual
+  camera-ready-detail,Camera Ready liaisons connect productions with local resources and community support,Individual
+lexemes[14]{form,concept,partOfSpeech}:
+  Georgia,georgia,proper-noun
+  state of Georgia,georgia,noun
+  the state of Georgia,georgia,noun
+  US Hollywood films,film,noun
+  Hollywood films,film,noun
+  films,film,noun
+  film productions,film,noun
+  competitive production tax credits,tax-credit-advantage,noun
+  established production infrastructure,infrastructure-advantage,noun
+  deep local workforce,workforce-advantage,noun
+  wide range of filming locations,location-diversity-advantage,noun
+  year-round filming conditions,climate-advantage,noun
+  cost competitiveness,cost-advantage,noun
+  local location-scouting and coordination,local-support-advantage,noun
+relations[3]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-advantage,geographic-region,production-advantage,has production advantage,null,0,0,Individual,Individual
+  advantage-for-activity,production-advantage,null,attracts production of,null,0,0,Individual,Type
+  advantage-has-detail,production-advantage,production-detail,has detail,null,0,0,Individual,Individual
+definitions[2]:
+  - concept: production-advantage
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: production-detail
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[46]{subject,relation,object}:
+  production-advantage,is-a,entity
+  production-detail,is-a,entity
+  georgia,instance-of,geographic-region
+  tax-credit-advantage,instance-of,production-advantage
+  georgia,has-advantage,tax-credit-advantage
+  tax-credit-advantage,advantage-for-activity,film
+  base-credit-detail,instance-of,production-detail
+  tax-credit-advantage,advantage-has-detail,base-credit-detail
+  promotional-uplift-detail,instance-of,production-detail
+  tax-credit-advantage,advantage-has-detail,promotional-uplift-detail
+  no-cap-detail,instance-of,production-detail
+  tax-credit-advantage,advantage-has-detail,no-cap-detail
+  no-sunset-detail,instance-of,production-detail
+  tax-credit-advantage,advantage-has-detail,no-sunset-detail
+  infrastructure-advantage,instance-of,production-advantage
+  georgia,has-advantage,infrastructure-advantage
+  infrastructure-advantage,advantage-for-activity,film
+  stage-space-detail,instance-of,production-detail
+  infrastructure-advantage,advantage-has-detail,stage-space-detail
+  vendor-network-detail,instance-of,production-detail
+  infrastructure-advantage,advantage-has-detail,vendor-network-detail
+  workforce-advantage,instance-of,production-advantage
+  georgia,has-advantage,workforce-advantage
+  workforce-advantage,advantage-for-activity,film
+  local-workforce-detail,instance-of,production-detail
+  workforce-advantage,advantage-has-detail,local-workforce-detail
+  location-diversity-advantage,instance-of,production-advantage
+  georgia,has-advantage,location-diversity-advantage
+  location-diversity-advantage,advantage-for-activity,film
+  filming-location-count-detail,instance-of,production-detail
+  location-diversity-advantage,advantage-has-detail,filming-location-count-detail
+  climate-advantage,instance-of,production-advantage
+  georgia,has-advantage,climate-advantage
+  climate-advantage,advantage-for-activity,film
+  year-round-climate-detail,instance-of,production-detail
+  climate-advantage,advantage-has-detail,year-round-climate-detail
+  cost-advantage,instance-of,production-advantage
+  georgia,has-advantage,cost-advantage
+  cost-advantage,advantage-for-activity,film
+  lower-cost-detail,instance-of,production-detail
+  cost-advantage,advantage-has-detail,lower-cost-detail
+  local-support-advantage,instance-of,production-advantage
+  georgia,has-advantage,local-support-advantage
+  local-support-advantage,advantage-for-activity,film
+  camera-ready-detail,instance-of,production-detail
+  local-support-advantage,advantage-has-detail,camera-ready-detail
+dataProperties: []
+dataAssertions: []

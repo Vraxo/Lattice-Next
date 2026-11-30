@@ -1,0 +1,98 @@
+formatVersion: 3
+id: business-ideas
+name: General business venture ideas
+concepts[22]{id,label,kind}:
+  business-idea-category,business idea category,Type
+  business-idea,business idea,Type
+  customer-segment,customer segment,Type
+  business-problem,business problem,Type
+  business-offering,business offering,Type
+  revenue-model,revenue model,Type
+  business-ideas,business ideas,Individual
+  property-maintenance-coordination,property maintenance and renovation coordination,Individual
+  reclaimed-building-materials-marketplace,reclaimed building materials marketplace,Individual
+  small-business-energy-retrofits,small-business energy-efficiency retrofits,Individual
+  homeowners-and-property-managers,homeowners and property managers,Individual
+  builders-and-renovation-contractors,builders and renovation contractors,Individual
+  small-commercial-property-owners,owners of small commercial properties,Individual
+  fragmented-property-repairs,fragmented property repairs and unreliable contractor coordination,Individual
+  usable-construction-material-waste,usable construction materials being discarded during renovations,Individual
+  high-building-energy-costs,high building energy costs and inefficient insulation,Individual
+  maintenance-planning-and-contractor-coordination,"maintenance planning, vetted contractor coordination, and repair scheduling",Individual
+  salvaged-materials-listings-and-local-matching,inventory listings and local matching for salvaged construction materials,Individual
+  energy-assessments-and-retrofit-project-management,energy assessments and managed insulation and efficiency upgrades,Individual
+  coordination-fees-and-maintenance-plans,project coordination fees and recurring maintenance plans,Individual
+  marketplace-transaction-fees,transaction fees on completed material sales,Individual
+  assessment-and-project-management-fees,assessment and project-management fees,Individual
+lexemes: []
+relations[5]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-business-idea,business-idea-category,business-idea,can pursue as,null,0,0,Individual,Individual
+  serves-customer,business-idea,customer-segment,serves,null,0,0,Individual,Individual
+  addresses-problem,business-idea,business-problem,addresses,null,0,0,Individual,Individual
+  offers-service,business-idea,business-offering,offers,null,0,0,Individual,Individual
+  earns-revenue-through,business-idea,revenue-model,can earn revenue through,null,0,0,Individual,Individual
+definitions[6]:
+  - concept: business-idea-category
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: business-idea
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: customer-segment
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: business-problem
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: business-offering
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: revenue-model
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[37]{subject,relation,object}:
+  business-idea-category,is-a,entity
+  business-idea,is-a,entity
+  customer-segment,is-a,entity
+  business-problem,is-a,entity
+  business-offering,is-a,entity
+  revenue-model,is-a,entity
+  business-ideas,instance-of,business-idea-category
+  property-maintenance-coordination,instance-of,business-idea
+  reclaimed-building-materials-marketplace,instance-of,business-idea
+  small-business-energy-retrofits,instance-of,business-idea
+  homeowners-and-property-managers,instance-of,customer-segment
+  builders-and-renovation-contractors,instance-of,customer-segment
+  small-commercial-property-owners,instance-of,customer-segment
+  fragmented-property-repairs,instance-of,business-problem
+  usable-construction-material-waste,instance-of,business-problem
+  high-building-energy-costs,instance-of,business-problem
+  maintenance-planning-and-contractor-coordination,instance-of,business-offering
+  salvaged-materials-listings-and-local-matching,instance-of,business-offering
+  energy-assessments-and-retrofit-project-management,instance-of,business-offering
+  coordination-fees-and-maintenance-plans,instance-of,revenue-model
+  marketplace-transaction-fees,instance-of,revenue-model
+  assessment-and-project-management-fees,instance-of,revenue-model
+  business-ideas,has-business-idea,property-maintenance-coordination
+  business-ideas,has-business-idea,reclaimed-building-materials-marketplace
+  business-ideas,has-business-idea,small-business-energy-retrofits
+  property-maintenance-coordination,serves-customer,homeowners-and-property-managers
+  property-maintenance-coordination,addresses-problem,fragmented-property-repairs
+  property-maintenance-coordination,offers-service,maintenance-planning-and-contractor-coordination
+  property-maintenance-coordination,earns-revenue-through,coordination-fees-and-maintenance-plans
+  reclaimed-building-materials-marketplace,serves-customer,builders-and-renovation-contractors
+  reclaimed-building-materials-marketplace,addresses-problem,usable-construction-material-waste
+  reclaimed-building-materials-marketplace,offers-service,salvaged-materials-listings-and-local-matching
+  reclaimed-building-materials-marketplace,earns-revenue-through,marketplace-transaction-fees
+  small-business-energy-retrofits,serves-customer,small-commercial-property-owners
+  small-business-energy-retrofits,addresses-problem,high-building-energy-costs
+  small-business-energy-retrofits,offers-service,energy-assessments-and-retrofit-project-management
+  small-business-energy-retrofits,earns-revenue-through,assessment-and-project-management-fees
+dataProperties: []
+dataAssertions: []

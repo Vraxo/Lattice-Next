@@ -1,0 +1,173 @@
+formatVersion: 3
+id: manual-transmission-operation
+name: Manual transmission operation and safety
+concepts[38]{id,label,kind}:
+  vehicle-transmission,vehicle transmission,Type
+  manual-transmission,manual transmission,Type
+  operating-procedure,operating procedure,Type
+  procedure-step,procedure step,Type
+  operation-action,operation action,Type
+  safety-note,safety note,Type
+  vehicle-control,vehicle control,Type
+  mechanical-component,mechanical component,Type
+  manual-transmission-operation,manual transmission operation,Individual
+  step-prepare,Preparation,Individual
+  step-start,Starting the engine,Individual
+  step-move-off,Moving off,Individual
+  step-upshift,Upshifting,Individual
+  step-downshift,Downshifting,Individual
+  step-stop,Stopping,Individual
+  step-park,Parking,Individual
+  action-prepare,"Adjust seat and mirrors, fasten seat belt, and set the parking brake",Individual
+  action-start,Check neutral; press clutch fully; start engine per the owner's manual,Individual
+  action-move-off,Clutch in; first; check mirrors; release parking brake; bite point; add throttle; ease out,Individual
+  action-upshift,Ease off accelerator; press clutch fully; select next gear; release smoothly.,Individual
+  action-downshift,Brake; press clutch fully; select suitable lower gear; release smoothly.,Individual
+  action-stop,Brake progressively; press clutch before stalling; select neutral when stopped,Individual
+  action-park,Set parking brake; follow manual on leaving car in gear; reverse only when stopped,Individual
+  note-practice,"Practise with a qualified instructor or licensed supervisor in a legal, quiet area",Individual
+  note-clutch,Do not rest your foot on the clutch or hold on hills at the bite point,Individual
+  note-shift,Do not force gears or look down; learn the shift pattern while stationary,Individual
+  note-coasting,Avoid coasting with the clutch depressed; use a suitable gear for your speed,Individual
+  clutch-pedal,clutch pedal,Individual
+  brake-pedal,brake pedal,Individual
+  accelerator-pedal,accelerator pedal,Individual
+  gear-lever,gear lever,Individual
+  parking-brake,parking brake,Individual
+  clutch,clutch,Individual
+  engine,engine,Individual
+  gearbox,gearbox,Individual
+  foot,foot,Type
+  left-foot,left foot,Individual
+  right-foot,right foot,Individual
+lexemes[4]{form,concept,partOfSpeech}:
+  manual transmission,manual-transmission,noun
+  manual gearbox,manual-transmission,noun
+  stick shift,manual-transmission,noun
+  stick-shift transmission,manual-transmission,noun
+relations[8]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  procedure-for,operating-procedure,null,explains how to operate,null,0,0,Individual,Type
+  procedure-has-step,operating-procedure,procedure-step,has step,null,0,0,Individual,Individual
+  step-action,procedure-step,operation-action,requires action,null,0,0,Individual,Individual
+  procedure-has-safety-note,operating-procedure,safety-note,includes safety guidance,null,0,0,Individual,Individual
+  manual-transmission-uses-control,null,vehicle-control,uses control,null,0,0,Type,Individual
+  control-operates-component,vehicle-control,mechanical-component,operates,null,0,0,Individual,Individual
+  component-connects-to,mechanical-component,mechanical-component,connects to,null,0,0,Individual,Individual
+  control-operated-by-foot,vehicle-control,foot,operated by foot,null,0,0,Individual,Individual
+definitions[9]:
+  - concept: vehicle-transmission
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: manual-transmission
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: operating-procedure
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: procedure-step
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: operation-action
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: safety-note
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: vehicle-control
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: mechanical-component
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: foot
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[69]{subject,relation,object}:
+  vehicle-transmission,is-a,entity
+  manual-transmission,is-a,entity
+  operating-procedure,is-a,entity
+  procedure-step,is-a,entity
+  operation-action,is-a,entity
+  safety-note,is-a,entity
+  vehicle-control,is-a,entity
+  mechanical-component,is-a,entity
+  manual-transmission-operation,instance-of,operating-procedure
+  step-prepare,instance-of,procedure-step
+  step-start,instance-of,procedure-step
+  step-move-off,instance-of,procedure-step
+  step-upshift,instance-of,procedure-step
+  step-downshift,instance-of,procedure-step
+  step-stop,instance-of,procedure-step
+  step-park,instance-of,procedure-step
+  action-prepare,instance-of,operation-action
+  action-start,instance-of,operation-action
+  action-move-off,instance-of,operation-action
+  action-upshift,instance-of,operation-action
+  action-downshift,instance-of,operation-action
+  action-stop,instance-of,operation-action
+  action-park,instance-of,operation-action
+  note-practice,instance-of,safety-note
+  note-clutch,instance-of,safety-note
+  note-shift,instance-of,safety-note
+  note-coasting,instance-of,safety-note
+  clutch-pedal,instance-of,vehicle-control
+  brake-pedal,instance-of,vehicle-control
+  accelerator-pedal,instance-of,vehicle-control
+  gear-lever,instance-of,vehicle-control
+  parking-brake,instance-of,vehicle-control
+  clutch,instance-of,mechanical-component
+  engine,instance-of,mechanical-component
+  gearbox,instance-of,mechanical-component
+  manual-transmission,is-a,vehicle-transmission
+  manual-transmission-operation,procedure-for,manual-transmission
+  manual-transmission-operation,procedure-has-step,step-prepare
+  step-prepare,step-action,action-prepare
+  manual-transmission-operation,procedure-has-step,step-start
+  step-start,step-action,action-start
+  manual-transmission-operation,procedure-has-step,step-move-off
+  step-move-off,step-action,action-move-off
+  manual-transmission-operation,procedure-has-step,step-upshift
+  step-upshift,step-action,action-upshift
+  manual-transmission-operation,procedure-has-step,step-downshift
+  step-downshift,step-action,action-downshift
+  manual-transmission-operation,procedure-has-step,step-stop
+  step-stop,step-action,action-stop
+  manual-transmission-operation,procedure-has-step,step-park
+  step-park,step-action,action-park
+  manual-transmission-operation,procedure-has-safety-note,note-practice
+  manual-transmission-operation,procedure-has-safety-note,note-clutch
+  manual-transmission-operation,procedure-has-safety-note,note-shift
+  manual-transmission-operation,procedure-has-safety-note,note-coasting
+  manual-transmission,manual-transmission-uses-control,clutch-pedal
+  manual-transmission,manual-transmission-uses-control,brake-pedal
+  manual-transmission,manual-transmission-uses-control,accelerator-pedal
+  manual-transmission,manual-transmission-uses-control,gear-lever
+  manual-transmission,manual-transmission-uses-control,parking-brake
+  clutch-pedal,control-operates-component,clutch
+  clutch,component-connects-to,engine
+  clutch,component-connects-to,gearbox
+  foot,is-a,entity
+  left-foot,instance-of,foot
+  right-foot,instance-of,foot
+  clutch-pedal,control-operated-by-foot,left-foot
+  brake-pedal,control-operated-by-foot,right-foot
+  accelerator-pedal,control-operated-by-foot,right-foot
+dataProperties[1]{id,domainType,valueType}:
+  step-number,procedure-step,number
+dataAssertions[7]{subject,property,value}:
+  step-prepare,step-number,"1"
+  step-start,step-number,"2"
+  step-move-off,step-number,"3"
+  step-upshift,step-number,"4"
+  step-downshift,step-number,"5"
+  step-stop,step-number,"6"
+  step-park,step-number,"7"

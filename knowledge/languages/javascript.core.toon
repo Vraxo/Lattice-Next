@@ -1,0 +1,295 @@
+formatVersion: 1
+language: javascript
+startSymbol: program
+productions[16]:
+  - head: program
+    symbols[1]{kind,value}:
+      nonterminal,statement
+  - head: statement
+    symbols[1]{kind,value}:
+      nonterminal,expression-call
+  - head: expression-call
+    symbols[4]{kind,value}:
+      binding,operation
+      terminal,(
+      binding,argument-expression
+      terminal,)
+  - head: indented-expression-call
+    symbols[5]{kind,value}:
+      terminal,"  "
+      binding,operation
+      terminal,(
+      binding,argument-expression
+      terminal,)
+  - head: bound-assignment-statement
+    symbols[4]{kind,value}:
+      terminal,"let "
+      binding,target
+      terminal," = "
+      binding,expression
+  - head: indented-bound-assignment
+    symbols[4]{kind,value}:
+      terminal,"  let "
+      binding,target
+      terminal," = "
+      binding,expression
+  - head: bound-function-header
+    symbols[5]{kind,value}:
+      terminal,"function "
+      binding,function
+      terminal,(
+      binding,arguments
+      terminal,") {"
+  - head: bound-nullary-function-header
+    symbols[3]{kind,value}:
+      terminal,"function "
+      binding,function
+      terminal,"() {"
+  - head: indented-return-expression
+    symbols[2]{kind,value}:
+      terminal,"  return "
+      binding,argument-expression
+  - head: double-indented-return-expression
+    symbols[2]{kind,value}:
+      terminal,"    return "
+      binding,argument-expression
+  - head: bound-dictionary-loop-header
+    symbols[7]{kind,value}:
+      terminal,"for (const ["
+      binding,key
+      terminal,", "
+      binding,value
+      terminal,"] of Object.entries("
+      binding,iterable
+      terminal,")) {"
+  - head: indented-bound-dictionary-loop-header
+    symbols[7]{kind,value}:
+      terminal,"  for (const ["
+      binding,key
+      terminal,", "
+      binding,value
+      terminal,"] of Object.entries("
+      binding,iterable
+      terminal,")) {"
+  - head: bound-block-close
+    symbols[1]{kind,value}:
+      terminal,"}"
+  - head: indented-bound-block-close
+    symbols[1]{kind,value}:
+      terminal,"  }"
+  - head: double-indented-bound-block-close
+    symbols[1]{kind,value}:
+      terminal,"    }"
+  - head: triple-indented-bound-block-close
+    symbols[1]{kind,value}:
+      terminal,"      }"
+bindings[9]:
+  - name: operation
+    source: selected-operation
+    encoding: none
+  - name: argument-expression
+    source: goal-argument
+    encoding: none
+  - name: target
+    source: goal-binding
+    encoding: none
+    key: target
+  - name: expression
+    source: goal-binding
+    encoding: none
+    key: expression
+  - name: iterable
+    source: goal-binding
+    encoding: none
+    key: iterable
+  - name: function
+    source: goal-binding
+    encoding: none
+    key: function
+  - name: arguments
+    source: goal-binding
+    encoding: none
+    key: arguments
+  - name: key
+    source: goal-binding
+    encoding: none
+    key: key
+  - name: value
+    source: goal-binding
+    encoding: none
+    key: value
+operations[14]:
+  - id: javascript-console-log
+    symbol: console.log
+    effect: write-standard-output
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: expression-call
+  - id: javascript-indented-console-log
+    symbol: console.log
+    effect: write-standard-output-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: indented-expression-call
+  - id: javascript-bound-assignment
+    symbol: let
+    effect: emit-assignment
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: bound-assignment-statement
+  - id: javascript-bound-indented-assignment
+    symbol: let
+    effect: emit-indented-assignment
+    argumentKind: assignment
+    prerequisites: []
+    startSymbol: indented-bound-assignment
+  - id: javascript-bound-function-header
+    symbol: function
+    effect: emit-function-header
+    argumentKind: function-header
+    prerequisites: []
+    startSymbol: bound-function-header
+  - id: javascript-bound-nullary-function-header
+    symbol: function
+    effect: emit-nullary-function-header
+    argumentKind: function-header
+    prerequisites: []
+    startSymbol: bound-nullary-function-header
+  - id: javascript-return-indented-expression
+    symbol: return
+    effect: return-value-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: indented-return-expression
+  - id: javascript-return-double-indented-expression
+    symbol: return
+    effect: return-value-double-indented-expression
+    argumentKind: expression
+    prerequisites: []
+    startSymbol: double-indented-return-expression
+  - id: javascript-bound-dictionary-loop
+    symbol: for
+    effect: emit-dictionary-loop-header
+    argumentKind: dictionary-loop-header
+    prerequisites: []
+    startSymbol: bound-dictionary-loop-header
+  - id: javascript-bound-indented-dictionary-loop
+    symbol: for
+    effect: emit-indented-dictionary-loop-header
+    argumentKind: dictionary-loop-header
+    prerequisites: []
+    startSymbol: indented-bound-dictionary-loop-header
+  - id: javascript-close-block
+    symbol: "}"
+    effect: close-block
+    argumentKind: block-close
+    prerequisites: []
+    startSymbol: bound-block-close
+  - id: javascript-close-indented-block
+    symbol: "}"
+    effect: close-indented-block
+    argumentKind: block-close
+    prerequisites: []
+    startSymbol: indented-bound-block-close
+  - id: javascript-close-double-indented-block
+    symbol: "}"
+    effect: close-double-indented-block
+    argumentKind: block-close
+    prerequisites: []
+    startSymbol: double-indented-bound-block-close
+  - id: javascript-close-triple-indented-block
+    symbol: "}"
+    effect: close-triple-indented-block
+    argumentKind: block-close
+    prerequisites: []
+    startSymbol: triple-indented-bound-block-close
+stringLiteralFormat:
+  openingDelimiter: "\""
+  closingDelimiter: "\""
+  escapes[5]{character,replacement}:
+    "\\","\\\\"
+    "\"","\\\""
+    "\n","\\n"
+    "\r","\\r"
+    "\t","\\t"
+collectionLiteralFormat:
+  openingDelimiter: "["
+  closingDelimiter: "]"
+  itemSeparator: ", "
+  itemFormats[2]{kind,encoding}:
+    number,none
+    text,string-literal
+recordLiteralFormat:
+  openingDelimiter: "{"
+  closingDelimiter: "}"
+  entrySeparator: ", "
+  entryFormat: "{0}: {1}"
+mapLiteralFormat:
+  openingDelimiter: "{"
+  closingDelimiter: "}"
+  entrySeparator: ", "
+  entryFormat: "\"{0}\": {1}"
+  textFormat: "\"{0}\""
+inputSyntax:
+  identifierStartCharacters: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$
+  identifierContinuationCharacters: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$0123456789
+  numberLiteralFormat:
+    digits: "0123456789"
+    decimalSeparator: .
+    positiveSign: +
+    negativeSign: "-"
+  booleanLiteralFormat:
+    trueLiteral: "true"
+    falseLiteral: "false"
+  stringLiteralFormats[1]:
+    - openingDelimiter: "\""
+      closingDelimiter: "\""
+      escapePrefix: "\\"
+      escapeSequences[5]{sequence,value}:
+        "\\\\","\\"
+        "\\\"","\""
+        "\\n","\n"
+        "\\r","\r"
+        "\\t","\t"
+      allowUnknownEscapes: true
+  functionCallFormat:
+    openingDelimiter: (
+    closingDelimiter: )
+    argumentSeparator: ","
+    renderingArgumentSeparator: ", "
+  groupingDelimiters[2]{openingDelimiter,closingDelimiter}:
+    "[","]"
+    "{","}"
+  expressionOperators[11]{kind,token,fixity,precedence}:
+    add,+,infix,50
+    subtract,"-",infix,50
+    multiply,*,infix,60
+    divide,/,infix,60
+    remainder,%,infix,60
+    equal,==,infix,40
+    notEqual,!=,infix,40
+    lessThan,<,infix,40
+    lessThanOrEqual,<=,infix,40
+    greaterThan,>,infix,40
+    greaterThanOrEqual,>=,infix,40
+  expressionGroupingDelimiter:
+    openingDelimiter: (
+    closingDelimiter: )
+  memberAccessFormat:
+    separator: .
+lengthFormat: "{0}.length"
+totalExpressionFormat: "{0}.reduce((sum, value) => sum + value, 0)"
+filterExpressionFormat: "{2}.reduce((kept, {1}) => {3} ? [...kept, {0}] : kept, [])"
+placeholderMappingFormat: "{};  // {0}"
+conversionFormats[1]{target,format}:
+  Number,"Number({0})"
+exampleData:
+  numbers[5]: "1","2","3","4","5"
+  numberItemName: number
+  accumulatorInitialValue: "0"
+  sampleCall:
+    functionName: map_values
+    resultName: mapped_values
+    numbers[3]: "1","2","3"
+    texts[3]: Ada,Grace,Linus
+  emptyMappingNote: Add dictionary entries here.

@@ -1,0 +1,55 @@
+formatVersion: 3
+id: core-television
+name: "Television series, seasons, episodes, and directing credits"
+concepts[8]{id,label,kind}:
+  television-series,television series,Type
+  television-season,television season,Type
+  television-episode,television episode,Type
+  game-of-thrones,Game of Thrones,Individual
+  season-four-of-game-of-thrones,season four of Game of Thrones,Individual
+  oathkeeper,Oathkeeper,Individual
+  first-of-his-name,First of His Name,Individual
+  michelle-maclaren,Michelle MacLaren,Individual
+lexemes[9]{form,concept,partOfSpeech}:
+  television series,television-series,noun
+  television season,television-season,noun
+  television episode,television-episode,noun
+  Game of Thrones,game-of-thrones,proper-noun
+  season four of Game of Thrones,season-four-of-game-of-thrones,proper-noun
+  Oathkeeper,oathkeeper,proper-noun
+  First of His Name,first-of-his-name,proper-noun
+  Michelle MacLaren,michelle-maclaren,proper-noun
+  episode,television-episode,noun
+relations[3]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-season,television-series,television-season,has,null,0,0,Individual,Individual
+  includes-episode,television-season,television-episode,includes,null,0,0,Individual,Individual
+  directed,person,television-episode,directed,null,0,0,Individual,Individual
+definitions[3]:
+  - concept: television-series
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: television-season
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: television-episode
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[13]{subject,relation,object}:
+  television-series,is-a,entity
+  television-season,is-a,entity
+  television-episode,is-a,entity
+  game-of-thrones,instance-of,television-series
+  season-four-of-game-of-thrones,instance-of,television-season
+  oathkeeper,instance-of,television-episode
+  first-of-his-name,instance-of,television-episode
+  michelle-maclaren,instance-of,person
+  game-of-thrones,has-season,season-four-of-game-of-thrones
+  season-four-of-game-of-thrones,includes-episode,oathkeeper
+  season-four-of-game-of-thrones,includes-episode,first-of-his-name
+  michelle-maclaren,directed,oathkeeper
+  michelle-maclaren,directed,first-of-his-name
+dataProperties: []
+dataAssertions: []

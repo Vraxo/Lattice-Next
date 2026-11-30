@@ -1,0 +1,272 @@
+formatVersion: 3
+id: core-geometry
+name: Geometry
+concepts[34]{id,label,kind}:
+  cantaro-mechanism,cantaro percussion mechanism,Individual
+  geometric-object,geometric object,Type
+  geometric-shape,geometric shape,Type
+  plane-figure,plane figure,Type
+  geometric-structure,geometric structure,Type
+  geometric-element,geometric element,Type
+  geometric-point,geometric point,Type
+  geometric-property,geometric property,Type
+  straightness,straightness,Type
+  topological-configuration,topological configuration,Type
+  closed-cycle,closed cycle,Type
+  boundary,boundary,Type
+  closed-boundary,closed boundary,Type
+  line-segment,line segment,Type
+  polygon,polygon,Type
+  triangle-example,triangle,Individual
+  triangle-boundary,triangle boundary,Individual
+  triangle-cycle,triangle closed cycle,Individual
+  triangle-segment-one,first triangle side,Individual
+  triangle-segment-two,second triangle side,Individual
+  triangle-segment-three,third triangle side,Individual
+  triangle-point-one,triangle vertex one,Individual
+  triangle-point-two,triangle vertex two,Individual
+  triangle-point-three,triangle vertex three,Individual
+  straightness-property,straightness property,Individual
+  linguistic-category,linguistic category,Type
+  part-of-speech,part of speech,Type
+  geometric-extent,geometric extent,Type
+  longitudinal-extent,longitudinal extent,Type
+  cross-sectional-extent,cross-sectional extent,Type
+  elongated-shape,elongated shape,Type
+  geometric-direction,geometric direction,Type
+  longitudinal-direction,longitudinal direction,Type
+  transverse-direction,transverse direction,Type
+lexemes[34]{form,concept,partOfSpeech}:
+  cantaro percussion mechanism,cantaro-mechanism,proper-noun
+  geometric object,geometric-object,noun
+  geometric shape,geometric-shape,noun
+  plane figure,plane-figure,noun
+  geometric structure,geometric-structure,noun
+  geometric element,geometric-element,noun
+  geometric point,geometric-point,noun
+  geometric property,geometric-property,noun
+  straightness,straightness,noun
+  topological configuration,topological-configuration,noun
+  closed cycle,closed-cycle,noun
+  boundary,boundary,noun
+  closed boundary,closed-boundary,noun
+  line segment,line-segment,noun
+  polygon,polygon,noun
+  triangle,triangle-example,proper-noun
+  triangle boundary,triangle-boundary,proper-noun
+  triangle closed cycle,triangle-cycle,proper-noun
+  first triangle side,triangle-segment-one,proper-noun
+  second triangle side,triangle-segment-two,proper-noun
+  third triangle side,triangle-segment-three,proper-noun
+  triangle vertex one,triangle-point-one,proper-noun
+  triangle vertex two,triangle-point-two,proper-noun
+  triangle vertex three,triangle-point-three,proper-noun
+  straightness property,straightness-property,proper-noun
+  linguistic category,linguistic-category,noun
+  part of speech,part-of-speech,noun
+  geometric extent,geometric-extent,noun
+  longitudinal extent,longitudinal-extent,noun
+  cross-sectional extent,cross-sectional-extent,noun
+  elongated shape,elongated-shape,noun
+  geometric direction,geometric-direction,noun
+  longitudinal direction,longitudinal-direction,noun
+  transverse direction,transverse-direction,noun
+relations[12]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  has-boundary,geometric-shape,geometric-structure,has,null,0,0,Individual,Individual
+  has-boundary-element,boundary,geometric-element,contains,null,1,0,Individual,Individual
+  has-topology,boundary,topological-configuration,has,null,2,0,Individual,Individual
+  has-start-point,geometric-element,geometric-point,has,as its start point,0,0,Individual,Individual
+  has-end-point,geometric-element,geometric-point,has,as its end point,1,0,Individual,Individual
+  has-geometric-property,geometric-object,geometric-property,has,null,2,0,Individual,Individual
+  has-longitudinal-extent,geometric-object,longitudinal-extent,has longitudinal extent,null,0,0,Individual,Individual
+  exceeds-in-extent,longitudinal-extent,cross-sectional-extent,exceeds in extent,null,0,0,Individual,Individual
+  has-longitudinal-direction,geometric-object,geometric-direction,has longitudinal direction,null,0,0,Individual,Individual
+  perpendicular-to,geometric-direction,geometric-direction,is perpendicular to,null,0,0,Individual,Individual
+  next-element,geometric-element,geometric-element,is followed by,null,3,0,Individual,Individual
+  has-first-element,topological-configuration,geometric-element,starts with,null,3,0,Individual,Individual
+definitions[23]:
+  - concept: geometric-object
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: geometric-shape
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: plane-figure
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: geometric-structure
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: geometric-element
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: geometric-point
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: geometric-property
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: straightness
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: topological-configuration
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: closed-cycle
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: cycle
+      relation: next-element
+      startRelation: has-first-element
+      targetType: geometric-element
+      minimumLength: 3
+      sourceConnectionRelation: has-end-point
+      targetConnectionRelation: has-start-point
+  - concept: boundary
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-boundary-element
+      targetType: geometric-element
+  - concept: closed-boundary
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[2]{kind,relation,targetType}:
+        some,has-boundary-element,geometric-element
+        some,has-topology,closed-cycle
+  - concept: line-segment
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: and
+      operands[3]{kind,relation,targetType}:
+        some,has-start-point,geometric-point
+        some,has-end-point,geometric-point
+        some,has-geometric-property,straightness
+  - concept: polygon
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-boundary
+      targetType: closed-boundary
+      filler:
+        kind: and
+        operands[2]{kind,relation,targetType}:
+          some,has-boundary-element,line-segment
+          all,has-boundary-element,line-segment
+  - concept: linguistic-category
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: part-of-speech
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: geometric-extent
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: longitudinal-extent
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: cross-sectional-extent
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: elongated-shape
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: has-longitudinal-extent
+      targetType: longitudinal-extent
+      filler:
+        kind: some
+        relation: exceeds-in-extent
+        targetType: cross-sectional-extent
+  - concept: geometric-direction
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: longitudinal-direction
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: transverse-direction
+    definitionKind: defined
+    necessaryConditions: []
+    sufficientExpression:
+      kind: some
+      relation: perpendicular-to
+      targetType: longitudinal-direction
+relationAssertions[53]{subject,relation,object}:
+  triangle-example,has-boundary,triangle-boundary
+  triangle-boundary,has-topology,triangle-cycle
+  triangle-boundary,has-boundary-element,triangle-segment-one
+  triangle-segment-one,has-geometric-property,straightness-property
+  triangle-boundary,has-boundary-element,triangle-segment-two
+  triangle-segment-two,has-geometric-property,straightness-property
+  triangle-boundary,has-boundary-element,triangle-segment-three
+  triangle-segment-three,has-geometric-property,straightness-property
+  triangle-segment-one,has-start-point,triangle-point-one
+  triangle-segment-one,has-end-point,triangle-point-two
+  triangle-segment-two,has-start-point,triangle-point-two
+  triangle-segment-two,has-end-point,triangle-point-three
+  triangle-segment-three,has-start-point,triangle-point-three
+  triangle-segment-three,has-end-point,triangle-point-one
+  triangle-segment-one,next-element,triangle-segment-two
+  triangle-segment-two,next-element,triangle-segment-three
+  triangle-segment-three,next-element,triangle-segment-one
+  geometric-object,is-a,entity
+  geometric-shape,is-a,geometric-object
+  plane-figure,is-a,geometric-shape
+  geometric-structure,is-a,geometric-object
+  geometric-element,is-a,geometric-object
+  geometric-point,is-a,geometric-element
+  geometric-property,is-a,entity
+  straightness,is-a,geometric-property
+  topological-configuration,is-a,entity
+  closed-cycle,is-a,topological-configuration
+  boundary,is-a,geometric-structure
+  closed-boundary,is-a,boundary
+  line-segment,is-a,geometric-element
+  polygon,is-a,plane-figure
+  linguistic-category,is-a,entity
+  part-of-speech,is-a,linguistic-category
+  cantaro-mechanism,instance-of,percussion-mechanism
+  triangle-example,instance-of,geometric-object
+  triangle-example,instance-of,plane-figure
+  triangle-boundary,instance-of,geometric-structure
+  triangle-segment-one,instance-of,geometric-element
+  triangle-segment-two,instance-of,geometric-element
+  triangle-segment-three,instance-of,geometric-element
+  triangle-point-one,instance-of,geometric-point
+  triangle-point-two,instance-of,geometric-point
+  triangle-point-three,instance-of,geometric-point
+  straightness-property,instance-of,straightness
+  geometric-extent,is-a,geometric-property
+  longitudinal-extent,is-a,geometric-extent
+  cross-sectional-extent,is-a,geometric-extent
+  elongated-shape,is-a,geometric-shape
+  geometric-direction,is-a,entity
+  longitudinal-direction,is-a,geometric-direction
+  transverse-direction,is-a,geometric-direction
+  triangle-cycle,has-first-element,triangle-segment-one
+  triangle-cycle,instance-of,topological-configuration
+dataProperties: []
+dataAssertions: []

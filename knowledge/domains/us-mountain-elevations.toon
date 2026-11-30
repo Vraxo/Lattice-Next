@@ -1,0 +1,76 @@
+formatVersion: 3
+id: us-mountain-elevations
+name: United States mountains and geographic scopes
+concepts[12]{id,label,kind}:
+  geographic-feature,geographic feature,Type
+  mountain,mountain,Type
+  geographic-region,geographic region,Type
+  continental-us,continental United States,Individual
+  contiguous-united-states,the contiguous 48 states,Individual
+  continental-us-including-alaska,the continental landmass including Alaska,Individual
+  mount-whitney,Mount Whitney,Individual
+  mount-elbert,Mount Elbert,Individual
+  mount-massive,Mount Massive,Individual
+  mount-rainier,Mount Rainier,Individual
+  mount-shasta,Mount Shasta,Individual
+  denali,Denali,Individual
+lexemes[4]{form,concept,partOfSpeech}:
+  continental US,continental-us,noun
+  continental United States,continental-us,noun
+  contiguous United States,contiguous-united-states,noun
+  lower 48,contiguous-united-states,noun
+relations[3]{id,domain,range,verb,objectRole,order,comparisonPriority}:
+  has-scope-interpretation,geographic-region,geographic-region,can mean,null,0,0
+  has-highest-feature,geographic-region,geographic-feature,has highest feature,null,1,0
+  located-in-geographic-region,geographic-feature,geographic-region,is located in,null,2,0
+definitions[3]:
+  - concept: geographic-feature
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: mountain
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: geographic-region
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[28]{subject,relation,object}:
+  geographic-feature,is-a,entity
+  mountain,is-a,entity
+  geographic-region,is-a,entity
+  mountain,is-a,geographic-feature
+  continental-us,instance-of,geographic-region
+  contiguous-united-states,instance-of,geographic-region
+  continental-us-including-alaska,instance-of,geographic-region
+  mount-whitney,instance-of,mountain
+  mount-elbert,instance-of,mountain
+  mount-massive,instance-of,mountain
+  mount-rainier,instance-of,mountain
+  mount-shasta,instance-of,mountain
+  denali,instance-of,mountain
+  continental-us,has-scope-interpretation,contiguous-united-states
+  continental-us,has-scope-interpretation,continental-us-including-alaska
+  contiguous-united-states,has-highest-feature,mount-whitney
+  continental-us-including-alaska,has-highest-feature,denali
+  mount-whitney,located-in-geographic-region,contiguous-united-states
+  mount-whitney,located-in-geographic-region,continental-us-including-alaska
+  mount-elbert,located-in-geographic-region,contiguous-united-states
+  mount-elbert,located-in-geographic-region,continental-us-including-alaska
+  mount-massive,located-in-geographic-region,contiguous-united-states
+  mount-massive,located-in-geographic-region,continental-us-including-alaska
+  mount-rainier,located-in-geographic-region,contiguous-united-states
+  mount-rainier,located-in-geographic-region,continental-us-including-alaska
+  mount-shasta,located-in-geographic-region,contiguous-united-states
+  mount-shasta,located-in-geographic-region,continental-us-including-alaska
+  denali,located-in-geographic-region,continental-us-including-alaska
+dataProperties[1]{id,domainType,valueType}:
+  mountain-elevation-feet,mountain,number
+dataAssertions[6]{subject,property,value}:
+  mount-whitney,mountain-elevation-feet,"14505"
+  mount-elbert,mountain-elevation-feet,"14433"
+  mount-massive,mountain-elevation-feet,"14421"
+  mount-rainier,mountain-elevation-feet,"14411"
+  mount-shasta,mountain-elevation-feet,"14162"
+  denali,mountain-elevation-feet,"20310"
