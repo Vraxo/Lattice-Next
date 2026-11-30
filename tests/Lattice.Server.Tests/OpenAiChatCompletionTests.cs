@@ -141,6 +141,101 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_use_a_matching_tool_result_for_a_follow_up_tool_call()
+    {
+        using var toolDirectory = new TemporaryCalculatorToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "What is 12 multiplied by 3?" },
+                    new
+                    {
+                        role = "assistant",
+                        content = (string?)null,
+                        tool_calls = new[]
+                        {
+                            new
+                            {
+                                id = "call_calculator_1",
+                                type = "function",
+                                function = new { name = "calculator", arguments = "{\\"left\\":12,\\"operation\\":\\"multiply\\",\\"right\\":3}" }
+                            }
+                        }
+                    },
+                    new { role = "tool", tool_call_id = "call_calculator_1", name = "calculator", content = "36" },
+                    new { role = "user", content = "Multiply that by 5." }
+                },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "calculator",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    left = new { type = "number" },
+                                    operation = new { type = "string" },
+                                    right = new { type = "number" }
+                                },
+                                required = new[] { "left", "operation", "right" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+        var toolCall = choice.GetProperty("message").GetProperty("tool_calls")[0];
+
+        Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
+        Assert.Equal("calculator", toolCall.GetProperty("function").GetProperty("name").GetString());
+
+        using var arguments = JsonDocument.Parse(
+            toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
+        Assert.Equal(36, arguments.RootElement.GetProperty("left").GetDecimal());
+        Assert.Equal("multiply", arguments.RootElement.GetProperty("operation").GetString());
+        Assert.Equal(5, arguments.RootElement.GetProperty("right").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Chat_completions_reject_a_tool_result_without_a_matching_call_id()
+    {
+        using var toolDirectory = new TemporaryCalculatorToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "Multiply that by 5." },
+                    new { role = "tool", tool_call_id = "unknown_call", content = "36" }
+                }
+            });
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Chat_completions_do_not_select_a_tool_that_was_not_advertised()
     {
         using var toolDirectory = new TemporaryToolDirectory();
@@ -321,6 +416,62 @@ public sealed class OpenAiChatCompletionTests
         client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "test-secret");
         return client;
+    }
+
+    private sealed class TemporaryCalculatorToolDirectory : IDisposable
+    {
+        public TemporaryCalculatorToolDirectory()
+        {
+            Path = System.IO.Path.Combine(
+                System.IO.Path.GetTempPath(),
+                $"lattice-server-calculator-{Guid.NewGuid():N}");
+            var toolPath = Directory.CreateDirectory(System.IO.Path.Combine(Path, "calculator"));
+
+            File.WriteAllText(
+                System.IO.Path.Combine(toolPath.FullName, "tool.json"),
+                """
+                {
+                  "protocolVersion": 1,
+                  "id": "calculator",
+                  "name": "Calculator",
+                  "description": "Performs exact decimal arithmetic.",
+                  "command": "python",
+                  "arguments": ["main.py"],
+                  "inputs": [
+                    { "name": "left", "description": "Left operand.", "type": "number", "required": true },
+                    { "name": "operation", "description": "Operation.", "type": "string", "required": true },
+                    { "name": "right", "description": "Right operand.", "type": "number", "required": true }
+                  ],
+                  "permissions": [],
+                  "intents": [
+                    {
+                      "pattern": "what is {left:number} multiplied by {right:number}",
+                      "arguments": { "left": "$left", "operation": "multiply", "right": "$right" },
+                      "response": "{left} multiplied by {right} is {result}."
+                    },
+                    {
+                      "pattern": "multiply that by {right:number}",
+                      "arguments": { "left": "$previous", "operation": "multiply", "right": "$right" },
+                      "response": "{left} multiplied by {right} is {result}."
+                    }
+                  ]
+                }
+                """);
+
+            File.WriteAllText(
+                System.IO.Path.Combine(toolPath.FullName, "main.py"),
+                "print('not invoked by this test')");
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Path))
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+        }
     }
 
     private sealed class TemporaryToolDirectory : IDisposable
