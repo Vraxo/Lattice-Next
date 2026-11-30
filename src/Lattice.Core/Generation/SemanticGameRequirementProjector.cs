@@ -12,6 +12,27 @@ namespace Lattice.Core.Generation;
 /// </summary>
 public static class SemanticGameRequirementProjector
 {
+    /// <summary>
+    /// Resolves explicit numeric property values from request wording, then projects the profile through the
+    /// same language-neutral requirement path used by callers that already have semantic overrides.
+    /// </summary>
+    public static bool TryCreateFromRequest(
+        SemanticGameProfile profile,
+        string? request,
+        out SemanticProgram? program,
+        out string? error)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        program = null;
+        if (!SemanticGameConfigurationOverrideResolver.TryExtract(profile, request,
+                out var overrides, out error))
+        {
+            return false;
+        }
+
+        return TryCreate(profile, overrides, out program, out error);
+    }
+
     public static bool TryCreate(
         SemanticGameProfile profile,
         IReadOnlyDictionary<string, string>? overrides,

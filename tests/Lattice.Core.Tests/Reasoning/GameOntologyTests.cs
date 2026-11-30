@@ -80,7 +80,8 @@ public sealed class GameOntologyTests
             out var overrides, out error), error);
         Assert.Equal("900", overrides["field-width-pixels"]);
         Assert.Equal("15", overrides["winning-score-value"]);
-        Assert.True(SemanticGameRequirementProjector.TryCreate(profile!, overrides,
+        Assert.True(SemanticGameRequirementProjector.TryCreateFromRequest(profile!,
+            "Create a Pong game with field width of 900 pixels and winning score to 15.",
             out var program, out error), error);
         Assert.Contains(program!.Requirements.OfType<AssignmentRequirement>(), assignment =>
             assignment.VariableName == "pong_field_field_width_pixels" &&
