@@ -117,7 +117,7 @@ relations[38]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKi
   boundary-has-edge-direction,game-boundary,movement-direction,bounds the field on,null,11,0,Individual,Individual
   entity-has-display-color,game-entity,color,has display color,null,12,0,Individual,Individual
   game-has-background-color,game,color,has background color,null,10,0,Individual,Individual
-definitions[21]:
+definitions[22]:
   - concept: game
     definitionKind: primitive
     necessaryConditions: []
@@ -199,6 +199,10 @@ definitions[21]:
     necessaryConditions: []
     sufficientExpression: null
   - concept: goal-boundary
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: color
     definitionKind: primitive
     necessaryConditions: []
     sufficientExpression: null
