@@ -43,6 +43,7 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
             state = {}
             event_reads = []
             frame_rates = []
+            observed = {}
             def events():
                 event_reads.append(True)
                 return [pygame.event.Event(pygame.QUIT)] if len(event_reads) == 2 else []
@@ -54,15 +55,20 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
             class Clock:
                 def tick(self, frame_rate):
                     frame_rates.append(frame_rate)
+                    screen = state['screen']
+                    observed['size'] = screen.get_size()
+                    observed['ball'] = sum(screen.get_at((324, 243))[:3])
+                    observed['left'] = sum(screen.get_at((20, 205))[:3])
+                    observed['right'] = sum(screen.get_at((610, 210))[:3])
+                    observed['background'] = sum(screen.get_at((0, 0))[:3])
                     return 16
             pygame.time.Clock = Clock
             exec(compile(sys.argv[1], '<short-game>', 'exec'), state)
-            screen = state['screen']
-            assert screen.get_size() == (640, 480), screen.get_size()
-            assert sum(screen.get_at((324, 243))[:3]) == 765
-            assert sum(screen.get_at((20, 205))[:3]) == 765
-            assert sum(screen.get_at((610, 210))[:3]) == 765
-            assert sum(screen.get_at((0, 0))[:3]) == 0
+            assert observed['size'] == (640, 480), observed
+            assert observed['ball'] == 765, observed
+            assert observed['left'] == 765, observed
+            assert observed['right'] == 765, observed
+            assert observed['background'] == 0, observed
             assert frame_rates == [60], frame_rates
             assert len(event_reads) == 2, event_reads
             assert not pygame.get_init()
