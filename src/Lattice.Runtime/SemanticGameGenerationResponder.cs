@@ -1,0 +1,180 @@
+using System.Collections.Immutable;
+using System.Text.RegularExpressions;
+using Lattice.Client;
+using Lattice.Core.Generation;
+using Lattice.Core.Reasoning;
+using Lattice.Core.Semantics;
+
+namespace Lattice.Runtime;
+
+/// <summary>
+/// Bridges the semantic game profile to the ordinary language-pack planner. The profile supplies game state,
+/// relationships, controls, and visuals; the selected Pygame adapter supplies its own contracts and syntax.
+/// </summary>
+internal static class SemanticGameGenerationResponder
+{
+    private static readonly Regex GameCreationIntent = new(
+        @"\b(?:write|create|make|build|generate)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    internal static bool TryGenerate(
+        string input,
+        SemanticWorldModel model,
+        SemanticWorldModelReasoner reasoner,
+        out LatticeUtteranceResult? result)
+    {
+        result = null;
+        if (string.IsNullOrWhiteSpace(input) || !GameCreationIntent.IsMatch(input) ||
+            !SemanticGameProfileResolver.TryResolve(model, reasoner, input, out var profile) || profile is null)
+        {
+            return false;
+        }
+
+        // Pygame is the currently embedded interactive-game API adapter. The game profile remains language
+        // neutral; a later adapter can be selected by the same language-pack capability boundary.
+        var loader = new GenerationLanguagePackLoader();
+        if (!loader.TryLoadEmbedded(out var packs, out _) || !packs.TryGetValue("python", out var pack) ||
+            !TryCreatePygameBindings(profile, out var inputBindings, out var apiContracts, out var error) ||
+            !SemanticGameProgramComposer.TryCreateFromRequest(profile, input,
+                inputBindings, new SemanticApiExpression("pygame-keys"), apiContracts,
+                out var projected, out error) || projected is null ||
+            !TryAddRuntimeEntryPoint(profile, projected, pack, out var source, out error))
+        {
+            return false;
+        }
+
+        var fence = new string((char)96, 3);
+        result = new LatticeUtteranceResult(
+            LatticeUtteranceResultKind.TaskCompleted,
+            $"## {profile.Game.Label}\n### Script\n{fence}python\n{source}\n{fence}",
+            "semantic-game-profile-and-requirements",
+            SupportingEvidence: ImmutableArray<LatticeEvidence>.Empty,
+            OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty);
+        return true;
+    }
+
+    private static bool TryCreatePygameBindings(
+        SemanticGameProfile profile,
+        out IReadOnlyDictionary<string, SemanticExpression> inputBindings,
+        out SemanticGameGraphicsApiContracts graphics,
+        out string? error)
+    {
+        inputBindings = new Dictionary<string, SemanticExpression>(StringComparer.Ordinal);
+        graphics = new SemanticGameGraphicsApiContracts(
+            "pygame-draw-rectangle", "pygame-draw-circle", "pygame-surface-fill", "pygame-present");
+        error = null;
+
+        foreach (var input in profile.Relations
+                     .Where(assertion => assertion.Relation == "control-activated-by")
+                     .Select(assertion => assertion.Object)
+                     .Distinct(StringComparer.Ordinal))
+        {
+            var keyToken = input.EndsWith("-key", StringComparison.Ordinal)
+                ? input[..^"-key".Length]
+                : string.Empty;
+            keyToken = keyToken switch
+            {
+                "up-arrow" => "up",
+                "down-arrow" => "down",
+                _ => keyToken
+            };
+            var keyContract = "pygame-key-" + keyToken;
+            if (keyToken.Length == 0)
+            {
+                error = $"The Pygame adapter cannot bind the declared control input '{input}'.";
+                return false;
+            }
+
+            inputBindings[input] = new SemanticApiExpression(keyContract);
+        }
+
+        if (inputBindings.Count == 0)
+        {
+            error = "The game profile does not declare any input controls.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool TryAddRuntimeEntryPoint(
+        SemanticGameProfile profile,
+        SemanticProgram projected,
+        GenerationLanguagePack pack,
+        out string source,
+        out string? error)
+    {
+        source = string.Empty;
+        error = null;
+        var fieldIds = profile.Relations
+            .Where(assertion => assertion.Subject == profile.Game.Id && assertion.Relation == "game-has-field")
+            .Select(assertion => assertion.Object)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (fieldIds.Length != 1 ||
+            !TryGetNumericConfiguration(profile, fieldIds[0], "field-width-pixels", out var widthName) ||
+            !TryGetNumericConfiguration(profile, fieldIds[0], "field-height-pixels", out var heightName))
+        {
+            error = "A generated game requires exactly one field with numeric width and height.";
+            return false;
+        }
+
+        var requirements = ImmutableArray.CreateBuilder<ProgramRequirement>();
+        requirements.Add(new ImportRequirement("pygame"));
+        requirements.Add(ApiCall("pygame-init"));
+        requirements.AddRange(projected.Requirements);
+        requirements.Add(new AssignmentRequirement("screen", new SemanticApiExpression("pygame-window-dimensions")
+        {
+            Arguments = [new SemanticNameExpression(widthName), new SemanticNameExpression(heightName)]
+        }));
+
+        var loop = projected.Requirements.OfType<FunctionRequirement>()
+            .SingleOrDefault(function => function.Name == "run_game_frames");
+        if (loop is null)
+        {
+            error = "The projected game program has no reusable frame loop.";
+            return false;
+        }
+
+        var initializedNames = projected.Requirements.OfType<AssignmentRequirement>()
+            .Select(assignment => assignment.VariableName)
+            .Append("screen")
+            .ToHashSet(StringComparer.Ordinal);
+        if (loop.Parameters.Any(parameter => !initializedNames.Contains(parameter.Name)))
+        {
+            error = "The generated game loop requires state that has no declared initial value.";
+            return false;
+        }
+
+        requirements.Add(new CallRequirement(loop.Name, loop.Parameters
+            .Select(parameter => (SemanticExpression)new SemanticNameExpression(parameter.Name))
+            .ToImmutableArray()));
+        requirements.Add(ApiCall("pygame-quit"));
+        if (!SemanticProgramPlanner.TryPlan(new SemanticProgram(requirements.ToImmutable()), pack,
+                out var statements, out error))
+        {
+            return false;
+        }
+
+        source = SemanticProgramPlanner.Render(statements);
+        return !string.IsNullOrWhiteSpace(source);
+    }
+
+    private static bool TryGetNumericConfiguration(
+        SemanticGameProfile profile,
+        string subject,
+        string property,
+        out string variable)
+    {
+        var assertions = profile.Configuration
+            .Where(assertion => assertion.Subject == subject && assertion.Property == property)
+            .ToArray();
+        variable = assertions.Length == 1
+            ? SemanticGameRequirementProjector.CreateIdentifier(subject + "_" + property)
+            : string.Empty;
+        return assertions.Length == 1;
+    }
+
+    private static CallRequirement ApiCall(string contract) =>
+        new("invoke", ImmutableArray<SemanticExpression>.Empty) { ApiContract = contract };
+}
