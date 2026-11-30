@@ -66,6 +66,38 @@ public sealed class GameOntologyTests
     }
 
     [Fact]
+    public void Explicit_numeric_property_values_override_profile_defaults_without_guessing()
+    {
+        var json = ComposeModel(includeNumericExample: false);
+        Assert.True(new SemanticWorldModelLoader().TryLoad(json, out var model, out var error), error);
+        var world = model!;
+        var reasoner = new SemanticWorldModelReasoner(world);
+        Assert.True(SemanticGameProfileResolver.TryResolve(world, reasoner,
+            "Create a Pong game with field width of 900 pixels and winning score to 15.", out var profile));
+
+        Assert.True(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
+            "Create a Pong game with field width of 900 pixels and winning score to 15.",
+            out var overrides, out error), error);
+        Assert.Equal("900", overrides["field-width-pixels"]);
+        Assert.Equal("15", overrides["winning-score-value"]);
+        Assert.True(SemanticGameRequirementProjector.TryCreate(profile!, overrides,
+            out var program, out error), error);
+        Assert.Contains(program!.Requirements.OfType<AssignmentRequirement>(), assignment =>
+            assignment.VariableName == "pong_field_field_width_pixels" &&
+            assignment.Value is SemanticNumberExpression { Value: "900" });
+        Assert.Contains(program.Requirements.OfType<AssignmentRequirement>(), assignment =>
+            assignment.VariableName == "left_score_winning_score_value" &&
+            assignment.Value is SemanticNumberExpression { Value: "15" });
+
+        Assert.False(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
+            "Set the field width to 900 and 1000.", out _, out error));
+        Assert.Contains("more than one explicit value", error, StringComparison.Ordinal);
+        Assert.True(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
+            "Create a Pong game with an arcade feel.", out var noOverrides, out error), error);
+        Assert.Empty(noOverrides);
+    }
+
+    [Fact]
     public void Game_ontology_loads_with_lexical_aliases_typed_relations_and_numeric_data()
     {
         var json = ComposeModel(includeNumericExample: true);
