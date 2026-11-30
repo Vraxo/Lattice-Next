@@ -71,7 +71,13 @@ internal static class OpenAiChatCompletionApi
             request,
             tools,
             userMessages[^1],
-            latestObservation);
+            latestObservation,
+            out var toolChoiceError);
+
+        if (toolChoiceError is not null)
+        {
+            return OpenAiError.BadRequest(toolChoiceError);
+        }
 
         if (toolCall is not null)
         {
@@ -248,12 +254,33 @@ internal static class OpenAiChatCompletionApi
         OpenAiChatCompletionRequest request,
         LatticeServerToolRegistry tools,
         string input,
-        ToolObservation? latestObservation)
+        ToolObservation? latestObservation,
+        out string? error)
     {
-        if (!AllowsToolCalls(request.ToolChoice) ||
-            request.Tools.ValueKind != JsonValueKind.Array ||
+        error = null;
+
+        if (!TryGetToolChoice(request.ToolChoice, out var requiresTool, out var forcedFunctionName, out error))
+        {
+            return null;
+        }
+
+        if (string.Equals(request.ToolChoice.ValueKind == JsonValueKind.String
+                ? request.ToolChoice.GetString()
+                : null,
+            "none",
+            StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (request.Tools.ValueKind != JsonValueKind.Array ||
             request.Tools.GetArrayLength() == 0)
         {
+            if (requiresTool)
+            {
+                error = "tool_choice requires a function, but no tools were advertised.";
+            }
+
             return null;
         }
 
@@ -261,18 +288,45 @@ internal static class OpenAiChatCompletionApi
 
         if (!resolution.IsResolved || resolution.Intent is null)
         {
+            if (requiresTool)
+            {
+                error = "tool_choice requires a function, but no matching manifest intent was recognized.";
+            }
+
             return null;
         }
 
         var descriptor = tools.GetDescriptor(resolution.Intent.ToolId);
 
-        if (descriptor is null ||
-            !TryGetAdvertisedFunctionName(
-                request.Tools,
-                descriptor,
-                resolution.Intent.ArgumentsJson,
-                out var functionName))
+        if (descriptor is null)
         {
+            if (requiresTool)
+            {
+                error = "The recognized tool is not available.";
+            }
+
+            return null;
+        }
+
+        if (forcedFunctionName is not null &&
+            !string.Equals(forcedFunctionName, descriptor.Id, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(forcedFunctionName, descriptor.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            error = "The recognized intent does not match the function required by tool_choice.";
+            return null;
+        }
+
+        if (!TryGetAdvertisedFunctionName(
+            request.Tools,
+            descriptor,
+            resolution.Intent.ArgumentsJson,
+            out var functionName))
+        {
+            if (requiresTool)
+            {
+                error = "The required function was not advertised with a compatible parameter schema.";
+            }
+
             return null;
         }
 
@@ -282,9 +336,59 @@ internal static class OpenAiChatCompletionApi
             new OpenAiFunctionCall(functionName, resolution.Intent.ArgumentsJson));
     }
 
-    private static bool AllowsToolCalls(JsonElement toolChoice) =>
-        toolChoice.ValueKind != JsonValueKind.String ||
-        !string.Equals(toolChoice.GetString(), "none", StringComparison.OrdinalIgnoreCase);
+    private static bool TryGetToolChoice(
+        JsonElement toolChoice,
+        out bool requiresTool,
+        out string? forcedFunctionName,
+        out string? error)
+    {
+        requiresTool = false;
+        forcedFunctionName = null;
+        error = null;
+
+        if (toolChoice.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+        {
+            return true;
+        }
+
+        if (toolChoice.ValueKind == JsonValueKind.String)
+        {
+            var choice = toolChoice.GetString();
+
+            if (string.Equals(choice, "required", StringComparison.OrdinalIgnoreCase))
+            {
+                requiresTool = true;
+                return true;
+            }
+
+            if (string.Equals(choice, "auto", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(choice, "none", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            error = "tool_choice must be 'none', 'auto', 'required', or a function choice object.";
+            return false;
+        }
+
+        if (toolChoice.ValueKind != JsonValueKind.Object ||
+            !toolChoice.TryGetProperty("type", out var type) ||
+            type.ValueKind != JsonValueKind.String ||
+            !string.Equals(type.GetString(), "function", StringComparison.OrdinalIgnoreCase) ||
+            !toolChoice.TryGetProperty("function", out var function) ||
+            function.ValueKind != JsonValueKind.Object ||
+            !function.TryGetProperty("name", out var name) ||
+            name.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(name.GetString()))
+        {
+            error = "tool_choice function objects must include type 'function' and a non-empty function.name.";
+            return false;
+        }
+
+        requiresTool = true;
+        forcedFunctionName = name.GetString();
+        return true;
+    }
 
     private static bool TryGetAdvertisedFunctionName(
         JsonElement tools,
