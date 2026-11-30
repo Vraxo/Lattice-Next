@@ -34,21 +34,19 @@ concepts[32]{id,label,kind}:
   ball-hits-brick,ball hits brick,Individual
   ball-crosses-bottom,ball crosses bottom boundary,Individual
   brick-scoring,brick contact awards a point,Individual
-lexemes[11]{form,concept,partOfSpeech}:
+lexemes[9]{form,concept,partOfSpeech}:
   Breakout,breakout,proper-noun
   brick-breaking game,breakout,noun
   single-player brick-breaking game,breakout,noun
   paddle-and-ball brick game,breakout,noun
   paddle left control,paddle-left-control,noun
   paddle right control,paddle-right-control,noun
-  left arrow key,left-arrow-key,noun
-  right arrow key,right-arrow-key,noun
   brick,brick-one,noun
   paddle,paddle,noun
   ball,ball,noun
 relations[0]:
 definitions[0]:
-relationAssertions[160]{subject,relation,object}:
+relationAssertions[154]{subject,relation,object}:
   breakout,instance-of,game
   breakout-player,instance-of,player
   breakout-field,instance-of,playing-field
@@ -188,12 +186,6 @@ relationAssertions[160]{subject,relation,object}:
   clear-one-brick-condition,winning-condition-requires-objective,breakout-objective
   clear-one-brick-condition,winning-condition-targets-score,player-score
   breakout-target-score-termination,termination-condition-stops-game,breakout
-  x-axis,coordinate-axis-has-positive-direction,positive-direction
-  y-axis,coordinate-axis-has-positive-direction,downward-direction
-  positive-direction,movement-direction-opposite,negative-direction
-  negative-direction,movement-direction-opposite,positive-direction
-  upward-direction,movement-direction-opposite,downward-direction
-  downward-direction,movement-direction-opposite,upward-direction
   breakout-top-boundary,instance-of,game-boundary
   left-boundary,instance-of,game-boundary
   right-boundary,instance-of,game-boundary
