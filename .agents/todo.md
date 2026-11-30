@@ -95,3 +95,23 @@ The knowledge base must describe what the game is and how it works, not how to w
 **Section exit:** The short-prompt goal is demonstrated end to end, all behavioral and anti-shortcut checks pass, and there are no hidden prerequisites deferred to another roadmap.
 
 **Result:** Merged in [PR #648](https://github.com/Vraxo/Lattice-Next/pull/648). The three frozen prompts generate through normal session submission and execute unchanged in the headless harness; the detailed Pong suite covers collision, scoring/reset, winning, rendering, and cleanup. Override/rejection, Breakout reuse, and anti-shortcut tests pass. The architecture and acceptance docs record the verified path and limitations. The merged main commit passed the full Release/.NET/Python suite in [CI run 46419057159](https://github.com/Vraxo/Lattice-Next/actions/runs/46419057159). Full Breakout runtime generation is outside scope.
+
+---
+
+## 6. OpenAI function tool-call interoperability
+
+### Goal
+
+Allow OpenAI Chat Completions clients to receive genuine function tool-call responses from Lattice's existing declarative tool capabilities. Reuse manifest-declared intents and the shared tool contracts; do not invent an LLM-based tool selector or execute client-owned tools on the server.
+
+- [x] Discover the same external tool manifests from the server that the REPL uses.
+- [x] Resolve a user message through the generic manifest intent resolver and return a standard OpenAI `assistant.tool_calls` response when the matching function is advertised by the client.
+- [x] Emit the corresponding tool-call fields and `finish_reason: "tool_calls"` in streamed responses.
+- [x] Test matching, unadvertised-function rejection, and streamed tool-call framing.
+- [x] Document the constrained matching behavior and current multi-turn limitations.
+- [ ] Preserve assistant tool-call history and ingest matching `role: "tool"` results on follow-up requests without repeating the same tool call.
+- [ ] Represent tool observations as sourced context that Lattice can reason over in the subsequent assistant turn.
+- [ ] Honor forced function `tool_choice`, parallel tool calls, and multiple recognized calls where the runtime can justify them.
+- [ ] Verify a complete tool-call round trip with a real OpenAI-compatible client, then document the exact supported client behavior.
+
+**Current result:** The server can return a standards-shaped function tool call when a manifest intent matches and the corresponding function is advertised. This is deterministic phrase matching, not general model-based tool selection. The server does not execute the function, and tool-result messages are not yet integrated into Lattice reasoning; full agent/tool/result loops remain incomplete.
