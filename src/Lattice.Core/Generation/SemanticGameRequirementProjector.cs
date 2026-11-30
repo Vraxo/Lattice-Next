@@ -29,22 +29,28 @@ public static class SemanticGameRequirementProjector
 
         var requirements = ImmutableArray.CreateBuilder<ProgramRequirement>();
         var identifiers = new HashSet<string>(StringComparer.Ordinal);
-        if (!profile.Relations.IsDefaultOrEmpty)
+        var relationFacts = profile.Relations
+            .DistinctBy(assertion => (assertion.Subject, assertion.Relation, assertion.Object))
+            .OrderBy(assertion => assertion.Subject, StringComparer.Ordinal)
+            .ThenBy(assertion => assertion.Relation, StringComparer.Ordinal)
+            .ThenBy(assertion => assertion.Object, StringComparer.Ordinal)
+            .ToArray();
+        foreach (var (chunk, index) in relationFacts.Chunk(64).Select((chunk, index) => (chunk, index)))
         {
-            var variable = CreateIdentifier(profile.Game.Id + "_relationships");
+            var variable = CreateIdentifier(profile.Game.Id + "_relationships_" + index.ToString(CultureInfo.InvariantCulture));
             if (!identifiers.Add(variable))
             {
                 error = $"The game profile maps more than one value to '{variable}'.";
                 return false;
             }
 
-            var relationFacts = string.Join("\n", profile.Relations
-                .DistinctBy(assertion => (assertion.Subject, assertion.Relation, assertion.Object))
-                .OrderBy(assertion => assertion.Subject, StringComparer.Ordinal)
-                .ThenBy(assertion => assertion.Relation, StringComparer.Ordinal)
-                .ThenBy(assertion => assertion.Object, StringComparer.Ordinal)
-                .Select(assertion => $"{assertion.Subject} {assertion.Relation} {assertion.Object}"));
-            requirements.Add(new AssignmentRequirement(variable, new SemanticTextExpression(relationFacts)));
+            var members = chunk.Select(assertion => (SemanticExpression)new SemanticRecordLiteralExpression(
+            [
+                new SemanticRecordEntry("subject", new SemanticTextExpression(assertion.Subject)),
+                new SemanticRecordEntry("relation", new SemanticTextExpression(assertion.Relation)),
+                new SemanticRecordEntry("object", new SemanticTextExpression(assertion.Object))
+            ])).ToImmutableArray();
+            requirements.Add(new AssignmentRequirement(variable, new SemanticListLiteralExpression(members)));
         }
 
         var appliedOverrides = new HashSet<string>(StringComparer.Ordinal);

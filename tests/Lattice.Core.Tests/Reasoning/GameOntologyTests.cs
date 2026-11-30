@@ -39,10 +39,17 @@ public sealed class GameOntologyTests
             requirement is AssignmentRequirement assignment &&
             assignment.VariableName == "left_score_winning_score_value" &&
             assignment.Value is SemanticNumberExpression { Value: "15" });
-        var projectedRelationships = Assert.IsType<SemanticTextExpression>(
-            Assert.Single(program.Requirements.OfType<AssignmentRequirement>()
-                .Where(assignment => assignment.VariableName == "pong_relationships")).Value);
-        Assert.Contains("left-up-control control-activated-by w-key", projectedRelationships.Value, StringComparison.Ordinal);
+        var projectedRelationships = program.Requirements.OfType<AssignmentRequirement>()
+            .Where(assignment => assignment.VariableName.StartsWith("pong_relationships_", StringComparison.Ordinal))
+            .SelectMany(assignment => Assert.IsType<SemanticListLiteralExpression>(assignment.Value).Items)
+            .OfType<SemanticRecordLiteralExpression>();
+        Assert.Contains(projectedRelationships, record =>
+            record.Entries.Any(entry => entry.Name == "subject" &&
+                entry.Value is SemanticTextExpression { Value: "left-up-control" }) &&
+            record.Entries.Any(entry => entry.Name == "relation" &&
+                entry.Value is SemanticTextExpression { Value: "control-activated-by" }) &&
+            record.Entries.Any(entry => entry.Name == "object" &&
+                entry.Value is SemanticTextExpression { Value: "w-key" }));
         var languageLoader = new GenerationLanguagePackLoader();
         Assert.True(languageLoader.TryLoadEmbedded(out var packs, out projectionError), projectionError);
         Assert.True(SemanticProgramPlanner.TryPlan(program, packs["python"], out var statements, out projectionError), projectionError);
