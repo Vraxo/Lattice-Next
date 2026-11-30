@@ -181,6 +181,14 @@ public sealed class GameOntologyTests
         Assert.Contains(interactionReturn.Entries, entry => entry.Name == "alternate_ball_crosses_left_goal_occurred");
         Assert.Contains(interactions.Parameters, parameter =>
             parameter.Name == "alternate_pong_ball_entity_x_position_pixels");
+        Assert.True(SemanticGameProgramComposer.TryCreateFromRequest(alternateProfile, null,
+            out var alternateProgram, out error), error);
+        Assert.Contains(alternateProgram!.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "advance_game_state" &&
+            function.Parameters.Any(parameter => parameter.Name == "alternate_left_score_current_score_value"));
+        Assert.Contains(alternateProgram.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "is_game_active" &&
+            function.Parameters.Any(parameter => parameter.Name == "alternate_left_score_winning_score_value"));
     }
 
     [Fact]
