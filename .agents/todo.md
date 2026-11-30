@@ -37,33 +37,33 @@ The knowledge base must describe what the game is and how it works, not how to w
 
 **Section exit:** We have reproducible short-prompt failures, a known reuse path, and a guard that distinguishes domain knowledge from hard-coded solutions.
 
-**Result:** The three frozen prompts reproducibly produce no program through the ordinary session path; the existing detailed behavioral reference is retained. The path trace and allowed-fact/forbidden-shortcut tests pass in CI run [46364818489](https://github.com/Vraxo/Lattice-Next/actions/runs/46364818489).
+**Result:** The three frozen prompts reproducibly return `Rejected` with no utterances through the ordinary session path; the existing detailed behavioral reference is retained. The path trace and allowed-fact/forbidden-shortcut tests pass in CI run [46365060767](https://github.com/Vraxo/Lattice-Next/actions/runs/46365060767); exact baseline assertions are now encoded in the test suite.
 
 ## 2. Add a reusable game ontology
 
-- [ ] Audit existing geometry, motion, interaction, mechanics, and scoring concepts; list what can be reused without modification.
-- [ ] Add only the missing general game types, such as game, player, playing field, game entity, control, game state, objective, score, and winning condition.
-- [ ] Add lexical forms and ordinary synonyms for the new general concepts so different natural phrasings resolve to the same concepts.
-- [ ] Add typed relation signatures for a game's players/entities, an entity's field and controls, movement, collision, scoring, objectives, and termination conditions.
-- [ ] Add only the numeric properties needed to express reusable game configuration, such as dimensions, movement speed, and a winning score; reuse existing numeric property support.
-- [ ] Add focused loader and reasoner tests for memberships, relation typing, lexical resolution, and numeric assertions.
+- [x] Audit existing geometry, motion, interaction, mechanics, and scoring concepts; list what can be reused without modification.
+- [x] Add only the missing general game types, such as game, player, playing field, game entity, control, game state, objective, score, and winning condition.
+- [x] Add lexical forms and ordinary synonyms for the new general concepts so different natural phrasings resolve to the same concepts.
+- [x] Add typed relation signatures for a game's players/entities, an entity's field and controls, movement, collision, scoring, objectives, and termination conditions.
+- [x] Add only the numeric properties needed to express reusable game configuration, such as dimensions, movement speed, and a winning score; reuse existing numeric property support.
+- [x] Add focused loader and reasoner tests for memberships, relation typing, lexical resolution, and numeric assertions.
 
 **Section exit:** The world model can represent and resolve basic game concepts and their relationships without knowing anything about Pong or Python.
 
-**Result:** Pending.
+**Result:** `games.toon` adds the reusable ontology, reuses the existing entity hierarchy and geometric-object type, and validates typed relations/numeric properties through the world-model loader and reasoner. Focused tests pass in CI run [46365060767](https://github.com/Vraxo/Lattice-Next/actions/runs/46365060767).
 
 ## 3. Describe Pong as facts, not as a program
 
-- [ ] Add Pong as a game individual with lexical forms for "Pong" and the paddle-and-ball game description.
-- [ ] Describe its two players, playing field, paddles, and ball using the general game relations.
-- [ ] Describe paddle controls and the ball/paddle/wall interactions using reusable control, movement, and collision concepts.
-- [ ] Describe the scoring rule and winning condition as domain relationships, not ordered programming steps.
-- [ ] Add sensible default values for field size, controls, movement, and winning score as typed data assertions.
-- [ ] Test that the reasoner retrieves the complete Pong profile and its defaults, and that the domain file contains no source text or generation-step sequence.
+- [x] Add Pong as a game individual with lexical forms for "Pong" and the paddle-and-ball game description.
+- [x] Describe its two players, playing field, paddles, and ball using the general game relations.
+- [x] Describe paddle controls and the ball/paddle/wall interactions using reusable control, movement, and collision concepts.
+- [x] Describe the scoring rule and winning condition as domain relationships, not ordered programming steps.
+- [x] Add sensible default values for field size, controls, movement, and winning score as typed data assertions.
+- [x] Test that the reasoner retrieves the complete Pong profile and its defaults, and that the domain file contains no source text or generation-step sequence.
 
 **Section exit:** Lattice can answer what Pong is, what participates in it, how its rules work, and which defaults apply—without containing instructions for implementing it.
 
-**Result:** Pending.
+**Result:** `pong.toon` now stores the game, players, entities, controls, interactions, scoring/winning conditions, and numeric defaults as semantic facts. Loader/reasoner profile tests and the anti-shortcut scan pass in CI run [46365060767](https://github.com/Vraxo/Lattice-Next/actions/runs/46365060767).
 
 ## 4. Turn game knowledge into ordinary program requirements
 

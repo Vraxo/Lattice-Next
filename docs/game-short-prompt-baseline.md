@@ -70,11 +70,9 @@ route is needed.
 ## Baseline verification
 
 CI run [46364818489](https://github.com/Vraxo/Lattice-Next/actions/runs/46364818489)
-passed the Release build and full .NET/Python suite. The three frozen prompts
-were each submitted through the normal session entry point and none returned a
-`TaskCompleted` program at baseline. The test deliberately records no more than
-that observable result; it does not label a parser fallback as an explicit
-rejection. The detailed Pong interpretation and headless execution tests remain
-intact and passed in the same run. The anti-shortcut tests passed with game
-vocabulary/semantic facts allowed in domain knowledge and representative routes,
-source, and recipe patterns rejected.
+passed the Release build and full .NET/Python suite. The three frozen prompts were each submitted through the normal session entry
+point. All three returned `Rejected` with no utterances and no generated
+program. The baseline test asserts these exact outcomes. The detailed Pong
+interpretation and headless execution tests remain intact. The anti-shortcut
+tests pass with game vocabulary/semantic facts allowed in domain knowledge and
+representative routes, source, and recipe patterns rejected.
