@@ -465,12 +465,13 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
     {
         value = 0;
 
-        return observation is not null &&
-            decimal.TryParse(
-                observation.Content,
-                NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture,
-                out value);
+        if (!ToolObservationEvidenceParser.TryCreateNumeric(observation, out var evidence))
+        {
+            return false;
+        }
+
+        value = evidence.NumericValue;
+        return true;
     }
 
     private static string FormatResponse(
