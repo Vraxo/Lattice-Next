@@ -15,7 +15,7 @@ public static class SemanticGameLoopRequirementProjector
         FunctionRequirement gameActiveFunction,
         out FunctionRequirement? gameLoopFunction,
         out string? error) =>
-        TryCreate(frameFunction, stateUpdater, gameActiveFunction, null, null,
+        TryCreate(frameFunction, stateUpdater, gameActiveFunction, null, null, null,
             out gameLoopFunction, out error);
 
     public static bool TryCreate(
@@ -24,6 +24,18 @@ public static class SemanticGameLoopRequirementProjector
         FunctionRequirement gameActiveFunction,
         FunctionRequirement? controlReader,
         SemanticExpression? inputStateExpression,
+        out FunctionRequirement? gameLoopFunction,
+        out string? error) =>
+        TryCreate(frameFunction, stateUpdater, gameActiveFunction, controlReader, inputStateExpression, null,
+            out gameLoopFunction, out error);
+
+    public static bool TryCreate(
+        FunctionRequirement frameFunction,
+        FunctionRequirement stateUpdater,
+        FunctionRequirement gameActiveFunction,
+        FunctionRequirement? controlReader,
+        SemanticExpression? inputStateExpression,
+        FunctionRequirement? renderFunction,
         out FunctionRequirement? gameLoopFunction,
         out string? error)
     {
@@ -37,6 +49,7 @@ public static class SemanticGameLoopRequirementProjector
             stateUpdater.Name != "advance_game_state" ||
             gameActiveFunction.Name != "is_game_active" ||
             gameActiveFunction.ReturnKind != SemanticValueKind.Boolean ||
+            (renderFunction is not null && renderFunction.Name != "render_game_state") ||
             stateUpdater.Body.IsDefaultOrEmpty ||
             stateUpdater.Body[^1] is not ReturnRequirement returned ||
             returned.Value is not SemanticRecordLiteralExpression stateRecord)
@@ -81,7 +94,8 @@ public static class SemanticGameLoopRequirementProjector
         var controlNames = controlEntries.Select(entry => entry.Name).ToHashSet(StringComparer.Ordinal);
         var parameters = new Dictionary<string, FunctionParameter>(StringComparer.Ordinal);
         foreach (var parameter in frameFunction.Parameters.Where(parameter => !controlNames.Contains(parameter.Name))
-                     .Concat(gameActiveFunction.Parameters))
+                     .Concat(gameActiveFunction.Parameters)
+                     .Concat(renderFunction?.Parameters ?? ImmutableArray<FunctionParameter>.Empty))
         {
             if (parameters.TryGetValue(parameter.Name, out var existing) && existing.Kind != parameter.Kind)
             {
@@ -121,6 +135,13 @@ public static class SemanticGameLoopRequirementProjector
                 new SemanticSubscriptExpression(
                     new SemanticNameExpression("next_game_state"),
                     new SemanticTextExpression(field.Name))));
+        }
+
+        if (renderFunction is not null)
+        {
+            body.Add(new CallRequirement(renderFunction.Name, renderFunction.Parameters
+                .Select(parameter => (SemanticExpression)new SemanticNameExpression(parameter.Name))
+                .ToImmutableArray()));
         }
 
         var loop = new WhileRequirement(

@@ -262,7 +262,8 @@ public sealed class GameOntologyTests
         };
         Assert.True(SemanticGameProgramComposer.TryCreateFromRequest(profile!,
             "Create a Pong game.", keyboardBindings, new SemanticApiExpression("pygame-keys"),
-            out var inputProgram, out error), error);
+            new SemanticGameGraphicsApiContracts("pygame-draw-rectangle", "pygame-draw-circle",
+                "pygame-surface-fill", "pygame-present"), out var inputProgram, out error), error);
         var inputRequirements = inputProgram!.Requirements.Insert(0, new ImportRequirement("pygame"));
         Assert.True(SemanticProgramPlanner.TryPlan(new SemanticProgram(inputRequirements), packs["python"],
             out var inputStatements, out error), error);
@@ -271,6 +272,11 @@ public sealed class GameOntologyTests
         Assert.Contains("game_input_state[pygame.K_w]", inputSource, StringComparison.Ordinal);
         Assert.Contains("current_game_controls = read_game_controls(pygame.key.get_pressed())", inputSource, StringComparison.Ordinal);
         Assert.Contains("current_game_controls[\"w_key_pressed\"]", inputSource, StringComparison.Ordinal);
+        Assert.Contains("def render_game_state(", inputSource, StringComparison.Ordinal);
+        Assert.Contains("pygame.draw.rect(", inputSource, StringComparison.Ordinal);
+        Assert.Contains("pygame.draw.circle(", inputSource, StringComparison.Ordinal);
+        Assert.Contains("pygame.display.flip()", inputSource, StringComparison.Ordinal);
+        Assert.Contains("render_game_state(", inputSource, StringComparison.Ordinal);
 
         Assert.False(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
             "Set the field width to 900 and 1000.", out _, out error));

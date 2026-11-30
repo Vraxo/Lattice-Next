@@ -26,6 +26,20 @@ public static class SemanticGameProgramComposer
         IReadOnlyDictionary<string, SemanticExpression>? inputBindings,
         SemanticExpression? inputStateExpression,
         out SemanticProgram? program,
+        out string? error) =>
+        TryCreateFromRequest(profile, request, inputBindings, inputStateExpression, null, out program, out error);
+
+    /// <summary>
+    /// Creates mechanics, input, and optional graphics requirements. Drawing contracts and input expressions
+    /// are supplied by the selected language/API knowledge, never inferred from game names.
+    /// </summary>
+    public static bool TryCreateFromRequest(
+        SemanticGameProfile profile,
+        string? request,
+        IReadOnlyDictionary<string, SemanticExpression>? inputBindings,
+        SemanticExpression? inputStateExpression,
+        SemanticGameGraphicsApiContracts? graphicsApiContracts,
+        out SemanticProgram? program,
         out string? error)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -92,8 +106,20 @@ public static class SemanticGameProgramComposer
             return false;
         }
 
+        FunctionRequirement? renderFunction = null;
+        if (graphicsApiContracts is not null &&
+            !SemanticGameRenderRequirementProjector.TryCreate(profile,
+                graphicsApiContracts.RectangleDraw,
+                graphicsApiContracts.CircleDraw,
+                graphicsApiContracts.ClearSurface,
+                graphicsApiContracts.PresentSurface,
+                out renderFunction, out error))
+        {
+            return false;
+        }
+
         if (!SemanticGameLoopRequirementProjector.TryCreate(frameFunction, scoringFunction, activeFunction,
-                controlReader, inputStateExpression, out var gameLoopFunction, out error) || gameLoopFunction is null)
+                controlReader, inputStateExpression, renderFunction, out var gameLoopFunction, out error) || gameLoopFunction is null)
         {
             return false;
         }
@@ -108,6 +134,10 @@ public static class SemanticGameProgramComposer
             requirements.Add(controlReader);
         }
         requirements.Add(frameFunction);
+        if (renderFunction is not null)
+        {
+            requirements.Add(renderFunction);
+        }
         requirements.Add(gameLoopFunction);
         program = new SemanticProgram(requirements.ToImmutable());
         error = null;
