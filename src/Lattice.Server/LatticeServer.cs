@@ -149,6 +149,8 @@ public static class LatticeServer
                     : Results.NotFound();
             });
 
+        OpenAiChatCompletionApi.MapEndpoints(app);
+
         return app;
     }
 
