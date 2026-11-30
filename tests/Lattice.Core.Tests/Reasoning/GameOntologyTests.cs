@@ -192,6 +192,31 @@ public sealed class GameOntologyTests
     }
 
     [Fact]
+    public void Explicit_declared_control_input_binding_overrides_the_profile_default()
+    {
+        var json = ComposeModel(includeNumericExample: false);
+        Assert.True(new SemanticWorldModelLoader().TryLoad(json, out var model, out var error), error);
+        var world = model!;
+        var reasoner = new SemanticWorldModelReasoner(world);
+        Assert.True(SemanticGameProfileResolver.TryResolve(world, reasoner, "Create a Pong game.", out var profile));
+
+        Assert.True(SemanticGameControlInputOverrideResolver.TryApply(profile!,
+            "Create a Pong game and change left-up-control to up-arrow-key.",
+            out var resolved, out error), error);
+        Assert.Equal("up-arrow-key", Assert.Single(resolved!.Relations
+            .Where(assertion => assertion.Subject == "left-up-control" &&
+                assertion.Relation == "control-activated-by")).Object);
+        Assert.Equal("w-key", Assert.Single(profile!.Relations
+            .Where(assertion => assertion.Subject == "left-up-control" &&
+                assertion.Relation == "control-activated-by")).Object);
+
+        Assert.False(SemanticGameControlInputOverrideResolver.TryApply(profile,
+            "Create a Pong game and set left-up-control to w-key and left-up-control to s-key.",
+            out _, out error));
+        Assert.Contains("conflicting input bindings", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Explicit_numeric_property_values_override_profile_defaults_without_guessing()
     {
         var json = ComposeModel(includeNumericExample: false);

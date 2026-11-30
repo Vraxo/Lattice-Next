@@ -125,6 +125,42 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
     }
 
     [Fact]
+    public async Task Explicit_declared_control_override_changes_the_generated_input_behavior()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+        var response = await session.SubmitAsync(
+            "Create a Pong game and change left-up-control to up-arrow-key.");
+        var generated = Assert.Single(response.Utterances);
+        Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, generated.Kind);
+
+        await Execute(ExtractProgram(generated), "", """
+            import sys, pygame
+            state = {}
+            event_reads = []
+            def events():
+                event_reads.append(True)
+                return [pygame.event.Event(pygame.QUIT)] if len(event_reads) == 2 else []
+            pygame.event.get = events
+            pygame.key.get_pressed = lambda: {
+                pygame.K_w: False, pygame.K_s: False,
+                pygame.K_UP: True, pygame.K_DOWN: False
+            }
+            class Clock:
+                def tick(self, frame_rate):
+                    assert frame_rate == 60
+                    return 16
+            pygame.time.Clock = Clock
+            exec(compile(sys.argv[1], '<control-override>', 'exec'), state)
+            final_state = state['final_game_state']
+            assert final_state['left_paddle_entity_y_position_pixels'] == 205, final_state
+            assert final_state['right_paddle_entity_y_position_pixels'] == 205, final_state
+            assert len(event_reads) == 2, event_reads
+            assert not pygame.get_init()
+            """);
+    }
+
+    [Fact]
     public async Task Game_profile_mention_without_program_creation_intent_does_not_generate_code()
     {
         var client = new LatticeRuntimeClient();

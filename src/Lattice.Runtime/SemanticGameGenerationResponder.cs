@@ -30,6 +30,12 @@ internal static class SemanticGameGenerationResponder
             return false;
         }
 
+        if (!SemanticGameControlInputOverrideResolver.TryApply(profile, input,
+                out var resolvedProfile, out _) || resolvedProfile is null)
+        {
+            return false;
+        }
+
         // Pygame is the currently embedded interactive-game API adapter. The game profile remains language
         // neutral; a later adapter can be selected by the same language-pack capability boundary.
         var loader = new GenerationLanguagePackLoader();
@@ -57,11 +63,11 @@ internal static class SemanticGameGenerationResponder
         }
 
         var pack = pygamePacks[0];
-        if (!TryCreatePygameBindings(profile, out var inputBindings, out var apiContracts, out var error) ||
-            !SemanticGameProgramComposer.TryCreateFromRequest(profile, input,
+        if (!TryCreatePygameBindings(resolvedProfile, out var inputBindings, out var apiContracts, out var error) ||
+            !SemanticGameProgramComposer.TryCreateFromRequest(resolvedProfile, input,
                 inputBindings, new SemanticApiExpression("pygame-keys"), apiContracts,
                 out var projected, out error) || projected is null ||
-            !TryAddRuntimeEntryPoint(profile, projected, pack, out var source, out error))
+            !TryAddRuntimeEntryPoint(resolvedProfile, projected, pack, out var source, out error))
         {
             return false;
         }
