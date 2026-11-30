@@ -14,6 +14,17 @@ public static class SemanticGameLoopRequirementProjector
         FunctionRequirement stateUpdater,
         FunctionRequirement gameActiveFunction,
         out FunctionRequirement? gameLoopFunction,
+        out string? error) =>
+        TryCreate(frameFunction, stateUpdater, gameActiveFunction, null, null,
+            out gameLoopFunction, out error);
+
+    public static bool TryCreate(
+        FunctionRequirement frameFunction,
+        FunctionRequirement stateUpdater,
+        FunctionRequirement gameActiveFunction,
+        FunctionRequirement? controlReader,
+        SemanticExpression? inputStateExpression,
+        out FunctionRequirement? gameLoopFunction,
         out string? error)
     {
         ArgumentNullException.ThrowIfNull(frameFunction);
@@ -34,8 +45,43 @@ public static class SemanticGameLoopRequirementProjector
             return false;
         }
 
+        ImmutableArray<SemanticRecordEntry> controlEntries = ImmutableArray<SemanticRecordEntry>.Empty;
+        if ((controlReader is null) != (inputStateExpression is null))
+        {
+            error = "Game-control reading requires both a control reader and an input-state expression.";
+            return false;
+        }
+
+        if (controlReader is not null &&
+            (controlReader.Name != "read_game_controls" ||
+             controlReader.Parameters.Length != 1 ||
+             controlReader.Parameters[0].Name != "game_input_state" ||
+             controlReader.Body.IsDefaultOrEmpty ||
+             controlReader.Body[^1] is not ReturnRequirement controlsReturned ||
+             controlsReturned.Value is not SemanticRecordLiteralExpression controlsRecord ||
+             inputStateExpression is null || !SemanticExpressionAnalysis.IsValid(inputStateExpression)))
+        {
+            error = "The control reader must accept one input state and return a control record.";
+            return false;
+        }
+
+        if (controlReader is not null)
+        {
+            controlEntries = ((SemanticRecordLiteralExpression)((ReturnRequirement)controlReader.Body[^1]).Value).Entries;
+            var frameNames = frameFunction.Parameters.Select(parameter => parameter.Name)
+                .ToHashSet(StringComparer.Ordinal);
+            if (controlEntries.IsDefaultOrEmpty || controlEntries.Any(entry =>
+                    !frameNames.Contains(entry.Name) || !SemanticExpressionAnalysis.IsValid(entry.Value)))
+            {
+                error = "The control reader returns an input that the frame function does not consume.";
+                return false;
+            }
+        }
+
+        var controlNames = controlEntries.Select(entry => entry.Name).ToHashSet(StringComparer.Ordinal);
         var parameters = new Dictionary<string, FunctionParameter>(StringComparer.Ordinal);
-        foreach (var parameter in frameFunction.Parameters.Concat(gameActiveFunction.Parameters))
+        foreach (var parameter in frameFunction.Parameters.Where(parameter => !controlNames.Contains(parameter.Name))
+                     .Concat(gameActiveFunction.Parameters))
         {
             if (parameters.TryGetValue(parameter.Name, out var existing) && existing.Kind != parameter.Kind)
             {
@@ -50,9 +96,20 @@ public static class SemanticGameLoopRequirementProjector
             .Select(parameter => (SemanticExpression)new SemanticNameExpression(parameter.Name))
             .ToImmutableArray();
         var frameArguments = frameFunction.Parameters
-            .Select(parameter => (SemanticExpression)new SemanticNameExpression(parameter.Name))
+            .Select(parameter => controlNames.Contains(parameter.Name)
+                ? (SemanticExpression)new SemanticSubscriptExpression(
+                    new SemanticNameExpression("current_game_controls"),
+                    new SemanticTextExpression(parameter.Name))
+                : new SemanticNameExpression(parameter.Name))
             .ToImmutableArray();
         var body = ImmutableArray.CreateBuilder<ProgramRequirement>();
+        if (controlReader is not null)
+        {
+            body.Add(new AssignmentRequirement(
+                "current_game_controls",
+                new SemanticFunctionCallExpression(controlReader.Name, [inputStateExpression!])));
+        }
+
         body.Add(new AssignmentRequirement(
             "next_game_state",
             new SemanticFunctionCallExpression(frameFunction.Name, frameArguments)));

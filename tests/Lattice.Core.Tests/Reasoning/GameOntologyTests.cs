@@ -253,6 +253,25 @@ public sealed class GameOntologyTests
         Assert.Contains("pong_ball_x_axis_velocity_per_frame = 7", composedSource, StringComparison.Ordinal);
         Assert.Contains("right_score_current_score_value += 2", composedSource, StringComparison.Ordinal);
 
+        var keyboardBindings = new Dictionary<string, SemanticExpression>(StringComparer.Ordinal)
+        {
+            ["w-key"] = new SemanticApiExpression("pygame-key-w"),
+            ["s-key"] = new SemanticApiExpression("pygame-key-s"),
+            ["up-arrow-key"] = new SemanticApiExpression("pygame-key-up"),
+            ["down-arrow-key"] = new SemanticApiExpression("pygame-key-down")
+        };
+        Assert.True(SemanticGameProgramComposer.TryCreateFromRequest(profile!,
+            "Create a Pong game.", keyboardBindings, new SemanticApiExpression("pygame-keys"),
+            out var inputProgram, out error), error);
+        var inputRequirements = inputProgram!.Requirements.Insert(0, new ImportRequirement("pygame"));
+        Assert.True(SemanticProgramPlanner.TryPlan(new SemanticProgram(inputRequirements), packs["python"],
+            out var inputStatements, out error), error);
+        var inputSource = SemanticProgramPlanner.Render(inputStatements);
+        Assert.Contains("def read_game_controls(game_input_state):", inputSource, StringComparison.Ordinal);
+        Assert.Contains("game_input_state[pygame.K_w]", inputSource, StringComparison.Ordinal);
+        Assert.Contains("current_game_controls = read_game_controls(pygame.key.get_pressed())", inputSource, StringComparison.Ordinal);
+        Assert.Contains("current_game_controls[\"w_key_pressed\"]", inputSource, StringComparison.Ordinal);
+
         Assert.False(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
             "Set the field width to 900 and 1000.", out _, out error));
         Assert.Contains("more than one explicit value", error, StringComparison.Ordinal);

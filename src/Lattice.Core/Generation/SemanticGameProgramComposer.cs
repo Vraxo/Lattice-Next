@@ -13,6 +13,19 @@ public static class SemanticGameProgramComposer
         SemanticGameProfile profile,
         string? request,
         out SemanticProgram? program,
+        out string? error) =>
+        TryCreateFromRequest(profile, request, null, null, out program, out error);
+
+    /// <summary>
+    /// Creates game requirements with optional selected-language expressions for sampling each declared input.
+    /// API-specific state retrieval and imports are supplied by the caller's language/API knowledge.
+    /// </summary>
+    public static bool TryCreateFromRequest(
+        SemanticGameProfile profile,
+        string? request,
+        IReadOnlyDictionary<string, SemanticExpression>? inputBindings,
+        SemanticExpression? inputStateExpression,
+        out SemanticProgram? program,
         out string? error)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -65,8 +78,22 @@ public static class SemanticGameProgramComposer
             return false;
         }
 
+        FunctionRequirement? controlReader = null;
+        if ((inputBindings is null) != (inputStateExpression is null))
+        {
+            error = "Game input bindings and the selected-language input-state expression must be supplied together.";
+            return false;
+        }
+
+        if (inputBindings is not null &&
+            !SemanticGameControlInputRequirementProjector.TryCreate(profile, inputBindings,
+                out controlReader, out error))
+        {
+            return false;
+        }
+
         if (!SemanticGameLoopRequirementProjector.TryCreate(frameFunction, scoringFunction, activeFunction,
-                out var gameLoopFunction, out error) || gameLoopFunction is null)
+                controlReader, inputStateExpression, out var gameLoopFunction, out error) || gameLoopFunction is null)
         {
             return false;
         }
@@ -76,6 +103,10 @@ public static class SemanticGameProgramComposer
         requirements.Add(interactionFunction);
         requirements.Add(scoringFunction);
         requirements.Add(activeFunction);
+        if (controlReader is not null)
+        {
+            requirements.Add(controlReader);
+        }
         requirements.Add(frameFunction);
         requirements.Add(gameLoopFunction);
         program = new SemanticProgram(requirements.ToImmutable());
