@@ -72,6 +72,36 @@ public static class SemanticGameConfigurationOverrideResolver
             }
         }
 
+        var winningScoreProperties = profile.Configuration
+            .Select(assertion => assertion.Property)
+            .Where(property => property == "winning-score-value")
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (winningScoreProperties.Length == 1)
+        {
+            var winningScoreMentions = Regex.Matches(request,
+                @"(?<![\p{L}\p{N}_])first(?:\s+[\p{L}\p{N}-]+){0,3}\s+to\s+(?<values>-?\d+(?:\.\d+)?)(?:\s+points?)?\s+wins?(?![\p{L}\p{N}_])",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (winningScoreMentions.Count > 1)
+            {
+                error = "The request gives more than one explicit winning score.";
+                return false;
+            }
+
+            if (winningScoreMentions.Count == 1)
+            {
+                var value = winningScoreMentions[0].Groups["values"].Value;
+                if (extracted.TryGetValue(winningScoreProperties[0], out var propertyValue) &&
+                    propertyValue != value)
+                {
+                    error = "The request gives conflicting explicit winning scores.";
+                    return false;
+                }
+
+                extracted[winningScoreProperties[0]] = value;
+            }
+        }
+
         overrides = extracted.ToImmutable();
         return true;
     }

@@ -73,15 +73,15 @@ public sealed class GameOntologyTests
         var world = model!;
         var reasoner = new SemanticWorldModelReasoner(world);
         Assert.True(SemanticGameProfileResolver.TryResolve(world, reasoner,
-            "Create a Pong game with field width of 900 pixels and winning score to 15.", out var profile));
+            "Create a Pong game with field width of 900 pixels; first player to 15 wins.", out var profile));
 
         Assert.True(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
-            "Create a Pong game with field width of 900 pixels and winning score to 15.",
+            "Create a Pong game with field width of 900 pixels; first player to 15 wins.",
             out var overrides, out error), error);
         Assert.Equal("900", overrides["field-width-pixels"]);
         Assert.Equal("15", overrides["winning-score-value"]);
         Assert.True(SemanticGameRequirementProjector.TryCreateFromRequest(profile!,
-            "Create a Pong game with field width of 900 pixels and winning score to 15.",
+            "Create a Pong game with field width of 900 pixels; first player to 15 wins.",
             out var program, out error), error);
         Assert.Contains(program!.Requirements.OfType<AssignmentRequirement>(), assignment =>
             assignment.VariableName == "pong_field_field_width_pixels" &&
