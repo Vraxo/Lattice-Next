@@ -30,8 +30,12 @@ public static class SemanticGameFrameRequirementProjector
             return false;
         }
 
-        var detectorParameters = interactionDetector.Parameters.ToDictionary(
-            parameter => parameter.Name, StringComparer.Ordinal);
+        if (!eventRecord.Entries.All(entry => SemanticExpressionAnalysis.IsBoolean(entry.Value)))
+        {
+            error = "The interaction detector must return only Boolean event predicates.";
+            return false;
+        }
+
         var frameParameters = new Dictionary<string, FunctionParameter>(StringComparer.Ordinal);
         foreach (var parameter in interactionDetector.Parameters.Concat(stateUpdater.Parameters))
         {
@@ -58,9 +62,7 @@ public static class SemanticGameFrameRequirementProjector
         {
             if (eventNames.Contains(parameter.Name))
             {
-                if (!detectorParameters.TryGetValue(parameter.Name, out var detectorParameter) ||
-                    detectorParameter.Kind != SemanticValueKind.Boolean ||
-                    parameter.Kind != SemanticValueKind.Boolean)
+                if (parameter.Kind != SemanticValueKind.Boolean)
                 {
                     error = $"Interaction input '{parameter.Name}' must be Boolean in both frame functions.";
                     return false;
