@@ -32,8 +32,13 @@ public sealed class SemanticGameRequirementProjectorTests
         Assert.True(SemanticGameRequirementProjector.TryCreate(profile, overrides, out var program, out var error), error);
         var assignments = program!.Requirements.Cast<AssignmentRequirement>().ToDictionary(
             assignment => assignment.VariableName, StringComparer.Ordinal);
-        var players = Assert.IsType<SemanticListLiteralExpression>(assignments["maze_game_game_has_player"].Value);
-        Assert.Equal("crystal-player", Assert.IsType<SemanticTextExpression>(Assert.Single(players.Items)).Value);
+        var relationships = Assert.IsType<SemanticListLiteralExpression>(assignments["maze_game_relationships"].Value);
+        var playerRelation = Assert.Single(relationships.Items
+            .OfType<SemanticRecordLiteralExpression>()
+            .Where(record => record.Entries.Any(entry => entry.Name == "relation" &&
+                entry.Value is SemanticTextExpression { Value: "game-has-player" })));
+        Assert.Contains(playerRelation.Entries, entry => entry.Name == "object" &&
+            entry.Value is SemanticTextExpression { Value: "crystal-player" });
         Assert.Equal("2", Assert.IsType<SemanticNumberExpression>(assignments["crystal_player_score_current_score_value"].Value).Value);
         Assert.Equal("1024", Assert.IsType<SemanticNumberExpression>(assignments["maze_board_field_width_pixels"].Value).Value);
 

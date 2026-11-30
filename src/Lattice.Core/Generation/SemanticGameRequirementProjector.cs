@@ -29,21 +29,28 @@ public static class SemanticGameRequirementProjector
 
         var requirements = ImmutableArray.CreateBuilder<ProgramRequirement>();
         var identifiers = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var group in profile.Relations
-            .GroupBy(assertion => (assertion.Subject, assertion.Relation))
-            .OrderBy(group => group.Key.Subject, StringComparer.Ordinal)
-            .ThenBy(group => group.Key.Relation, StringComparer.Ordinal))
+        if (!profile.Relations.IsDefaultOrEmpty)
         {
-            var variable = CreateIdentifier(group.Key.Subject + "_" + group.Key.Relation);
+            var variable = CreateIdentifier(profile.Game.Id + "_relationships");
             if (!identifiers.Add(variable))
             {
-                error = $"The game profile maps more than one relationship to '{variable}'.";
+                error = $"The game profile maps more than one value to '{variable}'.";
                 return false;
             }
 
-            var members = group.Select(assertion => (SemanticExpression)new SemanticTextExpression(assertion.Object))
+            var relationFacts = profile.Relations
+                .DistinctBy(assertion => (assertion.Subject, assertion.Relation, assertion.Object))
+                .OrderBy(assertion => assertion.Subject, StringComparer.Ordinal)
+                .ThenBy(assertion => assertion.Relation, StringComparer.Ordinal)
+                .ThenBy(assertion => assertion.Object, StringComparer.Ordinal)
+                .Select(assertion => (SemanticExpression)new SemanticRecordLiteralExpression(
+                [
+                    new SemanticRecordEntry("subject", new SemanticTextExpression(assertion.Subject)),
+                    new SemanticRecordEntry("relation", new SemanticTextExpression(assertion.Relation)),
+                    new SemanticRecordEntry("object", new SemanticTextExpression(assertion.Object))
+                ]))
                 .ToImmutableArray();
-            requirements.Add(new AssignmentRequirement(variable, new SemanticListLiteralExpression(members)));
+            requirements.Add(new AssignmentRequirement(variable, new SemanticListLiteralExpression(relationFacts)));
         }
 
         var appliedOverrides = new HashSet<string>(StringComparer.Ordinal);
