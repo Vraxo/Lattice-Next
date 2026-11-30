@@ -38,15 +38,13 @@ public static class SemanticGameRequirementProjector
                 return false;
             }
 
-            var relationFacts = profile.Relations
+            var relationFacts = string.Join("\n", profile.Relations
                 .DistinctBy(assertion => (assertion.Subject, assertion.Relation, assertion.Object))
                 .OrderBy(assertion => assertion.Subject, StringComparer.Ordinal)
                 .ThenBy(assertion => assertion.Relation, StringComparer.Ordinal)
                 .ThenBy(assertion => assertion.Object, StringComparer.Ordinal)
-                .Select(assertion => (SemanticExpression)new SemanticTextExpression(
-                    $"{assertion.Subject} {assertion.Relation} {assertion.Object}"))
-                .ToImmutableArray();
-            requirements.Add(new AssignmentRequirement(variable, new SemanticListLiteralExpression(relationFacts)));
+                .Select(assertion => $"{assertion.Subject} {assertion.Relation} {assertion.Object}"));
+            requirements.Add(new AssignmentRequirement(variable, new SemanticTextExpression(relationFacts)));
         }
 
         var appliedOverrides = new HashSet<string>(StringComparer.Ordinal);
