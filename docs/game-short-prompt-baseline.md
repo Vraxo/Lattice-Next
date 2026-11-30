@@ -47,7 +47,7 @@ English understanding or a general game engine.
 
 ## Verified acceptance evidence
 
-CI run [46417578210](https://github.com/Vraxo/Lattice-Next/actions/runs/46417578210)
+CI run [46417966725](https://github.com/Vraxo/Lattice-Next/actions/runs/46417966725)
 passed the Release build and full .NET suite, including Python API/tool and
 headless generated-program checks. On the current branch:
 
