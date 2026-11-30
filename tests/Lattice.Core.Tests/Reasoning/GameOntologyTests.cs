@@ -69,6 +69,17 @@ public sealed class GameOntologyTests
         Assert.Equal(2, movementFunction.Body.OfType<AugmentedAssignmentRequirement>().Count());
         Assert.Contains(movementFunction.Parameters, parameter => parameter.Name == "w_key_pressed");
         Assert.Contains(movementFunction.Parameters, parameter => parameter.Name == "up_arrow_key_pressed");
+        Assert.True(SemanticGameCollisionRequirementProjector.TryAddToUpdateFunction(profile,
+            movementFunction, out var collisionFunction, out projectionError), projectionError);
+        Assert.Equal(8, collisionFunction!.Body.OfType<ConditionalRequirement>().Count());
+        Assert.Contains(collisionFunction.Parameters, parameter => parameter.Name == "ball_hits_top_occurred");
+        Assert.Contains(collisionFunction.Parameters, parameter => parameter.Name == "ball_hits_left_paddle_occurred");
+        var executableRequirements = new SemanticProgram(program.Requirements
+            .AddRange(movementInitialValues)
+            .Add(collisionFunction!));
+        Assert.True(SemanticProgramPlanner.TryPlan(executableRequirements, packs["python"],
+            out var executableStatements, out projectionError), projectionError);
+        Assert.Contains("if ball_hits_top_occurred:", SemanticProgramPlanner.Render(executableStatements), StringComparison.Ordinal);
         Assert.False(SemanticGameProfileResolver.TryResolve(world, reasoner,
             "Make an unsupported space shooter game.", out _));
     }
