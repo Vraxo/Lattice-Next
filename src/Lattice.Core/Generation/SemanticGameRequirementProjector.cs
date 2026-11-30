@@ -50,10 +50,10 @@ public static class SemanticGameRequirementProjector
         var appliedOverrides = new HashSet<string>(StringComparer.Ordinal);
         foreach (var assertion in profile.Configuration)
         {
-            var hasOverride = overrides is not null && overrides.TryGetValue(assertion.Property, out var requestedValue);
-            var value = hasOverride ? requestedValue! : assertion.Value;
-            if (hasOverride)
+            var value = assertion.Value;
+            if (overrides is not null && overrides.TryGetValue(assertion.Property, out var requestedValue))
             {
+                value = requestedValue;
                 appliedOverrides.Add(assertion.Property);
             }
             if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
