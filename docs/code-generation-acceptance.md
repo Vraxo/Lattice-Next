@@ -140,7 +140,7 @@ below records the change and its evidence.
 ## 15.12 — declarative language syntax and API knowledge, no Python-specific shared branches
 
 Syntax, bindings, operations, literal formats, input syntax, conversions, and API spellings live in the packs
-(`knowledge/languages/python.core.json`, `javascript.core.json`) and are validated by `GenerationLanguagePackLoader`
+(`knowledge/languages/python.core.toon`, `javascript.core.json`) and are validated by `GenerationLanguagePackLoader`
 (`SequenceGrammarLoaderTests`, `SequenceKnowledgeGuardTests`). API spellings are the `apiExpressionFormats` table: a
 pack declares the spelling for each contract, and a contract a pack does not declare stays unrealizable rather than
 being emitted with an invented spelling — proved by asking the JavaScript pack for a Blender contract.
@@ -201,9 +201,9 @@ live in three knowledge layers:
 
 | Layer | Files | Holds |
 | --- | --- | --- |
-| world model | `knowledge/domains/*.json` (39 files, including `blender-object-replacement-script.json`) | concepts, relations, lexemes and slots, definitions, assertions, requirement trees |
-| sequence knowledge | `knowledge/sequences/python.core.json` | 245 input rules and 30 validations — how a request's facts are recognized; no token rules and no encodings |
-| language packs | `knowledge/languages/python.core.json`, `javascript.core.json` | productions, bindings, operations, literal and expression formats, API spellings |
+| world model | `knowledge/domains/*.toon` (39 files, including `blender-object-replacement-script.json`) | concepts, relations, lexemes and slots, definitions, assertions, requirement trees |
+| sequence knowledge | `knowledge/sequences/python.core.toon` | 245 input rules and 30 validations — how a request's facts are recognized; no token rules and no encodings |
+| language packs | `knowledge/languages/python.core.toon`, `javascript.core.json` | productions, bindings, operations, literal and expression formats, API spellings |
 
 ## 15.16 — final inventory and counts
 
@@ -258,7 +258,7 @@ What was deleted with them:
   — so `SequenceKnowledgeBase` is now `(InputRules, Validations)` and no longer carries a rendering rule;
 * the loader's rule and encoding readers; `TryLoad` accepts exactly `formatVersion`, `inputRules`, and `validations`, and
   rejects a document that still carries `rules` or `encodings` (or any other unknown field, with the message naming it);
-* the `rules` and `encodings` sections of `knowledge/sequences/python.core.json` (245 input rules and 30 validations remain);
+* the `rules` and `encodings` sections of `knowledge/sequences/python.core.toon` (245 input rules and 30 validations remain);
 * `KnowledgeDrivenGenerationResponder`'s legacy branch (it loads the packs, extracts facts, and calls
   `SemanticProgramPlanner` directly) and `CompositionalTaskParser`'s preflight (it keeps the planner gate alone);
 * `tests/Lattice.Core.Tests/Generation/KnowledgeDrivenSequenceGeneratorTests.cs`, whose 56 extraction facts survive as
@@ -272,7 +272,7 @@ Evidence that no output changed:
 | an expression output is one requirement | `…Plans_an_output_stated_as_an_expression_after_the_assignment_it_reads` and the runtime fixtures that execute `total = 5` / `print(total + 3)` |
 | the same text as before | `PythonProgramGenerationTests.Generates_and_executes_composed_python_programs`, `GeneratedCollectionProgramExecutionTests`, and `CrossLanguageExecutionTests` run the generated programs unchanged |
 | the knowledge stores no program text | `SequenceKnowledgeGuardTests.Stores_no_token_rule_that_could_emit_a_program` and the loader's field whitelist |
-| the loader still loads the shipped document | `SequenceGrammarLoaderTests`, which loads the embedded `python.core.json`, and the guards above, which read the same file |
+| the loader still loads the shipped document | `SequenceGrammarLoaderTests`, which loads the embedded `python.core.toon`, and the guards above, which read the same file |
 
 The one deliberate change in this ticket is structural, not textual: the answer's meaning for an expression output now
 carries `semantic-requirements(…)` like every other family, because the output comes from a requirement instead of from
