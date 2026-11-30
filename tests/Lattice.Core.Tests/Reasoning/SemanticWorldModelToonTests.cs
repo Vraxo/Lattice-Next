@@ -19,8 +19,11 @@ public sealed class SemanticWorldModelToonTests
             relations[2]{id,verb,order,comparisonPriority,subjectKind,objectKind}:
               is-a,is a,0,0,type,type
               instance-of,is an instance of,0,0,individual,type
-            definitions[1]{concept,definitionKind,necessaryConditions,sufficientExpression}:
-              entity,primitive,[],null
+            definitions[1]:
+              - concept: entity
+                definitionKind: primitive
+                necessaryConditions: []
+                sufficientExpression: null
             relationAssertions[0]:
             dataProperties[0]:
             dataAssertions[0]:
