@@ -39,10 +39,17 @@ public sealed class GameOntologyTests
             requirement is AssignmentRequirement assignment &&
             assignment.VariableName == "left_score_winning_score_value" &&
             assignment.Value is SemanticNumberExpression { Value: "15" });
-        var projectedRelationships = program.Requirements.OfType<AssignmentRequirement>()
+        var relationshipAssignments = program.Requirements.OfType<AssignmentRequirement>()
             .Where(assignment => assignment.VariableName.StartsWith("pong_relationships_", StringComparison.Ordinal))
+            .ToArray();
+        Assert.All(relationshipAssignments, assignment =>
+            Assert.InRange(Assert.IsType<SemanticListLiteralExpression>(assignment.Value).Items.Length, 1, 64));
+        var projectedRelationships = relationshipAssignments
             .SelectMany(assignment => Assert.IsType<SemanticListLiteralExpression>(assignment.Value).Items)
-            .OfType<SemanticRecordLiteralExpression>();
+            .OfType<SemanticRecordLiteralExpression>()
+            .ToArray();
+        Assert.Equal(profile!.Relations.DistinctBy(assertion =>
+            (assertion.Subject, assertion.Relation, assertion.Object)).Count(), projectedRelationships.Length);
         Assert.Contains(projectedRelationships, record =>
             record.Entries.Any(entry => entry.Name == "subject" &&
                 entry.Value is SemanticTextExpression { Value: "left-up-control" }) &&
