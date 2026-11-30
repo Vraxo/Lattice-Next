@@ -39,6 +39,11 @@ public sealed class GameOntologyTests
             requirement is AssignmentRequirement assignment &&
             assignment.VariableName == "left_score_winning_score_value" &&
             assignment.Value is SemanticNumberExpression { Value: "15" });
+        Assert.Contains(program.Requirements, requirement =>
+            requirement is AssignmentRequirement assignment &&
+            assignment.VariableName == "left_up_control_control_activated_by" &&
+            assignment.Value is SemanticListLiteralExpression { Items.Length: 1 } values &&
+            values.Items[0] is SemanticTextExpression { Value: "w-key" });
         var languageLoader = new GenerationLanguagePackLoader();
         Assert.True(languageLoader.TryLoadEmbedded(out var packs, out projectionError), projectionError);
         Assert.True(SemanticProgramPlanner.TryPlan(program, packs["python"], out var statements, out projectionError), projectionError);

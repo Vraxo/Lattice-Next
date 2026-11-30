@@ -6,9 +6,9 @@ using Lattice.Core.Reasoning;
 namespace Lattice.Core.Generation;
 
 /// <summary>
-/// Projects typed numeric configuration retrieved from any semantic game profile into ordinary program
-/// assignments. Names are derived from the profile's individual and property IDs; no game identity, API,
-/// language syntax, or stored implementation sequence is consulted.
+/// Projects every retrieved typed relationship and numeric configuration value from any semantic game profile
+/// into ordinary program assignments. Names are derived from the profile's individual, relation, and property
+/// IDs; no game identity, API, language syntax, or stored implementation sequence is consulted.
 /// </summary>
 public static class SemanticGameRequirementProjector
 {
@@ -30,12 +30,11 @@ public static class SemanticGameRequirementProjector
         var requirements = ImmutableArray.CreateBuilder<ProgramRequirement>();
         var identifiers = new HashSet<string>(StringComparer.Ordinal);
         foreach (var group in profile.Relations
-            .Where(assertion => assertion.Subject == profile.Game.Id &&
-                assertion.Relation.StartsWith("game-has-", StringComparison.Ordinal))
-            .GroupBy(assertion => assertion.Relation, StringComparer.Ordinal)
-            .OrderBy(group => group.Key, StringComparer.Ordinal))
+            .GroupBy(assertion => (assertion.Subject, assertion.Relation))
+            .OrderBy(group => group.Key.Subject, StringComparer.Ordinal)
+            .ThenBy(group => group.Key.Relation, StringComparer.Ordinal))
         {
-            var variable = CreateIdentifier(profile.Game.Id + "_" + group.Key);
+            var variable = CreateIdentifier(group.Key.Subject + "_" + group.Key.Relation);
             if (!identifiers.Add(variable))
             {
                 error = $"The game profile maps more than one relationship to '{variable}'.";
