@@ -183,16 +183,20 @@ internal static class OpenAiChatCompletionApi
                     if (call.ValueKind != JsonValueKind.Object ||
                         !call.TryGetProperty("id", out var id) ||
                         id.ValueKind != JsonValueKind.String ||
+                        string.IsNullOrWhiteSpace(id.GetString()) ||
+                        !call.TryGetProperty("type", out var type) ||
+                        type.ValueKind != JsonValueKind.String ||
+                        !string.Equals(type.GetString(), "function", StringComparison.OrdinalIgnoreCase) ||
                         !call.TryGetProperty("function", out var function) ||
                         function.ValueKind != JsonValueKind.Object ||
                         !function.TryGetProperty("name", out var name) ||
-                        name.ValueKind != JsonValueKind.String)
+                        name.ValueKind != JsonValueKind.String ||
+                        string.IsNullOrWhiteSpace(name.GetString()) ||
+                        !pendingCalls.TryAdd(id.GetString()!, name.GetString()!))
                     {
-                        error = "Assistant tool-call history contains an invalid function call.";
+                        error = "Assistant tool-call history contains an invalid or duplicate function call.";
                         return false;
                     }
-
-                    pendingCalls[id.GetString()!] = name.GetString()!;
                 }
 
                 continue;
