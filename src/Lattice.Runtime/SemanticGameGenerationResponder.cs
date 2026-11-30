@@ -59,7 +59,8 @@ internal static class SemanticGameGenerationResponder
         out SemanticGameGraphicsApiContracts graphics,
         out string? error)
     {
-        inputBindings = new Dictionary<string, SemanticExpression>(StringComparer.Ordinal);
+        var resolvedBindings = new Dictionary<string, SemanticExpression>(StringComparer.Ordinal);
+        inputBindings = resolvedBindings;
         graphics = new SemanticGameGraphicsApiContracts(
             "pygame-draw-rectangle", "pygame-draw-circle", "pygame-surface-fill", "pygame-present");
         error = null;
@@ -85,10 +86,10 @@ internal static class SemanticGameGenerationResponder
                 return false;
             }
 
-            inputBindings[input] = new SemanticApiExpression(keyContract);
+            resolvedBindings[input] = new SemanticApiExpression(keyContract);
         }
 
-        if (inputBindings.Count == 0)
+        if (resolvedBindings.Count == 0)
         {
             error = "The game profile does not declare any input controls.";
             return false;
@@ -170,9 +171,41 @@ internal static class SemanticGameGenerationResponder
             .Where(assertion => assertion.Subject == subject && assertion.Property == property)
             .ToArray();
         variable = assertions.Length == 1
-            ? SemanticGameRequirementProjector.CreateIdentifier(subject + "_" + property)
+            ? CreateIdentifier(subject + "_" + property)
             : string.Empty;
         return assertions.Length == 1;
+    }
+
+    private static string CreateIdentifier(string value)
+    {
+        var characters = value.Select(character => char.IsAsciiLetterOrDigit(character)
+            ? char.ToLowerInvariant(character)
+            : '_').ToArray();
+        var builder = new System.Text.StringBuilder(characters.Length);
+        var previousUnderscore = false;
+        foreach (var character in characters)
+        {
+            if (character == '_')
+            {
+                if (!previousUnderscore && builder.Length > 0)
+                {
+                    builder.Append('_');
+                }
+
+                previousUnderscore = true;
+                continue;
+            }
+
+            builder.Append(character);
+            previousUnderscore = false;
+        }
+
+        if (builder.Length == 0 || char.IsAsciiDigit(builder[0]))
+        {
+            builder.Insert(0, "value_");
+        }
+
+        return builder.ToString();
     }
 
     private static CallRequirement ApiCall(string contract) =>
