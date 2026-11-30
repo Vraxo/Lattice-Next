@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="../Lattice.Client/Lattice.Client.csproj" />
     <ProjectReference Include="../Lattice.Runtime/Lattice.Runtime.csproj" />
+    <ProjectReference Include="../Lattice.Tooling.Stdio/Lattice.Tooling.Stdio.csproj" />
   </ItemGroup>
 
 </Project>

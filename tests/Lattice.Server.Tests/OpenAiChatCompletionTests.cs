@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Lattice.Server;
@@ -89,9 +88,10 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
-    public async Task Chat_completions_reject_tool_calls_until_the_runtime_supports_them()
+    public async Task Chat_completions_return_a_function_tool_call_for_a_matching_manifest_intent()
     {
-        await using var app = CreateApp();
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
         await app.StartAsync();
 
         using var http = CreateAuthorizedClient(app);
@@ -100,27 +100,219 @@ public sealed class OpenAiChatCompletionTests
             new
             {
                 model = "lattice-next",
-                messages = new[] { new { role = "user", content = "Hello." } },
+                messages = new[] { new { role = "user", content = "Echo hello from Lattice." } },
                 tools = new[]
                 {
                     new
                     {
                         type = "function",
-                        function = new { name = "read_file", parameters = new { type = "object" } }
+                        function = new
+                        {
+                            name = "echo",
+                            description = "Echoes a message.",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "string" } },
+                                required = new[] { "message" }
+                            }
+                        }
                     }
                 }
             });
+        response.EnsureSuccessStatusCode();
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+        var message = choice.GetProperty("message");
+        var toolCall = message.GetProperty("tool_calls")[0];
+
+        Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
+        Assert.Equal("assistant", message.GetProperty("role").GetString());
+        Assert.Equal(JsonValueKind.Null, message.GetProperty("content").ValueKind);
+        Assert.Equal("function", toolCall.GetProperty("type").GetString());
+        Assert.Equal("echo", toolCall.GetProperty("function").GetProperty("name").GetString());
+
+        using var arguments = JsonDocument.Parse(
+            toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
+        Assert.Equal(
+            "hello from Lattice",
+            arguments.RootElement.GetProperty("message").GetString());
     }
 
-    private static WebApplication CreateApp() =>
+    [Fact]
+    public async Task Chat_completions_do_not_select_a_tool_that_was_not_advertised()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Echo hello." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new { name = "other_function", parameters = new { type = "object" } }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
+        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    [Fact]
+    public async Task Chat_completions_stream_tool_calls_using_openai_chunk_fields()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                stream = true,
+                messages = new[] { new { role = "user", content = "Echo streaming works." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "string" } },
+                                required = new[] { "message" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        var content = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("\"tool_calls\"", content);
+        Assert.Contains("\"finish_reason\":\"tool_calls\"", content);
+        Assert.Contains("data: [DONE]", content);
+    }
+
+    [Fact]
+    public async Task Chat_completions_reject_a_tool_schema_with_a_mismatched_argument_type()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Echo hello from Lattice." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "number" } },
+                                required = new[] { "message" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
+        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    [Fact]
+    public async Task Chat_completions_reject_a_schema_that_requires_unknown_arguments()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Echo hello from Lattice." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    message = new { type = "string" },
+                                    required_extra = new { type = "string" }
+                                },
+                                required = new[] { "message", "required_extra" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
+        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    private static WebApplication CreateApp(string? toolsDirectory = null) =>
         LatticeServer.Build(
             [],
             builder =>
             {
                 builder.WebHost.UseTestServer();
                 builder.Configuration["LATTICE_SERVER_API_KEY"] = "test-secret";
+
+                if (toolsDirectory is not null)
+                {
+                    builder.Configuration["LATTICE_TOOLS_DIR"] = toolsDirectory;
+                }
             });
 
     private static HttpClient CreateAuthorizedClient(WebApplication app)
@@ -129,5 +321,61 @@ public sealed class OpenAiChatCompletionTests
         client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "test-secret");
         return client;
+    }
+
+    private sealed class TemporaryToolDirectory : IDisposable
+    {
+        public TemporaryToolDirectory()
+        {
+            Path = System.IO.Path.Combine(
+                System.IO.Path.GetTempPath(),
+                $"lattice-server-tools-{Guid.NewGuid():N}");
+            var toolPath = Directory.CreateDirectory(System.IO.Path.Combine(Path, "echo"));
+
+            File.WriteAllText(
+                System.IO.Path.Combine(toolPath.FullName, "tool.json"),
+                """
+                {
+                  "protocolVersion": 1,
+                  "id": "echo",
+                  "name": "Echo",
+                  "description": "Returns the supplied message.",
+                  "command": "python",
+                  "arguments": ["main.py"],
+                  "inputs": [
+                    {
+                      "name": "message",
+                      "description": "The message to echo.",
+                      "type": "string",
+                      "required": true
+                    }
+                  ],
+                  "permissions": [],
+                  "intents": [
+                    {
+                      "pattern": "echo {message:text}",
+                      "arguments": {
+                        "message": "$message"
+                      },
+                      "response": "Echoed: {result}"
+                    }
+                  ]
+                }
+                """);
+
+            File.WriteAllText(
+                System.IO.Path.Combine(toolPath.FullName, "main.py"),
+                "print('not invoked by this test')");
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Path))
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+        }
     }
 }

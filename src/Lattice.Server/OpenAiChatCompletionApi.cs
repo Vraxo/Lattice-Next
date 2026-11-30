@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Lattice.Client;
+using Lattice.Core.Tools;
 
 namespace Lattice.Server;
 
@@ -34,18 +35,13 @@ internal static class OpenAiChatCompletionApi
     private static async Task<IResult> CompleteAsync(
         OpenAiChatCompletionRequest request,
         LatticeSessionRegistry sessions,
+        LatticeServerToolRegistry tools,
         HttpContext context,
         CancellationToken cancellationToken)
     {
         if (request.Messages is null || request.Messages.Count == 0)
         {
             return OpenAiError.BadRequest("The messages field must contain at least one message.");
-        }
-
-        if (request.Tools.ValueKind == JsonValueKind.Array && request.Tools.GetArrayLength() > 0)
-        {
-            return OpenAiError.BadRequest(
-                "Tool calling is not supported by the current Lattice runtime.");
         }
 
         var userMessages = request.Messages
@@ -57,6 +53,51 @@ internal static class OpenAiChatCompletionApi
         if (userMessages.Length == 0)
         {
             return OpenAiError.BadRequest("At least one non-empty user message is required.");
+        }
+
+        var completionId = $"chatcmpl-{Guid.NewGuid():N}";
+        var created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var model = string.IsNullOrWhiteSpace(request.Model) ? DefaultModel : request.Model;
+        var toolCall = TryCreateToolCall(
+            request,
+            tools,
+            userMessages[^1]);
+
+        if (toolCall is not null)
+        {
+            if (request.Stream)
+            {
+                await WriteToolCallStreamAsync(
+                    context,
+                    completionId,
+                    created,
+                    model,
+                    toolCall,
+                    cancellationToken);
+                return Results.Empty;
+            }
+
+            return Results.Ok(new
+            {
+                id = completionId,
+                @object = "chat.completion",
+                created,
+                model,
+                choices = new[]
+                {
+                    new
+                    {
+                        index = 0,
+                        message = new
+                        {
+                            role = "assistant",
+                            content = (string?)null,
+                            tool_calls = new[] { toolCall }
+                        },
+                        finish_reason = "tool_calls"
+                    }
+                }
+            });
         }
 
         await using var session = await sessions.CreateAsync(cancellationToken);
@@ -73,9 +114,6 @@ internal static class OpenAiChatCompletionApi
         }
 
         var content = FormatResponse(lastTurn);
-        var completionId = $"chatcmpl-{Guid.NewGuid():N}";
-        var created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var model = string.IsNullOrWhiteSpace(request.Model) ? DefaultModel : request.Model;
 
         if (request.Stream)
         {
@@ -110,6 +148,196 @@ internal static class OpenAiChatCompletionApi
             }
         });
     }
+
+    private static OpenAiFunctionToolCall? TryCreateToolCall(
+        OpenAiChatCompletionRequest request,
+        LatticeServerToolRegistry tools,
+        string input)
+    {
+        if (!AllowsToolCalls(request.ToolChoice) ||
+            request.Tools.ValueKind != JsonValueKind.Array ||
+            request.Tools.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
+        var resolution = tools.Resolve(input);
+
+        if (!resolution.IsResolved || resolution.Intent is null)
+        {
+            return null;
+        }
+
+        var descriptor = tools.GetDescriptor(resolution.Intent.ToolId);
+
+        if (descriptor is null ||
+            !TryGetAdvertisedFunctionName(
+                request.Tools,
+                descriptor,
+                resolution.Intent.ArgumentsJson,
+                out var functionName))
+        {
+            return null;
+        }
+
+        return new OpenAiFunctionToolCall(
+            $"call_{Guid.NewGuid():N}",
+            "function",
+            new OpenAiFunctionCall(functionName, resolution.Intent.ArgumentsJson));
+    }
+
+    private static bool AllowsToolCalls(JsonElement toolChoice) =>
+        toolChoice.ValueKind != JsonValueKind.String ||
+        !string.Equals(toolChoice.GetString(), "none", StringComparison.OrdinalIgnoreCase);
+
+    private static bool TryGetAdvertisedFunctionName(
+        JsonElement tools,
+        ToolDescriptor descriptor,
+        string argumentsJson,
+        out string functionName)
+    {
+        functionName = string.Empty;
+
+        foreach (var tool in tools.EnumerateArray())
+        {
+            if (tool.ValueKind != JsonValueKind.Object ||
+                !tool.TryGetProperty("type", out var type) ||
+                type.ValueKind != JsonValueKind.String ||
+                !string.Equals(type.GetString(), "function", StringComparison.OrdinalIgnoreCase) ||
+                !tool.TryGetProperty("function", out var function) ||
+                function.ValueKind != JsonValueKind.Object ||
+                !function.TryGetProperty("name", out var name) ||
+                name.ValueKind != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            var candidate = name.GetString();
+
+            if (!string.Equals(candidate, descriptor.Id, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(candidate, descriptor.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!function.TryGetProperty("parameters", out var parameters) ||
+                !MatchesAdvertisedSchema(parameters, descriptor, argumentsJson))
+            {
+                return false;
+            }
+
+            functionName = candidate!;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool MatchesAdvertisedSchema(
+        JsonElement schema,
+        ToolDescriptor descriptor,
+        string argumentsJson)
+    {
+        if (schema.ValueKind != JsonValueKind.Object ||
+            !schema.TryGetProperty("type", out var schemaType) ||
+            schemaType.ValueKind != JsonValueKind.String ||
+            schemaType.GetString() != "object" ||
+            !schema.TryGetProperty("properties", out var properties) ||
+            properties.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        var requiredNames = new HashSet<string>(StringComparer.Ordinal);
+
+        if (schema.TryGetProperty("required", out var required))
+        {
+            if (required.ValueKind != JsonValueKind.Array)
+            {
+                return false;
+            }
+
+            foreach (var item in required.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.String ||
+                    !requiredNames.Add(item.GetString()!))
+                {
+                    return false;
+                }
+            }
+        }
+
+        foreach (var input in descriptor.Inputs)
+        {
+            if (!properties.TryGetProperty(input.Name, out var property) ||
+                property.ValueKind != JsonValueKind.Object ||
+                !property.TryGetProperty("type", out var propertyType) ||
+                propertyType.ValueKind != JsonValueKind.String ||
+                propertyType.GetString() != GetJsonSchemaType(input.Type) ||
+                (input.Required && !requiredNames.Contains(input.Name)))
+            {
+                return false;
+            }
+        }
+
+        foreach (var requiredName in requiredNames)
+        {
+            if (!properties.TryGetProperty(requiredName, out _))
+            {
+                return false;
+            }
+        }
+
+        using var arguments = JsonDocument.Parse(argumentsJson);
+
+        if (arguments.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        foreach (var argument in arguments.RootElement.EnumerateObject())
+        {
+            if (!properties.TryGetProperty(argument.Name, out var property) ||
+                !property.TryGetProperty("type", out var propertyType) ||
+                propertyType.ValueKind != JsonValueKind.String ||
+                !MatchesJsonSchemaValue(argument.Value, propertyType.GetString()))
+            {
+                return false;
+            }
+        }
+
+        foreach (var requiredName in requiredNames)
+        {
+            if (!arguments.RootElement.TryGetProperty(requiredName, out _))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static string GetJsonSchemaType(ToolInputType type) =>
+        type switch
+        {
+            ToolInputType.String => "string",
+            ToolInputType.Number => "number",
+            ToolInputType.Boolean => "boolean",
+            _ => string.Empty
+        };
+
+    private static bool MatchesJsonSchemaValue(JsonElement value, string? type) =>
+        type switch
+        {
+            "string" => value.ValueKind == JsonValueKind.String,
+            "number" => value.ValueKind == JsonValueKind.Number,
+            "integer" => value.ValueKind == JsonValueKind.Number &&
+                         value.TryGetInt64(out _),
+            "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
+            "object" => value.ValueKind == JsonValueKind.Object,
+            "array" => value.ValueKind == JsonValueKind.Array,
+            _ => false
+        };
 
     private static string FormatResponse(LatticeTurnResult? turn)
     {
@@ -171,10 +399,7 @@ internal static class OpenAiChatCompletionApi
         string content,
         CancellationToken cancellationToken)
     {
-        context.Response.StatusCode = StatusCodes.Status200OK;
-        context.Response.ContentType = "text/event-stream";
-        context.Response.Headers["Cache-Control"] = "no-cache";
-        context.Response.Headers["Connection"] = "keep-alive";
+        PrepareStream(context);
 
         await WriteChunkAsync(
             context,
@@ -236,6 +461,110 @@ internal static class OpenAiChatCompletionApi
             },
             cancellationToken);
 
+        await CompleteStreamAsync(context, cancellationToken);
+    }
+
+    private static async Task WriteToolCallStreamAsync(
+        HttpContext context,
+        string completionId,
+        long created,
+        string model,
+        OpenAiFunctionToolCall toolCall,
+        CancellationToken cancellationToken)
+    {
+        PrepareStream(context);
+
+        await WriteChunkAsync(
+            context,
+            new
+            {
+                id = completionId,
+                @object = "chat.completion.chunk",
+                created,
+                model,
+                choices = new[]
+                {
+                    new
+                    {
+                        index = 0,
+                        delta = new { role = "assistant" },
+                        finish_reason = (string?)null
+                    }
+                }
+            },
+            cancellationToken);
+
+        await WriteChunkAsync(
+            context,
+            new
+            {
+                id = completionId,
+                @object = "chat.completion.chunk",
+                created,
+                model,
+                choices = new[]
+                {
+                    new
+                    {
+                        index = 0,
+                        delta = new
+                        {
+                            tool_calls = new[]
+                            {
+                                new
+                                {
+                                    index = 0,
+                                    id = toolCall.Id,
+                                    type = toolCall.Type,
+                                    function = new
+                                    {
+                                        name = toolCall.Function.Name,
+                                        arguments = toolCall.Function.Arguments
+                                    }
+                                }
+                            }
+                        },
+                        finish_reason = (string?)null
+                    }
+                }
+            },
+            cancellationToken);
+
+        await WriteChunkAsync(
+            context,
+            new
+            {
+                id = completionId,
+                @object = "chat.completion.chunk",
+                created,
+                model,
+                choices = new[]
+                {
+                    new
+                    {
+                        index = 0,
+                        delta = new { },
+                        finish_reason = "tool_calls"
+                    }
+                }
+            },
+            cancellationToken);
+
+        await CompleteStreamAsync(context, cancellationToken);
+    }
+
+    private static void PrepareStream(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        context.Response.ContentType = "text/event-stream";
+        context.Response.Headers["Cache-Control"] = "no-cache";
+        context.Response.Headers["Connection"] = "keep-alive";
+    }
+
+    private static async Task CompleteStreamAsync(
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
         await context.Response.WriteAsync("data: [DONE]\n\n", cancellationToken);
         await context.Response.Body.FlushAsync(cancellationToken);
     }
@@ -255,7 +584,8 @@ internal sealed record OpenAiChatCompletionRequest(
     [property: JsonPropertyName("model")] string? Model,
     [property: JsonPropertyName("messages")] List<OpenAiChatMessage>? Messages,
     [property: JsonPropertyName("stream")] bool Stream = false,
-    [property: JsonPropertyName("tools")] JsonElement Tools = default);
+    [property: JsonPropertyName("tools")] JsonElement Tools = default,
+    [property: JsonPropertyName("tool_choice")] JsonElement ToolChoice = default);
 
 internal sealed record OpenAiChatMessage(
     [property: JsonPropertyName("role")] string Role,
@@ -285,6 +615,15 @@ internal sealed record OpenAiChatMessage(
                 .Where(text => !string.IsNullOrWhiteSpace(text)));
     }
 }
+
+internal sealed record OpenAiFunctionCall(
+    string Name,
+    string Arguments);
+
+internal sealed record OpenAiFunctionToolCall(
+    string Id,
+    string Type,
+    OpenAiFunctionCall Function);
 
 internal static class OpenAiError
 {

@@ -22,6 +22,7 @@ public static class LatticeServer
         builder.Services.Configure<JsonOptions>(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddSingleton<LatticeSessionRegistry>();
+        builder.Services.AddSingleton<LatticeServerToolRegistry>();
 
         var app = builder.Build();
         var bearerToken = app.Configuration["LATTICE_SERVER_API_KEY"];
