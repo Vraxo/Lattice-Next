@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Lattice.Core.Generation;
+using Lattice.Core.Knowledge;
 using Xunit;
 
 namespace Lattice.Core.Tests.Generation;
@@ -165,9 +166,9 @@ public sealed class SequenceKnowledgeGuardTests
     {
         var assembly = typeof(SequenceKnowledgeBaseLoader).Assembly;
         var resource = assembly.GetManifestResourceNames()
-            .Single(name => name.EndsWith("SequenceKnowledge.python.core.json", StringComparison.Ordinal));
+            .Single(name => name.EndsWith("SequenceKnowledge.python.core.toon", StringComparison.Ordinal));
         using var stream = assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
+        return KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(reader.ReadToEnd());
     }
 }
