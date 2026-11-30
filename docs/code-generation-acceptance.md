@@ -140,7 +140,7 @@ below records the change and its evidence.
 ## 15.12 — declarative language syntax and API knowledge, no Python-specific shared branches
 
 Syntax, bindings, operations, literal formats, input syntax, conversions, and API spellings live in the packs
-(`knowledge/languages/python.core.toon`, `javascript.core.json`) and are validated by `GenerationLanguagePackLoader`
+(`knowledge/languages/python.core.toon`, `javascript.core.toon`) and are validated by `GenerationLanguagePackLoader`
 (`SequenceGrammarLoaderTests`, `SequenceKnowledgeGuardTests`). API spellings are the `apiExpressionFormats` table: a
 pack declares the spelling for each contract, and a contract a pack does not declare stays unrealizable rather than
 being emitted with an invented spelling — proved by asking the JavaScript pack for a Blender contract.
@@ -201,9 +201,9 @@ live in three knowledge layers:
 
 | Layer | Files | Holds |
 | --- | --- | --- |
-| world model | `knowledge/domains/*.toon` (39 files, including `blender-object-replacement-script.json`) | concepts, relations, lexemes and slots, definitions, assertions, requirement trees |
+| world model | `knowledge/domains/*.toon` (39 files, including `blender-object-replacement-script.toon`) | concepts, relations, lexemes and slots, definitions, assertions, requirement trees |
 | sequence knowledge | `knowledge/sequences/python.core.toon` | 245 input rules and 30 validations — how a request's facts are recognized; no token rules and no encodings |
-| language packs | `knowledge/languages/python.core.toon`, `javascript.core.json` | productions, bindings, operations, literal and expression formats, API spellings |
+| language packs | `knowledge/languages/python.core.toon`, `javascript.core.toon` | productions, bindings, operations, literal and expression formats, API spellings |
 
 ## 15.16 — final inventory and counts
 
