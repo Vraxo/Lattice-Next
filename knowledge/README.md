@@ -67,6 +67,15 @@ The current expression language does not support negation, cardinality, equality
 
 Concept IDs are globally unique. Cross-module references are resolved after composition. Version 3 requires explicit primitive/defined declarations and uses only the common relation graph for asserted facts. Version 1 and 2 documents remain readable: the loader translates their `parents` and `typeAssertions` into `is-a` and `instance-of` relations respectively.
 
+## Authoring modules
+
+The semantic-domain modules, language packs, and sequence knowledge are authored in TOON v4.4. The `.toon` files are canonical; do not add parallel JSON copies.
+
+- Use tabular arrays for uniform objects whose fields are all scalar values.
+- Use nested list/object form when array items contain nested arrays or objects.
+- Keep semantic values unchanged when editing or converting a module. Validate documents with the strict decoder and the relevant knowledge loader.
+- JSON remains supported at runtime for external or not-yet-migrated inputs, but checked-in knowledge modules use TOON.
+
 ## Representation rules
 
 Foundational knowledge stores semantic structure, not evidence packaging or presentation prose:
