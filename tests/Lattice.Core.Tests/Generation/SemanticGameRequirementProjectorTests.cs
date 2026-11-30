@@ -33,19 +33,15 @@ public sealed class SemanticGameRequirementProjectorTests
         var assignments = program!.Requirements.Cast<AssignmentRequirement>().ToDictionary(
             assignment => assignment.VariableName, StringComparer.Ordinal);
         var relationships = Assert.IsType<SemanticListLiteralExpression>(assignments["maze_game_relationships"].Value);
-        var playerRelation = Assert.Single(relationships.Items
-            .OfType<SemanticRecordLiteralExpression>()
-            .Where(record => record.Entries.Any(entry => entry.Name == "relation" &&
-                entry.Value is SemanticTextExpression { Value: "game-has-player" })));
-        Assert.Contains(playerRelation.Entries, entry => entry.Name == "object" &&
-            entry.Value is SemanticTextExpression { Value: "crystal-player" });
+        Assert.Contains(relationships.Items, item =>
+            item is SemanticTextExpression { Value: "maze-game game-has-player crystal-player" });
         Assert.Equal("2", Assert.IsType<SemanticNumberExpression>(assignments["crystal_player_score_current_score_value"].Value).Value);
         Assert.Equal("1024", Assert.IsType<SemanticNumberExpression>(assignments["maze_board_field_width_pixels"].Value).Value);
 
         var languageLoader = new GenerationLanguagePackLoader();
         Assert.True(languageLoader.TryLoadEmbedded(out var packs, out error), error);
         Assert.True(SemanticProgramPlanner.TryPlan(program!, packs["python"], out var statements, out error), error);
-        Assert.Contains("maze_game_game_has_player", SemanticProgramPlanner.Render(statements), StringComparison.Ordinal);
+        Assert.Contains("maze_game_relationships", SemanticProgramPlanner.Render(statements), StringComparison.Ordinal);
     }
 
     [Fact]

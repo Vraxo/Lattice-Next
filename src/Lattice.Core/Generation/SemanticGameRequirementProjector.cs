@@ -43,12 +43,8 @@ public static class SemanticGameRequirementProjector
                 .OrderBy(assertion => assertion.Subject, StringComparer.Ordinal)
                 .ThenBy(assertion => assertion.Relation, StringComparer.Ordinal)
                 .ThenBy(assertion => assertion.Object, StringComparer.Ordinal)
-                .Select(assertion => (SemanticExpression)new SemanticRecordLiteralExpression(
-                [
-                    new SemanticRecordEntry("subject", new SemanticTextExpression(assertion.Subject)),
-                    new SemanticRecordEntry("relation", new SemanticTextExpression(assertion.Relation)),
-                    new SemanticRecordEntry("object", new SemanticTextExpression(assertion.Object))
-                ]))
+                .Select(assertion => (SemanticExpression)new SemanticTextExpression(
+                    $"{assertion.Subject} {assertion.Relation} {assertion.Object}"))
                 .ToImmutableArray();
             requirements.Add(new AssignmentRequirement(variable, new SemanticListLiteralExpression(relationFacts)));
         }

@@ -42,13 +42,11 @@ public sealed class GameOntologyTests
         var projectedRelationships = Assert.IsType<SemanticListLiteralExpression>(
             Assert.Single(program.Requirements.OfType<AssignmentRequirement>()
                 .Where(assignment => assignment.VariableName == "pong_relationships")).Value);
-        Assert.Contains(projectedRelationships.Items.OfType<SemanticRecordLiteralExpression>(), record =>
-            record.Entries.Any(entry => entry.Name == "subject" &&
-                entry.Value is SemanticTextExpression { Value: "left-up-control" }) &&
-            record.Entries.Any(entry => entry.Name == "relation" &&
-                entry.Value is SemanticTextExpression { Value: "control-activated-by" }) &&
-            record.Entries.Any(entry => entry.Name == "object" &&
-                entry.Value is SemanticTextExpression { Value: "w-key" }));
+        Assert.Contains(projectedRelationships.Items, item =>
+            item is SemanticTextExpression
+            {
+                Value: "left-up-control control-activated-by w-key"
+            });
         var languageLoader = new GenerationLanguagePackLoader();
         Assert.True(languageLoader.TryLoadEmbedded(out var packs, out projectionError), projectionError);
         Assert.True(SemanticProgramPlanner.TryPlan(program, packs["python"], out var statements, out projectionError), projectionError);
