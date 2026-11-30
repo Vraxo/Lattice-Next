@@ -12,6 +12,8 @@ public sealed record SemanticGameProfile(
     ImmutableArray<SemanticRelationAssertion> Relations,
     ImmutableArray<SemanticDataAssertion> Configuration)
 {
+    public ImmutableArray<SemanticLexeme> Lexemes { get; init; } = ImmutableArray<SemanticLexeme>.Empty;
+
     public ImmutableArray<SemanticRelationAssertion> GetRelations(string relation) =>
         Relations.Where(assertion => assertion.Relation == SemanticWorldModel.Normalize(relation)).ToImmutableArray();
 
@@ -74,7 +76,12 @@ public static class SemanticGameProfileResolver
             }
         }
 
-        profile = new SemanticGameProfile(game, assertions.ToImmutable(), configuration.ToImmutable());
+        profile = new SemanticGameProfile(game, assertions.ToImmutable(), configuration.ToImmutable())
+        {
+            Lexemes = model.Lexemes
+                .Where(lexeme => visited.Contains(lexeme.Concept))
+                .ToImmutableArray()
+        };
         return true;
     }
 

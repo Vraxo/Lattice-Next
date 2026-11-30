@@ -229,9 +229,10 @@ internal static class SemanticGameGenerationResponder
             return false;
         }
 
-        requirements.Add(new CallRequirement(loop.Name, loop.Parameters
-            .Select(parameter => (SemanticExpression)new SemanticNameExpression(parameter.Name))
-            .ToImmutableArray()));
+        requirements.Add(new AssignmentRequirement("final_game_state",
+            new SemanticFunctionCallExpression(loop.Name, loop.Parameters
+                .Select(parameter => (SemanticExpression)new SemanticNameExpression(parameter.Name))
+                .ToImmutableArray())));
         requirements.Add(ApiCall("pygame-quit"));
         if (!SemanticProgramPlanner.TryPlan(new SemanticProgram(requirements.ToImmutable()), pack,
                 out var statements, out error))

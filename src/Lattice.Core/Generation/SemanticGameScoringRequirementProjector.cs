@@ -57,7 +57,10 @@ public static class SemanticGameScoringRequirementProjector
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
             var pointsValueText = configurationOverrides is not null &&
-                configurationOverrides.TryGetValue("points-awarded-value", out var requestedPoints)
+                (configurationOverrides.TryGetValue(
+                     SemanticGameConfigurationOverrideResolver.CreateSubjectPropertyKey(rule, "points-awarded-value"),
+                     out var requestedPoints) ||
+                 configurationOverrides.TryGetValue("points-awarded-value", out requestedPoints))
                     ? requestedPoints
                     : points.Length == 1 ? points[0] : null;
             if (scores.Length == 0 || interactions.Length == 0 || points.Length != 1 ||

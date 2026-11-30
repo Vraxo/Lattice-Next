@@ -82,7 +82,10 @@ public static class SemanticGameMovementRequirementProjector
             var speedAssertion = profile.Configuration.FirstOrDefault(assertion =>
                 assertion.Subject == rule && assertion.Property == "movement-speed-per-frame");
             var speedValue = configurationOverrides is not null &&
-                configurationOverrides.TryGetValue("movement-speed-per-frame", out var requestedSpeed)
+                (configurationOverrides.TryGetValue(
+                     SemanticGameConfigurationOverrideResolver.CreateSubjectPropertyKey(rule, "movement-speed-per-frame"),
+                     out var requestedSpeed) ||
+                 configurationOverrides.TryGetValue("movement-speed-per-frame", out requestedSpeed))
                     ? requestedSpeed
                     : speedAssertion?.Value;
             if (speedValue is null ||

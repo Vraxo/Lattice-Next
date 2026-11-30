@@ -206,6 +206,20 @@ public sealed class GameOntologyTests
             out var overrides, out error), error);
         Assert.Equal("900", overrides["field-width-pixels"]);
         Assert.Equal("15", overrides["winning-score-value"]);
+        Assert.True(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
+            "Create a Pong game with the ball y position to 8.", out var ballPositionOverrides, out error), error);
+        var ballYKey = SemanticGameConfigurationOverrideResolver.CreateSubjectPropertyKey(
+            "pong-ball", "entity-y-position-pixels");
+        Assert.Equal("8", ballPositionOverrides[ballYKey]);
+        Assert.DoesNotContain("entity-y-position-pixels", ballPositionOverrides.Keys);
+        Assert.True(SemanticGameRequirementProjector.TryCreateFromRequest(profile!,
+            "Create a Pong game with the ball y position to 8.", out var ballPositionProgram, out error), error);
+        Assert.Contains(ballPositionProgram!.Requirements.OfType<AssignmentRequirement>(), assignment =>
+            assignment.VariableName == "pong_ball_entity_y_position_pixels" &&
+            assignment.Value is SemanticNumberExpression { Value: "8" });
+        Assert.Contains(ballPositionProgram.Requirements.OfType<AssignmentRequirement>(), assignment =>
+            assignment.VariableName == "left_paddle_entity_y_position_pixels" &&
+            assignment.Value is SemanticNumberExpression { Value: "210" });
         Assert.True(SemanticGameRequirementProjector.TryCreateFromRequest(profile!,
             "Create a Pong game with field width of 900 pixels; first player to 15 wins.",
             out var program, out error), error);

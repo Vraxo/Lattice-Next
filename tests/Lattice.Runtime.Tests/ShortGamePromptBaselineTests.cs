@@ -64,6 +64,10 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
                     return 16
             pygame.time.Clock = Clock
             exec(compile(sys.argv[1], '<short-game>', 'exec'), state)
+            final_state = state['final_game_state']
+            assert final_state['pong_ball_entity_x_position_pixels'] == 324, final_state
+            assert final_state['pong_ball_entity_y_position_pixels'] == 243, final_state
+            assert final_state['left_paddle_entity_y_position_pixels'] == 205, final_state
             assert observed['size'] == (640, 480), observed
             assert observed['ball'] == 765, observed
             assert observed['left'] == 765, observed
@@ -71,6 +75,51 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
             assert observed['background'] == 0, observed
             assert frame_rates == [60], frame_rates
             assert len(event_reads) == 2, event_reads
+            assert not pygame.get_init()
+            """);
+    }
+
+    [Theory]
+    [InlineData("Create a Pong game with the ball y position to 8.", "pong_ball_entity_y_position_pixels", 11,
+        "pong_ball_y_axis_velocity_per_frame", -3, 2)]
+    [InlineData("Create a Pong game with the ball x position to 0; first player to 1 wins.",
+        "right_score_current_score_value", 1, "pong_ball_entity_x_position_pixels", 4, 1)]
+    public async Task Generated_game_applies_entity_overrides_to_wall_collision_and_winning(
+        string request,
+        string firstStateName,
+        int firstExpected,
+        string secondStateName,
+        int secondExpected,
+        int expectedEventReads)
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+        var response = await session.SubmitAsync(request);
+        var generated = Assert.Single(response.Utterances);
+        Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, generated.Kind);
+
+        await Execute(ExtractProgram(generated), "", $$"""
+            import sys, pygame
+            state = {}
+            event_reads = []
+            def events():
+                event_reads.append(True)
+                return [pygame.event.Event(pygame.QUIT)] if len(event_reads) == 2 else []
+            pygame.event.get = events
+            pygame.key.get_pressed = lambda: {
+                pygame.K_w: False, pygame.K_s: False,
+                pygame.K_UP: False, pygame.K_DOWN: False
+            }
+            class Clock:
+                def tick(self, frame_rate):
+                    assert frame_rate == 60, frame_rate
+                    return 16
+            pygame.time.Clock = Clock
+            exec(compile(sys.argv[1], '<game-override>', 'exec'), state)
+            final_state = state['final_game_state']
+            assert final_state['{{firstStateName}}'] == {{firstExpected}}, final_state
+            assert final_state['{{secondStateName}}'] == {{secondExpected}}, final_state
+            assert len(event_reads) == {{expectedEventReads}}, event_reads
             assert not pygame.get_init()
             """);
     }

@@ -122,7 +122,10 @@ public static class SemanticGameWinningRequirementProjector
 
         var value = values[0];
         if (property == "winning-score-value" && overrides is not null &&
-            overrides.TryGetValue(property, out var requestedValue))
+            (overrides.TryGetValue(
+                 SemanticGameConfigurationOverrideResolver.CreateSubjectPropertyKey(subject, property),
+                 out var requestedValue) ||
+             overrides.TryGetValue(property, out requestedValue)))
         {
             value = requestedValue;
         }

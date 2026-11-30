@@ -12,8 +12,11 @@ public static class SemanticGameConfigurationOverrideResolver
 {
     private static readonly HashSet<string> NonSemanticPropertyWords = new(StringComparer.Ordinal)
     {
-        "pixels", "pixel", "value", "per", "frame"
+        "pixels", "pixel", "value", "per", "frame", "entity"
     };
+
+    public static string CreateSubjectPropertyKey(string subject, string property) =>
+        $"{subject}:{property}";
 
     public static bool TryExtract(
         SemanticGameProfile profile,
@@ -69,6 +72,88 @@ public static class SemanticGameConfigurationOverrideResolver
                 }
 
                 extracted[propertyGroup.Key] = value;
+            }
+        }
+
+        foreach (var propertyGroup in profile.Configuration.GroupBy(assertion => assertion.Property, StringComparer.Ordinal))
+        {
+            var words = propertyGroup.Key.Split('-', StringSplitOptions.RemoveEmptyEntries)
+                .Where(word => !NonSemanticPropertyWords.Contains(word))
+                .ToArray();
+            if (words.Length == 0)
+            {
+                continue;
+            }
+
+            var propertyPhrase = string.Join(@"[\s-]+", words.Select(Regex.Escape));
+            foreach (var subject in propertyGroup.Select(assertion => assertion.Subject).Distinct(StringComparer.Ordinal))
+            {
+                var aliases = profile.Lexemes
+                    .Where(lexeme => lexeme.Concept == subject)
+                    .Select(lexeme => lexeme.Form)
+                    .Append(subject.Replace('-', ' '))
+                    .Where(alias => !string.IsNullOrWhiteSpace(alias))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderByDescending(alias => alias.Length)
+                    .Select(alias => string.Join(@"[\s-]+", alias.Split((char[]?)null,
+                        StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape)))
+                    .Where(alias => alias.Length > 0)
+                    .ToArray();
+                if (aliases.Length == 0)
+                {
+                    continue;
+                }
+
+                var pattern = $"(?<![\\p{{L}}\\p{{N}}_])(?:set\\s+(?:the\\s+)?)?(?:{string.Join("|", aliases)})" +
+                    $"(?![\\p{{L}}\\p{{N}}_])[\\s,]+{propertyPhrase}(?:\\s+(?:to|at|is))?\\s*" +
+                    @"(?<values>-?\d+(?:\.\d+)?(?:\s*(?:,|and)\s*-?\d+(?:\.\d+)?)*)";
+                var matches = Regex.Matches(request, pattern,
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                if (matches.Count == 0)
+                {
+                    continue;
+                }
+
+                if (matches.Count > 1)
+                {
+                    error = $"The request gives more than one explicit value for '{subject}.{propertyGroup.Key}'.";
+                    return false;
+                }
+
+                var values = Regex.Matches(matches[0].Groups["values"].Value, @"-?\d+(?:\.\d+)?");
+                if (values.Count != 1 ||
+                    !decimal.TryParse(values[0].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out _))
+                {
+                    error = $"The request gives more than one or an unsupported value for '{subject}.{propertyGroup.Key}'.";
+                    return false;
+                }
+
+                var key = CreateSubjectPropertyKey(subject, propertyGroup.Key);
+                if (extracted.TryGetValue(propertyGroup.Key, out var sharedValue) && sharedValue != values[0].Value)
+                {
+                    error = $"The request gives conflicting values for '{subject}.{propertyGroup.Key}'.";
+                    return false;
+                }
+
+                extracted[key] = values[0].Value;
+            }
+
+            var specificOverrides = propertyGroup.Select(assertion => assertion.Subject)
+                .Distinct(StringComparer.Ordinal)
+                .Select(subject => CreateSubjectPropertyKey(subject, propertyGroup.Key))
+                .Where(extracted.ContainsKey)
+                .Select(key => extracted[key])
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (specificOverrides.Length > 0 && extracted.TryGetValue(propertyGroup.Key, out var sharedOverride))
+            {
+                if (specificOverrides.Any(value => value != sharedOverride))
+                {
+                    error = $"The request gives conflicting explicit values for '{propertyGroup.Key}'.";
+                    return false;
+                }
+
+                extracted.Remove(propertyGroup.Key);
             }
         }
 

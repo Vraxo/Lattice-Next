@@ -78,9 +78,14 @@ public static class SemanticGameRequirementProjector
         foreach (var assertion in profile.Configuration)
         {
             var value = assertion.Value;
-            if (overrides is not null && overrides.TryGetValue(assertion.Property, out var requestedValue))
+            if (overrides is not null &&
+                (overrides.TryGetValue(SemanticGameConfigurationOverrideResolver.CreateSubjectPropertyKey(
+                     assertion.Subject, assertion.Property), out var subjectValue) ||
+                 overrides.TryGetValue(assertion.Property, out subjectValue)))
             {
-                value = requestedValue;
+                value = subjectValue;
+                appliedOverrides.Add(SemanticGameConfigurationOverrideResolver.CreateSubjectPropertyKey(
+                    assertion.Subject, assertion.Property));
                 appliedOverrides.Add(assertion.Property);
             }
             if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
