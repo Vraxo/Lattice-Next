@@ -61,8 +61,7 @@ internal static class OpenAiChatCompletionApi
         var toolCall = TryCreateToolCall(
             request,
             tools,
-            userMessages[^1],
-            completionId);
+            userMessages[^1]);
 
         if (toolCall is not null)
         {
@@ -153,8 +152,7 @@ internal static class OpenAiChatCompletionApi
     private static OpenAiFunctionToolCall? TryCreateToolCall(
         OpenAiChatCompletionRequest request,
         LatticeServerToolRegistry tools,
-        string input,
-        string completionId)
+        string input)
     {
         if (!AllowsToolCalls(request.ToolChoice) ||
             request.Tools.ValueKind != JsonValueKind.Array ||
@@ -390,7 +388,23 @@ internal static class OpenAiChatCompletionApi
                     new
                     {
                         index = 0,
-                        delta = new { tool_calls = new[] { toolCall } },
+                        delta = new
+                        {
+                            tool_calls = new[]
+                            {
+                                new
+                                {
+                                    index = 0,
+                                    id = toolCall.Id,
+                                    type = toolCall.Type,
+                                    function = new
+                                    {
+                                        name = toolCall.Function.Name,
+                                        arguments = toolCall.Function.Arguments
+                                    }
+                                }
+                            }
+                        },
                         finish_reason = (string?)null
                     }
                 }
