@@ -1,0 +1,71 @@
+using System.Collections.Immutable;
+using Lattice.Core.Reasoning;
+
+namespace Lattice.Core.Generation;
+
+/// <summary>
+/// Composes independently projected, language-neutral game mechanics into one ordinary semantic program.
+/// The resulting functions remain generic helpers; this does not encode a game loop, renderer, or library API.
+/// </summary>
+public static class SemanticGameProgramComposer
+{
+    public static bool TryCreateFromRequest(
+        SemanticGameProfile profile,
+        string? request,
+        out SemanticProgram? program,
+        out string? error)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        program = null;
+        if (!SemanticGameConfigurationOverrideResolver.TryExtract(profile, request,
+                out var overrides, out error))
+        {
+            return false;
+        }
+
+        if (!SemanticGameRequirementProjector.TryCreate(profile, overrides,
+                out var configurationProgram, out error) || configurationProgram is null)
+        {
+            return false;
+        }
+
+        if (!SemanticGameMovementRequirementProjector.TryCreate(profile,
+                out var initialValues, out var movementFunction, out error) || movementFunction is null)
+        {
+            return false;
+        }
+
+        if (!SemanticGameInteractionRequirementProjector.TryCreate(profile,
+                out var interactionFunction, out error) || interactionFunction is null)
+        {
+            return false;
+        }
+
+        if (!SemanticGameCollisionRequirementProjector.TryAddToUpdateFunction(profile, movementFunction,
+                out var collisionFunction, out error) || collisionFunction is null)
+        {
+            return false;
+        }
+
+        if (!SemanticGameScoringRequirementProjector.TryAddToUpdateFunction(profile, collisionFunction,
+                out var scoringFunction, out error) || scoringFunction is null)
+        {
+            return false;
+        }
+
+        if (!SemanticGameWinningRequirementProjector.TryCreateGameActiveFunction(profile, overrides,
+                out var activeFunction, out error) || activeFunction is null)
+        {
+            return false;
+        }
+
+        var requirements = configurationProgram.Requirements.ToBuilder();
+        requirements.AddRange(initialValues);
+        requirements.Add(interactionFunction);
+        requirements.Add(scoringFunction);
+        requirements.Add(activeFunction);
+        program = new SemanticProgram(requirements.ToImmutable());
+        error = null;
+        return true;
+    }
+}

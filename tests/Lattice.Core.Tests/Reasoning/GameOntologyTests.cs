@@ -208,6 +208,27 @@ public sealed class GameOntologyTests
             assignment.VariableName == "left_score_winning_score_value" &&
             assignment.Value is SemanticNumberExpression { Value: "15" });
 
+        Assert.True(SemanticGameProgramComposer.TryCreateFromRequest(profile!,
+            "Create a Pong game with field width of 900 pixels; first player to 15 wins.",
+            out var composedProgram, out error), error);
+        Assert.Contains(composedProgram!.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "detect_game_interactions");
+        Assert.Contains(composedProgram.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "advance_game_state");
+        Assert.Contains(composedProgram.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "is_game_active");
+        Assert.Contains(composedProgram.Requirements.OfType<AssignmentRequirement>(), assignment =>
+            assignment.VariableName == "pong_field_field_width_pixels" &&
+            assignment.Value is SemanticNumberExpression { Value: "900" });
+        var languageLoader = new GenerationLanguagePackLoader();
+        Assert.True(languageLoader.TryLoadEmbedded(out var packs, out error), error);
+        Assert.True(SemanticProgramPlanner.TryPlan(composedProgram, packs["python"],
+            out var composedStatements, out error), error);
+        var composedSource = SemanticProgramPlanner.Render(composedStatements);
+        Assert.Contains("def detect_game_interactions(", composedSource, StringComparison.Ordinal);
+        Assert.Contains("def advance_game_state(", composedSource, StringComparison.Ordinal);
+        Assert.Contains("def is_game_active(", composedSource, StringComparison.Ordinal);
+
         Assert.False(SemanticGameConfigurationOverrideResolver.TryExtract(profile!,
             "Set the field width to 900 and 1000.", out _, out error));
         Assert.Contains("more than one explicit value", error, StringComparison.Ordinal);
