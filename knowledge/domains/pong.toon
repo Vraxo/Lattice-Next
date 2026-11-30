@@ -69,7 +69,7 @@ lexemes[23]{form,concept,partOfSpeech}:
   right player's score,right-score,noun
 relations[0]:
 definitions[0]:
-relationAssertions[183]{subject,relation,object}:
+relationAssertions[181]{subject,relation,object}:
   pong,instance-of,game
   left-player,instance-of,player
   right-player,instance-of,player
@@ -252,7 +252,7 @@ relationAssertions[183]{subject,relation,object}:
   left-goal-boundary,boundary-has-edge-direction,negative-direction
   right-goal-boundary,boundary-has-edge-direction,positive-direction
 dataProperties[0]:
-dataAssertions[25]{subject,property,value}:
+dataAssertions[27]{subject,property,value}:
   pong-field,field-width-pixels,"640"
   pong-field,field-height-pixels,"480"
   left-paddle,entity-width-pixels,"10"
@@ -266,6 +266,8 @@ dataAssertions[25]{subject,property,value}:
   right-paddle,entity-y-position-pixels,"210"
   pong-ball,entity-x-position-pixels,"320"
   pong-ball,entity-y-position-pixels,"240"
+  left-goal-boundary,entity-x-position-pixels,"0"
+  right-goal-boundary,entity-x-position-pixels,"640"
   move-left-paddle-up,movement-speed-per-frame,"5"
   move-left-paddle-down,movement-speed-per-frame,"5"
   move-right-paddle-up,movement-speed-per-frame,"5"
