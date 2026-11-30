@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using Lattice.Core.Knowledge;
 
 namespace Lattice.Core.Generation;
 
@@ -29,6 +30,7 @@ public sealed class GenerationLanguagePackLoader
 
         try
         {
+            json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(json);
             pack = JsonSerializer.Deserialize<GenerationLanguagePack>(json, JsonOptions);
         }
         catch (JsonException exception)
@@ -56,7 +58,7 @@ public sealed class GenerationLanguagePackLoader
         var assembly = typeof(GenerationLanguagePackLoader).Assembly;
         var resources = assembly.GetManifestResourceNames()
             .Where(name => name.StartsWith(ResourcePrefix, StringComparison.Ordinal) &&
-                name.EndsWith(".json", StringComparison.Ordinal))
+                (name.EndsWith(".json", StringComparison.Ordinal) || name.EndsWith(".toon", StringComparison.Ordinal)))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 

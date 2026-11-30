@@ -1,4 +1,5 @@
 using Lattice.Core.Intelligence;
+using Lattice.Core.Knowledge;
 using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
 
@@ -26,8 +27,8 @@ internal static class SemanticWorldModelResourceLoader
         var assembly = typeof(SemanticWorldModelResourceLoader).Assembly;
         var resources = assembly.GetManifestResourceNames()
             .Where(name => name.StartsWith(resourcePrefix, StringComparison.Ordinal) &&
-                name.EndsWith(".json", StringComparison.Ordinal))
-            .OrderBy(name => name.EndsWith(".core.json", StringComparison.Ordinal) ? 0 : 1)
+                (name.EndsWith(".json", StringComparison.Ordinal) || name.EndsWith(".toon", StringComparison.Ordinal)))
+            .OrderBy(name => name.EndsWith(".core.json", StringComparison.Ordinal) || name.EndsWith(".core.toon", StringComparison.Ordinal) ? 0 : 1)
             .ThenBy(name => name, StringComparer.Ordinal)
             .ToArray();
 
@@ -48,7 +49,8 @@ internal static class SemanticWorldModelResourceLoader
             using var stream = assembly.GetManifestResourceStream(resource)
                 ?? throw new InvalidOperationException($"The semantic world model module '{resource}' is missing.");
             using var reader = new StreamReader(stream);
-            var module = System.Text.Json.Nodes.JsonNode.Parse(reader.ReadToEnd()) as System.Text.Json.Nodes.JsonObject
+            var module = System.Text.Json.Nodes.JsonNode.Parse(
+                KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(reader.ReadToEnd())) as System.Text.Json.Nodes.JsonObject
                 ?? throw new InvalidOperationException($"The semantic world model module '{resource}' is invalid.");
 
             if (combined is null)

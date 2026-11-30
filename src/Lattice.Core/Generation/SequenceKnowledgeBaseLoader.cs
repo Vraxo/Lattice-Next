@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using Lattice.Core.Knowledge;
 
 namespace Lattice.Core.Generation;
 
@@ -30,6 +31,13 @@ public static class SequenceKnowledgeBaseLoader
 
         try
         {
+            json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(json);
+            if (json.Length > MaximumJsonLength)
+            {
+                error = "The decoded sequence knowledge document exceeds the supported size limit.";
+                return false;
+            }
+
             using var document = JsonDocument.Parse(
                 json,
                 new JsonDocumentOptions
@@ -75,7 +83,7 @@ public static class SequenceKnowledgeBaseLoader
         var resources = assembly.GetManifestResourceNames()
             .Where(name =>
                 name.StartsWith(ResourcePrefix, StringComparison.Ordinal) &&
-                name.EndsWith(".json", StringComparison.Ordinal))
+                (name.EndsWith(".json", StringComparison.Ordinal) || name.EndsWith(".toon", StringComparison.Ordinal)))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 

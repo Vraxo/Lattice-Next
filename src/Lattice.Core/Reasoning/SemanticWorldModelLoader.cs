@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Lattice.Core.Knowledge;
 
 namespace Lattice.Core.Reasoning;
 
@@ -39,6 +40,7 @@ public sealed class SemanticWorldModelLoader
 
         try
         {
+            json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(json);
             document = JsonSerializer.Deserialize<SemanticWorldModelDocument>(json, JsonOptions);
         }
         catch (JsonException)
