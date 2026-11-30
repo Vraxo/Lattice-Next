@@ -21,8 +21,10 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
         await using var session = await client.CreateSessionAsync();
 
         var response = await session.SubmitAsync(request);
-        testOutput.WriteLine($"{request} => status={response.Status}; " +
-            string.Join(" | ", response.Utterances.Select(utterance => $"{utterance.Kind}: {utterance.Message}")));
+        var observation = $"{request} => status={response.Status}; " +
+            string.Join(" | ", response.Utterances.Select(utterance => $"{utterance.Kind}: {utterance.Message}"));
+        testOutput.WriteLine(observation);
+        Assert.True(false, "BASELINE_OBSERVATION: " + observation);
 
         var generatedPrograms = response.Utterances
             .Where(utterance => utterance.Kind == LatticeUtteranceResultKind.TaskCompleted)
