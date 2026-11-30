@@ -276,8 +276,8 @@ public sealed class GameOntologyTests
         Assert.Contains("pygame.draw.rect(", inputSource, StringComparison.Ordinal);
         Assert.Contains("pygame.draw.circle(", inputSource, StringComparison.Ordinal);
         Assert.Contains("pygame.display.flip()", inputSource, StringComparison.Ordinal);
-        Assert.Contains("(screen).fill('black')", inputSource, StringComparison.Ordinal);
-        Assert.Contains("pygame.draw.rect(screen, 'white'", inputSource, StringComparison.Ordinal);
+        Assert.Contains("(screen).fill(\"black\")", inputSource, StringComparison.Ordinal);
+        Assert.Contains("pygame.draw.rect(screen, \"white\"", inputSource, StringComparison.Ordinal);
         Assert.Contains("render_game_state(", inputSource, StringComparison.Ordinal);
         Assert.Contains("return {", inputSource, StringComparison.Ordinal);
 
