@@ -91,11 +91,13 @@ public sealed class GameOntologyTests
         var coreText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "core.toon"));
         var geometryText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "geometry.toon"));
         var instrumentsText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "instruments.toon"));
+        var mechanicsText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "mechanics.toon"));
         var gamesText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "games.toon"));
         var pongText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "pong.toon"));
         var core = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(coreText))!.AsObject();
         var geometry = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(geometryText))!.AsObject();
         var instruments = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(instrumentsText))!.AsObject();
+        var mechanics = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(mechanicsText))!.AsObject();
         var games = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(gamesText))!.AsObject();
         var pong = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(pongText))!.AsObject();
 
@@ -122,7 +124,7 @@ public sealed class GameOntologyTests
             });
         }
 
-        foreach (var module in new[] { geometry, instruments, games, pong })
+        foreach (var module in new[] { geometry, instruments, mechanics, games, pong })
         {
             foreach (var collection in Collections)
             {
