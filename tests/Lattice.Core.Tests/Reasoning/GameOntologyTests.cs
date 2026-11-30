@@ -32,8 +32,9 @@ public sealed class GameOntologyTests
             assertion.Property == "field-width-pixels" && assertion.Value == "640");
         Assert.Contains(profile.Configuration, assertion =>
             assertion.Property == "winning-score-value" && assertion.Value == "11");
+        var configurationOverrides = new Dictionary<string, string> { ["winning-score-value"] = "15" };
         Assert.True(Lattice.Core.Generation.SemanticGameRequirementProjector.TryCreate(
-            profile, new Dictionary<string, string> { ["winning-score-value"] = "15" },
+            profile, configurationOverrides,
             out var program, out var projectionError), projectionError);
         Assert.Contains(program!.Requirements, requirement =>
             requirement is AssignmentRequirement assignment &&
@@ -91,6 +92,22 @@ public sealed class GameOntologyTests
         Assert.True(SemanticProgramPlanner.TryPlan(scoredProgram, packs["python"],
             out var scoredStatements, out projectionError), projectionError);
         Assert.Contains("right_score_current_score_value += 1", SemanticProgramPlanner.Render(scoredStatements), StringComparison.Ordinal);
+        Assert.True(SemanticGameWinningRequirementProjector.TryCreateGameActiveFunction(profile,
+            configurationOverrides, out var activeFunction, out projectionError), projectionError);
+        Assert.Equal(SemanticValueKind.Boolean, activeFunction!.ReturnKind);
+        var activeTest = Assert.IsType<SemanticBinaryExpression>(
+            Assert.IsType<ReturnRequirement>(Assert.Single(activeFunction.Body)).Value);
+        Assert.Equal(SemanticExpressionOperator.And, activeTest.Operator);
+        Assert.Contains(activeFunction.Parameters, parameter =>
+            parameter.Name == "left_score_winning_score_value" && parameter.Kind == SemanticValueKind.Number);
+        var completedProgram = new SemanticProgram(program.Requirements
+            .AddRange(movementInitialValues)
+            .Add(scoringFunction!)
+            .Add(activeFunction));
+        Assert.True(SemanticProgramPlanner.TryPlan(completedProgram, packs["python"],
+            out var completedStatements, out projectionError), projectionError);
+        Assert.Contains("def is_game_active(", SemanticProgramPlanner.Render(completedStatements), StringComparison.Ordinal);
+        Assert.Contains("left_score_current_score_value < left_score_winning_score_value", SemanticProgramPlanner.Render(completedStatements), StringComparison.Ordinal);
         Assert.False(SemanticGameProfileResolver.TryResolve(world, reasoner,
             "Make an unsupported space shooter game.", out _));
     }
