@@ -108,6 +108,17 @@ public sealed class GameOntologyTests
             out var completedStatements, out projectionError), projectionError);
         Assert.Contains("def is_game_active(", SemanticProgramPlanner.Render(completedStatements), StringComparison.Ordinal);
         Assert.Contains("left_score_current_score_value < left_score_winning_score_value", SemanticProgramPlanner.Render(completedStatements), StringComparison.Ordinal);
+        Assert.True(SemanticGameInteractionRequirementProjector.TryCreate(profile,
+            out var interactionDetector, out projectionError), projectionError);
+        var interactionState = Assert.IsType<SemanticRecordLiteralExpression>(
+            Assert.IsType<ReturnRequirement>(Assert.Single(interactionDetector!.Body)).Value);
+        Assert.Equal(6, interactionState.Entries.Length);
+        Assert.Contains(interactionState.Entries, entry => entry.Name == "ball_hits_top_occurred");
+        Assert.Contains(interactionState.Entries, entry => entry.Name == "ball_crosses_left_goal_occurred");
+        var detectorProgram = new SemanticProgram(program.Requirements.Add(interactionDetector!));
+        Assert.True(SemanticProgramPlanner.TryPlan(detectorProgram, packs["python"],
+            out var detectorStatements, out projectionError), projectionError);
+        Assert.Contains("def detect_game_interactions(", SemanticProgramPlanner.Render(detectorStatements), StringComparison.Ordinal);
         Assert.False(SemanticGameProfileResolver.TryResolve(world, reasoner,
             "Make an unsupported space shooter game.", out _));
     }
@@ -161,6 +172,8 @@ public sealed class GameOntologyTests
         Assert.True(reasoner.IsSubtypeOf("playing-field", "geometric-object"));
         Assert.True(reasoner.IsInstanceOf("x-axis", "coordinate-axis"));
         Assert.True(reasoner.IsInstanceOf("upward-direction", "movement-direction"));
+        Assert.True(reasoner.IsInstanceOf("left-goal-boundary", "goal-boundary"));
+        Assert.True(reasoner.IsInstanceOf("center-point", "position-anchor"));
         Assert.True(reasoner.IsInstanceOf("pong", "game"));
         Assert.Contains(reasoner.GetRelations("move-ball-horizontally"), assertion =>
             assertion.Relation == "movement-rule-uses-axis" && assertion.Object == "x-axis");

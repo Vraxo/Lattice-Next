@@ -1,7 +1,7 @@
 formatVersion: 4
 id: core-games
 name: General game concepts and relations
-concepts[24]{id,label,kind}:
+concepts[29]{id,label,kind}:
   game,game,Type
   player,player,Type
   playing-field,playing field,Type
@@ -26,7 +26,12 @@ concepts[24]{id,label,kind}:
   negative-direction,negative direction,Individual
   upward-direction,upward direction,Individual
   downward-direction,downward direction,Individual
-lexemes[38]{form,concept,partOfSpeech}:
+  position-anchor,position anchor,Type
+  center-point,center point,Individual
+  top-left-corner,top-left corner,Individual
+  game-boundary,game boundary,Type
+  goal-boundary,goal boundary,Type
+lexemes[43]{form,concept,partOfSpeech}:
   game,game,noun
   play,game,noun
   player,player,noun
@@ -65,7 +70,12 @@ lexemes[38]{form,concept,partOfSpeech}:
   negative direction,negative-direction,noun
   upward direction,upward-direction,noun
   downward direction,downward-direction,noun
-relations[34]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+  position anchor,position-anchor,noun
+  center point,center-point,noun
+  top-left corner,top-left-corner,noun
+  game boundary,game-boundary,noun
+  goal boundary,goal-boundary,noun
+relations[36]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
   game-has-player,game,player,has player,null,0,0,Individual,Individual
   game-has-entity,game,game-entity,has entity,null,1,0,Individual,Individual
   game-has-field,game,playing-field,has playing field,null,2,0,Individual,Individual
@@ -100,7 +110,9 @@ relations[34]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKi
   collision-rule-reverses-axis,collision-rule,coordinate-axis,reverses axis,null,3,0,Individual,Individual
   coordinate-axis-has-positive-direction,coordinate-axis,movement-direction,has positive direction,null,5,0,Individual,Individual
   movement-direction-opposite,movement-direction,movement-direction,is opposite direction to,null,6,0,Individual,Individual
-definitions[18]:
+  entity-position-measured-from,game-entity,position-anchor,is measured from,null,10,0,Individual,Individual
+  boundary-has-edge-direction,game-boundary,movement-direction,bounds the field on,null,11,0,Individual,Individual
+definitions[21]:
   - concept: game
     definitionKind: primitive
     necessaryConditions: []
@@ -173,7 +185,19 @@ definitions[18]:
     definitionKind: primitive
     necessaryConditions: []
     sufficientExpression: null
-relationAssertions[25]{subject,relation,object}:
+  - concept: position-anchor
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: game-boundary
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+  - concept: goal-boundary
+    definitionKind: primitive
+    necessaryConditions: []
+    sufficientExpression: null
+relationAssertions[30]{subject,relation,object}:
   game,is-a,entity
   player,is-a,entity
   playing-field,is-a,entity
@@ -199,6 +223,11 @@ relationAssertions[25]{subject,relation,object}:
   negative-direction,instance-of,movement-direction
   upward-direction,instance-of,movement-direction
   downward-direction,instance-of,movement-direction
+  position-anchor,is-a,entity
+  game-boundary,is-a,game-entity
+  goal-boundary,is-a,game-boundary
+  center-point,instance-of,position-anchor
+  top-left-corner,instance-of,position-anchor
 dataProperties[11]{id,domainType,valueType}:
   field-width-pixels,playing-field,number
   field-height-pixels,playing-field,number
