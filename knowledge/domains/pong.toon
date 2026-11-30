@@ -1,0 +1,289 @@
+formatVersion: 4
+id: game-pong-profile
+name: Pong game facts and default configuration
+concepts[41]{id,label,kind}:
+  pong,Pong,Individual
+  left-player,left player,Individual
+  right-player,right player,Individual
+  pong-field,Pong playing field,Individual
+  pong-state,Pong game state,Individual
+  pong-objective,outscore the opposing player by reaching the target score,Individual
+  left-score,left player's score,Individual
+  right-score,right player's score,Individual
+  first-to-eleven-condition,first player to reach eleven points wins,Individual
+  target-score-termination,game ends when either score reaches eleven,Individual
+  left-paddle,left paddle,Individual
+  right-paddle,right paddle,Individual
+  pong-ball,Pong ball,Individual
+  top-boundary,top field boundary,Individual
+  bottom-boundary,bottom field boundary,Individual
+  left-goal-boundary,left goal boundary,Individual
+  right-goal-boundary,right goal boundary,Individual
+  left-up-control,left paddle upward control,Individual
+  left-down-control,left paddle downward control,Individual
+  right-up-control,right paddle upward control,Individual
+  right-down-control,right paddle downward control,Individual
+  w-key,W key,Individual
+  s-key,S key,Individual
+  up-arrow-key,up arrow key,Individual
+  down-arrow-key,down arrow key,Individual
+  move-left-paddle-up,left paddle moves upward,Individual
+  move-left-paddle-down,left paddle moves downward,Individual
+  move-right-paddle-up,right paddle moves upward,Individual
+  move-right-paddle-down,right paddle moves downward,Individual
+  move-ball-horizontally,ball moves horizontally,Individual
+  move-ball-vertically,ball moves vertically,Individual
+  ball-wall-collision,ball contacts a top or bottom boundary and reverses vertical direction,Individual
+  ball-paddle-collision,ball contacts a paddle and reverses horizontal direction,Individual
+  left-goal-scoring,left goal crossing awards a point to the right player,Individual
+  right-goal-scoring,right goal crossing awards a point to the left player,Individual
+  ball-hits-top,ball contacts the top field boundary,Individual
+  ball-hits-bottom,ball contacts the bottom field boundary,Individual
+  ball-hits-left-paddle,ball contacts the left paddle,Individual
+  ball-hits-right-paddle,ball contacts the right paddle,Individual
+  ball-crosses-left-goal,ball crosses the left goal boundary,Individual
+  ball-crosses-right-goal,ball crosses the right goal boundary,Individual
+lexemes[23]{form,concept,partOfSpeech}:
+  Pong,pong,proper-noun
+  paddle-and-ball game,pong,noun
+  two-player paddle-and-ball game,pong,noun
+  left player,left-player,proper-noun
+  right player,right-player,proper-noun
+  Pong playing field,pong-field,proper-noun
+  left paddle,left-paddle,proper-noun
+  right paddle,right-paddle,proper-noun
+  ball,pong-ball,proper-noun
+  W key,w-key,proper-noun
+  S key,s-key,proper-noun
+  up arrow key,up-arrow-key,proper-noun
+  down arrow key,down-arrow-key,proper-noun
+  eleven-point winning condition,first-to-eleven-condition,noun
+  left goal crossing,ball-crosses-left-goal,noun
+  right goal crossing,ball-crosses-right-goal,noun
+  player reaches eleven points,first-to-eleven-condition,noun
+  first to eleven wins,first-to-eleven-condition,noun
+  ball wall collision,ball-wall-collision,noun
+  ball paddle collision,ball-paddle-collision,noun
+  Pong objective,pong-objective,noun
+  left player's score,left-score,noun
+  right player's score,right-score,noun
+relations[0]:
+definitions[0]:
+relationAssertions[187]{subject,relation,object}:
+  pong,instance-of,game
+  pong,game-has-background-color,black
+  left-paddle,entity-has-display-color,white
+  right-paddle,entity-has-display-color,white
+  pong-ball,entity-has-display-color,white
+  left-player,instance-of,player
+  right-player,instance-of,player
+  pong-field,instance-of,playing-field
+  pong-state,instance-of,game-state
+  pong-objective,instance-of,objective
+  left-score,instance-of,score
+  right-score,instance-of,score
+  first-to-eleven-condition,instance-of,winning-condition
+  target-score-termination,instance-of,termination-condition
+  left-paddle,instance-of,game-entity
+  right-paddle,instance-of,game-entity
+  pong-ball,instance-of,game-entity
+  top-boundary,instance-of,game-entity
+  bottom-boundary,instance-of,game-entity
+  left-goal-boundary,instance-of,game-entity
+  right-goal-boundary,instance-of,game-entity
+  left-up-control,instance-of,control
+  left-down-control,instance-of,control
+  right-up-control,instance-of,control
+  right-down-control,instance-of,control
+  w-key,instance-of,control-input
+  s-key,instance-of,control-input
+  up-arrow-key,instance-of,control-input
+  down-arrow-key,instance-of,control-input
+  move-left-paddle-up,instance-of,movement-rule
+  move-left-paddle-down,instance-of,movement-rule
+  move-right-paddle-up,instance-of,movement-rule
+  move-right-paddle-down,instance-of,movement-rule
+  move-ball-horizontally,instance-of,movement-rule
+  move-ball-vertically,instance-of,movement-rule
+  ball-wall-collision,instance-of,collision-rule
+  ball-paddle-collision,instance-of,collision-rule
+  left-goal-scoring,instance-of,scoring-rule
+  right-goal-scoring,instance-of,scoring-rule
+  ball-hits-top,instance-of,game-interaction
+  ball-hits-bottom,instance-of,game-interaction
+  ball-hits-left-paddle,instance-of,game-interaction
+  ball-hits-right-paddle,instance-of,game-interaction
+  ball-crosses-left-goal,instance-of,game-interaction
+  ball-crosses-right-goal,instance-of,game-interaction
+  pong,game-has-player,left-player
+  pong,game-has-player,right-player
+  pong,game-has-entity,left-paddle
+  pong,game-has-entity,right-paddle
+  pong,game-has-entity,pong-ball
+  pong,game-has-entity,top-boundary
+  pong,game-has-entity,bottom-boundary
+  pong,game-has-entity,left-goal-boundary
+  pong,game-has-entity,right-goal-boundary
+  pong,game-has-field,pong-field
+  pong,game-has-state,pong-state
+  pong,game-has-objective,pong-objective
+  pong,game-has-score,left-score
+  pong,game-has-score,right-score
+  pong,game-has-rule,move-left-paddle-up
+  pong,game-has-rule,move-left-paddle-down
+  pong,game-has-rule,move-right-paddle-up
+  pong,game-has-rule,move-right-paddle-down
+  pong,game-has-rule,move-ball-horizontally
+  pong,game-has-rule,move-ball-vertically
+  pong,game-has-rule,ball-wall-collision
+  pong,game-has-rule,ball-paddle-collision
+  pong,game-has-rule,left-goal-scoring
+  pong,game-has-rule,right-goal-scoring
+  pong,game-has-winning-condition,first-to-eleven-condition
+  pong,game-has-termination-condition,target-score-termination
+  pong,game-has-interaction,ball-hits-top
+  pong,game-has-interaction,ball-hits-bottom
+  pong,game-has-interaction,ball-hits-left-paddle
+  pong,game-has-interaction,ball-hits-right-paddle
+  pong,game-has-interaction,ball-crosses-left-goal
+  pong,game-has-interaction,ball-crosses-right-goal
+  left-paddle,entity-on-field,pong-field
+  right-paddle,entity-on-field,pong-field
+  pong-ball,entity-on-field,pong-field
+  top-boundary,entity-on-field,pong-field
+  bottom-boundary,entity-on-field,pong-field
+  left-goal-boundary,entity-on-field,pong-field
+  right-goal-boundary,entity-on-field,pong-field
+  left-player,player-uses-control,left-up-control
+  left-player,player-uses-control,left-down-control
+  right-player,player-uses-control,right-up-control
+  right-player,player-uses-control,right-down-control
+  left-up-control,control-affects-entity,left-paddle
+  left-down-control,control-affects-entity,left-paddle
+  right-up-control,control-affects-entity,right-paddle
+  right-down-control,control-affects-entity,right-paddle
+  left-up-control,control-enables-movement,move-left-paddle-up
+  left-down-control,control-enables-movement,move-left-paddle-down
+  right-up-control,control-enables-movement,move-right-paddle-up
+  right-down-control,control-enables-movement,move-right-paddle-down
+  left-up-control,control-activated-by,w-key
+  left-down-control,control-activated-by,s-key
+  right-up-control,control-activated-by,up-arrow-key
+  right-down-control,control-activated-by,down-arrow-key
+  move-left-paddle-up,movement-applies-to,left-paddle
+  move-left-paddle-down,movement-applies-to,left-paddle
+  move-right-paddle-up,movement-applies-to,right-paddle
+  move-right-paddle-down,movement-applies-to,right-paddle
+  move-ball-horizontally,movement-applies-to,pong-ball
+  move-ball-vertically,movement-applies-to,pong-ball
+  move-left-paddle-up,movement-constrained-by-field,pong-field
+  move-left-paddle-down,movement-constrained-by-field,pong-field
+  move-right-paddle-up,movement-constrained-by-field,pong-field
+  move-right-paddle-down,movement-constrained-by-field,pong-field
+  move-ball-horizontally,movement-constrained-by-field,pong-field
+  move-ball-vertically,movement-constrained-by-field,pong-field
+  ball-wall-collision,collision-involves,pong-ball
+  ball-wall-collision,collision-involves,top-boundary
+  ball-wall-collision,collision-involves,bottom-boundary
+  ball-paddle-collision,collision-involves,pong-ball
+  ball-paddle-collision,collision-involves,left-paddle
+  ball-paddle-collision,collision-involves,right-paddle
+  ball-wall-collision,collision-occurs-on,pong-field
+  ball-paddle-collision,collision-occurs-on,pong-field
+  ball-wall-collision,game-rule-triggered-by,ball-hits-top
+  ball-wall-collision,game-rule-triggered-by,ball-hits-bottom
+  ball-paddle-collision,game-rule-triggered-by,ball-hits-left-paddle
+  ball-paddle-collision,game-rule-triggered-by,ball-hits-right-paddle
+  left-goal-scoring,game-rule-triggered-by,ball-crosses-left-goal
+  right-goal-scoring,game-rule-triggered-by,ball-crosses-right-goal
+  ball-hits-top,interaction-involves-entity,pong-ball
+  ball-hits-top,interaction-involves-entity,top-boundary
+  ball-hits-bottom,interaction-involves-entity,pong-ball
+  ball-hits-bottom,interaction-involves-entity,bottom-boundary
+  ball-hits-left-paddle,interaction-involves-entity,pong-ball
+  ball-hits-left-paddle,interaction-involves-entity,left-paddle
+  ball-hits-right-paddle,interaction-involves-entity,pong-ball
+  ball-hits-right-paddle,interaction-involves-entity,right-paddle
+  ball-crosses-left-goal,interaction-involves-entity,pong-ball
+  ball-crosses-left-goal,interaction-involves-entity,left-goal-boundary
+  ball-crosses-right-goal,interaction-involves-entity,pong-ball
+  ball-crosses-right-goal,interaction-involves-entity,right-goal-boundary
+  ball-hits-top,interaction-occurs-on,pong-field
+  ball-hits-bottom,interaction-occurs-on,pong-field
+  ball-hits-left-paddle,interaction-occurs-on,pong-field
+  ball-hits-right-paddle,interaction-occurs-on,pong-field
+  ball-crosses-left-goal,interaction-occurs-on,pong-field
+  ball-crosses-right-goal,interaction-occurs-on,pong-field
+  left-goal-scoring,scoring-rule-updates-score,right-score
+  right-goal-scoring,scoring-rule-updates-score,left-score
+  left-goal-scoring,scoring-rule-rewards-player,right-player
+  right-goal-scoring,scoring-rule-rewards-player,left-player
+  left-goal-scoring,scoring-rule-serves-objective,pong-objective
+  right-goal-scoring,scoring-rule-serves-objective,pong-objective
+  first-to-eleven-condition,winning-condition-requires-objective,pong-objective
+  first-to-eleven-condition,winning-condition-targets-score,left-score
+  first-to-eleven-condition,winning-condition-targets-score,right-score
+  target-score-termination,termination-condition-stops-game,pong
+  move-left-paddle-up,movement-rule-uses-axis,y-axis
+  move-left-paddle-up,movement-rule-has-direction,upward-direction
+  move-left-paddle-down,movement-rule-uses-axis,y-axis
+  move-left-paddle-down,movement-rule-has-direction,downward-direction
+  move-right-paddle-up,movement-rule-uses-axis,y-axis
+  move-right-paddle-up,movement-rule-has-direction,upward-direction
+  move-right-paddle-down,movement-rule-uses-axis,y-axis
+  move-right-paddle-down,movement-rule-has-direction,downward-direction
+  move-ball-horizontally,movement-rule-uses-axis,x-axis
+  move-ball-horizontally,movement-rule-has-direction,positive-direction
+  move-ball-vertically,movement-rule-uses-axis,y-axis
+  move-ball-vertically,movement-rule-has-direction,downward-direction
+  ball-wall-collision,collision-rule-reverses-axis,y-axis
+  ball-paddle-collision,collision-rule-reverses-axis,x-axis
+  x-axis,coordinate-axis-has-positive-direction,positive-direction
+  y-axis,coordinate-axis-has-positive-direction,downward-direction
+  positive-direction,movement-direction-opposite,negative-direction
+  negative-direction,movement-direction-opposite,positive-direction
+  upward-direction,movement-direction-opposite,downward-direction
+  downward-direction,movement-direction-opposite,upward-direction
+  top-boundary,instance-of,game-boundary
+  bottom-boundary,instance-of,game-boundary
+  left-goal-boundary,instance-of,goal-boundary
+  right-goal-boundary,instance-of,goal-boundary
+  left-paddle,entity-position-measured-from,top-left-corner
+  right-paddle,entity-position-measured-from,top-left-corner
+  pong-ball,entity-position-measured-from,center-point
+  left-goal-boundary,entity-position-measured-from,center-point
+  right-goal-boundary,entity-position-measured-from,center-point
+  top-boundary,boundary-has-edge-direction,upward-direction
+  bottom-boundary,boundary-has-edge-direction,downward-direction
+  left-goal-boundary,boundary-has-edge-direction,negative-direction
+  right-goal-boundary,boundary-has-edge-direction,positive-direction
+dataProperties[0]:
+dataAssertions[28]{subject,property,value}:
+  pong-field,field-width-pixels,"640"
+  pong-field,field-height-pixels,"480"
+  left-paddle,entity-width-pixels,"10"
+  left-paddle,entity-height-pixels,"60"
+  right-paddle,entity-width-pixels,"10"
+  right-paddle,entity-height-pixels,"60"
+  pong-ball,entity-radius-pixels,"8"
+  left-paddle,entity-x-position-pixels,"20"
+  left-paddle,entity-y-position-pixels,"210"
+  right-paddle,entity-x-position-pixels,"610"
+  right-paddle,entity-y-position-pixels,"210"
+  pong-ball,entity-x-position-pixels,"320"
+  pong-ball,entity-y-position-pixels,"240"
+  left-goal-boundary,entity-x-position-pixels,"0"
+  right-goal-boundary,entity-x-position-pixels,"640"
+  move-left-paddle-up,movement-speed-per-frame,"5"
+  move-left-paddle-down,movement-speed-per-frame,"5"
+  move-right-paddle-up,movement-speed-per-frame,"5"
+  move-right-paddle-down,movement-speed-per-frame,"5"
+  move-ball-horizontally,movement-speed-per-frame,"4"
+  move-ball-vertically,movement-speed-per-frame,"3"
+  left-score,current-score-value,"0"
+  right-score,current-score-value,"0"
+  left-score,winning-score-value,"11"
+  right-score,winning-score-value,"11"
+  left-goal-scoring,points-awarded-value,"1"
+  right-goal-scoring,points-awarded-value,"1"
+  pong,game-frame-rate-per-second,"60"

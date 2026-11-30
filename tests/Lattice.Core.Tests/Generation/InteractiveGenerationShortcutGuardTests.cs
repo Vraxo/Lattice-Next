@@ -16,8 +16,17 @@ public sealed class InteractiveGenerationShortcutGuardTests
         @"pong|paddle|ball_[xy]|ball_d[xy]|score[12]|player\s+(one|two)\s+wins",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    // Domain knowledge is allowed to name games and state semantic facts about them. It is not an
+    // implementation store: reject task-keyed routes, executable source fragments, and recipe-shaped
+    // program sequences independently of legitimate game vocabulary.
+    private static readonly Regex KnowledgeShortcutMarker = new(
+        @"\b(?:PongGenerationResponder|program\.requirement\.pong)\b|" +
+        @"^\s*(?:import\s+pygame|from\s+pygame\s+import|pygame(?:\.\w+)+\s*\(|(?:ball_[xy]|ball_d[xy]|score[12]|paddle[12]_y)\s*=\s*[^,\s]+)|" +
+        @"^\s*(?:pong|game)[-_ ](?:implementation|program|recipe)[-_ ](?:steps|sequence)\s*:",
+        RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
     [Fact]
-    public void Production_code_and_knowledge_contain_no_game_route_fact_or_solution_state()
+    public void Production_and_knowledge_contain_no_task_specific_implementation_shortcuts()
     {
         var root = RepositoryRoot();
         var files = new[] { "src", "knowledge" }
@@ -31,24 +40,41 @@ public sealed class InteractiveGenerationShortcutGuardTests
         foreach (var file in files)
         {
             var relative = Path.GetRelativePath(root, file);
-            if (ContainsTaskMarker(relative) || ContainsTaskMarker(File.ReadAllText(file)))
+            var text = File.ReadAllText(file);
+            var isKnowledge = relative.StartsWith("knowledge" + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+            var isDomainKnowledge = relative.StartsWith(
+                Path.Combine("knowledge", "domains") + Path.DirectorySeparatorChar,
+                StringComparison.Ordinal);
+            if (!isKnowledge && (ContainsTaskMarker(relative) || ContainsTaskMarker(text)))
             {
                 offenders.Add(relative);
                 continue;
             }
 
-            if (Path.GetExtension(file) is ".json" or ".toon")
+            if (isKnowledge && (Path.GetExtension(file) is ".json" or ".toon"))
             {
-                var json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(File.ReadAllText(file));
+                var json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(text);
                 using var document = JsonDocument.Parse(json);
-                if (JsonTexts(document.RootElement).Any(ContainsTaskMarker))
+                var containsForbiddenKnowledge = isDomainKnowledge
+                    ? JsonTexts(document.RootElement).Any(ContainsKnowledgeShortcut)
+                    : JsonTexts(document.RootElement).Any(ContainsTaskMarker);
+                if (containsForbiddenKnowledge || (isDomainKnowledge && ContainsKnowledgeShortcut(text)))
                 {
                     offenders.Add(relative + " (decoded JSON)");
                 }
             }
+            else if (isDomainKnowledge && ContainsKnowledgeShortcut(text))
+            {
+                offenders.Add(relative);
+            }
+            else if (isKnowledge && ContainsTaskMarker(text))
+            {
+                offenders.Add(relative);
+            }
         }
         Assert.True(offenders.Count == 0,
-            "Production must contain no game-specific route, fact or stored solution state: " + string.Join(", ", offenders));
+            "Production source contains task-specific markers or domain knowledge contains implementation shortcuts: " +
+            string.Join(", ", offenders));
     }
 
     [Theory]
@@ -59,16 +85,40 @@ public sealed class InteractiveGenerationShortcutGuardTests
     [InlineData("ball_dx = -ball_dx")]
     [InlineData("score2 = score2 + 1")]
     [InlineData("print('player one wins')")]
-    public void Guard_detects_representative_routes_facts_and_partial_solutions(string candidate) =>
+    public void Production_guard_detects_task_identity_and_solution_markers(string candidate) =>
         Assert.True(ContainsTaskMarker(candidate));
 
+    [Theory]
+    [InlineData("pong,instance-of,game")]
+    [InlineData("game-has-player,pong,left-player\nball,instance-of,game-entity")]
+    [InlineData("pong-has-winning-score,11\npaddle-has-control,left-paddle,up-key")]
+    public void Knowledge_guard_allows_game_vocabulary_and_semantic_facts(string candidate) =>
+        Assert.False(ContainsKnowledgeShortcut(candidate));
+
+    [Theory]
+    [InlineData("PongGenerationResponder")]
+    [InlineData("program.requirement.pong")]
+    [InlineData("import pygame\npygame.init()")]
+    [InlineData("ball_dx = -ball_dx")]
+    [InlineData("game-implementation-steps: initialize-window -> move-ball -> detect-collision")]
+    public void Knowledge_guard_rejects_routes_source_and_program_shaped_recipes(string candidate) =>
+        Assert.True(ContainsKnowledgeShortcut(candidate));
+
     [Fact]
-    public void Guard_inspects_decoded_json_not_only_literal_file_text()
+    public void Knowledge_guard_allows_decoded_json_domain_facts()
     {
-        const string encoded = """{"matchTokens":["\u0050ong"],"program.\u0070ong":"unused"}""";
-        Assert.False(ContainsTaskMarker(encoded));
+        const string encoded = """{"subject":"\u0050ong","relation":"instance-of","object":"game"}""";
         using var document = JsonDocument.Parse(encoded);
-        Assert.Contains(JsonTexts(document.RootElement), ContainsTaskMarker);
+        Assert.DoesNotContain(JsonTexts(document.RootElement), ContainsKnowledgeShortcut);
+    }
+
+    [Fact]
+    public void Knowledge_guard_inspects_decoded_json_not_only_literal_file_text()
+    {
+        const string encoded = """{"matchTokens":["\u0050ong"],"program.requirement.\u0070ong":"unused"}""";
+        Assert.False(ContainsKnowledgeShortcut(encoded));
+        using var document = JsonDocument.Parse(encoded);
+        Assert.Contains(JsonTexts(document.RootElement), ContainsKnowledgeShortcut);
     }
 
     [Theory]
@@ -80,6 +130,8 @@ public sealed class InteractiveGenerationShortcutGuardTests
         Assert.False(ContainsTaskMarker(candidate));
 
     private static bool ContainsTaskMarker(string text) => TaskMarker.IsMatch(text);
+
+    private static bool ContainsKnowledgeShortcut(string text) => KnowledgeShortcutMarker.IsMatch(text);
 
     private static IEnumerable<string> JsonTexts(JsonElement element)
     {

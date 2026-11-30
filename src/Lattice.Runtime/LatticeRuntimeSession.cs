@@ -199,6 +199,12 @@ internal sealed class LatticeRuntimeSession : ILatticeSession
             return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
         }
 
+        if (SemanticGameGenerationResponder.TryGenerate(input, semanticWorldModel, semanticWorldModelReasoner,
+                out generated))
+        {
+            return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
+        }
+
         var parseResult = parser.ParseText(input);
 
         if (!parseResult.IsSuccess)

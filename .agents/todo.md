@@ -29,41 +29,41 @@ The knowledge base must describe what the game is and how it works, not how to w
 
 ## 1. Establish the short-prompt baseline
 
-- [ ] Freeze three acceptance prompts: "Write Pong in Python.", "Create a Pong game.", and "Make a two-player paddle-and-ball game where the first player to 11 wins."
-- [ ] Keep the existing detailed Pong request as the behavioral reference; do not replace its proven movement, collision, scoring, rendering, and cleanup tests.
-- [ ] Submit the three short prompts through the ordinary session entry point and record what Lattice currently recognizes, generates, or rejects.
-- [ ] Trace the existing world-model lexicon/reasoner and the interactive request-to-program path; record only the missing domain lookup and projection capabilities.
-- [ ] Refine the anti-shortcut guard: allow legitimate game vocabulary and semantic facts in domain knowledge while continuing to reject task-specific production routes, stored source, and program-shaped recipes. Add tests for both allowed facts and forbidden shortcuts.
+- [x] Freeze three acceptance prompts: "Write Pong in Python.", "Create a Pong game.", and "Make a two-player paddle-and-ball game where the first player to 11 wins." (baseline record: [docs/game-short-prompt-baseline.md](../docs/game-short-prompt-baseline.md))
+- [x] Keep the existing detailed Pong request as the behavioral reference; do not replace its proven movement, collision, scoring, rendering, and cleanup tests.
+- [x] Submit the three short prompts through the ordinary session entry point and record what Lattice currently recognizes, generates, or rejects.
+- [x] Trace the existing world-model lexicon/reasoner and the interactive request-to-program path; record only the missing domain lookup and projection capabilities.
+- [x] Refine the anti-shortcut guard: allow legitimate game vocabulary and semantic facts in domain knowledge while continuing to reject task-specific production routes, stored source, and program-shaped recipes. Add tests for both allowed facts and forbidden shortcuts.
 
 **Section exit:** We have reproducible short-prompt failures, a known reuse path, and a guard that distinguishes domain knowledge from hard-coded solutions.
 
-**Result:** Pending.
+**Result:** The three frozen prompts reproducibly return `Rejected` with no utterances through the ordinary session path; the existing detailed behavioral reference is retained. The path trace and allowed-fact/forbidden-shortcut tests pass in CI run [46365060767](https://github.com/Vraxo/Lattice-Next/actions/runs/46365060767); exact baseline assertions are now encoded in the test suite.
 
 ## 2. Add a reusable game ontology
 
-- [ ] Audit existing geometry, motion, interaction, mechanics, and scoring concepts; list what can be reused without modification.
-- [ ] Add only the missing general game types, such as game, player, playing field, game entity, control, game state, objective, score, and winning condition.
-- [ ] Add lexical forms and ordinary synonyms for the new general concepts so different natural phrasings resolve to the same concepts.
-- [ ] Add typed relation signatures for a game's players/entities, an entity's field and controls, movement, collision, scoring, objectives, and termination conditions.
-- [ ] Add only the numeric properties needed to express reusable game configuration, such as dimensions, movement speed, and a winning score; reuse existing numeric property support.
-- [ ] Add focused loader and reasoner tests for memberships, relation typing, lexical resolution, and numeric assertions.
+- [x] Audit existing geometry, motion, interaction, mechanics, and scoring concepts; list what can be reused without modification.
+- [x] Add only the missing general game types, such as game, player, playing field, game entity, control, game state, objective, score, and winning condition.
+- [x] Add lexical forms and ordinary synonyms for the new general concepts so different natural phrasings resolve to the same concepts.
+- [x] Add typed relation signatures for a game's players/entities, an entity's field and controls, movement, collision, scoring, objectives, and termination conditions.
+- [x] Add only the numeric properties needed to express reusable game configuration, such as dimensions, movement speed, and a winning score; reuse existing numeric property support.
+- [x] Add focused loader and reasoner tests for memberships, relation typing, lexical resolution, and numeric assertions.
 
 **Section exit:** The world model can represent and resolve basic game concepts and their relationships without knowing anything about Pong or Python.
 
-**Result:** Pending.
+**Result:** `games.toon` adds the reusable ontology, reuses the existing entity hierarchy and geometric-object type, and validates typed relations/numeric properties through the world-model loader and reasoner. Focused tests pass in CI run [46365060767](https://github.com/Vraxo/Lattice-Next/actions/runs/46365060767).
 
 ## 3. Describe Pong as facts, not as a program
 
-- [ ] Add Pong as a game individual with lexical forms for "Pong" and the paddle-and-ball game description.
-- [ ] Describe its two players, playing field, paddles, and ball using the general game relations.
-- [ ] Describe paddle controls and the ball/paddle/wall interactions using reusable control, movement, and collision concepts.
-- [ ] Describe the scoring rule and winning condition as domain relationships, not ordered programming steps.
-- [ ] Add sensible default values for field size, controls, movement, and winning score as typed data assertions.
-- [ ] Test that the reasoner retrieves the complete Pong profile and its defaults, and that the domain file contains no source text or generation-step sequence.
+- [x] Add Pong as a game individual with lexical forms for "Pong" and the paddle-and-ball game description.
+- [x] Describe its two players, playing field, paddles, and ball using the general game relations.
+- [x] Describe paddle controls and the ball/paddle/wall interactions using reusable control, movement, and collision concepts.
+- [x] Describe the scoring rule and winning condition as domain relationships, not ordered programming steps.
+- [x] Add sensible default values for field size, controls, movement, and winning score as typed data assertions.
+- [x] Test that the reasoner retrieves the complete Pong profile and its defaults, and that the domain file contains no source text or generation-step sequence.
 
 **Section exit:** Lattice can answer what Pong is, what participates in it, how its rules work, and which defaults apply—without containing instructions for implementing it.
 
-**Result:** Pending.
+**Result:** `pong.toon` now stores the game, players, entities, controls, interactions, scoring/winning conditions, and numeric defaults as semantic facts. Loader/reasoner profile tests and the anti-shortcut scan pass in CI run [46365060767](https://github.com/Vraxo/Lattice-Next/actions/runs/46365060767).
 
 ## 4. Turn game knowledge into ordinary program requirements
 
@@ -78,7 +78,9 @@ The knowledge base must describe what the game is and how it works, not how to w
 
 **Section exit:** A short game request plus domain facts produces a complete language-neutral requirement tree through reusable reasoning and projection. Pong is data, not a special case in the runtime.
 
-**Result:** Pending.
+**Progress (verified on the active branch; completion awaits merge):** The generic resolver handles the three frozen named/descriptive requests and rejects unsupported profiles. Numeric/entity and declared control-input overrides take precedence over defaults; conflicting values/bindings are rejected. The profile composer projects entities/state, controls, movement, collision, scoring, winning/termination, graphics, and the frame loop into ordinary requirements in dependency order. Renamed-entity/non-default configuration tests and a second Breakout profile exercise the same resolution/projection/composition/planning path. The three frozen requests now generate through normal session submission. Focused and full Release/.NET/headless-Python verification passed in CI run [46417966725](https://github.com/Vraxo/Lattice-Next/actions/runs/46417966725). No production game-name branch or source recipe was added. The checkboxes remain open until the branch is merged and the section exit is confirmed against the merged result.
+
+**Result:** Verified on the active branch; pending merge/section-exit confirmation.
 
 ## 5. Prove that short prompts are enough
 
@@ -94,4 +96,6 @@ The knowledge base must describe what the game is and how it works, not how to w
 
 **Section exit:** The short-prompt goal is demonstrated end to end, all behavioral and anti-shortcut checks pass, and there are no hidden prerequisites deferred to another roadmap.
 
-**Result:** Pending.
+**Progress (verified on the active branch; completion awaits merge):** All three frozen prompts generate via normal session submission, and their unchanged Python output executes in the deterministic headless harness with controls, frame movement, rendered entities, pacing, close handling, and cleanup assertions. The detailed Pong acceptance tests continue to exercise collision, score/reset, winning, render, and cleanup behavior. Runtime and core tests cover defaults, numeric/entity/control overrides, rejected conflicts, and renamed entities. The Breakout profile passes shared resolution, composition, and planner checks; full Breakout runtime code generation is outside this milestone. The anti-shortcut regression suite and full Release/.NET/Python CI passed in run [46417966725](https://github.com/Vraxo/Lattice-Next/actions/runs/46417966725). The architecture and acceptance reports now describe the actual profile-to-requirements path, tested evidence, and limitations. Checklist items and the final goal remain unchecked until merge and final merged-result confirmation.
+
+**Result:** Verified on the active branch; pending merge/final acceptance confirmation.
