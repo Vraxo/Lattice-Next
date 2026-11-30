@@ -48,11 +48,18 @@ internal sealed class LatticeServerToolRegistry
         intentResolver = new ToolIntentResolver(recognizers);
     }
 
-    public ToolIntentResolution Resolve(string input) =>
-        intentResolver.Resolve(input);
+    public ToolIntentResolution Resolve(
+        string input,
+        ToolObservation? latestObservation = null) =>
+        intentResolver.Resolve(input, latestObservation);
 
     public ToolDescriptor? GetDescriptor(string toolId) =>
         descriptors.TryGetValue(toolId, out var descriptor)
             ? descriptor
             : null;
+
+    public ToolDescriptor? GetDescriptorByFunctionName(string functionName) =>
+        descriptors.Values.FirstOrDefault(descriptor =>
+            string.Equals(descriptor.Id, functionName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(descriptor.Name, functionName, StringComparison.OrdinalIgnoreCase));
 }
