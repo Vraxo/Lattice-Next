@@ -100,7 +100,7 @@ public sealed class LanguageNeutralityGuardTests
             DirectoryInfo? directory = new(start);
             while (directory is not null)
             {
-                if (File.Exists(Path.Combine(directory.FullName, "knowledge", "languages", "python.core.json")))
+                if (File.Exists(Path.Combine(directory.FullName, "knowledge", "languages", "python.core.toon")))
                 {
                     return directory.FullName;
                 }
