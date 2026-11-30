@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Lattice.Core.Knowledge;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -23,7 +24,7 @@ public sealed class InteractiveGenerationShortcutGuardTests
             .SelectMany(directory => Directory.EnumerateFiles(Path.Combine(root, directory), "*", SearchOption.AllDirectories))
             .Where(file => !Path.GetRelativePath(root, file).Split(Path.DirectorySeparatorChar)
                 .Any(part => part is "bin" or "obj"))
-            .Where(file => Path.GetExtension(file) is ".cs" or ".json" or ".py" or ".txt" or ".template")
+            .Where(file => Path.GetExtension(file) is ".cs" or ".json" or ".toon" or ".py" or ".txt" or ".template")
             .ToArray();
         Assert.NotEmpty(files);
         var offenders = new List<string>();
@@ -36,9 +37,10 @@ public sealed class InteractiveGenerationShortcutGuardTests
                 continue;
             }
 
-            if (Path.GetExtension(file) == ".json")
+            if (Path.GetExtension(file) is ".json" or ".toon")
             {
-                using var document = JsonDocument.Parse(File.ReadAllText(file));
+                var json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(File.ReadAllText(file));
+                using var document = JsonDocument.Parse(json);
                 if (JsonTexts(document.RootElement).Any(ContainsTaskMarker))
                 {
                     offenders.Add(relative + " (decoded JSON)");
@@ -114,7 +116,7 @@ public sealed class InteractiveGenerationShortcutGuardTests
         {
             for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
             {
-                if (File.Exists(Path.Combine(directory.FullName, "knowledge", "languages", "python.core.json")))
+                if (File.Exists(Path.Combine(directory.FullName, "knowledge", "languages", "python.core.toon")))
                 {
                     return directory.FullName;
                 }
