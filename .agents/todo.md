@@ -29,15 +29,15 @@ The knowledge base must describe what the game is and how it works, not how to w
 
 ## 1. Establish the short-prompt baseline
 
-- [ ] Freeze three acceptance prompts: "Write Pong in Python.", "Create a Pong game.", and "Make a two-player paddle-and-ball game where the first player to 11 wins." (baseline record: [docs/game-short-prompt-baseline.md](../docs/game-short-prompt-baseline.md))
-- [ ] Keep the existing detailed Pong request as the behavioral reference; do not replace its proven movement, collision, scoring, rendering, and cleanup tests.
-- [ ] Submit the three short prompts through the ordinary session entry point and record what Lattice currently recognizes, generates, or rejects.
-- [ ] Trace the existing world-model lexicon/reasoner and the interactive request-to-program path; record only the missing domain lookup and projection capabilities.
-- [ ] Refine the anti-shortcut guard: allow legitimate game vocabulary and semantic facts in domain knowledge while continuing to reject task-specific production routes, stored source, and program-shaped recipes. Add tests for both allowed facts and forbidden shortcuts.
+- [x] Freeze three acceptance prompts: "Write Pong in Python.", "Create a Pong game.", and "Make a two-player paddle-and-ball game where the first player to 11 wins." (baseline record: [docs/game-short-prompt-baseline.md](../docs/game-short-prompt-baseline.md))
+- [x] Keep the existing detailed Pong request as the behavioral reference; do not replace its proven movement, collision, scoring, rendering, and cleanup tests.
+- [x] Submit the three short prompts through the ordinary session entry point and record what Lattice currently recognizes, generates, or rejects.
+- [x] Trace the existing world-model lexicon/reasoner and the interactive request-to-program path; record only the missing domain lookup and projection capabilities.
+- [x] Refine the anti-shortcut guard: allow legitimate game vocabulary and semantic facts in domain knowledge while continuing to reject task-specific production routes, stored source, and program-shaped recipes. Add tests for both allowed facts and forbidden shortcuts.
 
 **Section exit:** We have reproducible short-prompt failures, a known reuse path, and a guard that distinguishes domain knowledge from hard-coded solutions.
 
-**Result:** Pending.
+**Result:** The three frozen prompts reproducibly produce no program through the ordinary session path; the existing detailed behavioral reference is retained. The path trace and allowed-fact/forbidden-shortcut tests pass in CI run [46364818489](https://github.com/Vraxo/Lattice-Next/actions/runs/46364818489).
 
 ## 2. Add a reusable game ontology
 

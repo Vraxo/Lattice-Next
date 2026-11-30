@@ -9,7 +9,7 @@ namespace Lattice.Runtime.Tests;
 /// produce code until generic game knowledge and projection are implemented. The detailed acceptance request
 /// remains covered independently by CanonicalPongGenerationTests.
 /// </summary>
-public sealed class ShortGamePromptBaselineTests
+public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
 {
     [Theory]
     [InlineData("Write Pong in Python.")]
@@ -21,6 +21,8 @@ public sealed class ShortGamePromptBaselineTests
         await using var session = await client.CreateSessionAsync();
 
         var response = await session.SubmitAsync(request);
+        testOutput.WriteLine($"{request} => status={response.Status}; " +
+            string.Join(" | ", response.Utterances.Select(utterance => $"{utterance.Kind}: {utterance.Message}")));
 
         var generatedPrograms = response.Utterances
             .Where(utterance => utterance.Kind == LatticeUtteranceResultKind.TaskCompleted)
