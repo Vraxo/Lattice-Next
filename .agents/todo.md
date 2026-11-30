@@ -67,35 +67,31 @@ The knowledge base must describe what the game is and how it works, not how to w
 
 ## 4. Turn game knowledge into ordinary program requirements
 
-- [ ] Resolve a named game from a short request through the existing semantic world model and lexical resolver; do not add a Pong keyword branch.
-- [ ] Resolve an unnamed description such as "a two-player paddle-and-ball game" to the same game profile when its declared facts support that identification.
-- [ ] Apply game defaults only for details the request leaves unspecified; verify that explicit dimensions, controls, and winning scores take precedence.
-- [ ] Project game entities and their state into existing generic declarations, bindings, and expressions; derive identifiers from the model/request rather than fixed Pong variable names.
-- [ ] Project movement and collision relationships into ordinary reusable arithmetic, conditional, and assignment requirements.
-- [ ] Project scoring and winning relationships into ordinary reusable state updates, conditions, and loop termination requirements.
-- [ ] Compose the resulting requirements in dependency order and pass them through the existing validator, planner, language pack, and sequence pipeline.
-- [ ] Add focused tests showing that the same domain-to-requirement logic works with different entity names and configuration values, with no game-name checks in production code.
+- [x] Resolve a named game from a short request through the existing semantic world model and lexical resolver; do not add a Pong keyword branch.
+- [x] Resolve an unnamed description such as "a two-player paddle-and-ball game" to the same game profile when its declared facts support that identification.
+- [x] Apply game defaults only for details the request leaves unspecified; verify that explicit dimensions, controls, and winning scores take precedence.
+- [x] Project game entities and their state into existing generic declarations, bindings, and expressions; derive identifiers from the model/request rather than fixed Pong variable names.
+- [x] Project movement and collision relationships into ordinary reusable arithmetic, conditional, and assignment requirements.
+- [x] Project scoring and winning relationships into ordinary reusable state updates, conditions, and loop termination requirements.
+- [x] Compose the resulting requirements in dependency order and pass them through the existing validator, planner, language pack, and sequence pipeline.
+- [x] Add focused tests showing that the same domain-to-requirement logic works with different entity names and configuration values, with no game-name checks in production code.
 
 **Section exit:** A short game request plus domain facts produces a complete language-neutral requirement tree through reusable reasoning and projection. Pong is data, not a special case in the runtime.
 
-**Progress (verified on the active branch; completion awaits merge):** The generic resolver handles the three frozen named/descriptive requests and rejects unsupported profiles. Numeric/entity and declared control-input overrides take precedence over defaults; conflicting values/bindings are rejected. The profile composer projects entities/state, controls, movement, collision, scoring, winning/termination, graphics, and the frame loop into ordinary requirements in dependency order. Renamed-entity/non-default configuration tests and a second Breakout profile exercise the same resolution/projection/composition/planning path. The three frozen requests now generate through normal session submission. Focused and full Release/.NET/headless-Python verification passed in CI run [46417966725](https://github.com/Vraxo/Lattice-Next/actions/runs/46417966725). No production game-name branch or source recipe was added. The checkboxes remain open until the branch is merged and the section exit is confirmed against the merged result.
-
-**Result:** Verified on the active branch; pending merge/section-exit confirmation.
+**Result:** Merged in [PR #648](https://github.com/Vraxo/Lattice-Next/pull/648). The generic profile resolver, override precedence, renamed-entity projection, dependency-ordered requirement composition, and Breakout profile reuse are covered by the focused suite; Release build and full .NET/Python CI passed on the merged result in [run 46419057159](https://github.com/Vraxo/Lattice-Next/actions/runs/46419057159).
 
 ## 5. Prove that short prompts are enough
 
-- [ ] Generate a complete Pong program for "Write Pong in Python." through the ordinary session entry point, with no extra implementation details in the prompt.
-- [ ] Generate equivalent playable programs for the other two frozen prompts; verify the game rules remain equivalent even when wording differs.
-- [ ] Execute the generated source unchanged in the existing deterministic headless harness; verify controls, movement, collisions, scoring, winning, rendering, and close cleanup.
-- [ ] Verify explicit user overrides change the generated behavior, while omitted details use the domain defaults.
-- [ ] Add a small second game profile, such as Breakout, using the same general game ontology; verify its entities and rules resolve without adding a game-specific parser, mapper, or planner branch. Full Breakout code generation is outside this milestone.
-- [ ] Add regression checks that domain knowledge contains only semantic facts and configuration, while production code and knowledge contain no Pong-specific solution path or stored program.
-- [ ] Run the Release build, full .NET suite, short-prompt interpretation tests, generated-program execution tests, and existing Pong regression tests.
-- [ ] Update the architecture and acceptance documentation with the actual domain-knowledge path, verified prompts, results, and remaining limitations.
-- [ ] **FINAL GOAL — Verify and record completion:** "Write Pong in Python." alone generates a complete playable Pong game through the normal shared pipeline; equivalent short descriptions work; domain knowledge describes the game rather than its implementation; and the second game profile demonstrates reuse without a special-case code path.
+- [x] Generate a complete Pong program for "Write Pong in Python." through the ordinary session entry point, with no extra implementation details in the prompt.
+- [x] Generate equivalent playable programs for the other two frozen prompts; verify the game rules remain equivalent even when wording differs.
+- [x] Execute the generated source unchanged in the existing deterministic headless harness; verify controls, movement, collisions, scoring, winning, rendering, and close cleanup.
+- [x] Verify explicit user overrides change the generated behavior, while omitted details use the domain defaults.
+- [x] Add a small second game profile, such as Breakout, using the same general game ontology; verify its entities and rules resolve without adding a game-specific parser, mapper, or planner branch. Full Breakout code generation is outside this milestone.
+- [x] Add regression checks that domain knowledge contains only semantic facts and configuration, while production code and knowledge contain no Pong-specific solution path or stored program.
+- [x] Run the Release build, full .NET suite, short-prompt interpretation tests, generated-program execution tests, and existing Pong regression tests.
+- [x] Update the architecture and acceptance documentation with the actual domain-knowledge path, verified prompts, results, and remaining limitations.
+- [x] **FINAL GOAL — Verify and record completion:** "Write Pong in Python." alone generates a complete playable Pong game through the normal shared pipeline; equivalent short descriptions work; domain knowledge describes the game rather than its implementation; and the second game profile demonstrates reuse without a special-case code path.
 
 **Section exit:** The short-prompt goal is demonstrated end to end, all behavioral and anti-shortcut checks pass, and there are no hidden prerequisites deferred to another roadmap.
 
-**Progress (verified on the active branch; completion awaits merge):** All three frozen prompts generate via normal session submission, and their unchanged Python output executes in the deterministic headless harness with controls, frame movement, rendered entities, pacing, close handling, and cleanup assertions. The detailed Pong acceptance tests continue to exercise collision, score/reset, winning, render, and cleanup behavior. Runtime and core tests cover defaults, numeric/entity/control overrides, rejected conflicts, and renamed entities. The Breakout profile passes shared resolution, composition, and planner checks; full Breakout runtime code generation is outside this milestone. The anti-shortcut regression suite and full Release/.NET/Python CI passed in run [46417966725](https://github.com/Vraxo/Lattice-Next/actions/runs/46417966725). The architecture and acceptance reports now describe the actual profile-to-requirements path, tested evidence, and limitations. Checklist items and the final goal remain unchecked until merge and final merged-result confirmation.
-
-**Result:** Verified on the active branch; pending merge/final acceptance confirmation.
+**Result:** Merged in [PR #648](https://github.com/Vraxo/Lattice-Next/pull/648). The three frozen prompts generate through normal session submission and execute unchanged in the headless harness; the detailed Pong suite covers collision, scoring/reset, winning, rendering, and cleanup. Override/rejection, Breakout reuse, and anti-shortcut tests pass. The architecture and acceptance docs record the verified path and limitations. The merged main commit passed the full Release/.NET/Python suite in [CI run 46419057159](https://github.com/Vraxo/Lattice-Next/actions/runs/46419057159). Full Breakout runtime generation is outside scope.
