@@ -46,7 +46,11 @@ internal static class SemanticGameGenerationResponder
                 $@"(?<![\p{{L}}\p{{N}}_]){Regex.Escape(candidate.Language)}(?![\p{{L}}\p{{N}}_])",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             .ToArray();
-        if (pygamePacks.Length != 1 || explicitlyRequestedPacks.Length > 1 ||
+        var namesGameArtifact = Regex.IsMatch(input,
+            @"\b(?:game|program|script)\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if ((!namesGameArtifact && explicitlyRequestedPacks.Length == 0) ||
+            pygamePacks.Length != 1 || explicitlyRequestedPacks.Length > 1 ||
             (explicitlyRequestedPacks.Length == 1 && explicitlyRequestedPacks[0] != pygamePacks[0]))
         {
             return false;
@@ -139,16 +143,75 @@ internal static class SemanticGameGenerationResponder
             return false;
         }
 
+        if (!TryGetNumericConfiguration(profile, profile.Game.Id, "game-frame-rate-per-second", out var frameRateName))
+        {
+            error = "A generated game requires a declared frame rate.";
+            return false;
+        }
+
+        var gameWindowClosed = new FunctionRequirement(
+            "game_window_closed",
+            ImmutableArray<FunctionParameter>.Empty,
+            SemanticValueKind.Boolean,
+            [
+                new IterationRequirement("game_event", new SemanticApiExpression("pygame-events"),
+                [
+                    new ConditionalRequirement(
+                        new SemanticBinaryExpression(SemanticExpressionOperator.Equal,
+                            new SemanticApiExpression("pygame-event-type")
+                            {
+                                Arguments = [new SemanticNameExpression("game_event")]
+                            },
+                            new SemanticApiExpression("pygame-quit-event")),
+                        [new ReturnRequirement(new SemanticBooleanExpression(true))],
+                        ImmutableArray<ProgramRequirement>.Empty)
+                ]),
+                new ReturnRequirement(new SemanticBooleanExpression(false))
+            ]);
         var requirements = ImmutableArray.CreateBuilder<ProgramRequirement>();
         requirements.Add(new ImportRequirement("pygame"));
         requirements.Add(ApiCall("pygame-init"));
-        requirements.AddRange(projected.Requirements);
+        foreach (var requirement in projected.Requirements)
+        {
+            if (requirement is FunctionRequirement function && function.Name == "run_game_frames")
+            {
+                if (function.Body.Length != 2 || function.Body[0] is not WhileRequirement gameLoop)
+                {
+                    error = "The projected game loop has an unsupported structure.";
+                    return false;
+                }
+
+                var pacedAndClosableLoop = gameLoop with
+                {
+                    Condition = new SemanticBinaryExpression(SemanticExpressionOperator.And,
+                        gameLoop.Condition,
+                        new SemanticUnaryExpression(SemanticExpressionOperator.Not,
+                            new SemanticFunctionCallExpression(gameWindowClosed.Name, ImmutableArray<SemanticExpression>.Empty))),
+                    Body = gameLoop.Body.Add(ApiCall("pygame-tick", new SemanticNameExpression("game_clock"),
+                        new SemanticNameExpression(frameRateName)))
+                };
+                var extendedLoop = function with
+                {
+                    Parameters = function.Parameters
+                        .Add(new FunctionParameter("game_clock", null))
+                        .Add(new FunctionParameter(frameRateName, SemanticValueKind.Number)),
+                    Body = function.Body.SetItem(0, pacedAndClosableLoop)
+                };
+                requirements.Add(gameWindowClosed);
+                requirements.Add(extendedLoop);
+            }
+            else
+            {
+                requirements.Add(requirement);
+            }
+        }
         requirements.Add(new AssignmentRequirement("screen", new SemanticApiExpression("pygame-window-dimensions")
         {
             Arguments = [new SemanticNameExpression(widthName), new SemanticNameExpression(heightName)]
         }));
+        requirements.Add(new AssignmentRequirement("game_clock", new SemanticApiExpression("pygame-clock")));
 
-        var loop = projected.Requirements.OfType<FunctionRequirement>()
+        var loop = requirements.OfType<FunctionRequirement>()
             .SingleOrDefault(function => function.Name == "run_game_frames");
         if (loop is null)
         {
@@ -156,7 +219,7 @@ internal static class SemanticGameGenerationResponder
             return false;
         }
 
-        var initializedNames = projected.Requirements.OfType<AssignmentRequirement>()
+        var initializedNames = requirements.OfType<AssignmentRequirement>()
             .Select(assignment => assignment.VariableName)
             .Append("screen")
             .ToHashSet(StringComparer.Ordinal);
@@ -227,6 +290,6 @@ internal static class SemanticGameGenerationResponder
         return builder.ToString();
     }
 
-    private static CallRequirement ApiCall(string contract) =>
-        new("invoke", ImmutableArray<SemanticExpression>.Empty) { ApiContract = contract };
+    private static CallRequirement ApiCall(string contract, params SemanticExpression[] arguments) =>
+        new("invoke", arguments.ToImmutableArray()) { ApiContract = contract };
 }

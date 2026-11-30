@@ -32,6 +32,21 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
         Assert.Contains("def render_game_state(", generated.Message, StringComparison.Ordinal);
         Assert.Contains("pygame.draw.rect(", generated.Message, StringComparison.Ordinal);
         Assert.Contains("pygame.draw.circle(", generated.Message, StringComparison.Ordinal);
+        Assert.Contains("def game_window_closed(", generated.Message, StringComparison.Ordinal);
+        Assert.Contains("pygame.event.get()", generated.Message, StringComparison.Ordinal);
+        Assert.Contains("pygame.time.Clock()", generated.Message, StringComparison.Ordinal);
         Assert.Contains("run_game_frames(", generated.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Game_profile_mention_without_program_creation_intent_does_not_generate_code()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+
+        var response = await session.SubmitAsync("Write a short story about Pong.");
+
+        Assert.DoesNotContain(response.Utterances,
+            utterance => utterance.Kind == LatticeUtteranceResultKind.TaskCompleted);
     }
 }

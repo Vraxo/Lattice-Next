@@ -258,7 +258,7 @@ relationAssertions[187]{subject,relation,object}:
   left-goal-boundary,boundary-has-edge-direction,negative-direction
   right-goal-boundary,boundary-has-edge-direction,positive-direction
 dataProperties[0]:
-dataAssertions[27]{subject,property,value}:
+dataAssertions[28]{subject,property,value}:
   pong-field,field-width-pixels,"640"
   pong-field,field-height-pixels,"480"
   left-paddle,entity-width-pixels,"10"
@@ -286,3 +286,4 @@ dataAssertions[27]{subject,property,value}:
   right-score,winning-score-value,"11"
   left-goal-scoring,points-awarded-value,"1"
   right-goal-scoring,points-awarded-value,"1"
+  pong,game-frame-rate-per-second,"60"

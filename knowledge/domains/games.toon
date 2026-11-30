@@ -240,7 +240,7 @@ relationAssertions[33]{subject,relation,object}:
   color,is-a,entity
   black,instance-of,color
   white,instance-of,color
-dataProperties[11]{id,domainType,valueType}:
+dataProperties[12]{id,domainType,valueType}:
   field-width-pixels,playing-field,number
   field-height-pixels,playing-field,number
   movement-speed-per-frame,movement-rule,number
@@ -252,4 +252,5 @@ dataProperties[11]{id,domainType,valueType}:
   entity-x-position-pixels,game-entity,number
   entity-y-position-pixels,game-entity,number
   points-awarded-value,scoring-rule,number
+  game-frame-rate-per-second,game,number
 dataAssertions[0]:
