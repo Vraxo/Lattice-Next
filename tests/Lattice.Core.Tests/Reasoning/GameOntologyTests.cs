@@ -113,8 +113,7 @@ public sealed class GameOntologyTests
             {
                 ["subject"] = "sample-winning-score",
                 ["relation"] = "instance-of",
-                ["object"] = "score",
-                ["sourceText"] = "A score example."
+                ["object"] = "score"
             });
             games["dataAssertions"]!.AsArray().Add(new JsonObject
             {
