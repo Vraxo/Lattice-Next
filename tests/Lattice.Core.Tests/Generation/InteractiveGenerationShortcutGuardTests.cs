@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Lattice.Core.Knowledge;
 using System.Text.RegularExpressions;
+using Lattice.Core.Knowledge;
 using Xunit;
 
 namespace Lattice.Core.Tests.Generation;
