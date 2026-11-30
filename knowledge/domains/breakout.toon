@@ -43,7 +43,7 @@ lexemes[9]{form,concept,partOfSpeech}:
   paddle right control,paddle-right-control,noun
   brick,brick-one,noun
   paddle,paddle,noun
-  ball,ball,noun
+  orb,ball,noun
 relations[0]:
 definitions[0]:
 relationAssertions[154]{subject,relation,object}:
