@@ -65,7 +65,7 @@ lexemes[38]{form,concept,partOfSpeech}:
   negative direction,negative-direction,noun
   upward direction,upward-direction,noun
   downward direction,downward-direction,noun
-relations[32]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
+relations[34]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
   game-has-player,game,player,has player,null,0,0,Individual,Individual
   game-has-entity,game,game-entity,has entity,null,1,0,Individual,Individual
   game-has-field,game,playing-field,has playing field,null,2,0,Individual,Individual
@@ -98,6 +98,8 @@ relations[32]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKi
   movement-rule-uses-axis,movement-rule,coordinate-axis,uses axis,null,3,0,Individual,Individual
   movement-rule-has-direction,movement-rule,movement-direction,has direction,null,4,0,Individual,Individual
   collision-rule-reverses-axis,collision-rule,coordinate-axis,reverses axis,null,3,0,Individual,Individual
+  coordinate-axis-has-positive-direction,coordinate-axis,movement-direction,has positive direction,null,5,0,Individual,Individual
+  movement-direction-opposite,movement-direction,movement-direction,is opposite direction to,null,6,0,Individual,Individual
 definitions[18]:
   - concept: game
     definitionKind: primitive

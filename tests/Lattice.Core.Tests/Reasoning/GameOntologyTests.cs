@@ -121,6 +121,10 @@ public sealed class GameOntologyTests
             assertion.Relation == "movement-rule-has-direction" && assertion.Object == "positive-direction");
         Assert.Contains(reasoner.GetRelations("ball-wall-collision"), assertion =>
             assertion.Relation == "collision-rule-reverses-axis" && assertion.Object == "y-axis");
+        Assert.Contains(reasoner.GetRelations("y-axis"), assertion =>
+            assertion.Relation == "coordinate-axis-has-positive-direction" && assertion.Object == "downward-direction");
+        Assert.Contains(reasoner.GetRelations("upward-direction"), assertion =>
+            assertion.Relation == "movement-direction-opposite" && assertion.Object == "downward-direction");
         Assert.True(world.TryMatchLexeme("two-player paddle-and-ball game", out var game, out _, out _));
         Assert.Equal("pong", game!.Id);
         Assert.Equal(2, reasoner.GetRelations("pong", "game-has-player").Length);

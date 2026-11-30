@@ -69,7 +69,7 @@ lexemes[23]{form,concept,partOfSpeech}:
   right player's score,right-score,noun
 relations[0]:
 definitions[0]:
-relationAssertions[164]{subject,relation,object}:
+relationAssertions[170]{subject,relation,object}:
   pong,instance-of,game
   left-player,instance-of,player
   right-player,instance-of,player
@@ -234,6 +234,12 @@ relationAssertions[164]{subject,relation,object}:
   move-ball-vertically,movement-rule-has-direction,positive-direction
   ball-wall-collision,collision-rule-reverses-axis,y-axis
   ball-paddle-collision,collision-rule-reverses-axis,x-axis
+  x-axis,coordinate-axis-has-positive-direction,positive-direction
+  y-axis,coordinate-axis-has-positive-direction,downward-direction
+  positive-direction,movement-direction-opposite,negative-direction
+  negative-direction,movement-direction-opposite,positive-direction
+  upward-direction,movement-direction-opposite,downward-direction
+  downward-direction,movement-direction-opposite,upward-direction
 dataProperties[0]:
 dataAssertions[23]{subject,property,value}:
   pong-field,field-width-pixels,"640"
