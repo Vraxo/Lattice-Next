@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 using Lattice.Core.Generation;
 using Lattice.Core.Knowledge;
@@ -121,6 +122,65 @@ public sealed class GameOntologyTests
         Assert.Contains("def detect_game_interactions(", SemanticProgramPlanner.Render(detectorStatements), StringComparison.Ordinal);
         Assert.False(SemanticGameProfileResolver.TryResolve(world, reasoner,
             "Make an unsupported space shooter game.", out _));
+    }
+
+    [Fact]
+    public void Game_mechanics_project_from_renamed_entities_and_non_default_values()
+    {
+        var json = ComposeModel(includeNumericExample: false);
+        Assert.True(new SemanticWorldModelLoader().TryLoad(json, out var model, out var error), error);
+        var world = model!;
+        var reasoner = new SemanticWorldModelReasoner(world);
+        Assert.True(SemanticGameProfileResolver.TryResolve(world, reasoner,
+            "Create a Pong game.", out var sourceProfile));
+
+        var preservedConcepts = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "x-axis", "y-axis", "positive-direction", "negative-direction",
+            "upward-direction", "downward-direction", "center-point", "top-left-corner",
+            "game", "player", "playing-field", "game-entity", "control", "game-state",
+            "objective", "score", "winning-condition", "termination-condition",
+            "movement-rule", "collision-rule", "scoring-rule", "game-interaction",
+            "coordinate-axis", "movement-direction", "position-anchor", "game-boundary", "goal-boundary"
+        };
+        var individualIds = sourceProfile!.Relations
+            .Where(assertion => assertion.Relation == "instance-of")
+            .Select(assertion => assertion.Subject)
+            .Where(id => !preservedConcepts.Contains(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToDictionary(id => id, id => "alternate-" + id, StringComparer.Ordinal);
+        string Rename(string id) => individualIds.TryGetValue(id, out var renamed) ? renamed : id;
+
+        var alternateProfile = sourceProfile with
+        {
+            Game = sourceProfile.Game with { Id = Rename(sourceProfile.Game.Id), Label = "Alternate Pong" },
+            Relations = sourceProfile.Relations.Select(assertion => assertion with
+            {
+                Subject = Rename(assertion.Subject),
+                Object = Rename(assertion.Object)
+            }).ToImmutableArray(),
+            Configuration = sourceProfile.Configuration.Select(assertion => assertion with
+            {
+                Subject = Rename(assertion.Subject),
+                Value = assertion.Subject == "move-ball-horizontally" &&
+                    assertion.Property == "movement-speed-per-frame" ? "7" : assertion.Value
+            }).ToImmutableArray()
+        };
+
+        Assert.True(SemanticGameMovementRequirementProjector.TryCreate(alternateProfile,
+            out var initialValues, out var movementFunction, out error), error);
+        Assert.Contains(initialValues, assignment =>
+            assignment.VariableName == "alternate_pong_ball_x_axis_velocity_per_frame" &&
+            assignment.Value is SemanticNumberExpression { Value: "7" });
+        Assert.Contains(movementFunction!.Parameters, parameter =>
+            parameter.Name == "alternate_pong_ball_entity_x_position_pixels");
+        Assert.True(SemanticGameInteractionRequirementProjector.TryCreate(alternateProfile,
+            out var interactions, out error), error);
+        var interactionReturn = Assert.IsType<SemanticRecordLiteralExpression>(
+            Assert.IsType<ReturnRequirement>(Assert.Single(interactions!.Body)).Value);
+        Assert.Contains(interactionReturn.Entries, entry => entry.Name == "alternate_ball_crosses_left_goal_occurred");
+        Assert.Contains(interactions.Parameters, parameter =>
+            parameter.Name == "alternate_pong_ball_entity_x_position_pixels");
     }
 
     [Fact]
