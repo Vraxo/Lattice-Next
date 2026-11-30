@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Lattice.Client;
 using Lattice.Runtime;
 using Xunit;
@@ -36,6 +37,36 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
         Assert.Contains("pygame.event.get()", generated.Message, StringComparison.Ordinal);
         Assert.Contains("pygame.time.Clock()", generated.Message, StringComparison.Ordinal);
         Assert.Contains("run_game_frames(", generated.Message, StringComparison.Ordinal);
+
+        await Execute(ExtractProgram(generated), "", """
+            import sys, pygame
+            state = {}
+            event_reads = []
+            frame_rates = []
+            def events():
+                event_reads.append(True)
+                return [pygame.event.Event(pygame.QUIT)] if len(event_reads) == 2 else []
+            pygame.event.get = events
+            pygame.key.get_pressed = lambda: {
+                pygame.K_w: True, pygame.K_s: False,
+                pygame.K_UP: False, pygame.K_DOWN: False
+            }
+            class Clock:
+                def tick(self, frame_rate):
+                    frame_rates.append(frame_rate)
+                    return 16
+            pygame.time.Clock = Clock
+            exec(compile(sys.argv[1], '<short-game>', 'exec'), state)
+            screen = state['screen']
+            assert screen.get_size() == (640, 480), screen.get_size()
+            assert sum(screen.get_at((324, 243))[:3]) == 765
+            assert sum(screen.get_at((20, 205))[:3]) == 765
+            assert sum(screen.get_at((610, 210))[:3]) == 765
+            assert sum(screen.get_at((0, 0))[:3]) == 0
+            assert frame_rates == [60], frame_rates
+            assert len(event_reads) == 2, event_reads
+            assert not pygame.get_init()
+            """);
     }
 
     [Fact]
@@ -48,5 +79,51 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
 
         Assert.DoesNotContain(response.Utterances,
             utterance => utterance.Kind == LatticeUtteranceResultKind.TaskCompleted);
+    }
+
+    private static string ExtractProgram(LatticeUtteranceResult utterance)
+    {
+        var lines = utterance.Message!.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        var start = Array.IndexOf(lines, "```python");
+        var end = Array.IndexOf(lines, "```", start + 1);
+        Assert.True(start >= 0 && end > start);
+        return string.Join('\n', lines[(start + 1)..end]);
+    }
+
+    private static async Task Execute(string code, string expected, string runner)
+    {
+        var info = new ProcessStartInfo(OperatingSystem.IsWindows() ? "python" : "python3")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        info.Environment["SDL_VIDEODRIVER"] = "dummy";
+        info.Environment["SDL_AUDIODRIVER"] = "dummy";
+        info.Environment["PYGAME_HIDE_SUPPORT_PROMPT"] = "1";
+        info.ArgumentList.Add("-c");
+        info.ArgumentList.Add(runner);
+        info.ArgumentList.Add(code);
+        using var process = Process.Start(info);
+        Assert.NotNull(process);
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync(CancellationToken.None);
+            }
+        }
+
+        Assert.True(process.ExitCode == 0, await errors);
+        Assert.Equal(expected, (await output).Replace("\r\n", "\n", StringComparison.Ordinal));
     }
 }
