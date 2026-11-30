@@ -328,8 +328,32 @@ public static class SemanticGameInteractionRequirementProjector
     private static bool IsInstanceOf(
         ImmutableArray<SemanticRelationAssertion> relations,
         string individual,
-        string type) => relations.Any(assertion => assertion.Subject == individual &&
-            assertion.Relation == "instance-of" && assertion.Object == type);
+        string type)
+    {
+        var pending = new Queue<string>(relations
+            .Where(assertion => assertion.Subject == individual && assertion.Relation == "instance-of")
+            .Select(assertion => assertion.Object));
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        while (pending.TryDequeue(out var current))
+        {
+            if (current == type)
+            {
+                return true;
+            }
+
+            if (!visited.Add(current))
+            {
+                continue;
+            }
+
+            foreach (var parent in relations.Where(assertion => assertion.Subject == current && assertion.Relation == "is-a"))
+            {
+                pending.Enqueue(parent.Object);
+            }
+        }
+
+        return false;
+    }
 
     private static string[] GetObjects(
         ImmutableArray<SemanticRelationAssertion> relations,
