@@ -30,7 +30,7 @@ public static class SemanticGameScoringRequirementProjector
         }
 
         var parameters = updateFunction.Parameters.ToDictionary(parameter => parameter.Name, StringComparer.Ordinal);
-        var fields = returnState.Entries.ToDictionary(entry => entry.Name, StringComparer.Ordinal);
+        var fields = returnState.Entries.ToDictionary(entry => entry.Name, entry => entry.Value, StringComparer.Ordinal);
         var body = updateFunction.Body.Take(updateFunction.Body.Length - 1).ToImmutableArray().ToBuilder();
         var scoringRules = profile.Relations
             .Where(assertion => assertion.Relation == "instance-of" && assertion.Object == "scoring-rule")
