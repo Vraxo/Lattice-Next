@@ -199,7 +199,7 @@ relationAssertions[25]{subject,relation,object}:
   negative-direction,instance-of,movement-direction
   upward-direction,instance-of,movement-direction
   downward-direction,instance-of,movement-direction
-dataProperties[10]{id,domainType,valueType}:
+dataProperties[11]{id,domainType,valueType}:
   field-width-pixels,playing-field,number
   field-height-pixels,playing-field,number
   movement-speed-per-frame,movement-rule,number
@@ -210,4 +210,5 @@ dataProperties[10]{id,domainType,valueType}:
   entity-radius-pixels,game-entity,number
   entity-x-position-pixels,game-entity,number
   entity-y-position-pixels,game-entity,number
+  points-awarded-value,scoring-rule,number
 dataAssertions[0]:

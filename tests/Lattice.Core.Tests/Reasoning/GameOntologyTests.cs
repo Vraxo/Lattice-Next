@@ -80,6 +80,17 @@ public sealed class GameOntologyTests
         Assert.True(SemanticProgramPlanner.TryPlan(executableRequirements, packs["python"],
             out var executableStatements, out projectionError), projectionError);
         Assert.Contains("if ball_hits_top_occurred:", SemanticProgramPlanner.Render(executableStatements), StringComparison.Ordinal);
+        Assert.True(SemanticGameScoringRequirementProjector.TryAddToUpdateFunction(profile,
+            collisionFunction, out var scoringFunction, out projectionError), projectionError);
+        Assert.Equal(10, scoringFunction!.Body.OfType<ConditionalRequirement>().Count());
+        Assert.Contains(scoringFunction.Parameters, parameter => parameter.Name == "ball_crosses_left_goal_occurred");
+        Assert.Contains(scoringFunction.Parameters, parameter => parameter.Name == "left_score_current_score_value");
+        var scoredProgram = new SemanticProgram(program.Requirements
+            .AddRange(movementInitialValues)
+            .Add(scoringFunction));
+        Assert.True(SemanticProgramPlanner.TryPlan(scoredProgram, packs["python"],
+            out var scoredStatements, out projectionError), projectionError);
+        Assert.Contains("right_score_current_score_value += 1", SemanticProgramPlanner.Render(scoredStatements), StringComparison.Ordinal);
         Assert.False(SemanticGameProfileResolver.TryResolve(world, reasoner,
             "Make an unsupported space shooter game.", out _));
     }
@@ -162,6 +173,8 @@ public sealed class GameOntologyTests
 
         Assert.Equal("playing-field", world.FindDataProperty("field-width-pixels")?.DomainType);
         Assert.Equal(SemanticDataValueKind.Number, world.FindDataProperty("field-width-pixels")?.ValueKind);
+        Assert.Equal("scoring-rule", world.FindDataProperty("points-awarded-value")?.DomainType);
+        Assert.Equal("1", Assert.Single(world.GetDataAssertions("left-goal-scoring", "points-awarded-value")).Value);
         var winningScore = Assert.Single(world.GetDataAssertions("sample-winning-score"));
         Assert.Equal("winning-score-value", winningScore.Property);
         Assert.Equal("11", winningScore.Value);
