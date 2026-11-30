@@ -225,6 +225,8 @@ public sealed class GameOntologyTests
             requirement is FunctionRequirement function && function.Name == "advance_game_state");
         Assert.Contains(composedProgram.Requirements, requirement =>
             requirement is FunctionRequirement function && function.Name == "is_game_active");
+        Assert.Contains(composedProgram.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "advance_game_frame");
         Assert.Contains(composedProgram.Requirements.OfType<AssignmentRequirement>(), assignment =>
             assignment.VariableName == "pong_field_field_width_pixels" &&
             assignment.Value is SemanticNumberExpression { Value: "900" });
@@ -239,6 +241,9 @@ public sealed class GameOntologyTests
         Assert.Contains("def detect_game_interactions(", composedSource, StringComparison.Ordinal);
         Assert.Contains("def advance_game_state(", composedSource, StringComparison.Ordinal);
         Assert.Contains("def is_game_active(", composedSource, StringComparison.Ordinal);
+        Assert.Contains("def advance_game_frame(", composedSource, StringComparison.Ordinal);
+        Assert.Contains("detect_game_interactions(", composedSource, StringComparison.Ordinal);
+        Assert.Contains("advance_game_state(", composedSource, StringComparison.Ordinal);
         Assert.Contains("pong_ball_x_axis_velocity_per_frame = 7", composedSource, StringComparison.Ordinal);
         Assert.Contains("right_score_current_score_value += 2", composedSource, StringComparison.Ordinal);
 
