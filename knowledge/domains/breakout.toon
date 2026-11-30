@@ -9,25 +9,25 @@ concepts[32]{id,label,kind}:
   breakout-objective,clear the brick wall,Individual
   player-score,player score,Individual
   clear-one-brick-condition,clear one brick to win,Individual
-  target-score-termination,game ends when the target score is reached,Individual
+  breakout-target-score-termination,game ends when the target score is reached,Individual
   paddle,paddle,Individual
   ball,ball,Individual
   brick-one,first brick,Individual
-  top-boundary,top wall,Individual
+  breakout-top-boundary,top wall,Individual
   left-boundary,left wall,Individual
   right-boundary,right wall,Individual
-  bottom-boundary,bottom goal boundary,Individual
+  breakout-bottom-boundary,bottom goal boundary,Individual
   paddle-left-control,paddle left control,Individual
   paddle-right-control,paddle right control,Individual
   move-paddle-left,paddle moves left,Individual
   move-paddle-right,paddle moves right,Individual
-  move-ball-horizontally,ball moves horizontally,Individual
-  move-ball-vertically,ball moves vertically,Individual
+  breakout-move-ball-horizontally,ball moves horizontally,Individual
+  breakout-move-ball-vertically,ball moves vertically,Individual
   ball-top-collision,ball contacts top wall,Individual
   ball-side-collision,ball contacts a side wall,Individual
-  ball-paddle-collision,ball contacts paddle,Individual
+  breakout-ball-paddle-collision,ball contacts paddle,Individual
   ball-brick-collision,ball contacts brick,Individual
-  ball-hits-top,ball hits top wall,Individual
+  breakout-ball-hits-top,ball hits top wall,Individual
   ball-hits-left-wall,ball hits left wall,Individual
   ball-hits-right-wall,ball hits right wall,Individual
   ball-hits-paddle,ball hits paddle,Individual
@@ -48,7 +48,7 @@ lexemes[11]{form,concept,partOfSpeech}:
   ball,ball,noun
 relations[0]:
 definitions[0]:
-relationAssertions[162]{subject,relation,object}:
+relationAssertions[160]{subject,relation,object}:
   breakout,instance-of,game
   breakout-player,instance-of,player
   breakout-field,instance-of,playing-field
@@ -56,27 +56,25 @@ relationAssertions[162]{subject,relation,object}:
   breakout-objective,instance-of,objective
   player-score,instance-of,score
   clear-one-brick-condition,instance-of,winning-condition
-  target-score-termination,instance-of,termination-condition
+  breakout-target-score-termination,instance-of,termination-condition
   paddle,instance-of,game-entity
   ball,instance-of,game-entity
   brick-one,instance-of,game-entity
-  top-boundary,instance-of,game-entity
+  breakout-top-boundary,instance-of,game-entity
   left-boundary,instance-of,game-entity
   right-boundary,instance-of,game-entity
-  bottom-boundary,instance-of,game-entity
+  breakout-bottom-boundary,instance-of,game-entity
   paddle-left-control,instance-of,control
   paddle-right-control,instance-of,control
-  left-arrow-key,instance-of,control-input
-  right-arrow-key,instance-of,control-input
   move-paddle-left,instance-of,movement-rule
   move-paddle-right,instance-of,movement-rule
-  move-ball-horizontally,instance-of,movement-rule
-  move-ball-vertically,instance-of,movement-rule
+  breakout-move-ball-horizontally,instance-of,movement-rule
+  breakout-move-ball-vertically,instance-of,movement-rule
   ball-top-collision,instance-of,collision-rule
   ball-side-collision,instance-of,collision-rule
-  ball-paddle-collision,instance-of,collision-rule
+  breakout-ball-paddle-collision,instance-of,collision-rule
   ball-brick-collision,instance-of,collision-rule
-  ball-hits-top,instance-of,game-interaction
+  breakout-ball-hits-top,instance-of,game-interaction
   ball-hits-left-wall,instance-of,game-interaction
   ball-hits-right-wall,instance-of,game-interaction
   ball-hits-paddle,instance-of,game-interaction
@@ -89,32 +87,32 @@ relationAssertions[162]{subject,relation,object}:
   breakout,game-has-objective,breakout-objective
   breakout,game-has-score,player-score
   breakout,game-has-winning-condition,clear-one-brick-condition
-  breakout,game-has-termination-condition,target-score-termination
+  breakout,game-has-termination-condition,breakout-target-score-termination
   breakout,game-has-entity,paddle
   paddle,entity-on-field,breakout-field
   breakout,game-has-entity,ball
   ball,entity-on-field,breakout-field
   breakout,game-has-entity,brick-one
   brick-one,entity-on-field,breakout-field
-  breakout,game-has-entity,top-boundary
-  top-boundary,entity-on-field,breakout-field
+  breakout,game-has-entity,breakout-top-boundary
+  breakout-top-boundary,entity-on-field,breakout-field
   breakout,game-has-entity,left-boundary
   left-boundary,entity-on-field,breakout-field
   breakout,game-has-entity,right-boundary
   right-boundary,entity-on-field,breakout-field
-  breakout,game-has-entity,bottom-boundary
-  bottom-boundary,entity-on-field,breakout-field
+  breakout,game-has-entity,breakout-bottom-boundary
+  breakout-bottom-boundary,entity-on-field,breakout-field
   breakout,game-has-rule,move-paddle-left
   breakout,game-has-rule,move-paddle-right
-  breakout,game-has-rule,move-ball-horizontally
-  breakout,game-has-rule,move-ball-vertically
+  breakout,game-has-rule,breakout-move-ball-horizontally
+  breakout,game-has-rule,breakout-move-ball-vertically
   breakout,game-has-rule,ball-top-collision
   breakout,game-has-rule,ball-side-collision
-  breakout,game-has-rule,ball-paddle-collision
+  breakout,game-has-rule,breakout-ball-paddle-collision
   breakout,game-has-rule,ball-brick-collision
   breakout,game-has-rule,brick-scoring
-  breakout,game-has-interaction,ball-hits-top
-  ball-hits-top,interaction-occurs-on,breakout-field
+  breakout,game-has-interaction,breakout-ball-hits-top
+  breakout-ball-hits-top,interaction-occurs-on,breakout-field
   breakout,game-has-interaction,ball-hits-left-wall
   ball-hits-left-wall,interaction-occurs-on,breakout-field
   breakout,game-has-interaction,ball-hits-right-wall
@@ -141,18 +139,18 @@ relationAssertions[162]{subject,relation,object}:
   move-paddle-right,movement-constrained-by-field,breakout-field
   move-paddle-right,movement-rule-uses-axis,x-axis
   move-paddle-right,movement-rule-has-direction,positive-direction
-  move-ball-horizontally,movement-applies-to,ball
-  move-ball-horizontally,movement-constrained-by-field,breakout-field
-  move-ball-horizontally,movement-rule-uses-axis,x-axis
-  move-ball-horizontally,movement-rule-has-direction,positive-direction
-  move-ball-vertically,movement-applies-to,ball
-  move-ball-vertically,movement-constrained-by-field,breakout-field
-  move-ball-vertically,movement-rule-uses-axis,y-axis
-  move-ball-vertically,movement-rule-has-direction,downward-direction
+  breakout-move-ball-horizontally,movement-applies-to,ball
+  breakout-move-ball-horizontally,movement-constrained-by-field,breakout-field
+  breakout-move-ball-horizontally,movement-rule-uses-axis,x-axis
+  breakout-move-ball-horizontally,movement-rule-has-direction,positive-direction
+  breakout-move-ball-vertically,movement-applies-to,ball
+  breakout-move-ball-vertically,movement-constrained-by-field,breakout-field
+  breakout-move-ball-vertically,movement-rule-uses-axis,y-axis
+  breakout-move-ball-vertically,movement-rule-has-direction,downward-direction
   ball-top-collision,collision-involves,ball
-  ball-top-collision,collision-involves,top-boundary
+  ball-top-collision,collision-involves,breakout-top-boundary
   ball-top-collision,collision-rule-reverses-axis,y-axis
-  ball-top-collision,game-rule-triggered-by,ball-hits-top
+  ball-top-collision,game-rule-triggered-by,breakout-ball-hits-top
   ball-top-collision,collision-occurs-on,breakout-field
   ball-side-collision,collision-involves,ball
   ball-side-collision,collision-involves,left-boundary
@@ -161,18 +159,18 @@ relationAssertions[162]{subject,relation,object}:
   ball-side-collision,game-rule-triggered-by,ball-hits-left-wall
   ball-side-collision,game-rule-triggered-by,ball-hits-right-wall
   ball-side-collision,collision-occurs-on,breakout-field
-  ball-paddle-collision,collision-involves,ball
-  ball-paddle-collision,collision-involves,paddle
-  ball-paddle-collision,collision-rule-reverses-axis,y-axis
-  ball-paddle-collision,game-rule-triggered-by,ball-hits-paddle
-  ball-paddle-collision,collision-occurs-on,breakout-field
+  breakout-ball-paddle-collision,collision-involves,ball
+  breakout-ball-paddle-collision,collision-involves,paddle
+  breakout-ball-paddle-collision,collision-rule-reverses-axis,y-axis
+  breakout-ball-paddle-collision,game-rule-triggered-by,ball-hits-paddle
+  breakout-ball-paddle-collision,collision-occurs-on,breakout-field
   ball-brick-collision,collision-involves,ball
   ball-brick-collision,collision-involves,brick-one
   ball-brick-collision,collision-rule-reverses-axis,y-axis
   ball-brick-collision,game-rule-triggered-by,ball-hits-brick
   ball-brick-collision,collision-occurs-on,breakout-field
-  ball-hits-top,interaction-involves-entity,ball
-  ball-hits-top,interaction-involves-entity,top-boundary
+  breakout-ball-hits-top,interaction-involves-entity,ball
+  breakout-ball-hits-top,interaction-involves-entity,breakout-top-boundary
   ball-hits-left-wall,interaction-involves-entity,ball
   ball-hits-left-wall,interaction-involves-entity,left-boundary
   ball-hits-right-wall,interaction-involves-entity,ball
@@ -182,28 +180,28 @@ relationAssertions[162]{subject,relation,object}:
   ball-hits-brick,interaction-involves-entity,ball
   ball-hits-brick,interaction-involves-entity,brick-one
   ball-crosses-bottom,interaction-involves-entity,ball
-  ball-crosses-bottom,interaction-involves-entity,bottom-boundary
+  ball-crosses-bottom,interaction-involves-entity,breakout-bottom-boundary
   brick-scoring,game-rule-triggered-by,ball-hits-brick
   brick-scoring,scoring-rule-updates-score,player-score
   brick-scoring,scoring-rule-rewards-player,breakout-player
   brick-scoring,scoring-rule-serves-objective,breakout-objective
   clear-one-brick-condition,winning-condition-requires-objective,breakout-objective
   clear-one-brick-condition,winning-condition-targets-score,player-score
-  target-score-termination,termination-condition-stops-game,breakout
+  breakout-target-score-termination,termination-condition-stops-game,breakout
   x-axis,coordinate-axis-has-positive-direction,positive-direction
   y-axis,coordinate-axis-has-positive-direction,downward-direction
   positive-direction,movement-direction-opposite,negative-direction
   negative-direction,movement-direction-opposite,positive-direction
   upward-direction,movement-direction-opposite,downward-direction
   downward-direction,movement-direction-opposite,upward-direction
-  top-boundary,instance-of,game-boundary
+  breakout-top-boundary,instance-of,game-boundary
   left-boundary,instance-of,game-boundary
   right-boundary,instance-of,game-boundary
-  bottom-boundary,instance-of,goal-boundary
-  top-boundary,boundary-has-edge-direction,upward-direction
+  breakout-bottom-boundary,instance-of,goal-boundary
+  breakout-top-boundary,boundary-has-edge-direction,upward-direction
   left-boundary,boundary-has-edge-direction,negative-direction
   right-boundary,boundary-has-edge-direction,positive-direction
-  bottom-boundary,boundary-has-edge-direction,downward-direction
+  breakout-bottom-boundary,boundary-has-edge-direction,downward-direction
   paddle,entity-position-measured-from,top-left-corner
   ball,entity-position-measured-from,center-point
   brick-one,entity-position-measured-from,top-left-corner
@@ -228,8 +226,8 @@ dataAssertions[21]{subject,property,value}:
   brick-one,entity-y-position-pixels,"50"
   move-paddle-left,movement-speed-per-frame,"5"
   move-paddle-right,movement-speed-per-frame,"5"
-  move-ball-horizontally,movement-speed-per-frame,"3"
-  move-ball-vertically,movement-speed-per-frame,"3"
+  breakout-move-ball-horizontally,movement-speed-per-frame,"3"
+  breakout-move-ball-vertically,movement-speed-per-frame,"3"
   player-score,current-score-value,"0"
   player-score,winning-score-value,"1"
   brick-scoring,points-awarded-value,"1"
