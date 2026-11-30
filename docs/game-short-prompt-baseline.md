@@ -1,78 +1,80 @@
-# Game short-prompt baseline
+# Game short-prompt baseline and acceptance evidence
 
-## Frozen acceptance prompts
+## Frozen prompts
 
-These prompts are fixed for the game-domain milestone; future changes must add
-coverage rather than replace the detailed behavioral reference in
+These prompts are fixed for the game-domain milestone; future changes add
+coverage rather than replacing the detailed Pong behavior reference in
 [`pong-acceptance.md`](pong-acceptance.md).
 
 1. `Write Pong in Python.`
 2. `Create a Pong game.`
 3. `Make a two-player paddle-and-ball game where the first player to 11 wins.`
 
-`ShortGamePromptBaselineTests` submits each prompt through
-`LatticeRuntimeClient` → the ordinary session `SubmitAsync` entry point and
-asserts that none produces a completed program at baseline. The detailed
-request's existing interpretation and execution checks remain in
-`CanonicalPongInterpretationTests` and `CanonicalPongGenerationTests`.
+## Historical baseline
 
-## Current architecture and missing capability
+At the start of this roadmap, `ShortGamePromptBaselineTests` submitted each
+prompt through `LatticeRuntimeClient` → ordinary session `SubmitAsync` and
+recorded `Rejected` with no utterances. This was the reproducible gap that
+motivated Sections 2–5; it is historical evidence, not the current expected
+result. The original baseline was verified in CI run
+[46364818489](https://github.com/Vraxo/Lattice-Next/actions/runs/46364818489).
 
-The ordinary session first calls `KnowledgeDrivenGenerationResponder`. That
-path loads the shared sequence knowledge and language packs, extracts semantic
-input facts with `SequenceInputFactExtractor`, selects a language pack, and
-passes the facts through `SemanticProgramPlanner` and the shared sequence
-pipeline. If that path does not produce a program, the session continues into
-the existing language parser and response flow. The detailed Pong request is
-the proven behavior reference; the three frozen short prompts are not yet
-expected to produce code.
+## Current path and semantic boundary
 
-Separately, `SemanticWorldModelResourceLoader` combines the embedded semantic
-world-model modules. The model already supports concepts, lexical forms,
-typed relation signatures, definitions, relation/data assertions, numeric
-properties, and a `SemanticWorldModelReasoner`. The audit found reusable
-`entity`/type hierarchy support, geometry concepts for geometric objects,
-extents and directions, and general typed assertions/numeric values. The
-existing mechanics and interaction knowledge does not supply game players,
-controls, fields, movement/collision rules, or game scoring/termination
-concepts. Those game-level abstractions belong in a small reusable ontology,
-not in duplicated geometry/mechanics types. At the recorded initial baseline
-there was no game profile, and the request-to-program path did not look up a
-named or described game in the semantic world model or project its relationships
-and defaults into ordinary program requirements.
+The ordinary session (`LatticeRuntimeSession.Process`) tries the shared
+knowledge-driven generation responder, then the profile-driven
+`SemanticGameGenerationResponder`. The latter has generic game-creation intent
+and resolves named or descriptive profiles through the semantic world model and
+reasoner. It does not branch on Pong/Breakout names. Numeric and declared input
+binding overrides are applied to the resolved profile before the reusable
+`SemanticGameProgramComposer` projects facts into ordinary language-neutral
+requirements. Profile values supply omitted defaults; request values override
+them. Unsupported profiles, conflicting bindings, missing required field data,
+or an unsupported selected API capability are rejected rather than filled in
+with guessed game behavior.
 
-## Domain knowledge added during this work
+The composer builds generic declarations and functions for controls, movement,
+interaction detection, collision/state updates, scoring, winning/termination,
+rendering, and the frame loop. Requirement dependencies are assembled in
+order, then validated and realized through the existing `SemanticProgramPlanner`,
+selected language pack, `SequenceGenerationPipeline`, and shared sequence
+generator. The current embedded interactive-game adapter is Pygame; API
+contracts and syntax are pack knowledge, while `games.toon`, `pong.toon`, and
+`breakout.toon` contain language-neutral domain concepts and facts. No source
+fragment, ordered source recipe, or Pong-specific production path is stored in
+the domain profiles. The profile bridge is bounded and symbolic, not unrestricted
+English understanding or a general game engine.
 
-`knowledge/domains/games.toon` now introduces reusable game/player/field/entity,
-control/input, state/objective/score, movement/collision/scoring, winning, and
-termination concepts, typed relationships, and numeric configuration
-properties. `knowledge/domains/pong.toon` describes Pong as profile individuals,
-relationships, and numeric defaults (640 × 480 field, paddle/ball dimensions,
-positions and speeds, zero initial scores, and eleven-point target). It contains
-no source code or ordered implementation recipe. `SemanticGameProfileResolver` now resolves named and descriptive lexemes via
-the general reasoner, while `SemanticGameRequirementProjector` converts profile-level player/entity
-relationships into ordinary list assignments and typed numeric configuration
-into ordinary scalar assignments, with property-level request overrides. Its
-requirements are tested through the existing Python planner. These focused
-reusable components are not yet wired into the ordinary session generation
-route. Projection of game rules into the full movement/collision/scoring/
-rendering requirement tree and end-to-end generation remain unfinished; the
-profile is semantic data, not evidence that short prompts generate a playable
-program yet.
+## Verified acceptance evidence
 
-The missing capabilities to investigate are therefore limited to: (1) lexical
-and semantic lookup of game profiles from short named or descriptive requests;
-(2) retrieval of typed game relationships and configuration defaults; and (3)
-reusable projection of those facts into the existing language-neutral program
-requirements before the current planner/pipeline. No separate game-generation
-route is needed.
+CI run [46417578210](https://github.com/Vraxo/Lattice-Next/actions/runs/46417578210)
+passed the Release build and full .NET suite, including Python API/tool and
+headless generated-program checks. On the current branch:
 
-## Baseline verification
+- Each of the three frozen prompts is submitted through the ordinary session
+  entry point and returns a completed Python game program.
+- Each returned program is extracted and executed unchanged in a deterministic
+  headless Pygame harness. Tests verify default 640×480 display dimensions,
+  frame pacing, control-driven paddle movement, ball movement and rendered
+  pixels, close-event termination, and Pygame cleanup.
+- Runtime tests also execute explicit numeric/entity and control-input
+  overrides. Core tests verify default/override precedence, rejected
+  contradictory values and bindings, renamed entity identifiers, requirement
+  composition/planning, and game-profile resolution.
+- A second `Breakout` profile resolves from its descriptive lexeme and passes
+  the same profile projection/composition/planning path. Full Breakout runtime
+  execution is expressly outside this milestone.
+- Existing detailed Pong acceptance tests remain in place and exercise wall and
+  paddle collisions, scoring, reset, winning, rendering, and cleanup. The
+  detailed request is a separate, more explicit behavior reference; the short
+  prompts are the proof that profile defaults suffice for the supported simple
+  game.
+- Anti-shortcut regressions permit reusable game vocabulary and semantic facts
+  while rejecting representative task-specific source, route, and recipe
+  encodings in production and domain knowledge.
 
-CI run [46364818489](https://github.com/Vraxo/Lattice-Next/actions/runs/46364818489)
-passed the Release build and full .NET/Python suite. The three frozen prompts were each submitted through the normal session entry
-point. All three returned `Rejected` with no utterances and no generated
-program. The baseline test asserts these exact outcomes. The detailed Pong
-interpretation and headless execution tests remain intact. The anti-shortcut
-tests pass with game vocabulary/semantic facts allowed in domain knowledge and
-representative routes, source, and recipe patterns rejected.
+These tests establish deterministic generated behavior for the covered prompts,
+not manual desktop playability, arbitrary game requests, a second language, or
+complete Breakout generation. Checklists and roadmap results should only be
+marked complete once the changes have been merged and all section exit criteria
+have been confirmed.
