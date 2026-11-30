@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Lattice.Client;
+using Lattice.Core.Context;
 using Lattice.Core.Tools;
 
 namespace Lattice.Server;
@@ -55,10 +56,10 @@ internal static class OpenAiChatCompletionApi
             return OpenAiError.BadRequest("At least one non-empty user message is required.");
         }
 
-        if (!TryGetLatestToolObservation(
+        if (!TryGetToolObservationContext(
             request.Messages,
             tools,
-            out var latestObservation,
+            out var conversationContext,
             out var observationError))
         {
             return OpenAiError.BadRequest(observationError!);
@@ -71,7 +72,7 @@ internal static class OpenAiChatCompletionApi
             request,
             tools,
             userMessages[^1],
-            latestObservation,
+            conversationContext.LatestToolObservation,
             out var toolChoiceError);
 
         if (toolChoiceError is not null)
@@ -165,13 +166,13 @@ internal static class OpenAiChatCompletionApi
         });
     }
 
-    private static bool TryGetLatestToolObservation(
+    private static bool TryGetToolObservationContext(
         IReadOnlyList<OpenAiChatMessage> messages,
         LatticeServerToolRegistry tools,
-        out ToolObservation? observation,
+        out ConversationContext conversationContext,
         out string? error)
     {
-        observation = null;
+        conversationContext = new ConversationContext();
         error = null;
         var pendingCalls = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -243,7 +244,11 @@ internal static class OpenAiChatCompletionApi
                 return false;
             }
 
-            observation = new ToolObservation(descriptor.Id, result);
+            conversationContext.Observe(new ToolObservation(
+                descriptor.Id,
+                result,
+                message.ToolCallId,
+                functionName));
             pendingCalls.Remove(message.ToolCallId);
         }
 

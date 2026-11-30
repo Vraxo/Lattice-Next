@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Lattice.Core.Semantics;
 using Lattice.Core.Tools;
 
@@ -6,10 +7,14 @@ namespace Lattice.Core.Context;
 public sealed class ConversationContext
 {
     private readonly HashSet<SemanticIdentifier> individuals = [];
+    private ImmutableArray<ToolObservation> toolObservations = [];
 
     public int KnownIndividualCount => individuals.Count;
 
-    public ToolObservation? LatestToolObservation { get; private set; }
+    public ImmutableArray<ToolObservation> ToolObservations => toolObservations;
+
+    public ToolObservation? LatestToolObservation =>
+        toolObservations.IsDefaultOrEmpty ? null : toolObservations[^1];
 
     public void Observe(SemanticUtterance utterance)
     {
@@ -43,7 +48,7 @@ public sealed class ConversationContext
     public void Observe(ToolObservation observation)
     {
         ArgumentNullException.ThrowIfNull(observation);
-        LatestToolObservation = observation;
+        toolObservations = toolObservations.Add(observation);
     }
 
     public ReferenceResolutionResult Resolve(SemanticUtterance utterance)
