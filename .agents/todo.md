@@ -78,7 +78,7 @@ The knowledge base must describe what the game is and how it works, not how to w
 
 **Section exit:** A short game request plus domain facts produces a complete language-neutral requirement tree through reusable reasoning and projection. Pong is data, not a special case in the runtime.
 
-**Progress (not section-exit verification):** The resolver handles the three frozen name/description forms, and the generic projector now maps every typed profile relation into bounded structured-record requirements, applies numeric overrides, and passes the language-neutral requirements through the shared planner. Focused ontology/projector coverage passed in CI run [46366415869](https://github.com/Vraxo/Lattice-Next/actions/runs/46366415869). This is not yet normal-runtime integration and does not translate movement, collision, scoring, or termination facts into executable behavior; the checklist and section exit remain open.
+**Progress (not section-exit verification):** The resolver handles the three frozen name/description forms. A generic override resolver extracts explicitly named numeric properties and rejects repeated conflicting values; the projector maps all typed profile relations into bounded structured-record requirements and applies those overrides through the shared planner. Focused ontology/projector coverage passed in CI run [46366839155](https://github.com/Vraxo/Lattice-Next/actions/runs/46366839155). This is not yet normal-runtime integration and does not translate movement, collision, scoring, or termination facts into executable behavior; the checklist and section exit remain open.
 
 **Result:** Pending.
 
