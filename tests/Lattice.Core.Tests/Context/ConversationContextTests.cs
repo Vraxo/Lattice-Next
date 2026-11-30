@@ -317,6 +317,37 @@ public sealed class ConversationContextTests
         Assert.Equal("fido", resolution.Utterance!.ResolvedReferent!.Value.Value);
     }
 
+    [Fact]
+    public void Preserves_tool_observation_history_and_source_metadata()
+    {
+        var context = new ConversationContext();
+        var first = new Lattice.Core.Tools.ToolObservation(
+            "calculator",
+            "36",
+            "call_calculator_1",
+            "calculator");
+        var second = new Lattice.Core.Tools.ToolObservation(
+            "web-search",
+            "[{\"title\":\"Example\"}]",
+            "call_search_1",
+            "search_web");
+
+        context.Observe(first);
+        context.Observe(second);
+
+        Assert.Equal(2, context.ToolObservations.Length);
+        Assert.Same(first, context.ToolObservations[0]);
+        Assert.Same(second, context.ToolObservations[1]);
+        Assert.Same(second, context.LatestToolObservation);
+        Assert.Equal("calculator", context.ToolObservations[0].ToolId);
+        Assert.Equal("call_calculator_1", context.ToolObservations[0].ToolCallId);
+        Assert.Equal("calculator", context.ToolObservations[0].FunctionName);
+        Assert.Equal("web-search", context.LatestToolObservation!.ToolId);
+        Assert.Equal("call_search_1", context.LatestToolObservation.ToolCallId);
+        Assert.Equal("search_web", context.LatestToolObservation.FunctionName);
+        Assert.Equal("[{\"title\":\"Example\"}]", context.LatestToolObservation.Content);
+    }
+
     private static SemanticUtterance Parse(string sentence)
     {
         var result = new LceParser().Parse(sentence);
