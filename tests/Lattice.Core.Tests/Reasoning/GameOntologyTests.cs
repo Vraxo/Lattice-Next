@@ -329,6 +329,49 @@ public sealed class GameOntologyTests
     }
 
     [Fact]
+    public void Breakout_profile_reuses_game_resolution_and_requirement_projection()
+    {
+        var json = ComposeModel(includeNumericExample: false, includeBreakout: true);
+        Assert.True(new SemanticWorldModelLoader().TryLoad(json, out var model, out var error), error);
+        var world = model!;
+        var reasoner = new SemanticWorldModelReasoner(world);
+        Assert.True(SemanticGameProfileResolver.TryResolve(world, reasoner,
+            "Make a single-player brick-breaking game.", out var profile));
+        Assert.Equal("breakout", profile!.Game.Id);
+        Assert.Equal(7, reasoner.GetRelations("breakout", "game-has-entity").Length);
+        Assert.Equal("400", Assert.Single(profile.GetConfiguration("field-width-pixels")).Value);
+
+        var bindings = new Dictionary<string, SemanticExpression>(StringComparer.Ordinal)
+        {
+            ["left-arrow-key"] = new SemanticApiExpression("pygame-key-left"),
+            ["right-arrow-key"] = new SemanticApiExpression("pygame-key-right")
+        };
+        Assert.True(SemanticGameProgramComposer.TryCreateFromRequest(profile,
+            "Make a single-player brick-breaking game.", bindings, new SemanticApiExpression("pygame-keys"),
+            new SemanticGameGraphicsApiContracts("pygame-draw-rectangle", "pygame-draw-circle",
+                "pygame-surface-fill", "pygame-present"), out var program, out error), error);
+        Assert.Contains(program!.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "detect_game_interactions");
+        Assert.Contains(program.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "advance_game_state" &&
+            function.Parameters.Any(parameter => parameter.Name == "ball_entity_x_position_pixels"));
+        Assert.Contains(program.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "is_game_active");
+        Assert.Contains(program.Requirements, requirement =>
+            requirement is FunctionRequirement function && function.Name == "render_game_state");
+
+        var loader = new GenerationLanguagePackLoader();
+        Assert.True(loader.TryLoadEmbedded(out var packs, out error), error);
+        var requirements = program.Requirements.Insert(0, new ImportRequirement("pygame"));
+        Assert.True(SemanticProgramPlanner.TryPlan(new SemanticProgram(requirements), packs["python"],
+            out var statements, out error), error);
+        var source = SemanticProgramPlanner.Render(statements);
+        Assert.Contains("brick_one_entity_x_position_pixels", source, StringComparison.Ordinal);
+        Assert.Contains("pygame.draw.rect(", source, StringComparison.Ordinal);
+        Assert.Contains("pygame.draw.circle(", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Game_ontology_loads_with_lexical_aliases_typed_relations_and_numeric_data()
     {
         var json = ComposeModel(includeNumericExample: true);
@@ -382,7 +425,7 @@ public sealed class GameOntologyTests
         Assert.Equal("11", winningScore.Value);
     }
 
-    private static string ComposeModel(bool includeNumericExample)
+    private static string ComposeModel(bool includeNumericExample, bool includeBreakout = false)
     {
         var root = FindRepositoryRoot();
         var coreText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "core.toon"));
@@ -391,12 +434,18 @@ public sealed class GameOntologyTests
         var mechanicsText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "mechanics.toon"));
         var gamesText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "games.toon"));
         var pongText = File.ReadAllText(Path.Combine(root, "knowledge", "domains", "pong.toon"));
+        var breakoutText = includeBreakout
+            ? File.ReadAllText(Path.Combine(root, "knowledge", "domains", "breakout.toon"))
+            : null;
         var core = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(coreText))!.AsObject();
         var geometry = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(geometryText))!.AsObject();
         var instruments = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(instrumentsText))!.AsObject();
         var mechanics = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(mechanicsText))!.AsObject();
         var games = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(gamesText))!.AsObject();
         var pong = JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(pongText))!.AsObject();
+        var breakout = breakoutText is null
+            ? null
+            : JsonNode.Parse(KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(breakoutText))!.AsObject();
 
         if (includeNumericExample)
         {
@@ -420,7 +469,13 @@ public sealed class GameOntologyTests
             });
         }
 
-        foreach (var module in new[] { geometry, instruments, mechanics, games, pong })
+        var modules = new List<JsonObject> { geometry, instruments, mechanics, games, pong };
+        if (breakout is not null)
+        {
+            modules.Add(breakout);
+        }
+
+        foreach (var module in modules)
         {
             foreach (var collection in Collections)
             {

@@ -106,6 +106,8 @@ internal static class SemanticGameGenerationResponder
             {
                 "up-arrow" => "up",
                 "down-arrow" => "down",
+                "left-arrow" => "left",
+                "right-arrow" => "right",
                 _ => keyToken
             };
             var keyContract = "pygame-key-" + keyToken;

@@ -1,7 +1,7 @@
 formatVersion: 4
 id: core-games
 name: General game concepts and relations
-concepts[32]{id,label,kind}:
+concepts[34]{id,label,kind}:
   game,game,Type
   player,player,Type
   playing-field,playing field,Type
@@ -34,7 +34,9 @@ concepts[32]{id,label,kind}:
   color,color,Type
   black,black,Individual
   white,white,Individual
-lexemes[43]{form,concept,partOfSpeech}:
+  left-arrow-key,left arrow key,Individual
+  right-arrow-key,right arrow key,Individual
+lexemes[45]{form,concept,partOfSpeech}:
   game,game,noun
   play,game,noun
   player,player,noun
@@ -78,6 +80,8 @@ lexemes[43]{form,concept,partOfSpeech}:
   top-left corner,top-left-corner,noun
   game boundary,game-boundary,noun
   goal boundary,goal-boundary,noun
+  left arrow key,left-arrow-key,noun
+  right arrow key,right-arrow-key,noun
 relations[38]{id,domain,range,verb,objectRole,order,comparisonPriority,subjectKind,objectKind}:
   game-has-player,game,player,has player,null,0,0,Individual,Individual
   game-has-entity,game,game-entity,has entity,null,1,0,Individual,Individual
@@ -206,7 +210,7 @@ definitions[22]:
     definitionKind: primitive
     necessaryConditions: []
     sufficientExpression: null
-relationAssertions[33]{subject,relation,object}:
+relationAssertions[35]{subject,relation,object}:
   game,is-a,entity
   player,is-a,entity
   playing-field,is-a,entity
@@ -240,6 +244,8 @@ relationAssertions[33]{subject,relation,object}:
   color,is-a,entity
   black,instance-of,color
   white,instance-of,color
+  left-arrow-key,instance-of,control-input
+  right-arrow-key,instance-of,control-input
 dataProperties[12]{id,domainType,valueType}:
   field-width-pixels,playing-field,number
   field-height-pixels,playing-field,number
