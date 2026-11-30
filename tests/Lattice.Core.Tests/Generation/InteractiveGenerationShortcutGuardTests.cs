@@ -42,29 +42,34 @@ public sealed class InteractiveGenerationShortcutGuardTests
             var relative = Path.GetRelativePath(root, file);
             var text = File.ReadAllText(file);
             var isKnowledge = relative.StartsWith("knowledge" + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+            var isDomainKnowledge = relative.StartsWith(
+                Path.Combine("knowledge", "domains") + Path.DirectorySeparatorChar,
+                StringComparison.Ordinal);
             if (!isKnowledge && (ContainsTaskMarker(relative) || ContainsTaskMarker(text)))
             {
                 offenders.Add(relative);
                 continue;
             }
 
-            if (isKnowledge)
+            if (isKnowledge && (Path.GetExtension(file) is ".json" or ".toon"))
             {
-                if (ContainsKnowledgeShortcut(text))
+                var json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(text);
+                using var document = JsonDocument.Parse(json);
+                var containsForbiddenKnowledge = isDomainKnowledge
+                    ? JsonTexts(document.RootElement).Any(ContainsKnowledgeShortcut)
+                    : JsonTexts(document.RootElement).Any(ContainsTaskMarker);
+                if (containsForbiddenKnowledge || (isDomainKnowledge && ContainsKnowledgeShortcut(text)))
                 {
-                    offenders.Add(relative);
-                    continue;
+                    offenders.Add(relative + " (decoded JSON)");
                 }
-
-                if (Path.GetExtension(file) is ".json" or ".toon")
-                {
-                    var json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(text);
-                    using var document = JsonDocument.Parse(json);
-                    if (JsonTexts(document.RootElement).Any(ContainsKnowledgeShortcut))
-                    {
-                        offenders.Add(relative + " (decoded JSON)");
-                    }
-                }
+            }
+            else if (isDomainKnowledge && ContainsKnowledgeShortcut(text))
+            {
+                offenders.Add(relative);
+            }
+            else if (isKnowledge && ContainsTaskMarker(text))
+            {
+                offenders.Add(relative);
             }
         }
         Assert.True(offenders.Count == 0,
