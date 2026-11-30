@@ -37,7 +37,8 @@ public static class SemanticGameInteractionRequirementProjector
         foreach (var interaction in interactions)
         {
             var participants = GetObjects(profile.Relations, interaction, "interaction-involves-entity");
-            var boundaries = participants.Where(entity => IsInstanceOf(profile.Relations, entity, "game-boundary")).ToArray();
+            var boundaries = participants.Where(entity =>
+                GetObjects(profile.Relations, entity, "boundary-has-edge-direction").Length > 0).ToArray();
             SemanticExpression condition;
             if (boundaries.Length == 1)
             {
