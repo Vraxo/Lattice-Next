@@ -47,9 +47,9 @@ English understanding or a general game engine.
 
 ## Verified acceptance evidence
 
-CI run [46417966725](https://github.com/Vraxo/Lattice-Next/actions/runs/46417966725)
+CI run [46419057159](https://github.com/Vraxo/Lattice-Next/actions/runs/46419057159)
 passed the Release build and full .NET suite, including Python API/tool and
-headless generated-program checks. On the current branch:
+headless generated-program checks. This is post-merge verification for PR #648.
 
 - Each of the three frozen prompts is submitted through the ordinary session
   entry point and returns a completed Python game program.
@@ -75,6 +75,5 @@ headless generated-program checks. On the current branch:
 
 These tests establish deterministic generated behavior for the covered prompts,
 not manual desktop playability, arbitrary game requests, a second language, or
-complete Breakout generation. Checklists and roadmap results should only be
-marked complete once the changes have been merged and all section exit criteria
-have been confirmed.
+complete Breakout generation. The roadmap changes merged in [PR #648](https://github.com/Vraxo/Lattice-Next/pull/648)
+and passed the post-merge Release/.NET/Python suite in [CI run 46419057159](https://github.com/Vraxo/Lattice-Next/actions/runs/46419057159).
