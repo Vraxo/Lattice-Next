@@ -65,12 +65,19 @@ public static class SemanticGameProgramComposer
             return false;
         }
 
+        if (!SemanticGameLoopRequirementProjector.TryCreate(frameFunction, scoringFunction, activeFunction,
+                out var gameLoopFunction, out error) || gameLoopFunction is null)
+        {
+            return false;
+        }
+
         var requirements = configurationProgram.Requirements.ToBuilder();
         requirements.AddRange(initialValues);
         requirements.Add(interactionFunction);
         requirements.Add(scoringFunction);
         requirements.Add(activeFunction);
         requirements.Add(frameFunction);
+        requirements.Add(gameLoopFunction);
         program = new SemanticProgram(requirements.ToImmutable());
         error = null;
         return true;

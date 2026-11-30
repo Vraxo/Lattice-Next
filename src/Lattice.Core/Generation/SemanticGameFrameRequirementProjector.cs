@@ -36,8 +36,10 @@ public static class SemanticGameFrameRequirementProjector
             return false;
         }
 
+        var eventNames = eventRecord.Entries.Select(entry => entry.Name).ToHashSet(StringComparer.Ordinal);
         var frameParameters = new Dictionary<string, FunctionParameter>(StringComparer.Ordinal);
-        foreach (var parameter in interactionDetector.Parameters.Concat(stateUpdater.Parameters))
+        foreach (var parameter in interactionDetector.Parameters.Concat(
+                     stateUpdater.Parameters.Where(parameter => !eventNames.Contains(parameter.Name))))
         {
             if (frameParameters.TryGetValue(parameter.Name, out var existing) && existing.Kind != parameter.Kind)
             {
@@ -56,7 +58,6 @@ public static class SemanticGameFrameRequirementProjector
             "frame_interactions",
             new SemanticFunctionCallExpression(interactionDetector.Name, detectorArguments)));
 
-        var eventNames = eventRecord.Entries.Select(entry => entry.Name).ToHashSet(StringComparer.Ordinal);
         var updaterArguments = ImmutableArray.CreateBuilder<SemanticExpression>(stateUpdater.Parameters.Length);
         foreach (var parameter in stateUpdater.Parameters)
         {
@@ -68,8 +69,9 @@ public static class SemanticGameFrameRequirementProjector
                     return false;
                 }
 
-                updaterArguments.Add(new SemanticMemberAccessExpression(
-                    new SemanticNameExpression("frame_interactions"), parameter.Name));
+                updaterArguments.Add(new SemanticSubscriptExpression(
+                    new SemanticNameExpression("frame_interactions"),
+                    new SemanticTextExpression(parameter.Name)));
             }
             else
             {
