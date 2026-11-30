@@ -66,3 +66,5 @@ dotnet run --project src/Lattice.Repl -- --server http://127.0.0.1:5080
 Set `LATTICE_SERVER_API_KEY` in the REPL process environment when the server requires bearer-token authentication. The REPL uses the same session contract in either mode; `:load`, `:status`, and ordinary statements/questions operate on the selected session.
 
 External tools, tool permissions, and LM Studio translation remain local to the REPL machine. They are composed by the frontend and are not installed on or executed by the remote server.
+
+The OpenAI-compatible Chat Completions endpoint accepts the standard assistant `tool_calls` history followed by matching `role: "tool"` result messages. A tool result must reference a preceding call ID and a function present in the server's discovered manifest. The latest accepted result is retained as a sourced `ToolObservation` for the existing deterministic manifest intent resolver; this supports narrow follow-ups such as using a previous numeric calculator result. The server does not execute the client's function. This is not general reasoning over arbitrary tool output, and it does not yet provide a complete multi-tool agent loop.

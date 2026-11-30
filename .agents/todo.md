@@ -109,9 +109,9 @@ Allow OpenAI Chat Completions clients to receive genuine function tool-call resp
 - [x] Emit the corresponding tool-call fields and `finish_reason: "tool_calls"` in streamed responses.
 - [x] Test matching, unadvertised-function rejection, and streamed tool-call framing.
 - [x] Document the constrained matching behavior and current multi-turn limitations.
-- [ ] Preserve assistant tool-call history and ingest matching `role: "tool"` results on follow-up requests without repeating the same tool call.
+- [x] Preserve assistant tool-call history and ingest matching `role: "tool"` results on follow-up requests without repeating the same tool call.
 - [ ] Represent tool observations as sourced context that Lattice can reason over in the subsequent assistant turn.
 - [ ] Honor forced function `tool_choice`, parallel tool calls, and multiple recognized calls where the runtime can justify them.
 - [ ] Verify a complete tool-call round trip with a real OpenAI-compatible client, then document the exact supported client behavior.
 
-**Current result:** The server can return a standards-shaped function tool call when a manifest intent matches and the corresponding function is advertised. This is deterministic phrase matching, not general model-based tool selection. The server does not execute the function, and tool-result messages are not yet integrated into Lattice reasoning; full agent/tool/result loops remain incomplete.
+**Current result:** The server can return standards-shaped function tool calls and accept matching OpenAI `assistant.tool_calls` / `role: "tool"` history on follow-up requests. Tool replies must reference a preceding call ID and a discovered manifest function; the latest reply is passed as a sourced `ToolObservation` into the existing manifest intent resolver. A calculator observation can therefore ground a follow-up such as `Multiply that by 5.` without repeating the original call. This remains deterministic manifest phrase matching, not general model-based tool selection or arbitrary reasoning over tool output. The server does not execute client functions. Full observation-backed reasoning, forced/parallel tool-choice handling, and a complete multi-tool agent loop remain outstanding.

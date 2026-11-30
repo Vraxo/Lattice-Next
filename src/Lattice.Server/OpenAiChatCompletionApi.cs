@@ -55,13 +55,23 @@ internal static class OpenAiChatCompletionApi
             return OpenAiError.BadRequest("At least one non-empty user message is required.");
         }
 
+        if (!TryGetLatestToolObservation(
+            request.Messages,
+            tools,
+            out var latestObservation,
+            out var observationError))
+        {
+            return OpenAiError.BadRequest(observationError!);
+        }
+
         var completionId = $"chatcmpl-{Guid.NewGuid():N}";
         var created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var model = string.IsNullOrWhiteSpace(request.Model) ? DefaultModel : request.Model;
         var toolCall = TryCreateToolCall(
             request,
             tools,
-            userMessages[^1]);
+            userMessages[^1],
+            latestObservation);
 
         if (toolCall is not null)
         {
@@ -149,10 +159,96 @@ internal static class OpenAiChatCompletionApi
         });
     }
 
+    private static bool TryGetLatestToolObservation(
+        IReadOnlyList<OpenAiChatMessage> messages,
+        LatticeServerToolRegistry tools,
+        out ToolObservation? observation,
+        out string? error)
+    {
+        observation = null;
+        error = null;
+        var pendingCalls = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var message in messages)
+        {
+            if (string.Equals(message.Role, "assistant", StringComparison.OrdinalIgnoreCase))
+            {
+                if (message.ToolCalls.ValueKind != JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (var call in message.ToolCalls.EnumerateArray())
+                {
+                    if (call.ValueKind != JsonValueKind.Object ||
+                        !call.TryGetProperty("id", out var id) ||
+                        id.ValueKind != JsonValueKind.String ||
+                        string.IsNullOrWhiteSpace(id.GetString()) ||
+                        !call.TryGetProperty("type", out var type) ||
+                        type.ValueKind != JsonValueKind.String ||
+                        !string.Equals(type.GetString(), "function", StringComparison.OrdinalIgnoreCase) ||
+                        !call.TryGetProperty("function", out var function) ||
+                        function.ValueKind != JsonValueKind.Object ||
+                        !function.TryGetProperty("name", out var name) ||
+                        name.ValueKind != JsonValueKind.String ||
+                        string.IsNullOrWhiteSpace(name.GetString()) ||
+                        !pendingCalls.TryAdd(id.GetString()!, name.GetString()!))
+                    {
+                        error = "Assistant tool-call history contains an invalid or duplicate function call.";
+                        return false;
+                    }
+                }
+
+                continue;
+            }
+
+            if (!string.Equals(message.Role, "tool", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(message.ToolCallId) ||
+                !pendingCalls.TryGetValue(message.ToolCallId, out var functionName))
+            {
+                error = "A tool result must reference a preceding assistant tool call.";
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(message.Name) &&
+                !string.Equals(message.Name, functionName, StringComparison.OrdinalIgnoreCase))
+            {
+                error = "A tool result name does not match its assistant tool call.";
+                return false;
+            }
+
+            var descriptor = tools.GetDescriptorByFunctionName(functionName);
+
+            if (descriptor is null)
+            {
+                error = "The tool result refers to a function that is not available in the server manifest.";
+                return false;
+            }
+
+            var result = message.GetText();
+
+            if (string.IsNullOrWhiteSpace(result))
+            {
+                error = "Tool result content must not be empty.";
+                return false;
+            }
+
+            observation = new ToolObservation(descriptor.Id, result);
+            pendingCalls.Remove(message.ToolCallId);
+        }
+
+        return true;
+    }
+
     private static OpenAiFunctionToolCall? TryCreateToolCall(
         OpenAiChatCompletionRequest request,
         LatticeServerToolRegistry tools,
-        string input)
+        string input,
+        ToolObservation? latestObservation)
     {
         if (!AllowsToolCalls(request.ToolChoice) ||
             request.Tools.ValueKind != JsonValueKind.Array ||
@@ -161,7 +257,7 @@ internal static class OpenAiChatCompletionApi
             return null;
         }
 
-        var resolution = tools.Resolve(input);
+        var resolution = tools.Resolve(input, latestObservation);
 
         if (!resolution.IsResolved || resolution.Intent is null)
         {
@@ -589,7 +685,10 @@ internal sealed record OpenAiChatCompletionRequest(
 
 internal sealed record OpenAiChatMessage(
     [property: JsonPropertyName("role")] string Role,
-    [property: JsonPropertyName("content")] JsonElement Content)
+    [property: JsonPropertyName("content")] JsonElement Content,
+    [property: JsonPropertyName("tool_call_id")] string? ToolCallId = null,
+    [property: JsonPropertyName("name")] string? Name = null,
+    [property: JsonPropertyName("tool_calls")] JsonElement ToolCalls = default)
 {
     public string GetText()
     {
