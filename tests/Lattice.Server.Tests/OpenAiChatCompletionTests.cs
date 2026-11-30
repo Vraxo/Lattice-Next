@@ -207,9 +207,9 @@ public sealed class OpenAiChatCompletionTests
 
         using var arguments = JsonDocument.Parse(
             toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
-        Assert.Equal(36, arguments.RootElement.GetProperty("left").GetDecimal());
+        Assert.Equal(36m, arguments.RootElement.GetProperty("left").GetDecimal());
         Assert.Equal("multiply", arguments.RootElement.GetProperty("operation").GetString());
-        Assert.Equal(5, arguments.RootElement.GetProperty("right").GetDecimal());
+        Assert.Equal(5m, arguments.RootElement.GetProperty("right").GetDecimal());
     }
 
     [Fact]
