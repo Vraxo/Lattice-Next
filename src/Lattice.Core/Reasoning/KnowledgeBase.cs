@@ -186,6 +186,7 @@ public sealed class KnowledgeBase
         {
             ObjectiveMoneyValue money =>
                 money.Amount >= 0m && !string.IsNullOrWhiteSpace(money.CurrencySymbol),
+            ObjectiveBooleanValue => true,
             ObjectiveTextValue text =>
                 !string.IsNullOrWhiteSpace(text.Value),
             ObjectiveTextSetValue set =>
