@@ -73,6 +73,39 @@ public sealed class StdioToolObservationBindingManifestTests
             });
     }
 
+    [Fact]
+    public void Accepts_numeric_observation_bindings_with_explicit_units()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "laptop.lookup",
+              "name": "Laptop lookup",
+              "description": "Returns laptop specifications.",
+              "command": "python",
+              "inputs": [],
+              "observationBindings": [
+                {
+                  "property": "batteryLife",
+                  "subject": "Aster 14",
+                  "attribute": "battery-life",
+                  "type": "number",
+                  "unit": "hours"
+                }
+              ]
+            }
+            """,
+            tools =>
+            {
+                var binding = Assert.Single(tools).Descriptor.ObservationBindings.Single();
+
+                Assert.Equal(Lattice.Core.Tools.ToolObservationValueType.Number, binding.ValueType);
+                Assert.Equal("hours", binding.Unit);
+                Assert.Null(binding.CurrencySymbol);
+            });
+    }
+
     [Theory]
     [InlineData("object")]
     [InlineData("integer")]
