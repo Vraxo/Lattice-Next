@@ -104,13 +104,34 @@ internal static class ObjectiveConditionComparison
     
             return condition.Operator switch
             {
-                ObjectiveConditionOperator.AtMost => CompareMoney(condition.Value, candidateValue),
+                ObjectiveConditionOperator.AtMost => CompareAtMost(condition.Value, candidateValue),
                 ObjectiveConditionOperator.Excludes => CompareExclusion(condition.Value, candidateValue),
                 ObjectiveConditionOperator.Equals => CompareEquality(condition.Value, candidateValue),
                 ObjectiveConditionOperator.Within => CompareTimeWindow(condition.Value, candidateValue),
                 ObjectiveConditionOperator.Desires => ComparePreference(condition.Value, candidateValue),
                 _ => ObjectiveConditionAssessmentStatus.Unknown
             };
+        }
+
+        private static ObjectiveConditionAssessmentStatus CompareAtMost(
+            ObjectiveConditionValue conditionValue,
+            ObjectiveConditionValue candidateValue)
+        {
+            if (conditionValue is ObjectiveMoneyValue)
+            {
+                return CompareMoney(conditionValue, candidateValue);
+            }
+
+            if (conditionValue is not ObjectiveNumberValue limit ||
+                candidateValue is not ObjectiveNumberValue actual ||
+                !string.Equals(limit.Unit, actual.Unit, StringComparison.Ordinal))
+            {
+                return ObjectiveConditionAssessmentStatus.Unknown;
+            }
+
+            return actual.Amount <= limit.Amount
+                ? ObjectiveConditionAssessmentStatus.Satisfied
+                : ObjectiveConditionAssessmentStatus.Violated;
         }
 
         private static ObjectiveConditionAssessmentStatus CompareMoney(
