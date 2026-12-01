@@ -35,7 +35,7 @@ public sealed class StdioToolObservationBindingManifestTests
 
                 Assert.Equal("price", binding.PropertyName);
                 Assert.Equal("Aster 14", binding.Subject);
-                Assert.Equal("price-celsius", binding.AttributeName);
+                Assert.Equal("total-cost", binding.AttributeName);
                 Assert.Equal(Lattice.Core.Tools.ToolObservationValueType.Number, binding.ValueType);
                 Assert.Equal(900, binding.FreshnessSeconds);
                 Assert.Equal("$", binding.CurrencySymbol);
