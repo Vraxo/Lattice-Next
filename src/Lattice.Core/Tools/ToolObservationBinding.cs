@@ -16,7 +16,8 @@ public sealed record ToolObservationBinding(
     string Subject,
     string AttributeName,
     ToolObservationValueType ValueType,
-    int FreshnessSeconds = 300);
+    int FreshnessSeconds = 300,
+    string? CurrencySymbol = null);
 
 /// <summary>
 /// A tool result value interpreted only through an explicit manifest binding.
@@ -31,4 +32,5 @@ public sealed record ToolObservationSemanticEvidence(
     Lattice.Core.Reasoning.KnowledgeSource Source,
     string ToolId,
     string? ToolCallId,
-    string? FunctionName);
+    string? FunctionName,
+    string? CurrencySymbol = null);
