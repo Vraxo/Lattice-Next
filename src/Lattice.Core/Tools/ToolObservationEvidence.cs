@@ -80,6 +80,14 @@ public static class ToolObservationEvidenceParser
                 return false;
             }
 
+            if (binding.CurrencySymbol is { } currencySymbol &&
+                (binding.ValueType != ToolObservationValueType.Number ||
+                 string.IsNullOrWhiteSpace(currencySymbol) ||
+                 currencySymbol.Length > 8))
+            {
+                return false;
+            }
+
             bound.Add(new ToolObservationSemanticEvidence(
                 binding.Subject,
                 binding.AttributeName,
@@ -89,7 +97,8 @@ public static class ToolObservationEvidenceParser
                 structured.Source,
                 observation.ToolId,
                 observation.ToolCallId,
-                observation.FunctionName));
+                observation.FunctionName,
+                binding.CurrencySymbol));
         }
 
         evidence = bound.ToImmutable();
