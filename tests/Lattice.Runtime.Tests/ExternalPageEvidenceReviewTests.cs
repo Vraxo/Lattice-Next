@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Collections.Immutable;
 using Lattice.Client;
 using Lattice.Core.Tools;
+using Lattice.Core.Reasoning;
 using Lattice.Runtime;
 using Xunit;
 
