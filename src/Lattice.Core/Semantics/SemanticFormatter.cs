@@ -138,6 +138,7 @@ public static class SemanticFormatter
         var value = condition.Value switch
         {
             ObjectiveMoneyValue money => $"{money.CurrencySymbol}{money.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
+            ObjectiveBooleanValue boolean => boolean.Value ? "true" : "false",
             ObjectiveTextValue text => text.Value,
             ObjectiveTextSetValue set => string.Join("+", set.Values),
             ObjectiveTimeWindowValue time => $"{time.Start:HH:mm}-{time.End:HH:mm}",
@@ -158,6 +159,7 @@ public static class SemanticFormatter
         information.Value switch
         {
             ObjectiveMoneyValue money => $"money({money.CurrencySymbol}{money.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)})",
+            ObjectiveBooleanValue boolean => $"boolean({boolean.Value.ToString().ToLowerInvariant()})",
             ObjectiveTextValue text => $"text({text.Value})",
             ObjectiveTextSetValue set => $"text-set({string.Join("+", set.Values)})",
             ObjectiveTimeWindowValue time => $"time-window({time.Start:HH:mm}-{time.End:HH:mm})",
