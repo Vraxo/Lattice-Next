@@ -522,7 +522,7 @@ public sealed class ExternalPageEvidenceReviewTests
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(
-            "I'm looking for a laptop that will last a long time. I care about screen quality and reliability. Help me compare these options. My budget is $1,000.",
+            "I'm looking for a laptop that will last a long time. I don't need gaming performance, but I care about screen quality, reliability, and repairability. Help me compare these three options. My budget is $1,000.",
             TestContext.Current.CancellationToken);
 
         var descriptor = new ToolDescriptor(
@@ -581,7 +581,7 @@ public sealed class ExternalPageEvidenceReviewTests
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(
-            "I'm looking for a laptop that will last a long time. I care about screen quality and reliability. Help me compare these options. My budget is $1,000.",
+            "I'm looking for a laptop that will last a long time. I don't need gaming performance, but I care about screen quality, reliability, and repairability. Help me compare these three options. My budget is $1,000.",
             TestContext.Current.CancellationToken);
 
         var evidence = ImmutableArray.Create(
