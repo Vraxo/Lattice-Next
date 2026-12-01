@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Collections.Immutable;
 using Lattice.Client;
+using Lattice.Core.Tools;
 using Lattice.Runtime;
 using Xunit;
 
