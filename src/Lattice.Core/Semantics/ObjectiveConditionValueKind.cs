@@ -5,5 +5,6 @@ public enum ObjectiveConditionValueKind
     None,
     Money,
     Text,
-    TimeWindow
+    TimeWindow,
+    Boolean
 }
