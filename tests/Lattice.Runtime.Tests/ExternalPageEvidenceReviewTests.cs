@@ -428,4 +428,86 @@ public sealed class ExternalPageEvidenceReviewTests
         Assert.NotNull(source.FreshUntil);
         Assert.Equal("Aster 14 is listed at $900.", source.SourceText);
     }
+
+    [Fact]
+    public async Task Uses_fresh_explicitly_bound_tool_text_as_objective_evidence_with_provenance()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        const string pack = """
+            {
+              "formatVersion": 1,
+              "id": "tool-observation-place",
+              "name": "Tool observation place",
+              "claims": [],
+              "attributes": [
+                {
+                  "subject": "Quiet Park",
+                  "name": "transport-mode",
+                  "value": { "type": "text", "value": "walking" },
+                  "sourceText": "Quiet Park has a walking route.",
+                  "requiresFreshness": true
+                },
+                {
+                  "subject": "Quiet Park",
+                  "name": "tags",
+                  "value": { "type": "textSet", "values": ["quiet", "outdoors"] },
+                  "sourceText": "Quiet Park is quiet and outdoors."
+                }
+              ]
+            }
+            """;
+
+        var loaded = await session.LoadKnowledgePackAsync(pack, TestContext.Current.CancellationToken);
+        Assert.True(loaded.IsSuccess, loaded.Error);
+        await session.SubmitAsync(
+            "I have no car. I would prefer somewhere quiet and outdoors. Help me find a place.",
+            TestContext.Current.CancellationToken);
+
+        var descriptor = new ToolDescriptor(
+            "park.lookup",
+            "Park lookup",
+            "Looks up park transport details.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "mode",
+                    "Quiet Park",
+                    "transport-mode",
+                    ToolObservationValueType.String,
+                    900)
+            ]);
+        var observation = new ToolObservation(
+            "park.lookup",
+            """{"mode":"walking","note":"external data"}""",
+            "call_park_1",
+            "lookup_park");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            observation,
+            descriptor,
+            out var evidence));
+        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        await evidenceSession.AddToolObservationEvidenceAsync(
+            evidence,
+            TestContext.Current.CancellationToken);
+
+        var status = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var evaluation = Assert.IsType<LatticeObjectiveEvaluation>(status.ObjectiveEvaluation);
+        var candidate = Assert.Single(evaluation.Candidates);
+        Assert.Equal("Eligible", candidate.Feasibility);
+        var transport = Assert.Single(candidate.Conditions, condition => condition.Name == "transport");
+        Assert.Equal("Satisfied", transport.Status);
+        Assert.Contains(transport.Evidence, source =>
+            source.Kind == "ExternalObservation" &&
+            source.SourceId == "call_park_1" &&
+            source.RetrievedAt is not null &&
+            source.FreshUntil is { } freshUntil &&
+            freshUntil > DateTimeOffset.UtcNow &&
+            source.RequiresFreshness &&
+            source.SourceText.Contains("park.lookup", StringComparison.Ordinal) &&
+            source.SourceText.Contains("lookup_park", StringComparison.Ordinal));
+    }
+
 }
