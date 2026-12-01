@@ -58,6 +58,12 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
             return true;
         }
 
+        if (evidence.Value is bool boolean)
+        {
+            value = new ObjectiveBooleanValue(boolean);
+            return true;
+        }
+
         if (evidence.Value is decimal amount &&
             amount >= 0m &&
             !string.IsNullOrWhiteSpace(evidence.CurrencySymbol) &&
