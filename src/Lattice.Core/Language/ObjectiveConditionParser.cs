@@ -15,6 +15,10 @@ internal static class ObjectiveConditionParser
         @"\blimited budget\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    private static readonly Regex BooleanRequirementPattern = new(
+        @"\\bmust\\s+(?<negation>not\\s+)?(?<verb>be|have)\\s+(?<attribute>[a-z][a-z0-9-]{0,63})\\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     private static readonly Regex NoCarPattern = new(
         @"\b(?:no car|I don't have (?:access to )?a car|I do not have (?:access to )?a car|I won't have (?:access to )?a car|I will not have (?:access to )?a car|I'm without a car|I am without a car|I'm car-free|I am car-free)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -73,6 +77,25 @@ internal static class ObjectiveConditionParser
                     MissingValuePrompt = "What is your spending limit?"
                 }));
             }
+        }
+
+        var booleanRequirement = BooleanRequirementPattern.Match(source);
+
+        if (booleanRequirement.Success)
+        {
+            var attribute = booleanRequirement.Groups["attribute"].Value.ToLowerInvariant();
+            var value = !booleanRequirement.Groups["negation"].Success;
+            conditions.Add((booleanRequirement.Index, new ObjectiveCondition(
+                $"require-{attribute}",
+                ObjectiveConditionRole.HardConstraint,
+                ObjectiveConditionOperator.Equals,
+                new ObjectiveBooleanValue(value),
+                booleanRequirement.Value)
+            {
+                TargetAttribute = attribute,
+                ExpectedValueKind = ObjectiveConditionValueKind.Boolean,
+                MissingValuePrompt = $"Does the candidate {booleanRequirement.Groups["verb"].Value} {attribute}?"
+            }));
         }
 
         var noCar = NoCarPattern.Match(source);
