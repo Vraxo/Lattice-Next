@@ -35,6 +35,11 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
 
         foreach (var item in evidence)
         {
+            if (item is null)
+            {
+                continue;
+            }
+
             Add(item, objective);
         }
     }
@@ -43,7 +48,8 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
     {
         var now = DateTimeOffset.UtcNow;
 
-        if (evidence.Value is not string text ||
+        if (evidence.Source is null ||
+            evidence.Value is not string text ||
             string.IsNullOrWhiteSpace(text) ||
             text.Length > 2048 ||
             string.IsNullOrWhiteSpace(evidence.Subject) ||
@@ -54,8 +60,14 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
             evidence.RetrievedAt > now.AddMinutes(5) ||
             evidence.FreshUntil <= now ||
             evidence.FreshUntil <= evidence.RetrievedAt ||
+            string.IsNullOrWhiteSpace(evidence.ToolId) ||
+            evidence.ToolId.Length > 128 ||
+            (evidence.ToolCallId?.Length > 256) ||
+            (evidence.FunctionName?.Length > 128) ||
             evidence.Source.Kind != KnowledgeSourceKind.ExternalObservation ||
-            string.IsNullOrWhiteSpace(evidence.Source.SourceText))
+            string.IsNullOrWhiteSpace(evidence.Source.SourceText) ||
+            evidence.Source.SourceText.Length > 4000 ||
+            string.IsNullOrWhiteSpace(evidence.Source.SourceId))
         {
             return;
         }
