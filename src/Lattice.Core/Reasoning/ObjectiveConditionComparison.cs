@@ -163,6 +163,13 @@ internal static class ObjectiveConditionComparison
                     ? ObjectiveConditionAssessmentStatus.Satisfied
                     : ObjectiveConditionAssessmentStatus.Violated;
             }
+
+            if (conditionValue is ObjectiveBooleanValue expectedBoolean && candidateValue is ObjectiveBooleanValue actualBoolean)
+            {
+                return expectedBoolean.Value == actualBoolean.Value
+                    ? ObjectiveConditionAssessmentStatus.Satisfied
+                    : ObjectiveConditionAssessmentStatus.Violated;
+            }
     
             if (conditionValue is ObjectiveMoneyValue expectedMoney && candidateValue is ObjectiveMoneyValue actualMoney)
             {
