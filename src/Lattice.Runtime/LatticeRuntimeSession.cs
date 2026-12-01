@@ -6,6 +6,7 @@ using Lattice.Core.Intelligence;
 using Lattice.Core.Language;
 using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
+using Lattice.Core.Tools;
 
 namespace Lattice.Runtime;
 
