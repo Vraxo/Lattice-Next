@@ -12,16 +12,16 @@ public sealed class StdioToolObservationBindingManifestTests
             """
             {
               "protocolVersion": 1,
-              "id": "weather.lookup",
+              "id": "laptop.lookup",
               "name": "Laptop lookup",
-              "description": "Returns current weather.",
+              "description": "Returns a laptop price.",
               "command": "python",
               "inputs": [],
               "observationBindings": [
                 {
                   "property": "price",
                   "subject": "Aster 14",
-                  "attribute": "price-celsius",
+                  "attribute": "total-cost",
                   "type": "number",
                   "freshnessSeconds": 900,
                   "currencySymbol": "$"
