@@ -148,6 +148,18 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
             return;
         }
 
+        if (objectiveValue is ObjectiveNumberValue number &&
+            matchingConditions
+                .Select(condition => condition.Value)
+                .OfType<ObjectiveNumberValue>()
+                .Any(expected => !string.Equals(
+                    expected.Unit,
+                    number.Unit,
+                    StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
         var hasExistingAttribute = knowledgeBase.Attributes.Any(attribute =>
             attribute.Subject == candidate &&
             string.Equals(
