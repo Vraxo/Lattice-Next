@@ -23,7 +23,8 @@ public sealed class StdioToolObservationBindingManifestTests
                   "subject": "outdoor-weather",
                   "attribute": "temperature-celsius",
                   "type": "number",
-                  "freshnessSeconds": 900
+                  "freshnessSeconds": 900,
+                  "currencySymbol": "$"
                 }
               ]
             }
@@ -37,6 +38,7 @@ public sealed class StdioToolObservationBindingManifestTests
                 Assert.Equal("temperature-celsius", binding.AttributeName);
                 Assert.Equal(Lattice.Core.Tools.ToolObservationValueType.Number, binding.ValueType);
                 Assert.Equal(900, binding.FreshnessSeconds);
+                Assert.Equal("$", binding.CurrencySymbol);
             });
     }
 
