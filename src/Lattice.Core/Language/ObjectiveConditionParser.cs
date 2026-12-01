@@ -16,7 +16,7 @@ internal static class ObjectiveConditionParser
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex NumericRequirementPattern = new(
-        @"\\b(?<attribute>[a-z][a-z0-9-]{0,63})\\s+at most\\s+(?<amount>\\d+(?:\\.\\d+)?)\\s+(?<unit>[a-z][a-z-]{0,31})\\b",
+        @"\b(?<attribute>[a-z][a-z0-9-]{0,63})\s+at most\s+(?<amount>\d+(?:\.\d+)?)\s+(?<unit>[a-z][a-z-]{0,31})\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex BooleanRequirementPattern = new(
