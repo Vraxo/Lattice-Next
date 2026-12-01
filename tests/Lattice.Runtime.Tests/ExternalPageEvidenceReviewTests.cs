@@ -549,7 +549,6 @@ public sealed class ExternalPageEvidenceReviewTests
             observation,
             descriptor,
             out var evidence));
-        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
         await evidenceSession.AddToolObservationEvidenceAsync(
             evidence,
             TestContext.Current.CancellationToken);
