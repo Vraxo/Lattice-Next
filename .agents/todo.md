@@ -114,7 +114,8 @@ Allow OpenAI Chat Completions clients to receive genuine function tool-call resp
 - [x] Parse bounded invariant-culture numeric scalar results into typed `ToolObservationEvidence`, preserving `ExternalObservation` provenance; reject JSON objects, prose, exponent notation, and oversized values.
 - [x] Add explicit typed projections for additional supported tool-result formats without promoting raw output to trusted facts.
 - [x] Add opt-in manifest bindings from exact JSON result properties to explicit semantic subjects, attributes, and primitive value types; project only matching values into separately sourced, freshness-bounded semantic observation evidence.
-- [ ] Let general reasoning consume validated, explicitly mapped observation evidence with source attribution, without treating raw tool output as instructions or automatic assertions.
+- [x] Let active objective evaluation consume fresh, explicitly mapped text observations for known candidates and matching text-valued objective attributes, retaining external-source provenance.
+- [ ] Extend objective consumption to numeric and boolean observations with explicit units and typed conditions; broaden mapped evidence beyond objective evaluation.
 - [x] Honor `tool_choice: "none"`, `"auto"`, and `"required"`, plus forced function choices when the recognized manifest intent matches; reject unsatisfied forced/required choices instead of silently violating the request.
 - [ ] Support parallel tool calls and multiple recognized calls where the runtime can justify them.
 - [ ] Verify a complete tool-call round trip with a real OpenAI-compatible client, then document the exact supported client behavior.
