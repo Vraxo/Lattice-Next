@@ -78,46 +78,20 @@ Knowledge may describe reusable constructions and their constraints. It must not
 - **Preserve uncertainty and safety.** Reject unsupported or contradictory inputs rather than guessing. Unknown information must remain unknown.
 - **Prove behavior.** Add focused extraction, validation, generation, rejection, and end-to-end execution tests as appropriate. A plausible-looking string alone is not evidence of correctness.
 
-## Migration checkpoint
+## Migration status and boundaries
 
-The tracked cleanup covered 28 legacy Python dispatch branches. As of **2026-11-23**, all 28 of those tracked branches had been removed through small, independently reviewed increments. This is a historical count for that specific list, not a measure of all Python-specific code-generation logic. The remaining migration is substantial and is tracked separately in [`.agents/todo.md`](../.agents/todo.md).
+The defined Python code-generation migration is complete. The acceptance record in [`code-generation-acceptance.md`](code-generation-acceptance.md) §§15.17–15.18 documents the final consolidation: counted/collection loops and expression outputs now become semantic requirements; the legacy `KnowledgeDrivenSequenceGenerator`, its request record, token-rule types, renderer rules/encodings, and legacy responder branch were removed. The production path uses `SemanticProgramPlanner` → `SequenceGenerationPipeline` → `SequenceGenerator`, with target-language realization supplied by declarative packs.
 
-The final tracked increment is PR [#541 — Replace Python-specific program request parsing with semantic facts](https://github.com/Vraxo/Lattice-Next/pull/541). It removed `PythonProgramRequestParser` and replaced the English-syntax-specific request gate with generic program-intent and `language.*` fact extraction, followed by declarative generation validation. Its full CI suite passed, including the .NET tests and external Python-tool tests, and it was merged to `main`.
+The historical 28-branch count describes only one earlier cleanup list. It is not the completion criterion and must not be used to claim that the migration remains unfinished. Likewise, completion of this migration does not mean Lattice supports arbitrary English, every programming construct, every language, or every application domain.
 
-The preceding increment, PR [#537 — Replace specialized function composition with declarative generation](https://github.com/Vraxo/Lattice-Next/pull/537), removed the specialized multi-function composition parser and replaced it with generic repeated semantic capture, aligned collections, ordered-scope validation, and declarative generation. Its full CI suite passed, including end-to-end Python execution, and it was merged to `main`.
+The verified interactive game capability is bounded: the short Pong prompts and detailed Pong behavioral suite use the ordinary session path, while Breakout demonstrates profile reuse at the documented scope. Interactive rendering currently targets the supported Pygame contracts. See [game short-prompt acceptance evidence](game-short-prompt-baseline.md#verified-acceptance-evidence) and [detailed Pong behavior evidence](pong-acceptance.md#verified-acceptance-evidence).
 
-PR [#540 — Generate Blender scripts through semantic goals and language grammar](https://github.com/Vraxo/Lattice-Next/pull/540) also removed the task-specific C# source-fragment assembler for the Blender example. It moved the example to ordered semantic generation steps, named bindings, and the shared Python grammar. This was a code-generation architecture improvement, not one of the 28 tracked parser-branch removals.
+## Constraints for future programming work
 
-PR [#533 — Generate multi-conditional functions declaratively](https://github.com/Vraxo/Lattice-Next/pull/533) removed the specialized multi-conditional function parser and replaced it with aligned semantic collections and compositional token generation for repeatable `if`/`elif` branches.
-
-Earlier knowledge-driven improvements also expanded benchmark coverage without changing the tracked C# dispatch count:
-
-- [PR #522](https://github.com/Vraxo/Lattice-Next/pull/522) recognizes natural-language greeting-function requests through existing declarative knowledge.
-- [PR #524](https://github.com/Vraxo/Lattice-Next/pull/524) replaced a fixed product-price dictionary program with captured key/value facts and reusable iteration rules; [PR #525](https://github.com/Vraxo/Lattice-Next/pull/525) made the generated example self-contained without inventing dictionary entries.
-- [PR #526](https://github.com/Vraxo/Lattice-Next/pull/526) connected integer-conversion requests to their output semantics.
-- [PR #528](https://github.com/Vraxo/Lattice-Next/pull/528) replaced the complete bank-account class template with a class model and staged token-binding rules.
-
-The latest [Python benchmark run](https://github.com/Vraxo/Lattice-Next/actions/runs/45059564042) generated **16/16** programs, validated **16/16** syntactically, and smoke-executed **16/16** successfully. This remains generation/syntax/execution evidence only; semantic correctness and generalization are not yet scored. The bank-account domain mapping itself is still task-specific, even though its code is now composed from semantic facts.
-
-For future program-generation work:
-
-1. Begin with a concrete task or a measured failure in the current benchmark; do not invent another migration target to keep the old branch count moving.
-2. Inspect the current `main` branch and identify the smallest reusable semantic or generation capability that is missing.
-3. Extend the shared mechanism or declarative knowledge without introducing target-language dispatch, task-keyed routing, or stored benchmark solutions.
-4. Add tests for ordinary cases, changed values, paraphrases, invalid/incomplete inputs, and end-to-end behavior as applicable.
-5. Validate generated behavior, not just plausible text or syntax; keep semantic correctness and generalization separate from generation/execution counts.
-6. Open a small PR, enable GitHub auto-merge, and wait for required CI checks. Never bypass checks.
-7. Verify the merge and resulting `main` contents before choosing the next increment.
-
-## Definition of success
-
-The migration is not complete merely because all 28 tracked branches are gone. The resulting system must also demonstrate that:
-
-- new programming constructs can be added through knowledge and existing generic mechanisms, without target-specific C# dispatch or generation code;
-- requests with multiple requirements can be represented and composed rather than routed to one task handler;
-- paraphrases and changed values work without benchmark-specific rules;
-- invalid, incomplete, contradictory, or unsupported requests are rejected or left unresolved safely;
-- generated programs are syntactically valid and execute correctly for the supported behavioral cases; and
-- the same runtime architecture is not inherently tied to Python.
-
-The 28-branch count is not the migration completion gate. Finish the active queue first: remove remaining Python-specific shared-code logic, replace task-specific request facts and full-program sequence templates with reusable semantic structures and operations, unify the production generation path, and verify that Python is supplied as declarative language knowledge rather than embedded in shared C#. Do not start broader ontology expansion or new generalization work before that gate is met.
+1. Start from a measured failure or a concrete user task, not from the historical branch count.
+2. Extend reusable semantic representation, interpretation, planning, validation, or declarative knowledge; do not add target-language dispatch or prompt-keyed routes.
+3. Keep language syntax and API spellings in declarative language packs.
+4. Preserve multiple requirements and dependencies, and reject unsupported or contradictory requests instead of silently inventing behavior.
+5. Verify generated behavior for the supported case, not just plausible source text or syntax.
+6. Keep the limits of each accepted domain and language explicit in the acceptance documentation.
+7. Follow the active priorities in [`.agents/todo.md`](../.agents/todo.md), and update this architecture only when the implementation or verified boundaries change.

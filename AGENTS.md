@@ -40,7 +40,11 @@ Keep these concerns independently understandable and changeable:
 
 ## Program-generation direction
 
-The immediate coding priority is to finish the Python code-generation migration described in [docs/program-generation-architecture.md](docs/program-generation-architecture.md) and tracked in [`.agents/todo.md`](.agents/todo.md). The historical 28/28 count removed only a tracked set of C# dispatch branches; it did not complete the migration. Remaining Python-specific helpers/validators, task-specific input facts, complete program templates in declarative sequence knowledge, and the Blender-specific code-generation route must be replaced with reusable, language-neutral programming semantics and one shared generation path. Do not begin broader programming ontology expansion, new coding domains, or unrelated capability work until the migration completion gate in the active queue is satisfied. Do not reintroduce specialized Python runtime logic or replace it with one-prompt-one-rule templates. Inspect current `main` before choosing each increment and update progress only after a verified merge.
+The Python code-generation migration's defined acceptance gate is complete. The evidence in [docs/code-generation-acceptance.md](docs/code-generation-acceptance.md), especially §§15.17–15.18, records the removal of the legacy token-rule renderer and its request path, the single shared production emitter, declarative language packs, and the passing generation/execution checks. Do not repeat the historical 28-branch cleanup or describe that migration as unfinished.
+
+This is a bounded symbolic capability, not unrestricted English-to-code generation or a general game engine. Preserve the documented limits, reject unsupported requirements rather than guessing, and do not reintroduce target-language runtime branches, task-keyed routing, or complete prompt-specific program templates. Choose future programming work from a concrete measured failure or a missing reusable capability, and verify the current `main` baseline before each increment.
+
+The active work queue is [`.agents/todo.md`](.agents/todo.md). Its completed game short-prompt milestone and current OpenAI function-tool interoperability work are subsequent capability work, not unfinished items from the historical Python migration. Update the queue only after focused verification and a merged change.
 
 ## Development workflow
 

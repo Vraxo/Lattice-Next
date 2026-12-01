@@ -222,7 +222,7 @@ The per-ticket record, including every deliberate output change the migration ma
 
 ## 15.17 — the migration is complete
 
-Every item in sections 8 through 15 of `.agents/todo.md` is closed, and the definition of done is met:
+The migration acceptance criteria summarized below are met by the evidence in §§15.11–15.18. The current `.agents/todo.md` is a subsequent active queue (the game short-prompt milestone and OpenAI tool interoperability), not the historical migration checklist:
 
 - requests become language-neutral semantic goals and requirements before any target-language realization — facts
   project to `ProgramRequirement`s, and the packs do the spelling;
