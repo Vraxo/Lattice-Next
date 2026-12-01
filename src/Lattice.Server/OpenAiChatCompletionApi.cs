@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Lattice.Client;
 using Lattice.Core.Context;
 using Lattice.Core.Tools;
+using Lattice.Runtime;
 
 namespace Lattice.Server;
 
@@ -120,14 +121,56 @@ internal static class OpenAiChatCompletionApi
         await using var session = await sessions.CreateAsync(cancellationToken);
         LatticeTurnResult? lastTurn = null;
 
-        foreach (var message in userMessages)
+        foreach (var message in request.Messages)
         {
-            lastTurn = await session.SubmitAsync(message, cancellationToken);
-
-            if (!lastTurn.IsSuccess)
+            if (string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase))
             {
-                break;
+                var userInput = message.GetText();
+
+                if (string.IsNullOrWhiteSpace(userInput))
+                {
+                    continue;
+                }
+
+                lastTurn = await session.SubmitAsync(userInput, cancellationToken);
+
+                if (!lastTurn.IsSuccess)
+                {
+                    break;
+                }
+
+                continue;
             }
+
+            if (!string.Equals(message.Role, "tool", StringComparison.OrdinalIgnoreCase) ||
+                session is not ILatticeToolObservationEvidenceSession evidenceSession)
+            {
+                continue;
+            }
+
+            var observation = conversationContext.ToolObservations.FirstOrDefault(item =>
+                string.Equals(item.ToolCallId, message.ToolCallId, StringComparison.Ordinal));
+
+            if (observation is null)
+            {
+                continue;
+            }
+
+            var descriptor = tools.GetDescriptor(observation.ToolId);
+
+            if (descriptor is null ||
+                descriptor.ObservationBindings.IsDefaultOrEmpty ||
+                !ToolObservationEvidenceParser.TryCreateBound(
+                    observation,
+                    descriptor,
+                    out var semanticEvidence))
+            {
+                continue;
+            }
+
+            await evidenceSession.AddToolObservationEvidenceAsync(
+                semanticEvidence,
+                cancellationToken);
         }
 
         var content = FormatResponse(lastTurn);

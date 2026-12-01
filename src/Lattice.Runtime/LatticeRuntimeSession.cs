@@ -6,10 +6,11 @@ using Lattice.Core.Intelligence;
 using Lattice.Core.Language;
 using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
+using Lattice.Core.Tools;
 
 namespace Lattice.Runtime;
 
-internal sealed class LatticeRuntimeSession : ILatticeSession
+internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObservationEvidenceSession
 {
     private readonly object gate = new();
     private readonly LceParser parser = new();
@@ -33,6 +34,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession
     private readonly ObjectiveConversationWorkflow objectiveWorkflow;
     private readonly LatticeRuntimeQuestionProcessor questionProcessor;
     private readonly ReviewedCandidateEvidenceRegistrar candidateEvidenceRegistrar;
+    private readonly ToolObservationSemanticEvidenceRegistrar toolObservationEvidenceRegistrar;
     private bool isDisposed;
 
     public LatticeRuntimeSession()
@@ -54,6 +56,10 @@ internal sealed class LatticeRuntimeSession : ILatticeSession
             semanticWorldModel,
             semanticWorldModelReasoner);
         candidateEvidenceRegistrar = new ReviewedCandidateEvidenceRegistrar(
+            knowledgeBase,
+            objectiveEvaluator,
+            () => activeObjective);
+        toolObservationEvidenceRegistrar = new ToolObservationSemanticEvidenceRegistrar(
             knowledgeBase,
             objectiveEvaluator,
             () => activeObjective);
@@ -149,6 +155,24 @@ internal sealed class LatticeRuntimeSession : ILatticeSession
             }
 
             return candidateEvidenceRegistrar.AddAttribute(evidence);
+        }
+    }
+
+    public ValueTask AddToolObservationEvidenceAsync(
+        ImmutableArray<ToolObservationSemanticEvidence> evidence,
+        CancellationToken cancellationToken = default)
+    {
+        lock (gate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (isDisposed || evidence.IsDefaultOrEmpty)
+            {
+                return ValueTask.CompletedTask;
+            }
+
+            toolObservationEvidenceRegistrar.Add(evidence);
+            return ValueTask.CompletedTask;
         }
     }
 

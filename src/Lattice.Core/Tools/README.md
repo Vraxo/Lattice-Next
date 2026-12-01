@@ -139,3 +139,9 @@ The configured tool directory is a trust boundary. Invoking a discovered command
 - `Multiply that by 5.` resolves the latest numeric tool observation and invokes the calculator again.
 
 The generic intent resolver creates recognizers from discovered manifest declarations; it does not contain a switch over tool IDs or domains. The bundled calculator and unit converter declare their supported arithmetic and conversion phrases in their own manifests; web search declares its search phrases in its manifest. A new tool can declare its own phrases without a matching C# recognizer. Tool observations are kept in session conversation context, and numeric follow-ups may refer to the latest observation. They remain separate from accepted facts and rules. External tools are discovered at CLI startup but are started only when selected and invoked. Durable observation storage and automatic knowledge promotion are not implemented.
+
+### Using explicitly bound observations in objective evaluation
+
+Fresh, explicitly bound string properties can be supplied to the active objective during OpenAI-compatible conversation replay. A binding is accepted only when its subject is already a known candidate, its attribute is used by the active objective, and the objective expects a text value for that attribute. The observation is retained as an external source with tool ID, function name, call ID, retrieval time, and freshness deadline. It is not converted into a user assertion or a symbolic fact.
+
+Number and boolean bindings remain typed observation evidence only; they are not yet consumed by objective evaluation because the current objective value model needs explicit units and typed boolean conditions before those values can be compared safely. Unmatched, stale, or unsupported observations are ignored rather than promoted.
