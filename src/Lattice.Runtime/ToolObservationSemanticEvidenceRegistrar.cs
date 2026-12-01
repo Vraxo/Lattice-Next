@@ -1,0 +1,125 @@
+using System.Collections.Immutable;
+using Lattice.Core.Reasoning;
+using Lattice.Core.Semantics;
+using Lattice.Core.Tools;
+
+namespace Lattice.Runtime;
+
+/// <summary>
+/// Admits only explicitly mapped, fresh text observations that match the active objective.
+/// </summary>
+internal sealed class ToolObservationSemanticEvidenceRegistrar
+{
+    private readonly KnowledgeBase knowledgeBase;
+    private readonly ObjectiveEvaluator objectiveEvaluator;
+    private readonly Func<ObjectiveFormula?> getActiveObjective;
+
+    public ToolObservationSemanticEvidenceRegistrar(
+        KnowledgeBase knowledgeBase,
+        ObjectiveEvaluator objectiveEvaluator,
+        Func<ObjectiveFormula?> getActiveObjective)
+    {
+        this.knowledgeBase = knowledgeBase;
+        this.objectiveEvaluator = objectiveEvaluator;
+        this.getActiveObjective = getActiveObjective;
+    }
+
+    public void Add(ImmutableArray<ToolObservationSemanticEvidence> evidence)
+    {
+        var objective = getActiveObjective();
+
+        if (objective is null)
+        {
+            return;
+        }
+
+        foreach (var item in evidence)
+        {
+            Add(item, objective);
+        }
+    }
+
+    private void Add(ToolObservationSemanticEvidence evidence, ObjectiveFormula objective)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        if (evidence.Value is not string text ||
+            string.IsNullOrWhiteSpace(text) ||
+            text.Length > 2048 ||
+            string.IsNullOrWhiteSpace(evidence.Subject) ||
+            evidence.Subject.Length > 256 ||
+            string.IsNullOrWhiteSpace(evidence.AttributeName) ||
+            evidence.AttributeName.Length > 64 ||
+            evidence.RetrievedAt == default ||
+            evidence.RetrievedAt > now.AddMinutes(5) ||
+            evidence.FreshUntil <= now ||
+            evidence.FreshUntil <= evidence.RetrievedAt ||
+            evidence.Source.Kind != KnowledgeSourceKind.ExternalObservation ||
+            string.IsNullOrWhiteSpace(evidence.Source.SourceText))
+        {
+            return;
+        }
+
+        var candidate = new SemanticIdentifier(evidence.Subject);
+        var knownCandidate = knowledgeBase.Attributes.Any(attribute =>
+            attribute.Subject == candidate);
+
+        if (!knownCandidate)
+        {
+            return;
+        }
+
+        var matchingConditions = objective.Conditions
+            .Where(condition =>
+                string.Equals(
+                    condition.TargetAttribute,
+                    evidence.AttributeName,
+                    StringComparison.OrdinalIgnoreCase) &&
+                condition.Value is not null)
+            .ToArray();
+
+        if (matchingConditions.Length == 0 ||
+            matchingConditions.Any(condition => condition.Value is not ObjectiveTextValue))
+        {
+            return;
+        }
+
+        var hasExistingAttribute = knowledgeBase.Attributes.Any(attribute =>
+            attribute.Subject == candidate &&
+            string.Equals(
+                attribute.Name.Value,
+                evidence.AttributeName,
+                StringComparison.OrdinalIgnoreCase));
+        var hasOutstandingRequest = objectiveEvaluator
+            .Evaluate(objective, knowledgeBase)
+            .EvidenceRequests
+            .Any(request =>
+                string.Equals(request.Candidate.Value, candidate.Value, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(request.AttributeName, evidence.AttributeName, StringComparison.OrdinalIgnoreCase));
+        var hasPreferenceTarget = matchingConditions.Any(condition =>
+            condition.Role == ObjectiveConditionRole.Preference);
+
+        if (!hasExistingAttribute && !hasOutstandingRequest && !hasPreferenceTarget)
+        {
+            return;
+        }
+
+        var sourceText =
+            $"{evidence.Source.SourceText} Tool: {evidence.ToolId}; function: {evidence.FunctionName ?? "unknown"}; call: {evidence.ToolCallId ?? "unknown"}.";
+
+        var attribute = new KnowledgeAttribute(
+            candidate,
+            new SemanticIdentifier(evidence.AttributeName),
+            new ObjectiveTextValue(text),
+            sourceText,
+            KnowledgeSourceKind.ExternalObservation,
+            SourceId: evidence.Source.SourceId)
+        {
+            RetrievedAt = evidence.RetrievedAt,
+            FreshUntil = evidence.FreshUntil,
+            RequiresFreshness = true
+        };
+
+        knowledgeBase.TryAddAttribute(attribute, out _);
+    }
+}
