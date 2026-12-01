@@ -71,7 +71,7 @@ internal static class StdioToolManifestParser
                     !TryGetIntents(root, inputs, out var intents) ||
                     !TryGetObservationBindings(root, out var observationBindings))
                 {
-                    error = $"Tool manifest '{manifestPath}' contains an invalid arguments, inputs, or permissions value.";
+                    error = $"Tool manifest '{manifestPath}' contains an invalid arguments, inputs, permissions, intents, or observation bindings value.";
                     return false;
                 }
     
