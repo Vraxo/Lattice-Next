@@ -6,7 +6,7 @@ using Lattice.Core.Tools;
 namespace Lattice.Runtime;
 
 /// <summary>
-/// Admits only explicitly mapped, fresh text observations that match the active objective.
+/// Admits explicitly mapped, fresh observations whose typed values match the active objective.
 /// </summary>
 internal sealed class ToolObservationSemanticEvidenceRegistrar
 {
@@ -44,14 +44,38 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
         }
     }
 
+    private static bool TryCreateObjectiveValue(
+        ToolObservationSemanticEvidence evidence,
+        out ObjectiveConditionValue? value)
+    {
+        value = null;
+
+        if (evidence.Value is string text &&
+            !string.IsNullOrWhiteSpace(text) &&
+            text.Length <= 2048)
+        {
+            value = new ObjectiveTextValue(text);
+            return true;
+        }
+
+        if (evidence.Value is decimal amount &&
+            amount >= 0m &&
+            !string.IsNullOrWhiteSpace(evidence.CurrencySymbol) &&
+            evidence.CurrencySymbol.Length <= 8)
+        {
+            value = new ObjectiveMoneyValue(amount, evidence.CurrencySymbol);
+            return true;
+        }
+
+        return false;
+    }
+
     private void Add(ToolObservationSemanticEvidence evidence, ObjectiveFormula objective)
     {
         var now = DateTimeOffset.UtcNow;
 
         if (evidence.Source is null ||
-            evidence.Value is not string text ||
-            string.IsNullOrWhiteSpace(text) ||
-            text.Length > 2048 ||
+            !TryCreateObjectiveValue(evidence, out var objectiveValue) ||
             string.IsNullOrWhiteSpace(evidence.Subject) ||
             evidence.Subject.Length > 256 ||
             string.IsNullOrWhiteSpace(evidence.AttributeName) ||
@@ -91,7 +115,19 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
             .ToArray();
 
         if (matchingConditions.Length == 0 ||
-            matchingConditions.Any(condition => condition.Value is not ObjectiveTextValue))
+            matchingConditions.Any(condition => condition.Value?.GetType() != objectiveValue!.GetType()))
+        {
+            return;
+        }
+
+        if (objectiveValue is ObjectiveMoneyValue money &&
+            matchingConditions
+                .Select(condition => condition.Value)
+                .OfType<ObjectiveMoneyValue>()
+                .Any(expected => !string.Equals(
+                    expected.CurrencySymbol,
+                    money.CurrencySymbol,
+                    StringComparison.Ordinal)))
         {
             return;
         }
@@ -122,7 +158,7 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
         var attribute = new KnowledgeAttribute(
             candidate,
             new SemanticIdentifier(evidence.AttributeName),
-            new ObjectiveTextValue(text),
+            objectiveValue!,
             sourceText,
             KnowledgeSourceKind.ExternalObservation,
             SourceId: evidence.Source.SourceId)
