@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Collections.Immutable;
 using Lattice.Client;
 using Lattice.Core.Tools;
+using Lattice.Core.Reasoning;
 using Lattice.Runtime;
 using Xunit;
 
@@ -508,6 +509,106 @@ public sealed class ExternalPageEvidenceReviewTests
             source.RequiresFreshness &&
             source.SourceText.Contains("park.lookup", StringComparison.Ordinal) &&
             source.SourceText.Contains("lookup_park", StringComparison.Ordinal));
+    }
+
+
+    [Fact]
+    public async Task Uses_explicitly_currency_bound_tool_number_as_objective_money_evidence()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        var pack = await session.LoadKnowledgePackAsync(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            TestContext.Current.CancellationToken);
+        Assert.True(pack.IsSuccess, pack.Error);
+        await session.SubmitAsync(
+            "I'm looking for a laptop that will last a long time. I don't need gaming performance, but I care about screen quality, reliability, and repairability. Help me compare these three options. My budget is $1,000.",
+            TestContext.Current.CancellationToken);
+
+        var descriptor = new ToolDescriptor(
+            "laptop.lookup",
+            "Laptop lookup",
+            "Returns a laptop price.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "price",
+                    "Aster 14",
+                    "total-cost",
+                    ToolObservationValueType.Number,
+                    900,
+                    "$")
+            ]);
+        var observation = new ToolObservation(
+            "laptop.lookup",
+            """{"price":900,"currency":"USD"}""",
+            "call_laptop_1",
+            "lookup_laptop");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            observation,
+            descriptor,
+            out var evidence));
+        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        await evidenceSession.AddToolObservationEvidenceAsync(
+            evidence,
+            TestContext.Current.CancellationToken);
+
+        var status = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var evaluation = Assert.IsType<LatticeObjectiveEvaluation>(status.ObjectiveEvaluation);
+        var aster = Assert.Single(evaluation.Candidates, candidate => candidate.Candidate == "Aster 14");
+        var budget = Assert.Single(aster.Conditions, condition => condition.Name == "spending-limit");
+        Assert.Equal("Satisfied", budget.Status);
+        Assert.Contains(budget.Evidence, source =>
+            source.Kind == "ExternalObservation" &&
+            source.SourceId == "call_laptop_1" &&
+            source.SourceText.Contains("laptop.lookup", StringComparison.Ordinal) &&
+            source.SourceText.Contains("lookup_laptop", StringComparison.Ordinal) &&
+            source.RetrievedAt is not null &&
+            source.FreshUntil is { } freshUntil &&
+            freshUntil > DateTimeOffset.UtcNow &&
+            source.RequiresFreshness);
+    }
+
+    [Fact]
+    public async Task Rejects_tool_money_evidence_when_currency_does_not_match_objective()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        var pack = await session.LoadKnowledgePackAsync(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            TestContext.Current.CancellationToken);
+        Assert.True(pack.IsSuccess, pack.Error);
+        await session.SubmitAsync(
+            "I'm looking for a laptop that will last a long time. I don't need gaming performance, but I care about screen quality, reliability, and repairability. Help me compare these three options. My budget is $1,000.",
+            TestContext.Current.CancellationToken);
+
+        var evidence = ImmutableArray.Create(
+            new ToolObservationSemanticEvidence(
+                "Aster 14",
+                "total-cost",
+                900m,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow.AddMinutes(5),
+                new KnowledgeSource(
+                    KnowledgeSourceKind.ExternalObservation,
+                    "Aster 14 price from tool.",
+                    SourceId: "call_laptop_wrong_currency"),
+                "laptop.lookup",
+                "call_laptop_wrong_currency",
+                "lookup_laptop",
+                "€"));
+        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        await evidenceSession.AddToolObservationEvidenceAsync(
+            evidence,
+            TestContext.Current.CancellationToken);
+
+        var status = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var evaluation = Assert.IsType<LatticeObjectiveEvaluation>(status.ObjectiveEvaluation);
+        var aster = Assert.Single(evaluation.Candidates, candidate => candidate.Candidate == "Aster 14");
+        var budget = Assert.Single(aster.Conditions, condition => condition.Name == "spending-limit");
+        Assert.NotEqual("Satisfied", budget.Status);
     }
 
 }

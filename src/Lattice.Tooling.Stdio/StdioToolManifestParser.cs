@@ -367,7 +367,7 @@ internal static class StdioToolManifestParser
             foreach (var item in value.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object ||
-                    !HasOnlyProperties(item, "property", "subject", "attribute", "type", "freshnessSeconds") ||
+                    !HasOnlyProperties(item, "property", "subject", "attribute", "type", "freshnessSeconds", "currencySymbol") ||
                     !TryGetString(item, "property", out var property) ||
                     !TryGetString(item, "subject", out var subject) ||
                     !TryGetString(item, "attribute", out var attribute) ||
@@ -376,6 +376,15 @@ internal static class StdioToolManifestParser
                     subject!.Length > 256 ||
                     attribute!.Length > 128 ||
                     !properties.Add(property))
+                {
+                    return false;
+                }
+
+                string? currencySymbol = null;
+
+                if (item.TryGetProperty("currencySymbol", out _) &&
+                    (!TryGetString(item, "currencySymbol", out currencySymbol) ||
+                     currencySymbol!.Length > 8))
                 {
                     return false;
                 }
@@ -398,7 +407,8 @@ internal static class StdioToolManifestParser
                     return false;
                 }
 
-                if (valueType is null)
+                if (valueType is null ||
+                    (currencySymbol is not null && valueType != ToolObservationValueType.Number))
                 {
                     return false;
                 }
@@ -408,7 +418,8 @@ internal static class StdioToolManifestParser
                     subject,
                     attribute,
                     valueType.Value,
-                    freshnessSeconds));
+                    freshnessSeconds,
+                    currencySymbol));
             }
 
             bindings = parsed.ToImmutable();

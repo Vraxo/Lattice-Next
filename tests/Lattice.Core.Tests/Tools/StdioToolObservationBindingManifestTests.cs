@@ -12,18 +12,19 @@ public sealed class StdioToolObservationBindingManifestTests
             """
             {
               "protocolVersion": 1,
-              "id": "weather.lookup",
-              "name": "Weather lookup",
-              "description": "Returns current weather.",
+              "id": "laptop.lookup",
+              "name": "Laptop lookup",
+              "description": "Returns a laptop price.",
               "command": "python",
               "inputs": [],
               "observationBindings": [
                 {
-                  "property": "temperature",
-                  "subject": "outdoor-weather",
-                  "attribute": "temperature-celsius",
+                  "property": "price",
+                  "subject": "Aster 14",
+                  "attribute": "total-cost",
                   "type": "number",
-                  "freshnessSeconds": 900
+                  "freshnessSeconds": 900,
+                  "currencySymbol": "$"
                 }
               ]
             }
@@ -32,11 +33,12 @@ public sealed class StdioToolObservationBindingManifestTests
             {
                 var binding = Assert.Single(tools).Descriptor.ObservationBindings.Single();
 
-                Assert.Equal("temperature", binding.PropertyName);
-                Assert.Equal("outdoor-weather", binding.Subject);
-                Assert.Equal("temperature-celsius", binding.AttributeName);
+                Assert.Equal("price", binding.PropertyName);
+                Assert.Equal("Aster 14", binding.Subject);
+                Assert.Equal("total-cost", binding.AttributeName);
                 Assert.Equal(Lattice.Core.Tools.ToolObservationValueType.Number, binding.ValueType);
                 Assert.Equal(900, binding.FreshnessSeconds);
+                Assert.Equal("$", binding.CurrencySymbol);
             });
     }
 
