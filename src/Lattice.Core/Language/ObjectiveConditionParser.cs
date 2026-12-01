@@ -16,7 +16,7 @@ internal static class ObjectiveConditionParser
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex BooleanRequirementPattern = new(
-        @"\\bmust\\s+(?<negation>not\\s+)?(?<verb>be|have)\\s+(?<attribute>[a-z][a-z0-9-]{0,63})\\b",
+        @"\bmust\s+(?<negation>not\s+)?(?<verb>be|have)\s+(?<attribute>[a-z][a-z0-9-]{0,63})\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex NoCarPattern = new(
