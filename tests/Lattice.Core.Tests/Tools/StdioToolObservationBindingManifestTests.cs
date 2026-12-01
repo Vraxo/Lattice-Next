@@ -42,6 +42,37 @@ public sealed class StdioToolObservationBindingManifestTests
             });
     }
 
+    [Fact]
+    public void Accepts_boolean_observation_bindings()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "laptop.lookup",
+              "name": "Laptop lookup",
+              "description": "Returns laptop features.",
+              "command": "python",
+              "inputs": [],
+              "observationBindings": [
+                {
+                  "property": "waterproof",
+                  "subject": "Aster 14",
+                  "attribute": "waterproof",
+                  "type": "boolean"
+                }
+              ]
+            }
+            """,
+            tools =>
+            {
+                var binding = Assert.Single(tools).Descriptor.ObservationBindings.Single();
+
+                Assert.Equal(Lattice.Core.Tools.ToolObservationValueType.Boolean, binding.ValueType);
+                Assert.Null(binding.CurrencySymbol);
+            });
+    }
+
     [Theory]
     [InlineData("object")]
     [InlineData("integer")]
