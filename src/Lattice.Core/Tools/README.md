@@ -43,6 +43,15 @@ Example manifest:
     }
   ],
   "permissions": [],
+  "observationBindings": [
+    {
+      "property": "temperature",
+      "subject": "outdoor-weather",
+      "attribute": "temperature-celsius",
+      "type": "number",
+      "freshnessSeconds": 900
+    }
+  ],
   "intents": [
     {
       "pattern": "echo {text:text}",
@@ -113,6 +122,8 @@ Failed response:
 ```
 
 The response must echo the protocol version and request ID. The `result` may be any JSON value. Lattice preserves it as JSON in the resulting sourced observation and does not infer facts from it. Numeric results are represented as JSON numbers so subsequent numeric intents can use the observation directly.
+
+A manifest may optionally declare `observationBindings`. Each binding maps one exact top-level result property to a fixed semantic `subject`, `attribute`, and primitive `type` (`string`, `number`, or `boolean`). `freshnessSeconds` is optional (default 300; maximum 604800). Duplicate property bindings, unknown binding fields, unsupported types, and invalid freshness windows reject the manifest. The result must be a bounded flat JSON object, and every declared property must be present with the declared JSON type. Successful projection retains the tool/call/function provenance and retrieval/freshness timestamps. This is still observation evidence—not a knowledge-base write, verified assertion, instruction, or reasoning premise. The mapping is an explicit declaration by the tool author; Lattice never infers semantic meaning from a JSON property name.
 
 The configured tool directory is a trust boundary. Invoking a discovered command runs it with the current user's OS permissions; process separation is not a security sandbox. Lattice enforces descriptor permission gates, execution timeouts, and process termination, but these gates do not restrict what the child process can access at the OS level. The CLI grants no tool permissions by default. Before a tool first runs, it asks whether to always allow the declared permissions for that tool, allow them for the current session, or deny the request. Remembered approvals are stored per tool ID in `lattice.config.json` and can be inspected or revoked with `:permissions`. For non-interactive runs, set `LATTICE_TOOL_PERMISSIONS` to `read`, `write`, or `read,write` to apply a global pre-grant.
 

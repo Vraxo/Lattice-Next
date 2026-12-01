@@ -44,6 +44,81 @@ public static class ToolObservationEvidenceParser
     private const int MaximumPropertyNameLength = 128;
     private const int MaximumTextValueLength = 2_048;
 
+
+    public static bool TryCreateBound(
+        ToolObservation? observation,
+        ToolDescriptor? descriptor,
+        out ImmutableArray<ToolObservationSemanticEvidence> evidence)
+    {
+        evidence = ImmutableArray<ToolObservationSemanticEvidence>.Empty;
+
+        if (observation is null ||
+            descriptor is null ||
+            !string.Equals(observation.ToolId, descriptor.Id, StringComparison.Ordinal) ||
+            descriptor.ObservationBindings.IsDefaultOrEmpty ||
+            descriptor.ObservationBindings.Any(binding =>
+                string.IsNullOrWhiteSpace(binding.PropertyName) ||
+                string.IsNullOrWhiteSpace(binding.Subject) ||
+                string.IsNullOrWhiteSpace(binding.AttributeName) ||
+                binding.FreshnessSeconds is < 1 or > 604800) ||
+            !TryCreateStructured(observation, out var structured))
+        {
+            return false;
+        }
+
+        var properties = structured.Properties.ToDictionary(
+            property => property.Name,
+            StringComparer.Ordinal);
+        var now = DateTimeOffset.UtcNow;
+        var bound = ImmutableArray.CreateBuilder<ToolObservationSemanticEvidence>();
+
+        foreach (var binding in descriptor.ObservationBindings)
+        {
+            if (!properties.TryGetValue(binding.PropertyName, out var property) ||
+                !TryGetBoundValue(property, binding.ValueType, out var value))
+            {
+                return false;
+            }
+
+            bound.Add(new ToolObservationSemanticEvidence(
+                binding.Subject,
+                binding.AttributeName,
+                value!,
+                now,
+                now.AddSeconds(binding.FreshnessSeconds),
+                structured.Source,
+                observation.ToolId,
+                observation.ToolCallId,
+                observation.FunctionName));
+        }
+
+        evidence = bound.ToImmutable();
+        return evidence.Length > 0;
+    }
+
+    private static bool TryGetBoundValue(
+        ToolObservationProperty property,
+        ToolObservationValueType expectedType,
+        out object? value)
+    {
+        value = null;
+
+        switch (expectedType)
+        {
+            case ToolObservationValueType.String when property.Kind == JsonValueKind.String:
+                value = property.TextValue;
+                return true;
+            case ToolObservationValueType.Number when property.Kind == JsonValueKind.Number:
+                value = property.NumericValue;
+                return property.NumericValue.HasValue;
+            case ToolObservationValueType.Boolean when property.Kind is JsonValueKind.True or JsonValueKind.False:
+                value = property.BooleanValue;
+                return property.BooleanValue.HasValue;
+            default:
+                return false;
+        }
+    }
+
     public static bool TryCreateNumeric(
         ToolObservation? observation,
         out ToolObservationEvidence evidence)

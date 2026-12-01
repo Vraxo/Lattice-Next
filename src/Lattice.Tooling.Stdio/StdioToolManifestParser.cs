@@ -42,7 +42,8 @@ internal static class StdioToolManifestParser
                         "arguments",
                         "inputs",
                         "permissions",
-                        "intents"))
+                        "intents",
+                        "observationBindings"))
                 {
                     error = $"Tool manifest '{manifestPath}' has an invalid root object or unknown properties.";
                     return false;
@@ -67,9 +68,10 @@ internal static class StdioToolManifestParser
                 if (!TryGetArguments(root, out var arguments) ||
                     !TryGetInputs(root, out var inputs) ||
                     !TryGetPermissions(root, out var permissions) ||
-                    !TryGetIntents(root, inputs, out var intents))
+                    !TryGetIntents(root, inputs, out var intents) ||
+                    !TryGetObservationBindings(root, out var observationBindings))
                 {
-                    error = $"Tool manifest '{manifestPath}' contains an invalid arguments, inputs, or permissions value.";
+                    error = $"Tool manifest '{manifestPath}' contains an invalid arguments, inputs, permissions, intents, or observation bindings value.";
                     return false;
                 }
     
@@ -85,7 +87,8 @@ internal static class StdioToolManifestParser
                     description!,
                     inputs,
                     permissions,
-                    intents);
+                    intents,
+                    observationBindings);
     
                 if (string.IsNullOrWhiteSpace(descriptor.Id) ||
                     string.IsNullOrWhiteSpace(descriptor.Name) ||
@@ -341,6 +344,77 @@ internal static class StdioToolManifestParser
             return true;
         }
     
+
+        internal static bool TryGetObservationBindings(
+            JsonElement root,
+            out ImmutableArray<ToolObservationBinding> bindings)
+        {
+            bindings = ImmutableArray<ToolObservationBinding>.Empty;
+
+            if (!root.TryGetProperty("observationBindings", out var value))
+            {
+                return true;
+            }
+
+            if (value.ValueKind != JsonValueKind.Array)
+            {
+                return false;
+            }
+
+            var parsed = ImmutableArray.CreateBuilder<ToolObservationBinding>();
+            var properties = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var item in value.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object ||
+                    !HasOnlyProperties(item, "property", "subject", "attribute", "type", "freshnessSeconds") ||
+                    !TryGetString(item, "property", out var property) ||
+                    !TryGetString(item, "subject", out var subject) ||
+                    !TryGetString(item, "attribute", out var attribute) ||
+                    !TryGetString(item, "type", out var type) ||
+                    property!.Length > 128 ||
+                    subject!.Length > 256 ||
+                    attribute!.Length > 128 ||
+                    !properties.Add(property))
+                {
+                    return false;
+                }
+
+                var valueType = type switch
+                {
+                    "string" => ToolObservationValueType.String,
+                    "number" => ToolObservationValueType.Number,
+                    "boolean" => ToolObservationValueType.Boolean,
+                    _ => (ToolObservationValueType?)null
+                };
+
+                var freshnessSeconds = 300;
+
+                if (item.TryGetProperty("freshnessSeconds", out var freshness) &&
+                    (!freshness.TryGetInt32(out freshnessSeconds) ||
+                     freshnessSeconds < 1 ||
+                     freshnessSeconds > 604800))
+                {
+                    return false;
+                }
+
+                if (valueType is null)
+                {
+                    return false;
+                }
+
+                parsed.Add(new ToolObservationBinding(
+                    property,
+                    subject,
+                    attribute,
+                    valueType.Value,
+                    freshnessSeconds));
+            }
+
+            bindings = parsed.ToImmutable();
+            return true;
+        }
+
         internal static bool TryGetPermissions(
             JsonElement root,
             out ToolPermission permissions)

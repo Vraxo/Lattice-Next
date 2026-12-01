@@ -1,0 +1,142 @@
+using Lattice.Tooling.Stdio;
+using Xunit;
+
+namespace Lattice.Core.Tests.Tools;
+
+public sealed class StdioToolObservationBindingManifestTests
+{
+    [Fact]
+    public void Discovers_explicit_observation_bindings_from_a_manifest()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "weather.lookup",
+              "name": "Weather lookup",
+              "description": "Returns current weather.",
+              "command": "python",
+              "inputs": [],
+              "observationBindings": [
+                {
+                  "property": "temperature",
+                  "subject": "outdoor-weather",
+                  "attribute": "temperature-celsius",
+                  "type": "number",
+                  "freshnessSeconds": 900
+                }
+              ]
+            }
+            """,
+            tools =>
+            {
+                var binding = Assert.Single(tools).Descriptor.ObservationBindings.Single();
+
+                Assert.Equal("temperature", binding.PropertyName);
+                Assert.Equal("outdoor-weather", binding.Subject);
+                Assert.Equal("temperature-celsius", binding.AttributeName);
+                Assert.Equal(Lattice.Core.Tools.ToolObservationValueType.Number, binding.ValueType);
+                Assert.Equal(900, binding.FreshnessSeconds);
+            });
+    }
+
+    [Theory]
+    [InlineData("object")]
+    [InlineData("integer")]
+    [InlineData("null")]
+    public void Rejects_unsupported_observation_binding_types(string type)
+    {
+        var manifest = $$"""
+            {
+              "protocolVersion": 1,
+              "id": "weather.lookup",
+              "name": "Weather lookup",
+              "description": "Returns current weather.",
+              "command": "python",
+              "inputs": [],
+              "observationBindings": [
+                {
+                  "property": "temperature",
+                  "subject": "outdoor-weather",
+                  "attribute": "temperature-celsius",
+                  "type": "{{type}}"
+                }
+              ]
+            }
+            """;
+
+        WithManifest(manifest, (_, error) => Assert.NotNull(error));
+    }
+
+    [Fact]
+    public void Rejects_duplicate_property_bindings()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "weather.lookup",
+              "name": "Weather lookup",
+              "description": "Returns current weather.",
+              "command": "python",
+              "inputs": [],
+              "observationBindings": [
+                {
+                  "property": "temperature",
+                  "subject": "outdoor-weather",
+                  "attribute": "temperature-celsius",
+                  "type": "number"
+                },
+                {
+                  "property": "temperature",
+                  "subject": "outdoor-weather",
+                  "attribute": "temperature-fahrenheit",
+                  "type": "number"
+                }
+              ]
+            }
+            """,
+            (_, error) => Assert.NotNull(error));
+    }
+
+    private static void WithManifest(
+        string content,
+        Action<IReadOnlyList<Lattice.Core.Tools.ITool>> assertion)
+    {
+        WithManifest(content, (tools, error) =>
+        {
+            Assert.Null(error);
+            assertion(tools);
+        });
+    }
+
+    private static void WithManifest(
+        string content,
+        Action<IReadOnlyList<Lattice.Core.Tools.ITool>, string?> assertion)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"lattice-tool-test-{Guid.NewGuid():N}");
+        var toolDirectory = Path.Combine(root, "weather");
+        Directory.CreateDirectory(toolDirectory);
+
+        try
+        {
+            File.WriteAllText(Path.Combine(toolDirectory, "tool.json"), content);
+            var success = StdioToolProvider.TryDiscover(root, out var tools, out var error);
+
+            if (error is null)
+            {
+                Assert.True(success);
+            }
+            else
+            {
+                Assert.False(success);
+            }
+
+            assertion(tools, error);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}
