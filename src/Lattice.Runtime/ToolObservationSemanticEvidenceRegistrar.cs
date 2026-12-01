@@ -64,6 +64,16 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
             return true;
         }
 
+        if (evidence.Value is decimal numericAmount &&
+            numericAmount >= 0m &&
+            !string.IsNullOrWhiteSpace(evidence.Unit) &&
+            evidence.Unit.Length <= 32 &&
+            evidence.CurrencySymbol is null)
+        {
+            value = new ObjectiveNumberValue(numericAmount, evidence.Unit);
+            return true;
+        }
+
         if (evidence.Value is decimal amount &&
             amount >= 0m &&
             !string.IsNullOrWhiteSpace(evidence.CurrencySymbol) &&
