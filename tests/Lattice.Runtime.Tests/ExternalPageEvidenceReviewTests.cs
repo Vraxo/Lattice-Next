@@ -489,7 +489,6 @@ public sealed class ExternalPageEvidenceReviewTests
             observation,
             descriptor,
             out var evidence));
-        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
         await evidenceSession.AddToolObservationEvidenceAsync(
             evidence,
             TestContext.Current.CancellationToken);
@@ -637,6 +636,42 @@ public sealed class ExternalPageEvidenceReviewTests
         await session.SubmitAsync(
             "Help me find a laptop with battery-life at most 10 hours.",
             TestContext.Current.CancellationToken);
+
+        var mismatchedDescriptor = new ToolDescriptor(
+            "laptop.lookup",
+            "Laptop lookup",
+            "Returns laptop specifications.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "batteryLife",
+                    "Aster 14",
+                    "battery-life",
+                    ToolObservationValueType.Number,
+                    900,
+                    Unit: "minutes")
+            ]);
+        var mismatchedObservation = new ToolObservation(
+            "laptop.lookup",
+            """{"batteryLife":8}""",
+            "call_laptop_battery_wrong_unit",
+            "lookup_laptop");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            mismatchedObservation,
+            mismatchedDescriptor,
+            out var mismatchedEvidence));
+        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        await evidenceSession.AddToolObservationEvidenceAsync(
+            mismatchedEvidence,
+            TestContext.Current.CancellationToken);
+
+        var unresolvedStatus = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var unresolvedEvaluation = Assert.IsType<LatticeObjectiveEvaluation>(unresolvedStatus.ObjectiveEvaluation);
+        var unresolvedAster = Assert.Single(unresolvedEvaluation.Candidates, candidate => candidate.Candidate == "Aster 14");
+        var unresolvedBatteryLife = Assert.Single(unresolvedAster.Conditions, condition => condition.Name == "maximum-battery-life");
+        Assert.Equal("Unknown", unresolvedBatteryLife.Status);
 
         var descriptor = new ToolDescriptor(
             "laptop.lookup",
