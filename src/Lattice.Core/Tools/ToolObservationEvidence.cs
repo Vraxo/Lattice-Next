@@ -56,6 +56,11 @@ public static class ToolObservationEvidenceParser
             descriptor is null ||
             !string.Equals(observation.ToolId, descriptor.Id, StringComparison.Ordinal) ||
             descriptor.ObservationBindings.IsDefaultOrEmpty ||
+            descriptor.ObservationBindings.Any(binding =>
+                string.IsNullOrWhiteSpace(binding.PropertyName) ||
+                string.IsNullOrWhiteSpace(binding.Subject) ||
+                string.IsNullOrWhiteSpace(binding.AttributeName) ||
+                binding.FreshnessSeconds is < 1 or > 604800) ||
             !TryCreateStructured(observation, out var structured))
         {
             return false;
