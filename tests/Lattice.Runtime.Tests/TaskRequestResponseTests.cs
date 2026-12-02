@@ -105,7 +105,12 @@ public sealed class TaskRequestResponseTests
         Assert.Empty(utterance.SupportingEvidence);
         Assert.Empty(utterance.OpposingEvidence);
 
+        var artifact = Assert.IsType<LatticeGeneratedArtifact>(utterance.GeneratedArtifact);
+        Assert.Equal("program.py", artifact.SuggestedFileName);
+        Assert.Equal("python", artifact.Language);
+
         var generatedCode = ExtractPythonCode(utterance.Message);
+        Assert.Equal(generatedCode, artifact.Content);
         Assert.Equal(expectedCode, generatedCode);
         await AssertPythonPrints(generatedCode, expectedOutput);
     }
