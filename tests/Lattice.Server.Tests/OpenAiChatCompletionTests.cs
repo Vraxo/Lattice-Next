@@ -179,7 +179,8 @@ public sealed class OpenAiChatCompletionTests
         Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
         Assert.Contains("data: [DONE]", content);
         Assert.Contains("\"reasoning_content\":", content);
-        Assert.Contains("Stored fact: dog(fido)", content);
+        Assert.DoesNotContain("Stored fact: dog(fido)", content);
+        Assert.Contains("supporting: 1", content);
         Assert.Contains("Yes.", content);
     }
 
