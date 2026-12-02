@@ -37,7 +37,13 @@ jobs:
           python-version: '3.12'
 
       - name: Check Pi extension syntax
-        run: node --input-type=module --check < integrations/pi/lattice-workspace.js
+        run: |
+          node --input-type=module --check < integrations/pi/lattice-workspace.js
+          node --check integrations/pi/process-runner.mjs
+          node --check integrations/pi/process-runner.test.mjs
+
+      - name: Test Pi process runner
+        run: node --test integrations/pi/process-runner.test.mjs
 
       - name: Build solution
         run: dotnet build Lattice.slnx --configuration Release
