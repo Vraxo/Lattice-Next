@@ -27,42 +27,82 @@
   "clientOnly": true,
   "intents": [
     {
-      "pattern": "write {subject:text} in {language:word}",
+      "pattern": "write {subject:text} in python",
       "arguments": {
         "subject": "$subject",
-        "language": "$language"
+        "language": "python"
       },
       "response": "The client reported: {result}."
     },
     {
-      "pattern": "create {subject:text} in {language:word}",
+      "pattern": "write {subject:text} in javascript",
       "arguments": {
         "subject": "$subject",
-        "language": "$language"
+        "language": "javascript"
       },
       "response": "The client reported: {result}."
     },
     {
-      "pattern": "generate {subject:text} in {language:word}",
+      "pattern": "create {subject:text} in python",
       "arguments": {
         "subject": "$subject",
-        "language": "$language"
+        "language": "python"
       },
       "response": "The client reported: {result}."
     },
     {
-      "pattern": "build {subject:text} in {language:word}",
+      "pattern": "create {subject:text} in javascript",
       "arguments": {
         "subject": "$subject",
-        "language": "$language"
+        "language": "javascript"
       },
       "response": "The client reported: {result}."
     },
     {
-      "pattern": "make {subject:text} in {language:word}",
+      "pattern": "generate {subject:text} in python",
       "arguments": {
         "subject": "$subject",
-        "language": "$language"
+        "language": "python"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "generate {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "build {subject:text} in python",
+      "arguments": {
+        "subject": "$subject",
+        "language": "python"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "build {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "make {subject:text} in python",
+      "arguments": {
+        "subject": "$subject",
+        "language": "python"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "make {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
       },
       "response": "The client reported: {result}."
     }
