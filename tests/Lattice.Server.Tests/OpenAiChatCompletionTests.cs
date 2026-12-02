@@ -523,6 +523,56 @@ public sealed class OpenAiChatCompletionTests
         Assert.Contains("\"durationMs\":125", finalContent, StringComparison.Ordinal);
         Assert.False(
             followUpChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
+
+        var failedExecutionReport = JsonSerializer.Serialize(new
+        {
+            status = "exited",
+            fileName = "pong.py",
+            language = "python",
+            interpreter = "python",
+            exitCode = 7,
+            exitCodeText = "7",
+            signal = (string?)null,
+            error = string.Empty,
+            stdout = string.Empty,
+            stderr = "AssertionError: expected 2, got 3",
+            stdoutTruncated = false,
+            stderrTruncated = false,
+            durationMs = 80
+        });
+
+        using var failedFollowUpResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "Run Pong in Python." },
+                    firstMessage.Clone(),
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = callId,
+                        name = "lattice_run_generated_program",
+                        content = failedExecutionReport
+                    }
+                },
+                tools = advertisedTools
+            });
+        failedFollowUpResponse.EnsureSuccessStatusCode();
+
+        using var failedFollowUpDocument = JsonDocument.Parse(
+            await failedFollowUpResponse.Content.ReadAsStringAsync());
+        var failedChoice = failedFollowUpDocument.RootElement.GetProperty("choices")[0];
+        var failedContent = failedChoice.GetProperty("message").GetProperty("content").GetString();
+
+        Assert.Equal("stop", failedChoice.GetProperty("finish_reason").GetString());
+        Assert.Contains(
+            "Program exited, but its exit code was non-zero or unavailable.",
+            failedContent,
+            StringComparison.Ordinal);
+        Assert.Contains("AssertionError: expected 2, got 3", failedContent, StringComparison.Ordinal);
     }
 
     [Fact]
