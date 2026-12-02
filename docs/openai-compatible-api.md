@@ -31,7 +31,7 @@ Without `LATTICE_SERVER_API_KEY`, the server accepts loopback connections only. 
 Pi supports custom OpenAI-compatible endpoints through `~/.pi/agent/models.json`; no provider extension is needed just to register this endpoint. On Windows, the corresponding file is normally:
 
 ```text
-%USERPROFILE%\\.pi\\agent\\models.json
+%USERPROFILE%\.pi\agent\models.json
 ```
 
 Add this provider entry (merge it into an existing `providers` object rather than replacing your other providers):
@@ -73,7 +73,7 @@ Add this provider entry (merge it into an existing `providers` object rather tha
 }
 ```
 
-The local placeholder key makes the custom model available in Pi. With no server key configured, Lattice ignores the Authorization header and enforces loopback-only access. If the server is configured with `LATTICE_SERVER_API_KEY`, replace `apiKey` with `"$LATTICE_SERVER_API_KEY"`, set that environment variable in the process that launches Pi, and use an HTTPS `baseUrl` for remote access.
+The `contextWindow` and `maxTokens` values are conservative Pi catalog metadata; Lattice does not enforce token-based limits. The local placeholder key makes the custom model available in Pi. With no server key configured, Lattice ignores the Authorization header and enforces loopback-only access. If the server is configured with `LATTICE_SERVER_API_KEY`, replace `apiKey` with `"$LATTICE_SERVER_API_KEY"`, set that environment variable in the process that launches Pi, and use an HTTPS `baseUrl` for remote access.
 
 Restart Pi or open its `/model` picker to reload the model configuration, then select **Lattice Next**. The compatibility flags above reflect the current endpoint: it does not implement reasoning-effort or store parameters and does not report token usage in streaming responses.
 
