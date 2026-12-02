@@ -248,6 +248,52 @@ public sealed class ManifestToolIntentRecognizerTests
             StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Uses_the_default_response_for_duplicate_or_oversized_observation_json()
+    {
+        var definition = new ToolIntentDefinition(
+            "run {subject:text} in python",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "subject",
+                new ToolIntentBinding("subject", null)),
+            "Default execution report: {result}")
+        {
+            ResponseCases = ImmutableArray.Create(
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty.Add("status", "exited"),
+                    "Success response: {result}"))
+        };
+        var descriptor = new ToolDescriptor(
+            "program-runner",
+            "Program runner",
+            "Runs a generated program.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("subject", "Program subject.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(definition));
+        var resolver = new ToolIntentResolver(
+        [
+            new ManifestToolIntentRecognizer(descriptor, definition)
+        ]);
+        var resolution = resolver.Resolve("Run Pong in Python.");
+
+        Assert.True(resolution.IsResolved);
+
+        var duplicateProperty = resolution.Intent!.FormatResponse(new ToolObservation(
+            "program-runner",
+            """{"status":"exited","status":"unknown"}"""));
+        Assert.StartsWith("Default execution report:", duplicateProperty, StringComparison.Ordinal);
+
+        var oversizedObservation = JsonSerializer.Serialize(new
+        {
+            status = "exited",
+            output = new string('x', 16_384)
+        });
+        var oversized = resolution.Intent.FormatResponse(new ToolObservation(
+            "program-runner",
+            oversizedObservation));
+        Assert.StartsWith("Default execution report:", oversized, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("36", "36")]
     [InlineData("-12.5", "-12.5")]
