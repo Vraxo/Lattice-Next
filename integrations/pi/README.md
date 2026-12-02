@@ -29,9 +29,16 @@ From the repository root, copy the extension into Pi's global extension director
 $extensionDirectory = Join-Path $env:USERPROFILE ".pi\agent\extensions"
 New-Item -ItemType Directory -Force $extensionDirectory | Out-Null
 Copy-Item ".\integrations\pi\lattice-workspace.js" (Join-Path $extensionDirectory "lattice-workspace.js") -Force
+Copy-Item ".\integrations\pi\process-runner.mjs" (Join-Path $extensionDirectory "process-runner.mjs") -Force
 ```
 
-On Linux or macOS, copy the file to `~/.pi/agent/extensions/lattice-workspace.js`.
+On Linux or macOS, copy both files into `~/.pi/agent/extensions/`:
+ 
+```sh
+cp integrations/pi/lattice-workspace.js integrations/pi/process-runner.mjs ~/.pi/agent/extensions/
+```
+
+Keep `lattice-workspace.js` and `process-runner.mjs` in the same directory; the extension imports the process runner from the adjacent file.
 
 Pi provides the runtime packages used by the extension; no separate npm installation is required.
 
