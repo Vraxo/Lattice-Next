@@ -104,7 +104,7 @@ public sealed class ToolObservationEvidenceAccessTests
         {
             var observation = new ToolObservation(
                 "park.lookup",
-                $"""{"mode":"{{value}}"}""",
+                $"""{"mode":"{value}"}""",
                 callId,
                 "lookup_park");
             Assert.True(ToolObservationEvidenceParser.TryCreateBound(
@@ -124,5 +124,12 @@ public sealed class ToolObservationEvidenceAccessTests
         Assert.Equal(LatticeToolObservationAnswerStatus.Ambiguous, answer.Status);
         Assert.Null(answer.Value);
         Assert.Equal(2, answer.Evidence.Length);
+
+        var unavailable = await evidenceSession.AnswerToolObservationQuestionAsync(
+            "Other Park",
+            "transport-mode",
+            TestContext.Current.CancellationToken);
+        Assert.Equal(LatticeToolObservationAnswerStatus.Unavailable, unavailable.Status);
+        Assert.Empty(unavailable.Evidence);
     }
 }
