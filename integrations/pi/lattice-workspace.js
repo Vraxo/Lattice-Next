@@ -316,6 +316,10 @@ export default function latticeWorkspaceExtension(pi) {
             saved.artifact.language,
             saved.fileName,
             signal,
+            {
+              timeoutMs: MAX_PROGRAM_RUNTIME_MS,
+              maxOutputBytes: MAX_PROGRAM_OUTPUT_BYTES,
+            },
           ),
         );
 
