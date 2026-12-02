@@ -49,13 +49,13 @@ public sealed class OpenAiChatCompletionTests
         response.EnsureSuccessStatusCode();
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var content = document.RootElement
-            .GetProperty("choices")[0]
-            .GetProperty("message")
-            .GetProperty("content")
-            .GetString();
+        var message = document.RootElement.GetProperty("choices")[0].GetProperty("message");
+        var content = message.GetProperty("content").GetString();
+        var reasoning = message.GetProperty("reasoning_content").GetString();
 
         Assert.Equal("Yes.", content);
+        Assert.Contains("Stored fact: dog(fido)", reasoning);
+        Assert.Contains("supporting: 1", reasoning);
         Assert.Equal("chat.completion", document.RootElement.GetProperty("object").GetString());
     }
 
@@ -84,6 +84,8 @@ public sealed class OpenAiChatCompletionTests
 
         Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
         Assert.Contains("data: [DONE]", content);
+        Assert.Contains("\"reasoning_content\":", content);
+        Assert.Contains("Stored fact: dog(fido)", content);
         Assert.Contains("Yes.", content);
     }
 

@@ -83,6 +83,8 @@ internal static class OpenAiChatCompletionApi
 
         if (toolCalls is { Count: > 0 })
         {
+            var toolCallTrace = FormatToolCallTrace(toolCalls);
+
             if (request.Stream)
             {
                 await WriteToolCallStreamAsync(
@@ -91,6 +93,7 @@ internal static class OpenAiChatCompletionApi
                     created,
                     model,
                     toolCalls,
+                    toolCallTrace,
                     cancellationToken);
                 return Results.Empty;
             }
@@ -110,6 +113,7 @@ internal static class OpenAiChatCompletionApi
                         {
                             role = "assistant",
                             content = (string?)null,
+                            reasoning_content = toolCallTrace,
                             tool_calls = toolCalls
                         },
                         finish_reason = "tool_calls"
@@ -120,6 +124,7 @@ internal static class OpenAiChatCompletionApi
 
         await using var session = await sessions.CreateAsync(cancellationToken);
         LatticeTurnResult? lastTurn = null;
+        var turnHistory = new List<LatticeTurnResult>();
 
         foreach (var message in request.Messages)
         {
@@ -133,6 +138,7 @@ internal static class OpenAiChatCompletionApi
                 }
 
                 lastTurn = await session.SubmitAsync(userInput, cancellationToken);
+                turnHistory.Add(lastTurn);
 
                 if (!lastTurn.IsSuccess)
                 {
@@ -174,6 +180,7 @@ internal static class OpenAiChatCompletionApi
         }
 
         var content = FormatResponse(lastTurn);
+        var reasoning = FormatExecutionTrace(turnHistory);
 
         if (request.Stream)
         {
@@ -182,6 +189,7 @@ internal static class OpenAiChatCompletionApi
                 completionId,
                 created,
                 model,
+                reasoning,
                 content,
                 cancellationToken);
             return Results.Empty;
@@ -201,6 +209,7 @@ internal static class OpenAiChatCompletionApi
                     message = new
                     {
                         role = "assistant",
+                        reasoning_content = reasoning,
                         content
                     },
                     finish_reason = "stop"
@@ -606,6 +615,54 @@ internal static class OpenAiChatCompletionApi
             _ => false
         };
 
+    private static string FormatExecutionTrace(IReadOnlyList<LatticeTurnResult> turns)
+    {
+        var entries = turns
+            .Where(turn => turn.IsSuccess)
+            .SelectMany(turn => turn.Utterances)
+            .Select(FormatExecutionTraceEntry)
+            .Where(entry => !string.IsNullOrWhiteSpace(entry));
+
+        return string.Join(Environment.NewLine, entries);
+    }
+
+    private static string FormatExecutionTraceEntry(LatticeUtteranceResult utterance)
+    {
+        return utterance.Kind switch
+        {
+            LatticeUtteranceResultKind.StatementStored =>
+                $"Stored {(utterance.EntryKind ?? LatticeKnowledgeEntryKind.Fact).ToString().ToLowerInvariant()}: {utterance.Meaning}",
+            LatticeUtteranceResultKind.QuestionAnswered =>
+                $"Evaluated the question against available evidence (supporting: {CountEvidence(utterance.SupportingEvidence)}, opposing: {CountEvidence(utterance.OpposingEvidence)}).",
+            LatticeUtteranceResultKind.TaskCompleted =>
+                "Matched and completed a supported task.",
+            LatticeUtteranceResultKind.ObjectiveReceived or
+            LatticeUtteranceResultKind.ObjectiveInformationReceived =>
+                "Updated the active objective.",
+            LatticeUtteranceResultKind.ClarificationRequired =>
+                "A clarification is required before proceeding.",
+            LatticeUtteranceResultKind.InformationUnavailable =>
+                "No usable information was available for the request.",
+            LatticeUtteranceResultKind.StatementRejected =>
+                "The statement was rejected and was not stored.",
+            LatticeUtteranceResultKind.UnsupportedQuestion =>
+                "The question form is not currently supported.",
+            _ => string.Empty
+        };
+    }
+
+    private static int CountEvidence(System.Collections.Immutable.ImmutableArray<LatticeEvidence> evidence) =>
+        evidence.IsDefault ? 0 : evidence.Length;
+
+    private static string FormatToolCallTrace(IReadOnlyList<OpenAiFunctionToolCall> toolCalls)
+    {
+        var names = toolCalls
+            .Select(call => call.Function.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+
+        return $"Resolved the request to manifest function(s): {string.Join(", ", names)}.";
+    }
+
     private static string FormatResponse(LatticeTurnResult? turn)
     {
         if (turn is null)
@@ -663,6 +720,7 @@ internal static class OpenAiChatCompletionApi
         string completionId,
         long created,
         string model,
+        string reasoning,
         string content,
         CancellationToken cancellationToken)
     {
@@ -682,6 +740,26 @@ internal static class OpenAiChatCompletionApi
                     {
                         index = 0,
                         delta = new { role = "assistant" },
+                        finish_reason = (string?)null
+                    }
+                }
+            },
+            cancellationToken);
+
+        await WriteChunkAsync(
+            context,
+            new
+            {
+                id = completionId,
+                @object = "chat.completion.chunk",
+                created,
+                model,
+                choices = new[]
+                {
+                    new
+                    {
+                        index = 0,
+                        delta = new { reasoning_content = reasoning },
                         finish_reason = (string?)null
                     }
                 }
@@ -737,6 +815,7 @@ internal static class OpenAiChatCompletionApi
         long created,
         string model,
         IReadOnlyList<OpenAiFunctionToolCall> toolCalls,
+        string reasoning,
         CancellationToken cancellationToken)
     {
         PrepareStream(context);
@@ -755,6 +834,26 @@ internal static class OpenAiChatCompletionApi
                     {
                         index = 0,
                         delta = new { role = "assistant" },
+                        finish_reason = (string?)null
+                    }
+                }
+            },
+            cancellationToken);
+
+        await WriteChunkAsync(
+            context,
+            new
+            {
+                id = completionId,
+                @object = "chat.completion.chunk",
+                created,
+                model,
+                choices = new[]
+                {
+                    new
+                    {
+                        index = 0,
+                        delta = new { reasoning_content = reasoning },
                         finish_reason = (string?)null
                     }
                 }
