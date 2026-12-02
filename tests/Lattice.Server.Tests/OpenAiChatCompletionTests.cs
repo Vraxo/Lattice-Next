@@ -332,6 +332,43 @@ public sealed class OpenAiChatCompletionTests
 
         Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
         Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+
+        using var javascriptResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Write Pong in JavaScript." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_save_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        javascriptResponse.EnsureSuccessStatusCode();
+
+        using var javascriptDocument = JsonDocument.Parse(
+            await javascriptResponse.Content.ReadAsStringAsync());
+        var javascriptChoice = javascriptDocument.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", javascriptChoice.GetProperty("finish_reason").GetString());
+        Assert.False(javascriptChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
     }
 
     [Fact]
