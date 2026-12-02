@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -310,7 +310,7 @@ test("a zero exit code never marks the requested application goal as verified", 
 
 test("checks Python syntax without executing the generated source", async () => {
   await withProgram(
-    "from pathlib import Path\\nPath('syntax-check-should-not-run').write_text('executed')\\nraise RuntimeError('must not execute')\\n",
+    "from pathlib import Path\nPath('syntax-check-should-not-run').write_text('executed')\nraise RuntimeError('must not execute')\n",
     async ({ workspace, targetPath, fileName }) => {
       const report = await checkGeneratedProgramSyntax(
         targetPath,
@@ -324,7 +324,7 @@ test("checks Python syntax without executing the generated source", async () => 
       assert.equal(report.stderr, "");
       assert.equal(report.fileName, fileName);
       await assert.rejects(
-        import("node:fs/promises").then(({ access }) => access(join(workspace, "syntax-check-should-not-run"))),
+        access(join(workspace, "syntax-check-should-not-run")),
       );
     },
   );
@@ -332,7 +332,7 @@ test("checks Python syntax without executing the generated source", async () => 
 
 test("rejects invalid Python syntax before execution", async () => {
   await withProgram(
-    "def broken(:\\n    pass\\n",
+    "def broken(:\n    pass\n",
     async ({ workspace, targetPath, fileName }) => {
       const report = await checkGeneratedProgramSyntax(
         targetPath,
@@ -350,7 +350,7 @@ test("rejects invalid Python syntax before execution", async () => {
 
 test("honors cancellation before starting the Python syntax checker", async () => {
   await withProgram(
-    "print('not executed')\\n",
+    "print('not executed')\n",
     async ({ workspace, targetPath, fileName }) => {
       const controller = new AbortController();
       controller.abort();
