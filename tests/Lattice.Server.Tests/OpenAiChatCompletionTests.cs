@@ -335,6 +335,51 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Pi_run_generated_program_tool_does_not_advertise_javascript_until_a_generation_route_exists()
+    {
+        using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Run Pong in JavaScript." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_run_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
+        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    [Fact]
     public async Task Chat_completions_offer_Pi_run_tool_and_consume_structured_process_results()
     {
         using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
@@ -1406,12 +1451,7 @@ public sealed class OpenAiChatCompletionTests
                       "pattern": "write {subject:text} in python",
                       "arguments": { "subject": "$subject", "language": "python" },
                       "response": "The client reported: {result}."
-                    },
-                    {
-                      "pattern": "write {subject:text} in javascript",
-                      "arguments": { "subject": "$subject", "language": "javascript" },
-                      "response": "The client reported: {result}."
-                    }
+
                   ]
                 }
                 """);
@@ -1470,12 +1510,7 @@ public sealed class OpenAiChatCompletionTests
                       "pattern": "run {subject:text} in python",
                       "arguments": { "subject": "$subject", "language": "python" },
                       "response": "Execution report: {result}"
-                    },
-                    {
-                      "pattern": "run {subject:text} in javascript",
-                      "arguments": { "subject": "$subject", "language": "javascript" },
-                      "response": "Execution report: {result}"
-                    }
+
                   ]
                 }
                 """);
