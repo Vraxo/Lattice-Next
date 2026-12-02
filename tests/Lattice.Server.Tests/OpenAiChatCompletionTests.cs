@@ -516,6 +516,7 @@ public sealed class OpenAiChatCompletionTests
         var finalContent = followUpChoice.GetProperty("message").GetProperty("content").GetString();
 
         Assert.Equal("stop", followUpChoice.GetProperty("finish_reason").GetString());
+        Assert.Contains("Program execution succeeded.", finalContent, StringComparison.Ordinal);
         Assert.Contains("Execution report:", finalContent, StringComparison.Ordinal);
         Assert.Contains("\"exitCode\":0", finalContent, StringComparison.Ordinal);
         Assert.Contains("\"stdout\":\"pong window closed\"", finalContent, StringComparison.Ordinal);
@@ -1592,7 +1593,25 @@ public sealed class OpenAiChatCompletionTests
                     {
                       "pattern": "run {subject:text} in python",
                       "arguments": { "subject": "$subject", "language": "python" },
-                      "response": "Execution report: {result}"
+                      "response": "Execution report: {result}",
+                      "responseCases": [
+                        {
+                          "when": { "status": "exited", "exitCodeText": "0" },
+                          "response": "Program execution succeeded. Execution report: {result}"
+                        },
+                        {
+                          "when": { "status": "exited" },
+                          "response": "Program exited, but its exit code was non-zero or unavailable. Execution report: {result}"
+                        },
+                        {
+                          "when": { "status": "timed-out" },
+                          "response": "Program exceeded the execution time limit and was terminated. Execution report: {result}"
+                        },
+                        {
+                          "when": { "status": "output-limit" },
+                          "response": "Program exceeded the output limit and was terminated. Execution report: {result}"
+                        }
+                      ]
                     }
                   ]
                 }
