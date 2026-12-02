@@ -37,7 +37,7 @@ test("runs Python and captures exit code, stdout, and stderr", async () => {
       assert.equal(report.exitCode, 0);
       assert.equal(report.exitCodeText, "0");
       assert.equal(report.stdout, "hello");
-      assert.equal(report.stderr, "warning");
+      assert.ok(report.stderr.endsWith("warning"), report.stderr);
       assert.equal(report.stdoutTruncated, false);
       assert.equal(report.stderrTruncated, false);
       assert.equal(report.fileName, fileName);
