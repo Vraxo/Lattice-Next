@@ -44,6 +44,13 @@
       "freshnessSeconds": 300
     },
     {
+      "property": "fileName",
+      "subject": "generated-program-run",
+      "attribute": "file-name",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
       "property": "exitCodeText",
       "subject": "generated-program-run",
       "attribute": "exit-code-text",
