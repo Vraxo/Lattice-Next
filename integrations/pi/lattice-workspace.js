@@ -15,9 +15,19 @@ function getServerConfiguration() {
     throw new Error("LATTICE_SERVER_URL must use HTTP or HTTPS.");
   }
 
+  if (url.pathname !== "/" || url.search.length > 0 || url.hash.length > 0 ||
+      url.username.length > 0 || url.password.length > 0) {
+    throw new Error("LATTICE_SERVER_URL must be a server origin without credentials, path, query, or fragment.");
+  }
+
+  const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+  if (url.protocol === "http:" && !loopbackHosts.has(url.hostname.toLowerCase())) {
+    throw new Error("LATTICE_SERVER_URL must use HTTPS when it is not a loopback address.");
+  }
+
   const apiKey = process.env.LATTICE_SERVER_API_KEY?.trim();
   return {
-    baseUrl: url.toString().replace(/\/+$/, ""),
+    baseUrl: url.origin,
     headers: {
       "content-type": "application/json",
       ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
@@ -99,7 +109,6 @@ async function generateArtifact(subject, language, signal) {
     await fetch(`${baseUrl}/api/sessions/${encodeURIComponent(created.sessionId)}`, {
       method: "DELETE",
       headers,
-      signal,
     }).catch(() => undefined);
   }
 }
