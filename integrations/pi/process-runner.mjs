@@ -2,6 +2,9 @@ import { spawn } from "node:child_process";
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const DEFAULT_OUTPUT_LIMIT_BYTES = 2_048;
+const DEFAULT_SYNTAX_TIMEOUT_MS = 10_000;
+const PYTHON_SYNTAX_CHECK_SCRIPT =
+  "import ast, pathlib, sys; ast.parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'), filename=sys.argv[1])";
 
 export function getProgramInterpreter(language) {
   if (language.trim().toLowerCase() !== "python") {
@@ -36,6 +39,14 @@ export function evaluateProgramTaskOutcome(report) {
         goalAssessment: "unverified",
         nextAction: "await-user-direction",
         outcomeExplanation: "Execution was cancelled before a completion result was available.",
+      };
+
+    case "syntax-error":
+      return {
+        processOutcome: "not-started",
+        goalAssessment: "unverified",
+        nextAction: "repair-syntax",
+        outcomeExplanation: "Python could not parse the saved source, so the generated program was not executed.",
       };
 
     case "spawn-error":
@@ -97,6 +108,114 @@ function getProgramEnvironment() {
   return Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !sensitiveName.test(name)),
   );
+}
+
+export function checkGeneratedProgramSyntax(
+  targetPath,
+  workspace,
+  language,
+  fileName,
+  signal,
+) {
+  const interpreter = getProgramInterpreter(language);
+
+  return new Promise((resolveResult) => {
+    const startedAt = Date.now();
+    let child;
+    let timeout;
+    let settled = false;
+    let terminationReason = null;
+    const stderrChunks = [];
+    let stderrBytes = 0;
+    let stderrTruncated = false;
+
+    const finish = (status, exitCode, childSignal, error = "") => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", onAbort);
+
+      resolveResult({
+        status,
+        fileName,
+        language,
+        interpreter,
+        exitCode,
+        exitCodeText: exitCode === null ? "unavailable" : String(exitCode),
+        signal: childSignal,
+        error,
+        stderr: decodeWithinByteLimit(stderrChunks, DEFAULT_OUTPUT_LIMIT_BYTES),
+        stderrTruncated,
+        durationMs: Date.now() - startedAt,
+      });
+    };
+
+    const terminate = (reason) => {
+      if (terminationReason !== null || settled) return;
+      terminationReason = reason;
+      terminateProcessTree(child);
+    };
+
+    const onAbort = () => terminate("cancelled");
+
+    if (signal?.aborted) {
+      finish("cancelled", null, null);
+      return;
+    }
+
+    try {
+      child = spawn(
+        interpreter,
+        ["-I", "-c", PYTHON_SYNTAX_CHECK_SCRIPT, targetPath],
+        {
+          cwd: workspace,
+          shell: false,
+          windowsHide: true,
+          detached: process.platform !== "win32",
+          stdio: ["ignore", "ignore", "pipe"],
+          env: getProgramEnvironment(),
+        },
+      );
+    } catch (error) {
+      finish(
+        "spawn-error",
+        null,
+        null,
+        error instanceof Error ? error.message : "The syntax checker could not start.",
+      );
+      return;
+    }
+
+    timeout = setTimeout(
+      () => terminate("timed-out"),
+      DEFAULT_SYNTAX_TIMEOUT_MS,
+    );
+    signal?.addEventListener("abort", onAbort, { once: true });
+
+    child.stderr?.on("data", (chunk) => {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      const remaining = Math.max(0, DEFAULT_OUTPUT_LIMIT_BYTES - stderrBytes);
+      const retained = buffer.subarray(0, remaining);
+
+      if (retained.length > 0) stderrChunks.push(retained);
+      stderrBytes += retained.length;
+      if (buffer.length > remaining) {
+        stderrTruncated = true;
+        terminate("output-limit");
+      }
+    });
+
+    child.once("error", (error) => {
+      finish("spawn-error", null, null, error.message);
+    });
+    child.once("close", (exitCode, childSignal) => {
+      const status = terminationReason ??
+        (exitCode === 0 ? "passed" : "failed");
+      finish(status, exitCode, childSignal);
+    });
+
+    if (signal?.aborted) onAbort();
+  });
 }
 
 function decodeWithinByteLimit(chunks, maximumBytes) {
