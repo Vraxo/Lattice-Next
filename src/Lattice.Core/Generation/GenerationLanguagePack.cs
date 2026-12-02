@@ -15,6 +15,12 @@ public sealed record GenerationLanguagePack(
     GenerationInterpolationFormat? InterpolationFormat = null,
     ImmutableArray<GenerationConversionFormat> ConversionFormats = default)
 {
+    /// <summary>
+    /// File extension without a leading dot for source files generated with this language pack.
+    /// The extension is metadata for hosts that offer to save generated programs.
+    /// </summary>
+    public string? FileExtension { get; init; }
+
     /// <summary>How a pack spells a literal record of named fields, when it can spell one at all.</summary>
     public GenerationRecordLiteralFormat? RecordLiteralFormat { get; init; }
 
