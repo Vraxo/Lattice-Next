@@ -14,6 +14,7 @@ public sealed class ToolObservationEvidenceAccessTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        var statusBefore = await session.GetStatusAsync(TestContext.Current.CancellationToken);
         var descriptor = new ToolDescriptor(
             "park.lookup",
             "Park lookup",
@@ -77,6 +78,10 @@ public sealed class ToolObservationEvidenceAccessTests
         Assert.Equal(LatticeToolObservationAnswerStatus.Answered, answer.Status);
         Assert.Equal("walking", answer.Value);
         Assert.Equal("call_park_1", Assert.Single(answer.Evidence).ToolCallId);
+
+        var statusAfter = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(statusBefore.FactCount, statusAfter.FactCount);
+        Assert.Equal(statusBefore.RuleCount, statusAfter.RuleCount);
     }
 
     [Fact]
