@@ -1,60 +1,116 @@
 # OpenAI-compatible API
 
-Lattice.Server exposes a partial OpenAI-compatible API for clients that support
-the Chat Completions protocol.
+`Lattice.Server` exposes a deliberately partial OpenAI Chat Completions API. It is suitable for clients that can use a custom OpenAI-compatible endpoint, including Pi, but it is **not a general-purpose language model**.
 
-## Endpoints
+## Start the server
 
-- `GET /v1/models` lists the `lattice-next` model.
-- `POST /v1/chat/completions` submits a conversation and returns an assistant
-  message or a function tool call.
-- Set `stream: true` to receive a Server-Sent Events response.
+From the repository root:
 
-The API uses the same Lattice runtime and session implementation as the native
-`/api/sessions` endpoints. It does not introduce a separate reasoning engine.
-
-## Client configuration
-
-Use the server URL as the OpenAI-compatible base URL:
-
-```text
-http://localhost:5000/v1
+```powershell
+dotnet run --project src/Lattice.Server -- --urls http://127.0.0.1:5000
 ```
 
-Select model `lattice-next`. If `LATTICE_SERVER_API_KEY` is configured, send
-that value as a Bearer token. Without a configured key, the server only accepts
-loopback connections.
+The server discovers external tool manifests from the `tools` directory under its current working directory. Set `LATTICE_TOOLS_DIR` if the manifests live elsewhere.
 
-## Tool-call support
+The endpoints are:
 
-The server discovers the same external tool manifests used by the REPL. By
-default it looks for a `tools` directory under the current working directory.
-Set `LATTICE_TOOLS_DIR` to use another directory.
+- `GET /v1/models` lists the `lattice-next` model.
+- `POST /v1/chat/completions` accepts Chat Completions requests.
+- `stream: true` returns Server-Sent Events.
 
-When a user message matches a phrase declared by a discovered tool's
-`intents` manifest, and that tool is also advertised in the request's OpenAI
-`tools` array, the server returns a standard assistant `tool_calls` response.
-The function name must match the manifest tool ID or name. The arguments come
-from the manifest's typed slot bindings. Tool calls can also be returned in
-SSE responses, with `finish_reason: "tool_calls"`.
+Use the server URL as the OpenAI-compatible base URL, including `/v1`:
 
-This is deliberately constrained intent matching, not general model-based tool
-selection. A tool without manifest intents cannot be selected by this adapter.
-The server does not execute the returned function; the OpenAI client remains
-responsible for invoking it.
+```text
+http://127.0.0.1:5000/v1
+```
 
-## Current compatibility boundary
+Without `LATTICE_SERVER_API_KEY`, the server accepts loopback connections only. If a key is configured, every request must include it as an HTTP Bearer token. Use HTTPS for non-loopback connections; never send the key over plain HTTP.
 
-The adapter supports text messages, ordinary Chat Completions response objects,
-function tool-call response objects, and SSE framing. It replays user messages
-in order into a fresh Lattice session for each request. System and developer
-messages are not interpreted as instructions by the current semantic runtime.
-Tool-result messages are not yet integrated into Lattice reasoning, so a full
-multi-turn agent/tool/result loop is not yet supported.
+## Configure Pi
 
-Streaming emits completed Lattice results or complete tool-call objects as SSE
-chunks; it does not stream reasoning or incremental generation tokens. Usage
-accounting and the Responses API are also not implemented.
+Pi supports custom OpenAI-compatible endpoints through `~/.pi/agent/models.json`; no provider extension is needed just to register this endpoint. On Windows, the corresponding file is normally:
 
-This is a compatibility boundary for the capabilities listed above, not a
-claim that Lattice currently behaves like a general-purpose language model.
+```text
+%USERPROFILE%\\.pi\\agent\\models.json
+```
+
+Add this provider entry (merge it into an existing `providers` object rather than replacing your other providers):
+
+```json
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "lattice": {
+      "name": "Lattice",
+      "baseUrl": "http://127.0.0.1:5000/v1",
+      "api": "openai-completions",
+      "apiKey": "lattice-local",
+      "authHeader": true,
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false,
+        "supportsStore": false,
+        "supportsUsageInStreaming": false
+      },
+      "models": [
+        {
+          "id": "lattice-next",
+          "name": "Lattice Next",
+          "reasoning": false,
+          "input": ["text"],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 8192,
+          "maxTokens": 1024
+        }
+      ]
+    }
+  }
+}
+```
+
+The local placeholder key makes the custom model available in Pi. With no server key configured, Lattice ignores the Authorization header and enforces loopback-only access. If the server is configured with `LATTICE_SERVER_API_KEY`, replace `apiKey` with `"$LATTICE_SERVER_API_KEY"`, set that environment variable in the process that launches Pi, and use an HTTPS `baseUrl` for remote access.
+
+Restart Pi or open its `/model` picker to reload the model configuration, then select **Lattice Next**. The compatibility flags above reflect the current endpoint: it does not implement reasoning-effort or store parameters and does not report token usage in streaming responses.
+
+## What works in Pi
+
+A basic text smoke test is:
+
+```text
+Fido is a dog. Is Fido a dog?
+```
+
+The supported controlled-language path stores the fact and answers the question. Pi's system/developer prompt is not interpreted as instructions by Lattice, so this does not turn Lattice into a coding agent or make it follow Pi's normal agent prompt.
+
+Function calling is narrower. Lattice discovers its own declarative tool manifests; a function is eligible only when:
+
+1. The server has a matching manifest with a supported intent pattern.
+2. The client advertises a function whose name matches that manifest's ID or name.
+3. The user's latest message resolves unambiguously to that manifest intent and its arguments match the advertised schema.
+
+Pi's built-in tools are not automatically equivalent to Lattice's manifest tools. A Pi tool such as `read` or `bash` will not become callable merely because Pi advertises it; Lattice needs a corresponding manifest and a deterministic intent that can produce its arguments. A custom Pi extension can provide a matching client-side function when needed.
+
+For a matching function, Lattice returns standard `assistant.tool_calls` entries with unique call IDs and `finish_reason: "tool_calls"`. Pi executes the function on the client side and returns each result as a `role: "tool"` message with the matching `tool_call_id`. The server validates that the call preceded the result, that the function exists in its manifest registry, and that an optional result `name` matches the function. It retains the result as a sourced observation; explicitly configured manifest bindings can project supported result properties into freshness-bounded semantic observation evidence. The server never executes the client's function.
+
+The endpoint also supports `tool_choice` values `none`, `auto`, and `required`, plus forced function choices. An unsatisfied `required` or forced choice returns `400 invalid_request_error` rather than inventing arguments or selecting another function.
+
+## Multi-turn and streaming behavior
+
+Each Chat Completions request creates a fresh Lattice session and replays the supplied conversation in order. User messages rebuild the supported conversational state; matching tool results are retained as ordered observations and can drive deterministic manifest follow-ups. This means the client must keep and resend the relevant history. If Pi compacts or drops earlier messages, facts or observations that existed only in that history may no longer be available.
+
+A user message can explicitly separate independent requests with semicolons or newlines. Each clause must independently resolve to one advertised manifest intent. If any clause is unresolved or ambiguous, Lattice emits no calls for the set. It deliberately does not split conjunctions such as `and`.
+
+Streaming uses SSE and includes completed response content or complete tool-call objects. It does not stream incremental reasoning or generated tokens. Streamed tool calls include stable zero-based indexes and unique call IDs. Token usage is not reported. The Responses API, image input, model-generated reasoning, and general-purpose natural-language generation are not implemented.
+
+## Compatibility status
+
+The repository's automated TestServer suite verifies a two-call client round trip: it reads the returned call IDs and arguments, simulates client execution, sends both matching tool results with the original assistant tool-call message, and verifies a subsequent request uses the latest observation. This proves the protocol exchange in the server test harness.
+
+The Pi configuration above is based on Pi's documented `openai-completions` custom-provider format. **A live Pi process has not yet been run against Lattice.Server**, so the third-party-client verification milestone remains open. Do not treat the documented configuration or TestServer test as proof of a completed live Pi integration.
+
+This is a compatibility boundary for the capabilities listed above, not a claim that Lattice currently behaves like a general-purpose language model.
