@@ -60,6 +60,32 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_acknowledge_a_standalone_stored_fact()
+    {
+        await using var app = CreateApp();
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[]
+                {
+                    new { role = "user", content = "Fido is a dog." }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var message = document.RootElement.GetProperty("choices")[0].GetProperty("message");
+        var content = message.GetProperty("content").GetString();
+
+        Assert.Equal("Stored fact: dog(fido)", content);
+    }
+
+    [Fact]
     public async Task Chat_completions_keep_stored_fact_acknowledgement_in_reasoning_when_answering_same_message()
     {
         await using var app = CreateApp();
