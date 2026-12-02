@@ -37,7 +37,13 @@ jobs:
           python-version: '3.12'
 
       - name: Check Pi extension syntax
-        run: node --input-type=module --check < integrations/pi/lattice-workspace.js
+        run: |
+          node --input-type=module --check < integrations/pi/lattice-workspace.js
+          node --check integrations/pi/process-runner.mjs
+          node --check integrations/pi/process-runner.test.mjs
+
+      - name: Test Pi process runner
+        run: node --test integrations/pi/process-runner.test.mjs
 
       - name: Build solution
         run: dotnet build Lattice.slnx --configuration Release
@@ -108,6 +114,7 @@ jobs:
           python -m unittest discover -s tools/web-search -p "test_*.py"
           python -m unittest discover -s tools/web-page-fetch -p "test_*.py"
           python -m unittest discover -s tools/pi-generated-program -p "test_*.py"
+          python -m unittest discover -s tools/pi-run-generated-program -p "test_*.py"
 
       - name: Test headless Python runtime
         run: python -m unittest discover -s tests/python -p "test_*.py"

@@ -1,10 +1,13 @@
 import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { getProgramInterpreter, runGeneratedProgram } from "./process-runner.mjs";
 import { open, unlink } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 
 const DEFAULT_SERVER_URL = "http://127.0.0.1:5000";
 const MAX_SOURCE_BYTES = 1024 * 1024;
+const MAX_PROGRAM_RUNTIME_MS = 120_000;
+const MAX_PROGRAM_OUTPUT_BYTES = 1_024;
 const SAFE_FILE_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/;
 
 function getServerConfiguration() {
@@ -30,13 +33,13 @@ function getServerConfiguration() {
     baseUrl: url.origin,
     headers: {
       "content-type": "application/json",
-      ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+      ...(apiKey ? { authorization: "Bearer " + apiKey } : {}),
     },
   };
 }
 
 async function requestJson(baseUrl, headers, path, options, signal) {
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetch(baseUrl + path, {
     ...options,
     headers: { ...headers, ...(options?.headers ?? {}) },
     signal,
@@ -49,13 +52,13 @@ async function requestJson(baseUrl, headers, path, options, signal) {
     try {
       payload = JSON.parse(text);
     } catch {
-      throw new Error(`Lattice server returned invalid JSON (HTTP ${response.status}).`);
+      throw new Error("Lattice server returned invalid JSON (HTTP " + response.status + ").");
     }
   }
 
   if (!response.ok) {
-    const message = payload?.error?.message ?? payload?.title ?? `HTTP ${response.status}`;
-    throw new Error(`Lattice server request failed: ${message}`);
+    const message = payload?.error?.message ?? payload?.title ?? "HTTP " + response.status;
+    throw new Error("Lattice server request failed: " + message);
   }
 
   return payload;
@@ -76,11 +79,11 @@ async function generateArtifact(subject, language, signal) {
   }
 
   try {
-    const request = `Write ${subject.trim()} in ${language.trim()}.`;
+    const request = "Write " + subject.trim() + " in " + language.trim() + ".";
     const turn = await requestJson(
       baseUrl,
       headers,
-      `/api/sessions/${encodeURIComponent(created.sessionId)}/turns`,
+      "/api/sessions/" + encodeURIComponent(created.sessionId) + "/turns",
       {
         method: "POST",
         body: JSON.stringify({ input: request }),
@@ -106,7 +109,7 @@ async function generateArtifact(subject, language, signal) {
 
     return artifacts[0];
   } finally {
-    await fetch(`${baseUrl}/api/sessions/${encodeURIComponent(created.sessionId)}`, {
+    await fetch(baseUrl + "/api/sessions/" + encodeURIComponent(created.sessionId), {
       method: "DELETE",
       headers,
     }).catch(() => undefined);
@@ -151,6 +154,50 @@ async function writeNewFile(targetPath, content) {
   });
 }
 
+async function saveGeneratedArtifact(subject, language, signal, ctx) {
+  if (!ctx.hasUI) {
+    throw new Error("Saving requires interactive approval. Run Pi in TUI or RPC mode and retry.");
+  }
+
+  if (signal?.aborted) {
+    return { status: "cancelled", fileName: null };
+  }
+
+  const artifact = await generateArtifact(subject, language, signal);
+  const { fileName, sizeBytes } = validateArtifact(artifact, language);
+  const workspace = resolve(ctx.cwd);
+  const targetPath = resolve(workspace, fileName);
+
+  if (dirname(targetPath) !== workspace || basename(targetPath) !== fileName) {
+    throw new Error("The generated filename is outside the workspace root.");
+  }
+
+  const approved = await ctx.ui.confirm(
+    "Save generated program?",
+    "Save " + fileName + " in " + workspace + "? Existing files are never overwritten.",
+  );
+
+  if (!approved || signal?.aborted) {
+    return { status: "cancelled", fileName };
+  }
+
+  await writeNewFile(targetPath, artifact.content);
+  return { status: "saved", artifact, fileName, sizeBytes, workspace, targetPath };
+}
+
+function executionResult(report) {
+  const isFailure =
+    report.status === "spawn-error" ||
+    report.status === "timed-out" ||
+    report.status === "output-limit" ||
+    (report.status === "exited" && report.exitCode !== 0);
+  return {
+    content: [{ type: "text", text: JSON.stringify(report) }],
+    details: report,
+    isError: isFailure,
+  };
+}
+
 function errorResult(message, details = {}) {
   return {
     content: [{ type: "text", text: message }],
@@ -164,15 +211,15 @@ export default function latticeWorkspaceExtension(pi) {
     name: "lattice_save_generated_program",
     label: "Save Generated Program",
     description:
-      "Ask Lattice to generate a supported Python or JavaScript program and save its exact source as a new file in the current Pi workspace. Requires interactive user approval. Uses only Lattice's suggested filename, saves in the workspace root, and never overwrites an existing file.",
+      "Ask Lattice to generate a supported Python program and save its exact source as a new file in the current Pi workspace. Requires interactive user approval. Uses only Lattice's suggested filename, saves in the workspace root, and never overwrites an existing file.",
     promptSnippet: "Generate supported source with Lattice and save it after user approval.",
     promptGuidelines: [
-      "Use lattice_save_generated_program only when the user asks to save a generated Python or JavaScript program as a file.",
-      "lattice_save_generated_program supports only Python and JavaScript generation requests for which Lattice has structured knowledge. It asks for approval before writing and refuses to overwrite an existing file.",
+      "Use lattice_save_generated_program only when the user asks to save a generated Python program as a file.",
+      "lattice_save_generated_program supports only Python generation requests for which Lattice has structured knowledge. It asks for approval before writing and refuses to overwrite an existing file.",
     ],
     parameters: Type.Object({
       subject: Type.String({ description: "What program or artifact to generate, for example Pong." }),
-      language: Type.String({ description: "Target programming language, for example Python." }),
+      language: Type.String({ description: "Target programming language, Python." }),
     }),
     annotations: {
       readOnlyHint: false,
@@ -181,61 +228,104 @@ export default function latticeWorkspaceExtension(pi) {
     },
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       try {
-        if (signal?.aborted) {
+        const saved = await saveGeneratedArtifact(params.subject, params.language, signal, ctx);
+
+        if (saved.status !== "saved") {
           return {
-            content: [{ type: "text", text: "Cancelled; no file was written." }],
-            details: { status: "cancelled" },
+            content: [{ type: "text", text: "Save cancelled; no file was written." }],
+            details: { status: "cancelled", fileName: saved.fileName },
           };
         }
-
-        const artifact = await generateArtifact(params.subject, params.language, signal);
-        const { fileName, sizeBytes } = validateArtifact(artifact, params.language);
-        const workspace = resolve(ctx.cwd);
-        const targetPath = resolve(workspace, fileName);
-
-        if (dirname(targetPath) !== workspace || basename(targetPath) !== fileName) {
-          return errorResult("The generated filename is outside the workspace root.");
-        }
-
-        if (!ctx.hasUI) {
-          return errorResult(
-            "Saving requires interactive approval. Run Pi in TUI or RPC mode and retry.",
-            { fileName },
-          );
-        }
-
-        const approved = await ctx.ui.confirm(
-          "Save generated program?",
-          `Save ${fileName} in ${workspace}? Existing files are never overwritten.`,
-        );
-
-        if (!approved) {
-          return {
-            content: [{ type: "text", text: "Save cancelled by the user; no file was written." }],
-            details: { status: "cancelled", fileName },
-          };
-        }
-
-        if (signal?.aborted) {
-          return {
-            content: [{ type: "text", text: "Cancelled; no file was written." }],
-            details: { status: "cancelled", fileName },
-          };
-        }
-
-        await writeNewFile(targetPath, artifact.content);
 
         return {
-          content: [{ type: "text", text: `Saved ${fileName}` }],
+          content: [{ type: "text", text: "Saved " + saved.fileName }],
           details: {
             status: "saved",
-            fileName,
-            language: artifact.language,
-            sizeBytes,
+            fileName: saved.fileName,
+            language: saved.artifact.language,
+            sizeBytes: saved.sizeBytes,
           },
         };
       } catch (error) {
         const message = error instanceof Error ? error.message : "The generated program could not be saved.";
+        return errorResult(message);
+      }
+    },
+  });
+
+  pi.registerTool({
+    name: "lattice_run_generated_program",
+    label: "Generate, Save, and Run Program",
+    description:
+      "Ask Lattice to generate a supported Python program, save it as a new workspace file after approval, then run it after a separate approval. Execution uses the current user's permissions and is not sandboxed.",
+    promptSnippet: "Generate a supported program with Lattice, save it, and run it only after separate confirmation.",
+    promptGuidelines: [
+      "Use lattice_run_generated_program only when the user explicitly asks to run a newly generated Python program.",
+      "lattice_run_generated_program always asks separately before saving and before executing. Generated code runs with the current user's OS permissions; it is not sandboxed.",
+    ],
+    parameters: Type.Object({
+      subject: Type.String({ description: "What program to generate and run, for example Pong." }),
+      language: Type.String({ description: "Supported language: Python." }),
+    }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+      try {
+        const saved = await saveGeneratedArtifact(params.subject, params.language, signal, ctx);
+
+        if (saved.status !== "saved") {
+          return {
+            content: [{ type: "text", text: "Save cancelled; the program was not run." }],
+            details: { status: "cancelled", fileName: saved.fileName },
+          };
+        }
+
+        const interpreter = getProgramInterpreter(saved.artifact.language);
+        const runApproved = await ctx.ui.confirm(
+          "Run generated program?",
+          "Run " + saved.fileName + " with " + interpreter + " for up to 120 seconds? It will execute with your current user permissions and may access local files or the network. This is not a sandbox.",
+        );
+
+        if (!runApproved || signal?.aborted) {
+          return executionResult({
+            status: "saved-not-run",
+            fileName: saved.fileName,
+            language: saved.artifact.language,
+            interpreter,
+            exitCode: null,
+            exitCodeText: "not-run",
+            signal: null,
+            error: "",
+            stdout: "",
+            stderr: "",
+            stdoutTruncated: false,
+            stderrTruncated: false,
+            durationMs: 0,
+          });
+        }
+
+        // Keep the source file in Pi's per-file mutation queue for the entire execution window,
+        // so another Pi tool cannot edit or replace it while the interpreter is reading it.
+        const report = await withFileMutationQueue(saved.targetPath, () =>
+          runGeneratedProgram(
+            saved.targetPath,
+            saved.workspace,
+            saved.artifact.language,
+            saved.fileName,
+            signal,
+            {
+              timeoutMs: MAX_PROGRAM_RUNTIME_MS,
+              maxOutputBytes: MAX_PROGRAM_OUTPUT_BYTES,
+            },
+          ),
+        );
+
+        return executionResult(report);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "The generated program could not be run.";
         return errorResult(message);
       }
     },

@@ -1,6 +1,6 @@
 # Pi generated-program workspace integration
 
-This extension connects Lattice's structured program generation to Pi's client-side workspace. It is intentionally narrow: it saves a program only when Lattice can produce a structured artifact for the requested subject and language.
+This extension connects Lattice's structured Python program generation to Pi's client-side workspace. It is intentionally narrow: it saves a program only when Lattice can produce a structured Python artifact for the requested subject.
 
 ## What it does
 
@@ -29,9 +29,16 @@ From the repository root, copy the extension into Pi's global extension director
 $extensionDirectory = Join-Path $env:USERPROFILE ".pi\agent\extensions"
 New-Item -ItemType Directory -Force $extensionDirectory | Out-Null
 Copy-Item ".\integrations\pi\lattice-workspace.js" (Join-Path $extensionDirectory "lattice-workspace.js") -Force
+Copy-Item ".\integrations\pi\process-runner.mjs" (Join-Path $extensionDirectory "process-runner.mjs") -Force
 ```
 
-On Linux or macOS, copy the file to `~/.pi/agent/extensions/lattice-workspace.js`.
+On Linux or macOS, copy both files into `~/.pi/agent/extensions/`:
+ 
+```sh
+cp integrations/pi/lattice-workspace.js integrations/pi/process-runner.mjs ~/.pi/agent/extensions/
+```
+
+Keep `lattice-workspace.js` and `process-runner.mjs` in the same directory; the extension imports the process runner from the adjacent file.
 
 Pi provides the runtime packages used by the extension; no separate npm installation is required.
 
@@ -59,10 +66,24 @@ Write Pong in Python.
 
 Pi should ask for confirmation before creating `pong.py` in the workspace root. If that file already exists, the save is refused and the original file is left untouched.
 
+## Run a generated program
+
+A request such as:
+
+```text
+Run Pong in Python.
+```
+
+uses a separate client-side tool. It first generates the source through Lattice, asks before saving the new file, and then asks again before executing it. The second confirmation explains that the program runs with your current account permissions and is not sandboxed. Review the saved source before approving execution.
+
+Programs currently run with `python` only. The JavaScript language pack describes syntax but does not yet have a general request-to-program generation route. The process runs in the workspace root with no shell. It is stopped after 120 seconds or when either captured output stream exceeds 1 KiB. The result reports the status, exit code when available, stdout, stderr, truncation flags, and duration. It is returned to Lattice as a sourced tool observation. If execution is declined, the saved file remains and no process is started.
+
+The integration does not install dependencies or create an isolated runtime. For example, a generated Pygame program requires Pygame to be installed in the selected Python environment. Running generated code can read or modify any files available to your user account and can access the network; the confirmation is an explicit execution gate, not a sandbox.
+
 ## Current limits
 
-- Supported phrases are currently bounded to `write/create/generate/build/make {subject} in python` or `... in javascript`.
-- Only the embedded Python and JavaScript generation packs are advertised by this save tool; other languages and ordinary writing requests are not intercepted.
+- Supported phrases are currently bounded to `write/create/generate/build/make {subject} in python` or `run {subject} in python`.
+- Only the embedded Python generation path is advertised by these tools; JavaScript and other languages are not intercepted.
 - The underlying Lattice runtime must have enough structured knowledge to generate the requested program.
-- Files are saved in the workspace root only. Custom paths, editing existing files, running programs, installing dependencies, and test/repair loops are not implemented by this first integration.
-- The extension and server protocol have automated coverage, but a live Pi save flow has not yet been verified. Do not treat the server TestServer tests as a live Pi test.
+- Files are saved in the workspace root only. Custom paths, editing existing files, dependency installation, automated test discovery, and repair loops are not implemented by this integration.
+- The extension and server protocol have automated coverage, but a live Pi save-and-run flow has not yet been verified. Do not treat the server TestServer tests as a live Pi test.
