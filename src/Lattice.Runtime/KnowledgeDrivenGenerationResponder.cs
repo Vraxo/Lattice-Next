@@ -51,7 +51,13 @@ internal static class KnowledgeDrivenGenerationResponder
             $"{fence}{languagePack.Language}\n{programCode}\n{fence}",
             $"semantic-requirements({string.Join(", ", plannedStatements.Select(statement => statement.Effect).Distinct(StringComparer.Ordinal))})",
             SupportingEvidence: ImmutableArray<LatticeEvidence>.Empty,
-            OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty);
+            OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty)
+        {
+            GeneratedArtifact = GeneratedArtifactFactory.TryCreate(
+                "program",
+                languagePack,
+                programCode)
+        };
         return true;
     }
 
