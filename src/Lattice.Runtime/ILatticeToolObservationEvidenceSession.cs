@@ -17,4 +17,9 @@ public interface ILatticeToolObservationEvidenceSession
         string subject,
         string attributeName,
         CancellationToken cancellationToken = default);
+
+    ValueTask<LatticeToolObservationAnswer> AnswerToolObservationQuestionAsync(
+        string subject,
+        string attributeName,
+        CancellationToken cancellationToken = default);
 }
