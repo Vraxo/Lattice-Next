@@ -109,7 +109,7 @@ public sealed class ToolObservationEvidenceAccessTests
         {
             var observation = new ToolObservation(
                 "park.lookup",
-                $"""{"mode":"{value}"}""",
+                "{\"mode\":\"" + value + "\"}",
                 callId,
                 "lookup_park");
             Assert.True(ToolObservationEvidenceParser.TryCreateBound(
