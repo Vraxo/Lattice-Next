@@ -197,6 +197,32 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         }
     }
 
+    public ValueTask<LatticeToolObservationAnswer> AnswerToolObservationQuestionAsync(
+        string subject,
+        string attributeName,
+        CancellationToken cancellationToken = default)
+    {
+        lock (gate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (isDisposed ||
+                string.IsNullOrWhiteSpace(subject) ||
+                string.IsNullOrWhiteSpace(attributeName))
+            {
+                return ValueTask.FromResult(LatticeToolObservationQuestionAnswerer.Answer(
+                    subject ?? string.Empty,
+                    attributeName ?? string.Empty,
+                    ImmutableArray<ToolObservationSemanticEvidence>.Empty));
+            }
+
+            return ValueTask.FromResult(LatticeToolObservationQuestionAnswerer.Answer(
+                subject,
+                attributeName,
+                toolObservationEvidenceRegistrar.GetCurrent(subject, attributeName)));
+        }
+    }
+
     public ValueTask<LatticeSessionStatus> GetStatusAsync(
         CancellationToken cancellationToken = default)
     {
