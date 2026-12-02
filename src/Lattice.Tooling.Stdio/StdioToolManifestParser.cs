@@ -13,10 +13,19 @@ internal static class StdioToolManifestParser
             string manifestPath,
             string toolDirectory,
             out ITool? tool,
-            out string? error)
+            out string? error) =>
+            TryLoadTool(manifestPath, toolDirectory, out tool, out error, out _);
+
+        internal static bool TryLoadTool(
+            string manifestPath,
+            string toolDirectory,
+            out ITool? tool,
+            out string? error,
+            out bool clientOnly)
         {
             tool = null;
             error = null;
+            clientOnly = false;
     
             try
             {
@@ -43,12 +52,24 @@ internal static class StdioToolManifestParser
                         "inputs",
                         "permissions",
                         "intents",
-                        "observationBindings"))
+                        "observationBindings",
+                        "clientOnly"))
                 {
                     error = $"Tool manifest '{manifestPath}' has an invalid root object or unknown properties.";
                     return false;
                 }
     
+                if (root.TryGetProperty("clientOnly", out var clientOnlyValue))
+                {
+                    if (clientOnlyValue.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        error = $"Tool manifest '{manifestPath}' has an invalid clientOnly value.";
+                        return false;
+                    }
+
+                    clientOnly = clientOnlyValue.GetBoolean();
+                }
+
                 if (!TryGetInteger(root, "protocolVersion", out var protocolVersion) ||
                     protocolVersion != 1)
                 {
