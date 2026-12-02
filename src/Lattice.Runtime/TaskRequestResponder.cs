@@ -12,11 +12,25 @@ internal static class TaskRequestResponder
         SemanticWorldModel model,
         SemanticWorldModelReasoner reasoner,
         out string message,
-        out ImmutableArray<LatticeEvidence> evidence)
+        out ImmutableArray<LatticeEvidence> evidence,
+        out LatticeGeneratedArtifact? generatedArtifact)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(reasoner);
+
+        generatedArtifact = null;
+
+        if (request.Action == TaskRequestAction.Code)
+        {
+            return TaskProgramGenerationResponder.TryGenerateProgram(
+                request,
+                model,
+                reasoner,
+                out message,
+                out evidence,
+                out generatedArtifact);
+        }
 
         return request.Action switch
         {
@@ -26,7 +40,6 @@ internal static class TaskRequestResponder
                 ? TaskLearningResponder.TryPlanLearningPath(request, model, reasoner, out message, out evidence)
                 : TaskTravelResponder.TryPlanRoadTrip(request, model, reasoner, out message, out evidence),
             TaskRequestAction.Explain => TryExplain(request, model, reasoner, out message, out evidence),
-            TaskRequestAction.Code => TaskProgramGenerationResponder.TryGenerateProgram(request, model, reasoner, out message, out evidence),
             TaskRequestAction.Brainstorm => TaskExplorationResponder.TryBrainstormUses(request, model, reasoner, out message, out evidence),
             TaskRequestAction.Explore => TaskExplorationResponder.TryExploreHobby(request, model, reasoner, out message, out evidence),
             _ => TaskRequestResponderHelpers.Fail(out message, out evidence)
