@@ -11,6 +11,87 @@ export function getProgramInterpreter(language) {
   return "python";
 }
 
+export function evaluateProgramTaskOutcome(report) {
+  if (report === null || typeof report !== "object") {
+    return {
+      processOutcome: "unknown",
+      goalAssessment: "unverified",
+      nextAction: "inspect-process-report",
+      outcomeExplanation: "No structured process report was available; the requested goal cannot be assessed.",
+    };
+  }
+
+  switch (report.status) {
+    case "saved-not-run":
+      return {
+        processOutcome: "not-run",
+        goalAssessment: "not-assessed",
+        nextAction: "await-user-direction",
+        outcomeExplanation: "The program was saved, but execution was not approved; no process was started.",
+      };
+
+    case "cancelled":
+      return {
+        processOutcome: "cancelled",
+        goalAssessment: "unverified",
+        nextAction: "await-user-direction",
+        outcomeExplanation: "Execution was cancelled before a completion result was available.",
+      };
+
+    case "spawn-error":
+      return {
+        processOutcome: "launch-failed",
+        goalAssessment: "unverified",
+        nextAction: "inspect-launch-error",
+        outcomeExplanation: "Python could not be started. Inspect the launch error before deciding whether to retry.",
+      };
+
+    case "timed-out":
+      return {
+        processOutcome: "timed-out",
+        goalAssessment: "unverified",
+        nextAction: "inspect-timeout",
+        outcomeExplanation: "Execution exceeded the configured time limit and was terminated.",
+      };
+
+    case "output-limit":
+      return {
+        processOutcome: "output-limited",
+        goalAssessment: "unverified",
+        nextAction: "inspect-output",
+        outcomeExplanation: "Execution exceeded the captured output limit and was terminated; the available output is incomplete.",
+      };
+
+    case "exited":
+      if (Number.isInteger(report.exitCode) && report.exitCode === 0) {
+        return {
+          processOutcome: "process-succeeded",
+          goalAssessment: "unverified",
+          nextAction: "verify-application-behavior",
+          outcomeExplanation: "The process exited with code 0. This confirms normal process completion only; it does not verify that the requested application behaves as intended.",
+        };
+      }
+
+      if (Number.isInteger(report.exitCode) && report.exitCode !== 0) {
+        return {
+          processOutcome: "process-failed",
+          goalAssessment: "unverified",
+          nextAction: "inspect-process-error",
+          outcomeExplanation: `The process exited with code ${report.exitCode}. Inspect stderr before deciding whether to repair and rerun.`,
+        };
+      }
+
+      break;
+  }
+
+  return {
+    processOutcome: "unknown",
+    goalAssessment: "unverified",
+    nextAction: "inspect-process-report",
+    outcomeExplanation: "The process report has no recognized completion result; no claim about the requested goal is made.",
+  };
+}
+
 function getProgramEnvironment() {
   const sensitiveName = /(?:API[_-]?KEY|ACCESS[_-]?KEY|(?:^|[_-])KEY(?:$|[_-])|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|SESSION)/i;
   return Object.fromEntries(
