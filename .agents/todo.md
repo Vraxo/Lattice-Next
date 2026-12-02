@@ -136,7 +136,7 @@ Allow OpenAI Chat Completions clients to receive genuine function tool-call resp
 Expose structured, observable runtime outcomes separately from user-facing answers through the OpenAI-compatible API. Compatible clients such as Pi can render the trace as a collapsible thinking block without presenting it as private chain-of-thought.
 
 - [x] Build trace entries from structured turn results rather than parsing formatted answer strings.
-- [x] Preserve trace entries across every user turn replayed within one Chat Completions request.
+- [x] Emit trace entries only for the latest user turn; replay earlier messages for state without repeating their traces.
 - [x] Return the trace in `reasoning_content` while keeping the final answer in `content`.
 - [x] Emit the trace before final content in SSE responses and include a concise trace for manifest tool-call resolution.
 - [x] Verify non-streaming and streaming response shapes in the server TestServer suite.
@@ -144,4 +144,4 @@ Expose structured, observable runtime outcomes separately from user-facing answe
 
 **Section exit:** Clients that understand OpenAI-compatible reasoning content can display a deterministic execution trace separately from the answer; clients that ignore the field still receive the ordinary answer.
 
-**Result:** The server emits deterministic trace text from structured turn outcomes, including stored facts and evidence counts, in `reasoning_content`. Automated response-shape tests cover regular and streaming completions. A live Pi run against `Lattice.Server` confirmed that Pi renders the trace in its collapsible thinking block. For a message containing both a fact assertion and a question, the user-facing `content` contains only the answer while the fact-storage acknowledgement and evidence summary remain in `reasoning_content`; standalone fact statements retain their acknowledgement. This verifies text/thinking interoperability, not a live Pi tool-call round trip.
+**Result:** The server emits deterministic trace text from structured runtime outcomes in `reasoning_content`, limited to the latest user turn in each response. Earlier messages are still replayed to reconstruct state, but their trace entries are not repeated. For a message containing both a fact assertion and a question, the user-facing `content` contains only the answer while the fact-storage acknowledgement and evidence summary remain in `reasoning_content`; standalone fact statements retain their acknowledgement. A live Pi run confirmed the collapsible thinking UI. Text/thinking interoperability is verified; a live Pi client-side tool-call round trip remains outstanding.
