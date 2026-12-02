@@ -107,7 +107,7 @@ test("terminates a program and caps captured output", async () => {
 
 test("keeps Unicode output within the exact byte limit", async () => {
   await withProgram(
-    "import sys\\nsys.stdout.write('é' * 1000)\\nsys.stdout.flush()\\n",
+    "import sys\nsys.stdout.write('é' * 1000)\nsys.stdout.flush()\n",
     async ({ workspace, targetPath, fileName }) => {
       const report = await runGeneratedProgram(
         targetPath,
@@ -127,7 +127,7 @@ test("keeps Unicode output within the exact byte limit", async () => {
 
 test("caps standard error independently of standard output", async () => {
   await withProgram(
-    "import sys\\nsys.stderr.write('e' * 1024)\\nsys.stderr.flush()\\n",
+    "import sys\nsys.stderr.write('e' * 1024)\nsys.stderr.flush()\n",
     async ({ workspace, targetPath, fileName }) => {
       const report = await runGeneratedProgram(
         targetPath,
