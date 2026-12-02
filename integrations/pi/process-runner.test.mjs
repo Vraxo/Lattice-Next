@@ -105,6 +105,47 @@ test("terminates a program and caps captured output", async () => {
   );
 });
 
+test("keeps Unicode output within the exact byte limit", async () => {
+  await withProgram(
+    "import sys\\nsys.stdout.write('é' * 1000)\\nsys.stdout.flush()\\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await runGeneratedProgram(
+        targetPath,
+        workspace,
+        "python",
+        fileName,
+        undefined,
+        { maxOutputBytes: 127 },
+      );
+
+      assert.equal(report.status, "output-limit");
+      assert.equal(report.stdoutTruncated, true);
+      assert.ok(Buffer.byteLength(report.stdout, "utf8") <= 127);
+    },
+  );
+});
+
+test("caps standard error independently of standard output", async () => {
+  await withProgram(
+    "import sys\\nsys.stderr.write('e' * 1024)\\nsys.stderr.flush()\\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await runGeneratedProgram(
+        targetPath,
+        workspace,
+        "python",
+        fileName,
+        undefined,
+        { maxOutputBytes: 96 },
+      );
+
+      assert.equal(report.status, "output-limit");
+      assert.equal(report.stdout, "");
+      assert.equal(report.stderrTruncated, true);
+      assert.ok(Buffer.byteLength(report.stderr, "utf8") <= 96);
+    },
+  );
+});
+
 test("removes API-key environment variables before starting generated code", async () => {
   const previous = process.env.LATTICE_SERVER_API_KEY;
   process.env.LATTICE_SERVER_API_KEY = "test-secret-that-must-not-leak";
