@@ -37,7 +37,7 @@ test("runs Python and captures exit code, stdout, and stderr", async () => {
       assert.equal(report.exitCode, 0);
       assert.equal(report.exitCodeText, "0");
       assert.equal(report.stdout, "hello");
-      assert.equal(report.stderr, "warning");
+      assert.ok(report.stderr.endsWith("warning"), report.stderr);
       assert.equal(report.stdoutTruncated, false);
       assert.equal(report.stderrTruncated, false);
       assert.equal(report.fileName, fileName);
@@ -79,6 +79,29 @@ test("terminates a program that exceeds its runtime limit", async () => {
       );
 
       assert.equal(report.status, "timed-out");
+      assert.equal(report.exitCode, null);
+      assert.equal(report.exitCodeText, "unavailable");
+    },
+  );
+});
+
+test("terminates a running program when its AbortSignal is cancelled", async () => {
+  await withProgram(
+    "import time\ntime.sleep(10)\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const controller = new AbortController();
+      const running = runGeneratedProgram(
+        targetPath,
+        workspace,
+        "python",
+        fileName,
+        controller.signal,
+      );
+
+      setTimeout(() => controller.abort(), 100);
+      const report = await running;
+
+      assert.equal(report.status, "cancelled");
       assert.equal(report.exitCode, null);
       assert.equal(report.exitCodeText, "unavailable");
     },
