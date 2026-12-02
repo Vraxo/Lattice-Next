@@ -91,7 +91,9 @@ The `lattice_run_generated_program` client-only function currently matches expli
 
 The Pi confirmation warns that generated code executes with the current user's operating-system permissions and can access local files and the network. A user who declines execution keeps the saved file but no program is started. The runner returns a flat JSON report containing status, exit code when available, stdout, stderr, truncation flags, and duration. Lattice retains the result as an external observation with explicit freshness-bounded projections for status, exit-code text, output streams, and duration. These values remain sourced external evidence, not trusted facts or rules.
 
-This makes the generation/save/run/observe path executable, but it does not yet evaluate the original goal against the result, decide how to repair a failure, install dependencies, or run a test suite. Automated server tests simulate the client report; the live Pi save-and-run flow still needs manual verification.
+The runner manifest also declares `responseCases`: a zero exit code is described as successful execution, while a nonzero/unavailable exit, timeout, output-limit termination, cancellation, and saved-but-not-run state have distinct responses. Selection uses exact scalar fields from the structured report; ambiguous equal-specificity cases fall back to the default response. This is outcome classification, not a claim that the program's intended behavior is correct.
+
+The integration still does not evaluate arbitrary program behavior, install dependencies, run a test suite, or devise/execute a repair. Automated server tests simulate the client report; the live Pi save-and-run flow still needs manual verification.
 
 A basic text smoke test is:
 
