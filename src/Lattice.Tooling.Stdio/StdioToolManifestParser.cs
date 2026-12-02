@@ -268,7 +268,7 @@ internal static class StdioToolManifestParser
             foreach (var item in value.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object ||
-                    !HasOnlyProperties(item, "pattern", "arguments", "response") ||
+                    !HasOnlyProperties(item, "pattern", "arguments", "response", "responseCases") ||
                     !TryGetString(item, "pattern", out var pattern) ||
                     !TryGetString(item, "response", out var response) ||
                     !item.TryGetProperty("arguments", out var argumentValues) ||
@@ -350,21 +350,105 @@ internal static class StdioToolManifestParser
                 }
     
                 if (!requiredInputNames.IsSubsetOf(argumentBindings.Keys) ||
-                    !StdioToolIntentPatternParser.TryValidateResponseTemplate(response!, argumentBindings.Keys))
+                    !StdioToolIntentPatternParser.TryValidateResponseTemplate(response!, argumentBindings.Keys) ||
+                    !TryGetResponseCases(item, argumentBindings.Keys, out var responseCases))
                 {
                     return false;
                 }
-    
+
                 parsed.Add(new ToolIntentDefinition(
                     pattern!,
                     argumentBindings.ToImmutable(),
-                    response!));
+                    response!)
+                {
+                    ResponseCases = responseCases
+                });
             }
     
             intents = parsed.ToImmutable();
             return true;
         }
     
+
+        private static bool TryGetResponseCases(
+            JsonElement intent,
+            IEnumerable<string> argumentNames,
+            out ImmutableArray<ToolIntentResponseCase> responseCases)
+        {
+            responseCases = ImmutableArray<ToolIntentResponseCase>.Empty;
+
+            if (!intent.TryGetProperty("responseCases", out var value))
+            {
+                return true;
+            }
+
+            if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > 16)
+            {
+                return false;
+            }
+
+            var parsed = ImmutableArray.CreateBuilder<ToolIntentResponseCase>();
+            var signatures = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var item in value.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object ||
+                    !HasOnlyProperties(item, "when", "response") ||
+                    !item.TryGetProperty("when", out var when) ||
+                    when.ValueKind != JsonValueKind.Object ||
+                    when.EnumerateObject().Count() is < 1 or > 8 ||
+                    !TryGetString(item, "response", out var response) ||
+                    !StdioToolIntentPatternParser.TryValidateResponseTemplate(response!, argumentNames))
+                {
+                    return false;
+                }
+
+                var conditions = ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
+
+                foreach (var condition in when.EnumerateObject())
+                {
+                    if (!Regex.IsMatch(
+                            condition.Name,
+                            "^[A-Za-z][A-Za-z0-9_]*$",
+                            RegexOptions.CultureInvariant) ||
+                        condition.Name.Length > 128 ||
+                        condition.Value.ValueKind != JsonValueKind.String)
+                    {
+                        return false;
+                    }
+
+                    var expectedValue = condition.Value.GetString();
+
+                    if (string.IsNullOrWhiteSpace(expectedValue) ||
+                        expectedValue.Length > 128 ||
+                        conditions.ContainsKey(condition.Name))
+                    {
+                        return false;
+                    }
+
+                    conditions.Add(condition.Name, expectedValue);
+                }
+
+                var signature = string.Join(
+                    "\u001f",
+                    conditions
+                        .OrderBy(condition => condition.Key, StringComparer.Ordinal)
+                        .Select(condition =>
+                            $"{condition.Key.Length}:{condition.Key}{condition.Value.Length}:{condition.Value}"));
+
+                if (!signatures.Add(signature))
+                {
+                    return false;
+                }
+
+                parsed.Add(new ToolIntentResponseCase(
+                    conditions.ToImmutable(),
+                    response!));
+            }
+
+            responseCases = parsed.ToImmutable();
+            return true;
+        }
 
         internal static bool TryGetObservationBindings(
             JsonElement root,
