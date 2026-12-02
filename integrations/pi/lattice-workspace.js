@@ -226,7 +226,7 @@ function terminateProcessTree(child) {
 }
 
 function getProgramEnvironment() {
-  const sensitiveName = /(?:API[_-]?KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTHORIZATION)/i;
+  const sensitiveName = /(?:API[_-]?KEY|ACCESS[_-]?KEY|(?:^|[_-])KEY(?:$|[_-])|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|SESSION)/i;
   return Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !sensitiveName.test(name)),
   );
@@ -459,12 +459,16 @@ export default function latticeWorkspaceExtension(pi) {
           });
         }
 
-        const report = await runGeneratedProgram(
-          saved.targetPath,
-          saved.workspace,
-          saved.artifact.language,
-          saved.fileName,
-          signal,
+        // Keep the source file in Pi's per-file mutation queue for the entire execution window,
+        // so another Pi tool cannot edit or replace it while the interpreter is reading it.
+        const report = await withFileMutationQueue(saved.targetPath, () =>
+          runGeneratedProgram(
+            saved.targetPath,
+            saved.workspace,
+            saved.artifact.language,
+            saved.fileName,
+            signal,
+          ),
         );
 
         return executionResult(report);
