@@ -160,10 +160,10 @@ Turn knowledge-driven program generation into an observable workspace workflow. 
 - [x] Convert a supported explicit generation request into a Pi client-side save-tool call using the structured artifact; save only the suggested leaf filename and never overwrite an existing file.
 - [x] Consume the matching write result and report only the actual client-reported outcome.
 - [ ] Verify the complete generation-and-save flow in a live Pi process.
-- [ ] Add a bounded run/test action with explicit user approval and a working-directory boundary.
-- [ ] Retain structured process exit code, stdout, and stderr as sourced observations.
+- [x] Add a bounded run action with separate explicit save/run approvals, a workspace working directory, no shell, a 120-second limit, and capped output.
+- [x] Retain structured process status, exit code, stdout, stderr, and duration as freshness-bounded sourced observations.
 - [ ] Evaluate the original goal against the execution result; finish, ask for clarification, or emit a justified next action.
 - [ ] Verify the complete generate → save → run → observe workflow in a live Pi process.
 
-**Current result:** Generated programs carry structured artifacts with exact source and language-pack-derived file extensions. A client-only manifest and Pi extension now connect supported `write/create/generate/build/make {subject} in python/javascript` requests to an approved, non-overwriting workspace save. The result returns through the existing client tool-result protocol and Lattice reports the client's actual outcome. The complete live Pi save flow remains unverified. Program execution, test-result retention, and result-driven repair remain outstanding.
+**Current result:** Generated programs carry structured artifacts with exact source and language-pack-derived file extensions. A client-only manifest and Pi extension connect supported Python/JavaScript generation to an approved, non-overwriting workspace save. A second client-only capability generates, saves, and then runs a program only after a separate approval; it invokes `python` or `node` without a shell, uses the workspace root, stops after 120 seconds or 2 KiB per output stream, and warns that execution is not sandboxed. The JSON process report returns through the client tool-result protocol and is retained with function/call provenance plus freshness-bounded typed observations for status, exit-code text, stdout, stderr, and duration. These results remain external evidence rather than trusted knowledge. Evaluating whether the original goal was satisfied, deciding on justified follow-up actions, automated test-suite execution, dependency installation, and repair remain outstanding. The complete live Pi flow remains unverified.
 
