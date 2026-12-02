@@ -376,7 +376,7 @@ internal static class OpenAiChatCompletionApi
         }
 
         var clauses = latestUserInput.Split(
-            [';', '\\r', '\\n'],
+            [';', '\r', '\n'],
             StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
         if (clauses.Length == 0)
@@ -521,7 +521,7 @@ internal static class OpenAiChatCompletionApi
             return new OpenAiToolContinuation(
                 nextToolCalls,
                 null,
-                consumedFunctionNames.ToImmutableArray());
+                consumedFunctionNames.ToArray());
         }
 
         var content = string.Join(
@@ -533,7 +533,7 @@ internal static class OpenAiChatCompletionApi
         return new OpenAiToolContinuation(
             Array.Empty<OpenAiFunctionToolCall>(),
             content,
-            consumedFunctionNames.ToImmutableArray());
+            consumedFunctionNames.ToArray());
     }
 
     private static bool TryPrepareToolIntent(
