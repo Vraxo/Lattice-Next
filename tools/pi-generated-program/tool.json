@@ -16,7 +16,7 @@
     },
     {
       "name": "language",
-      "description": "The requested programming language, such as Python or JavaScript.",
+      "description": "The requested programming language, such as Python.",
       "type": "string",
       "required": true
     }
