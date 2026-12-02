@@ -321,7 +321,8 @@ internal static class OpenAiChatCompletionApi
     {
         error = null;
 
-        var latestUserIndex = request.Messages!.FindLastIndex(message =>
+        var messages = request.Messages!;
+        var latestUserIndex = messages.FindLastIndex(message =>
             string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase));
 
         if (latestUserIndex < 0)
@@ -329,8 +330,8 @@ internal static class OpenAiChatCompletionApi
             return null;
         }
 
-        var latestUserInput = request.Messages[latestUserIndex].GetText();
-        var assistantToolCallMessages = request.Messages
+        var latestUserInput = messages[latestUserIndex].GetText();
+        var assistantToolCallMessages = messages
             .Skip(latestUserIndex + 1)
             .Where(message =>
                 string.Equals(message.Role, "assistant", StringComparison.OrdinalIgnoreCase) &&
@@ -352,7 +353,7 @@ internal static class OpenAiChatCompletionApi
 
         if (!TryGetToolChoice(
                 request.ToolChoice,
-                out var requiresTool,
+                out _,
                 out var forcedFunctionName,
                 out error))
         {
@@ -367,7 +368,7 @@ internal static class OpenAiChatCompletionApi
             StringComparison.OrdinalIgnoreCase);
 
         if (!TryGetToolObservationContext(
-                request.Messages.Take(latestUserIndex).ToArray(),
+                messages.Take(latestUserIndex).ToArray(),
                 tools,
                 out var priorConversationContext,
                 out error))
