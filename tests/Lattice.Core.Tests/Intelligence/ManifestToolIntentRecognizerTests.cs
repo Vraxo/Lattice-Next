@@ -249,6 +249,47 @@ public sealed class ManifestToolIntentRecognizerTests
     }
 
     [Fact]
+    public void Matches_numeric_and_boolean_observation_properties_by_scalar_text()
+    {
+        var definition = new ToolIntentDefinition(
+            "inspect {subject:text}",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "subject",
+                new ToolIntentBinding("subject", null)),
+            "Default result: {result}")
+        {
+            ResponseCases = ImmutableArray.Create(
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty
+                        .Add("attempts", "2")
+                        .Add("verified", "true"),
+                    "The result was verified after two attempts: {result}"))
+        };
+        var descriptor = new ToolDescriptor(
+            "inspector",
+            "Inspector",
+            "Returns structured inspection results.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("subject", "Inspection subject.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(definition));
+        var resolver = new ToolIntentResolver(
+        [
+            new ManifestToolIntentRecognizer(descriptor, definition)
+        ]);
+
+        var resolution = resolver.Resolve("Inspect the generated program.");
+        Assert.True(resolution.IsResolved);
+        var response = resolution.Intent!.FormatResponse(new ToolObservation(
+            "inspector",
+            """{"attempts":2,"verified":true}"""));
+
+        Assert.StartsWith(
+            "The result was verified after two attempts:",
+            response,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Uses_the_default_response_for_duplicate_or_oversized_observation_json()
     {
         var definition = new ToolIntentDefinition(
