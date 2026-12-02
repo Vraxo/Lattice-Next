@@ -164,11 +164,11 @@ export default function latticeWorkspaceExtension(pi) {
     name: "lattice_save_generated_program",
     label: "Save Generated Program",
     description:
-      "Ask Lattice to generate a supported program and save its exact source as a new file in the current Pi workspace. Requires interactive user approval. Uses only Lattice's suggested filename, saves in the workspace root, and never overwrites an existing file.",
+      "Ask Lattice to generate a supported Python or JavaScript program and save its exact source as a new file in the current Pi workspace. Requires interactive user approval. Uses only Lattice's suggested filename, saves in the workspace root, and never overwrites an existing file.",
     promptSnippet: "Generate supported source with Lattice and save it after user approval.",
     promptGuidelines: [
-      "Use lattice_save_generated_program when the user asks to write, create, generate, build, or make a program in a named programming language and wants the result saved as a file.",
-      "lattice_save_generated_program only supports tasks for which Lattice has structured generation knowledge. It asks for approval before writing and refuses to overwrite an existing file.",
+      "Use lattice_save_generated_program only when the user asks to save a generated Python or JavaScript program as a file.",
+      "lattice_save_generated_program supports only Python and JavaScript generation requests for which Lattice has structured knowledge. It asks for approval before writing and refuses to overwrite an existing file.",
     ],
     parameters: Type.Object({
       subject: Type.String({ description: "What program or artifact to generate, for example Pong." }),
