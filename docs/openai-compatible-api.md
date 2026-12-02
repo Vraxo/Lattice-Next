@@ -113,6 +113,8 @@ Streaming emits the same trace in a `reasoning_content` delta before the final `
 
 The repository's automated TestServer suite verifies a two-call client round trip: it reads the returned call IDs and arguments, simulates client execution, sends both matching tool results with the original assistant tool-call message, and verifies a subsequent request uses the latest observation. This proves the protocol exchange in the server test harness.
 
-The Pi configuration above is based on Pi's documented `openai-completions` custom-provider format. **A live Pi process has not yet been run against Lattice.Server**, so the third-party-client verification milestone remains open. Do not treat the documented configuration or TestServer test as proof of a completed live Pi integration.
+A live Pi process has also been exercised against `Lattice.Server` using the documented custom provider. The basic text test confirmed that Pi displays `reasoning_content` in its collapsible thinking block and keeps the answer in the normal response area. When a fact assertion and question are sent together in one user message, the normal answer contains only the answer (for example, `Yes.`); the fact-storage acknowledgement and evidence summary belong in the thinking trace. A standalone fact statement can still receive its ordinary storage acknowledgement.
+
+The live Pi check verifies text completion and thinking-block interoperability only. It does **not** yet verify that Pi can complete a real client-side function/tool-call round trip with Lattice manifests; that separate milestone remains open.
 
 This is a compatibility boundary for the capabilities listed above, not a claim that Lattice currently behaves like a general-purpose language model.
