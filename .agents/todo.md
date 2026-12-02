@@ -160,7 +160,8 @@ Turn knowledge-driven program generation into an observable workspace workflow. 
 - [x] Convert a supported explicit generation request into a Pi client-side save-tool call using the structured artifact; save only the suggested leaf filename and never overwrite an existing file.
 - [x] Consume the matching write result and report only the actual client-reported outcome.
 - [ ] Verify the complete generation-and-save flow in a live Pi process.
-- [x] Add a bounded run action with separate explicit save/run approvals, a workspace working directory, no shell, a 120-second limit, and capped output.
+- [x] Add a bounded Python run action with separate explicit save/run approvals, a workspace working directory, no shell, a 120-second limit, and capped output.
+- [ ] Wire JavaScript structured generation and execution through this Pi integration.
 - [x] Retain structured process status, exit code, stdout, stderr, and duration as freshness-bounded sourced observations.
 - [ ] Evaluate the original goal against the execution result; finish, ask for clarification, or emit a justified next action.
 - [ ] Verify the complete generate → save → run → observe workflow in a live Pi process.
