@@ -26,7 +26,8 @@ internal sealed class LatticeServerToolRegistry
         if (!StdioToolProvider.TryDiscover(
             toolsDirectory,
             out var tools,
-            out var error))
+            out var error,
+            includeClientOnly: true))
         {
             throw new InvalidOperationException(
                 error ?? "The configured external tools could not be discovered.");

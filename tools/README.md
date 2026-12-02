@@ -21,12 +21,15 @@ tools/
     main.py
     test_main.py
     README.md
+  pi-generated-program/
+    tool.json
+    main.py
   example-tool/
     tool.json
     main.py
 ```
 
-Lattice reads every `tool.json` when the CLI starts. It does not execute tools during discovery. A tool starts only when selected and invoked. The default discovery root is `./tools`, relative to the CLI's working directory. Set `LATTICE_TOOLS_DIR` to use another root.
+Lattice reads tool manifests when the host starts. It does not execute tools during discovery. A tool starts only when selected and invoked. The default discovery root is `./tools`, relative to the CLI's working directory. Set `LATTICE_TOOLS_DIR` to use another root. Manifests may declare `"clientOnly": true`: local CLI discovery skips these capabilities, while `Lattice.Server` includes them in its OpenAI function catalogue. The server still never executes a client-only tool; the connected client must provide a matching function implementation.
 
 ## Bundled examples
 
@@ -38,6 +41,8 @@ The calculator and unit converter are ordinary external tools, not C# implementa
 - `web-page-fetch`: bounded extraction of public HTML/plain-text pages with URL, retrieval time, DNS/IP, redirect, content-type, and size checks.
 
 To use these bundled examples, install Python 3 and make its `python` command available on `PATH`. The calculator, unit converter, and page fetcher have no pip dependencies. Install the web-search dependency once from the repository root with `python -m pip install -r tools/web-search/requirements.txt`. Web search uses public search pages and may be rate-limited or temporarily unavailable; it does not require an API key or a separate search server.
+
+The `pi-generated-program` manifest is a client-only capability. It lets the HTTP server advertise a function that a matching Pi extension executes in the user's workspace. Local CLI discovery deliberately ignores it so it cannot intercept normal CLI generation requests. Its placeholder stdio entry fails closed; the server does not launch it.
 
 Each manifest may include an `intents` array declaring supported phrases, typed slots, argument bindings, and response templates. Lattice loads these declarations into a generic matcher; there are no calculator-, unit-converter-, or page-fetch-specific recognizer classes. A newly added tool can declare its own supported phrases in its manifest without changing C# code. Patterns are deliberately constrained exact token sequences: `number` and `word` capture one token, `text` captures a phrase, and square-bracketed literal phrases are optional. They are not arbitrary code or unrestricted English. The bundled calculator's follow-up and chained arithmetic phrases are also declared there.
 

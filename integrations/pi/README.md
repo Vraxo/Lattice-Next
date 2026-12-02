@@ -1,0 +1,68 @@
+# Pi generated-program workspace integration
+
+This extension connects Lattice's structured program generation to Pi's client-side workspace. It is intentionally narrow: it saves a program only when Lattice can produce a structured artifact for the requested subject and language.
+
+## What it does
+
+When the Lattice OpenAI-compatible provider resolves a supported request such as:
+
+```text
+Write Pong in Python.
+```
+
+it can return a `lattice_save_generated_program` function call. Pi runs this extension's client-side tool. The extension:
+
+1. Creates a short-lived Lattice session and submits the corresponding generation request.
+2. Requires exactly one structured `generatedArtifact` from the runtime.
+3. Validates the suggested filename, language, and source size.
+4. Asks the user before writing.
+5. Saves the source in the current Pi workspace root using Pi's file-mutation queue and exclusive file creation.
+6. Returns the actual client result to Lattice, which formats that result as the final assistant response.
+
+Lattice does not write to the workspace or execute the client tool. Existing files are never overwritten. The extension uses only Lattice's suggested leaf filename; it does not accept a path from the model. Saving is refused when Pi has no interactive UI.
+
+## Install on Windows
+
+From the repository root, copy the extension into Pi's global extension directory:
+
+```powershell
+$extensionDirectory = Join-Path $env:USERPROFILE ".pi\agent\extensions"
+New-Item -ItemType Directory -Force $extensionDirectory | Out-Null
+Copy-Item ".\integrations\pi\lattice-workspace.js" (Join-Path $extensionDirectory "lattice-workspace.js") -Force
+```
+
+On Linux or macOS, copy the file to `~/.pi/agent/extensions/lattice-workspace.js`.
+
+Pi provides the runtime packages used by the extension; no separate npm installation is required.
+
+## Run
+
+Start Lattice from the repository root so its default `tools` directory includes the client-only save manifest:
+
+```powershell
+dotnet run --project src/Lattice.Server -- --urls http://127.0.0.1:5000
+```
+
+In another terminal, launch Pi in the project directory using the Lattice model configured in `%USERPROFILE%\.pi\agent\models.json`:
+
+```powershell
+pi --model lattice/lattice-next
+```
+
+The extension defaults to `http://127.0.0.1:5000`. Set `LATTICE_SERVER_URL` in the process that launches Pi to use another server URL. When Lattice uses `LATTICE_SERVER_API_KEY`, set the same variable in Pi's environment. Use HTTPS for non-loopback connections.
+
+Now submit a supported source-generation request, for example:
+
+```text
+Write Pong in Python.
+```
+
+Pi should ask for confirmation before creating `pong.py` in the workspace root. If that file already exists, the save is refused and the original file is left untouched.
+
+## Current limits
+
+- Supported phrases are currently bounded to `write/create/generate/build/make {subject} in python` or `... in javascript`.
+- Only the embedded Python and JavaScript generation packs are advertised by this save tool; other languages and ordinary writing requests are not intercepted.
+- The underlying Lattice runtime must have enough structured knowledge to generate the requested program.
+- Files are saved in the workspace root only. Custom paths, editing existing files, running programs, installing dependencies, and test/repair loops are not implemented by this first integration.
+- The extension and server protocol have automated coverage, but a live Pi save flow has not yet been verified. Do not treat the server TestServer tests as a live Pi test.

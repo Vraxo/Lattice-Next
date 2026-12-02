@@ -79,6 +79,14 @@ Restart Pi or open its `/model` picker to reload the model configuration, then s
 
 ## What works in Pi
 
+### Save supported generated programs
+
+The optional [Pi workspace extension](../integrations/pi/README.md) adds a client-side function for saving generated source. Copy `integrations/pi/lattice-workspace.js` into Pi's extension directory, then run `Lattice.Server` from the repository root so it discovers the `clientOnly` manifest in `tools/pi-generated-program`.
+
+For supported Python or JavaScript requests such as `Write Pong in Python.`, Lattice resolves the matching manifest intent and returns a `lattice_save_generated_program` function call. The manifest uses explicit language-specific patterns; requests such as `Write a poem in English.` do not match this save capability. The Pi extension calls the Lattice session API to obtain its structured generated artifact, asks the user to approve the save, and writes the artifact as a new file in the current workspace root. It uses the artifact's suggested filename, the Pi file-mutation queue, and exclusive creation; it does not overwrite existing files. The function result is returned to Lattice through the ordinary OpenAI tool-result round trip, so Lattice's final response reflects the client-reported result.
+
+This is a narrow generation-and-save integration, not yet a full coding agent. It does not run the generated program, install packages, edit existing files, or repair failures. The live Pi save flow remains to be manually verified; automated server tests only simulate the client result.
+
 A basic text smoke test is:
 
 ```text

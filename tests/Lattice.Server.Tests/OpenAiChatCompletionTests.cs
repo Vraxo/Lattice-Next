@@ -185,6 +185,156 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_offer_the_Pi_generated_program_save_tool_for_supported_code_requests()
+    {
+        using var toolDirectory = new TemporaryPiGeneratedProgramToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Write Pong in Python." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_save_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+        var toolCall = choice.GetProperty("message").GetProperty("tool_calls")[0];
+
+        Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
+        Assert.Equal(
+            "lattice_save_generated_program",
+            toolCall.GetProperty("function").GetProperty("name").GetString());
+
+        using var arguments = JsonDocument.Parse(
+            toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
+        Assert.Equal("Pong", arguments.RootElement.GetProperty("subject").GetString());
+        Assert.Equal("python", arguments.RootElement.GetProperty("language").GetString());
+
+        using var followUpResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "Write Pong in Python." },
+                    choice.GetProperty("message").Clone(),
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = toolCall.GetProperty("id").GetString(),
+                        name = "lattice_save_generated_program",
+                        content = "Saved pong.py"
+                    }
+                },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_save_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        followUpResponse.EnsureSuccessStatusCode();
+
+        using var followUpDocument = JsonDocument.Parse(
+            await followUpResponse.Content.ReadAsStringAsync());
+        var followUpChoice = followUpDocument.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", followUpChoice.GetProperty("finish_reason").GetString());
+        Assert.Equal(
+            "The client reported: Saved pong.py.",
+            followUpChoice.GetProperty("message").GetProperty("content").GetString());
+        Assert.False(
+            followUpChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    [Fact]
+    public async Task Pi_generated_program_tool_does_not_intercept_unsupported_languages_or_ordinary_writing()
+    {
+        using var toolDirectory = new TemporaryPiGeneratedProgramToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Write a poem in English." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_save_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
+        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    [Fact]
     public async Task Chat_completions_return_a_function_tool_call_for_a_matching_manifest_intent()
     {
         using var toolDirectory = new TemporaryToolDirectory();
@@ -1104,6 +1254,63 @@ public sealed class OpenAiChatCompletionTests
             File.WriteAllText(
                 System.IO.Path.Combine(toolPath.FullName, "main.py"),
                 "print('not invoked by this test')");
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Path))
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+        }
+    }
+
+    private sealed class TemporaryPiGeneratedProgramToolDirectory : IDisposable
+    {
+        public TemporaryPiGeneratedProgramToolDirectory()
+        {
+            Path = System.IO.Path.Combine(
+                System.IO.Path.GetTempPath(),
+                $"lattice-server-pi-generated-program-{Guid.NewGuid():N}");
+            var toolPath = Directory.CreateDirectory(
+                System.IO.Path.Combine(Path, "pi-generated-program"));
+
+            File.WriteAllText(
+                System.IO.Path.Combine(toolPath.FullName, "tool.json"),
+                """
+                {
+                  "protocolVersion": 1,
+                  "id": "lattice_save_generated_program",
+                  "name": "lattice_save_generated_program",
+                  "description": "Pi-only generated program writer.",
+                  "command": "python",
+                  "arguments": ["main.py"],
+                  "inputs": [
+                    { "name": "subject", "description": "Program subject.", "type": "string", "required": true },
+                    { "name": "language", "description": "Target language.", "type": "string", "required": true }
+                  ],
+                  "permissions": ["write"],
+                  "clientOnly": true,
+                  "intents": [
+                    {
+                      "pattern": "write {subject:text} in python",
+                      "arguments": { "subject": "$subject", "language": "python" },
+                      "response": "The client reported: {result}."
+                    },
+                    {
+                      "pattern": "write {subject:text} in javascript",
+                      "arguments": { "subject": "$subject", "language": "javascript" },
+                      "response": "The client reported: {result}."
+                    }
+                  ]
+                }
+                """);
+
+            File.WriteAllText(
+                System.IO.Path.Combine(toolPath.FullName, "main.py"),
+                "# Client-side tools are never executed by Lattice.Server.");
         }
 
         public string Path { get; }

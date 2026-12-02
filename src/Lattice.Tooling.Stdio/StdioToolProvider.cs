@@ -9,7 +9,8 @@ public static class StdioToolProvider
     public static bool TryDiscover(
         string toolsDirectory,
         out IReadOnlyList<ITool> tools,
-        out string? error)
+        out string? error,
+        bool includeClientOnly = false)
     {
         tools = Array.Empty<ITool>();
         error = null;
@@ -43,9 +44,19 @@ public static class StdioToolProvider
                     continue;
                 }
 
-                if (!StdioToolManifestParser.TryLoadTool(manifestPath, toolDirectory, out var tool, out error))
+                if (!StdioToolManifestParser.TryLoadTool(
+                        manifestPath,
+                        toolDirectory,
+                        out var tool,
+                        out error,
+                        out var clientOnly))
                 {
                     return false;
+                }
+
+                if (clientOnly && !includeClientOnly)
+                {
+                    continue;
                 }
 
                 if (!identifiers.Add(tool!.Descriptor.Id))

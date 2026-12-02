@@ -156,12 +156,14 @@ Expose structured, observable runtime outcomes separately from user-facing answe
 Turn knowledge-driven program generation into an observable workspace workflow. Lattice should expose generated source as structured data, let a compatible host save and run it using client-side tools, and then use the returned results to decide whether the request is complete or blocked. Lattice must not write to the user's workspace or execute client tools on its own.
 
 - [x] Expose generated source, language, and a safe suggested filename as a structured artifact alongside the display message.
-- [ ] Convert an explicit save request into a client-side write-tool call using the structured artifact; never infer or overwrite an arbitrary path.
-- [ ] Consume the write result and report success only from the client's actual result.
+- [x] Add client-only manifest discovery for HTTP hosts without exposing those tools to the local CLI.
+- [x] Convert a supported explicit generation request into a Pi client-side save-tool call using the structured artifact; save only the suggested leaf filename and never overwrite an existing file.
+- [x] Consume the matching write result and report only the actual client-reported outcome.
+- [ ] Verify the complete generation-and-save flow in a live Pi process.
 - [ ] Add a bounded run/test action with explicit user approval and a working-directory boundary.
 - [ ] Retain structured process exit code, stdout, and stderr as sourced observations.
 - [ ] Evaluate the original goal against the execution result; finish, ask for clarification, or emit a justified next action.
 - [ ] Verify the complete generate → save → run → observe workflow in a live Pi process.
 
-**Current result:** Generated programs now carry a structured artifact with exact source and language-pack-derived file extension metadata. The display message remains unchanged. Saving, execution, and result-driven continuation are intentionally not implied by artifact creation and remain outstanding.
+**Current result:** Generated programs carry structured artifacts with exact source and language-pack-derived file extensions. A client-only manifest and Pi extension now connect supported `write/create/generate/build/make {subject} in python/javascript` requests to an approved, non-overwriting workspace save. The result returns through the existing client tool-result protocol and Lattice reports the client's actual outcome. The complete live Pi save flow remains unverified. Program execution, test-result retention, and result-driven repair remain outstanding.
 
