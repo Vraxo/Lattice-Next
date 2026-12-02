@@ -332,7 +332,11 @@ function runGeneratedProgram(targetPath, workspace, language, fileName, signal) 
 }
 
 function executionResult(report) {
-  const isFailure = report.status !== "exited" || report.exitCode !== 0;
+  const isFailure =
+    report.status === "spawn-error" ||
+    report.status === "timed-out" ||
+    report.status === "output-limit" ||
+    (report.status === "exited" && report.exitCode !== 0);
   return {
     content: [{ type: "text", text: JSON.stringify(report) }],
     details: report,
