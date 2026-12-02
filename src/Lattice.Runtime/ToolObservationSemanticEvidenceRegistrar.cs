@@ -89,8 +89,8 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
         evidence.FreshUntil > evidence.RetrievedAt &&
         !string.IsNullOrWhiteSpace(evidence.ToolId) &&
         evidence.ToolId.Length <= 128 &&
-        evidence.ToolCallId?.Length <= 256 &&
-        evidence.FunctionName?.Length <= 128 &&
+        (evidence.ToolCallId is null || evidence.ToolCallId.Length <= 256) &&
+        (evidence.FunctionName is null || evidence.FunctionName.Length <= 128) &&
         evidence.Source.Kind == KnowledgeSourceKind.ExternalObservation &&
         !string.IsNullOrWhiteSpace(evidence.Source.SourceText) &&
         evidence.Source.SourceText.Length <= 4000 &&
