@@ -139,6 +139,71 @@ public sealed class ManifestToolIntentRecognizerTests
             calculation.Intent!.FormatResponse(new ToolObservation("calculator", "36")));
     }
 
+    [Fact]
+    public void Selects_the_most_specific_response_case_from_structured_tool_results()
+    {
+        var definition = new ToolIntentDefinition(
+            "run {subject:text} in python",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "subject",
+                new ToolIntentBinding("subject", null)),
+            "Execution report: {result}")
+        {
+            ResponseCases = ImmutableArray.Create(
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty
+                        .Add("status", "exited")
+                        .Add("exitCodeText", "0"),
+                    "The program exited successfully. {result}"),
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty.Add("status", "exited"),
+                    "The program exited, but its exit code was not zero or unavailable. {result}"),
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty.Add("status", "timed-out"),
+                    "The program exceeded the time limit. {result}"),
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty.Add("status", "output-limit"),
+                    "The program exceeded its output limit. {result}"))
+        };
+        var descriptor = new ToolDescriptor(
+            "program-runner",
+            "Program runner",
+            "Runs a generated program.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("subject", "Program subject.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(definition));
+        var resolver = new ToolIntentResolver(
+        [
+            new ManifestToolIntentRecognizer(descriptor, definition)
+        ]);
+
+        var resolution = resolver.Resolve("Run Pong in Python.");
+        Assert.True(resolution.IsResolved);
+
+        var successful = resolution.Intent!.FormatResponse(new ToolObservation(
+            "program-runner",
+            """{"status":"exited","exitCodeText":"0","stdout":"ok"}"""));
+        Assert.StartsWith("The program exited successfully.", successful, StringComparison.Ordinal);
+
+        var nonZero = resolution.Intent.FormatResponse(new ToolObservation(
+            "program-runner",
+            """{"status":"exited","exitCodeText":"7","stderr":"failed"}"""));
+        Assert.StartsWith(
+            "The program exited, but its exit code was not zero or unavailable.",
+            nonZero,
+            StringComparison.Ordinal);
+
+        var timedOut = resolution.Intent.FormatResponse(new ToolObservation(
+            "program-runner",
+            """{"status":"timed-out","exitCodeText":"unavailable"}"""));
+        Assert.StartsWith("The program exceeded the time limit.", timedOut, StringComparison.Ordinal);
+
+        var unrecognized = resolution.Intent.FormatResponse(new ToolObservation(
+            "program-runner",
+            """{"status":"unknown"}"""));
+        Assert.StartsWith("Execution report:", unrecognized, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("36", "36")]
     [InlineData("-12.5", "-12.5")]
