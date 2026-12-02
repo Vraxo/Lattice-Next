@@ -167,7 +167,19 @@ public sealed class StdioToolProviderTests
                             ["text"] = "$text",
                             ["count"] = "$count"
                         },
-                        response = "Repeated {text} {result} times."
+                        response = "Repeated {text} {result} times.",
+                        responseCases = new[]
+                        {
+                            new
+                            {
+                                when = new Dictionary<string, string>
+                                {
+                                    ["status"] = "exited",
+                                    ["exitCodeText"] = "0"
+                                },
+                                response = "Program finished successfully: {result}"
+                            }
+                        }
                     }
                 }
             });
@@ -183,6 +195,10 @@ public sealed class StdioToolProviderTests
             Assert.Equal("text", intent.Arguments["text"].Reference);
             Assert.Equal("count", intent.Arguments["count"].Reference);
             Assert.Equal("Repeated {text} {result} times.", intent.ResponseTemplate);
+            var responseCase = Assert.Single(intent.ResponseCases);
+            Assert.Equal("exited", responseCase.Conditions["status"]);
+            Assert.Equal("0", responseCase.Conditions["exitCodeText"]);
+            Assert.Equal("Program finished successfully: {result}", responseCase.ResponseTemplate);
         }
         finally
         {
@@ -199,6 +215,12 @@ public sealed class StdioToolProviderTests
         """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {unknown}."}""")]
     [InlineData(
         """{"pattern":"do {value:number}","arguments":{},"response":"Result {result}."}""")]
+    [InlineData(
+        """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {result}.","responseCases":[{"when":{},"response":"Success: {result}"}]}""")]
+    [InlineData(
+        """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {result}.","responseCases":[{"when":{"status":7},"response":"Success: {result}"}]}""")]
+    [InlineData(
+        """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {result}.","responseCases":[{"when":{"status":"ok"},"response":"Success: {unknown}"}]}""")]
     public void Rejects_invalid_manifest_intent_declarations(string intent)
     {
         var root = CreateTemporaryDirectory();
