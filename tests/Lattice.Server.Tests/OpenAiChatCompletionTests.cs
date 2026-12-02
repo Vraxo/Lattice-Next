@@ -1533,7 +1533,7 @@ public sealed class OpenAiChatCompletionTests
                       "pattern": "write {subject:text} in python",
                       "arguments": { "subject": "$subject", "language": "python" },
                       "response": "The client reported: {result}."
-
+                    }
                   ]
                 }
                 """);
@@ -1593,7 +1593,7 @@ public sealed class OpenAiChatCompletionTests
                       "pattern": "run {subject:text} in python",
                       "arguments": { "subject": "$subject", "language": "python" },
                       "response": "Execution report: {result}"
-
+                    }
                   ]
                 }
                 """);
