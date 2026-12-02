@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
+  checkGeneratedProgramSyntax,
   evaluateProgramTaskOutcome,
   getProgramInterpreter,
   runGeneratedProgram,
@@ -304,4 +305,67 @@ test("a zero exit code never marks the requested application goal as verified", 
   assert.equal(outcome.processOutcome, "process-succeeded");
   assert.equal(outcome.goalAssessment, "unverified");
   assert.match(outcome.outcomeExplanation, /does not verify/i);
+});
+
+
+test("checks Python syntax without executing the generated source", async () => {
+  await withProgram(
+    "from pathlib import Path\\nPath('syntax-check-should-not-run').write_text('executed')\\nraise RuntimeError('must not execute')\\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await checkGeneratedProgramSyntax(
+        targetPath,
+        workspace,
+        "python",
+        fileName,
+      );
+
+      assert.equal(report.status, "passed");
+      assert.equal(report.exitCode, 0);
+      assert.equal(report.stderr, "");
+      assert.equal(report.fileName, fileName);
+      await assert.rejects(
+        import("node:fs/promises").then(({ access }) => access(join(workspace, "syntax-check-should-not-run"))),
+      );
+    },
+  );
+});
+
+test("rejects invalid Python syntax before execution", async () => {
+  await withProgram(
+    "def broken(:\\n    pass\\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await checkGeneratedProgramSyntax(
+        targetPath,
+        workspace,
+        "python",
+        fileName,
+      );
+
+      assert.equal(report.status, "failed");
+      assert.notEqual(report.exitCode, 0);
+      assert.match(report.stderr, /SyntaxError/);
+    },
+  );
+});
+
+test("honors cancellation before starting the Python syntax checker", async () => {
+  await withProgram(
+    "print('not executed')\\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const controller = new AbortController();
+      controller.abort();
+
+      const report = await checkGeneratedProgramSyntax(
+        targetPath,
+        workspace,
+        "python",
+        fileName,
+        controller.signal,
+      );
+
+      assert.equal(report.status, "cancelled");
+      assert.equal(report.exitCode, null);
+      assert.equal(report.exitCodeText, "unavailable");
+    },
+  );
 });
