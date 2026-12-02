@@ -126,23 +126,18 @@ function validateArtifact(artifact, requestedLanguage) {
 
 async function writeNewFile(targetPath, content) {
   return withFileMutationQueue(targetPath, async () => {
-    let handle;
+    // Open exclusively so a file that appears after the approval dialog is never overwritten.
+    const handle = await open(targetPath, "wx");
 
     try {
-      handle = await open(targetPath, "wx");
       await handle.writeFile(content, "utf8");
       await handle.sync();
     } catch (error) {
-      if (handle) {
-        await handle.close().catch(() => undefined);
-      }
-
+      await handle.close().catch(() => undefined);
       await unlink(targetPath).catch(() => undefined);
       throw error;
     } finally {
-      if (handle) {
-        await handle.close().catch(() => undefined);
-      }
+      await handle.close().catch(() => undefined);
     }
   });
 }
