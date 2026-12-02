@@ -10,6 +10,7 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
     private const int MaximumChainLength = 8;
     private const int MaximumMatchCandidates = 1024;
     private const int MaximumMatchSteps = 100_000;
+    private const int MaximumResponseCaseObservationLength = 16_384;
 
     private static readonly Regex ChainSeparator = new(
         @"\s*,?\s+then\s+",
@@ -499,7 +500,8 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
         ToolIntentDefinition definition,
         string observationContent)
     {
-        if (definition.ResponseCases.IsDefaultOrEmpty)
+        if (definition.ResponseCases.IsDefaultOrEmpty ||
+            observationContent.Length > MaximumResponseCaseObservationLength)
         {
             return definition.ResponseTemplate;
         }
@@ -551,10 +553,17 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
     {
         value = string.Empty;
 
-        if (!observation.TryGetProperty(propertyName, out var property))
+        var matches = observation.EnumerateObject()
+            .Where(property => string.Equals(property.Name, propertyName, StringComparison.Ordinal))
+            .Take(2)
+            .ToArray();
+
+        if (matches.Length != 1)
         {
             return false;
         }
+
+        var property = matches[0].Value;
 
         switch (property.ValueKind)
         {
