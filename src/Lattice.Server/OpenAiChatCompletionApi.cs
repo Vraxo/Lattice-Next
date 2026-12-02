@@ -335,7 +335,7 @@ internal static class OpenAiChatCompletionApi
         // Only explicit separators establish independent requests. Conjunctions and
         // other natural-language phrasing remain a single intent and are never guessed apart.
         var clauses = input
-            .Split([';', '\\r', '\\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            .Split([';', '\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
         if (clauses.Length == 0)
         {
