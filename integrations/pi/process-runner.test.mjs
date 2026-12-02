@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
+  evaluateProgramTaskOutcome,
   getProgramInterpreter,
   runGeneratedProgram,
 } from "./process-runner.mjs";
@@ -234,4 +235,73 @@ test("rejects limits above the production caps", async () => {
       );
     },
   );
+});
+
+
+const outcomeCases = [
+  {
+    name: "declined execution",
+    report: { status: "saved-not-run" },
+    expected: ["not-run", "not-assessed", "await-user-direction"],
+  },
+  {
+    name: "cancelled execution",
+    report: { status: "cancelled" },
+    expected: ["cancelled", "unverified", "await-user-direction"],
+  },
+  {
+    name: "process launch error",
+    report: { status: "spawn-error" },
+    expected: ["launch-failed", "unverified", "inspect-launch-error"],
+  },
+  {
+    name: "timeout",
+    report: { status: "timed-out" },
+    expected: ["timed-out", "unverified", "inspect-timeout"],
+  },
+  {
+    name: "output limit",
+    report: { status: "output-limit" },
+    expected: ["output-limited", "unverified", "inspect-output"],
+  },
+  {
+    name: "zero exit code",
+    report: { status: "exited", exitCode: 0 },
+    expected: ["process-succeeded", "unverified", "verify-application-behavior"],
+  },
+  {
+    name: "non-zero exit code",
+    report: { status: "exited", exitCode: 7 },
+    expected: ["process-failed", "unverified", "inspect-process-error"],
+  },
+  {
+    name: "exit without an exit code",
+    report: { status: "exited", exitCode: null },
+    expected: ["unknown", "unverified", "inspect-process-report"],
+  },
+  {
+    name: "unknown process status",
+    report: { status: "unexpected" },
+    expected: ["unknown", "unverified", "inspect-process-report"],
+  },
+];
+
+for (const { name, report, expected } of outcomeCases) {
+  test(`classifies ${name} without overstating goal completion`, () => {
+    const outcome = evaluateProgramTaskOutcome(report);
+
+    assert.deepEqual(
+      [outcome.processOutcome, outcome.goalAssessment, outcome.nextAction],
+      expected,
+    );
+    assert.ok(outcome.outcomeExplanation.length > 0);
+  });
+}
+
+test("a zero exit code never marks the requested application goal as verified", () => {
+  const outcome = evaluateProgramTaskOutcome({ status: "exited", exitCode: 0 });
+
+  assert.equal(outcome.processOutcome, "process-succeeded");
+  assert.equal(outcome.goalAssessment, "unverified");
+  assert.match(outcome.outcomeExplanation, /does not verify/i);
 });
