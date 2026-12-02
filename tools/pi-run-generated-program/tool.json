@@ -105,6 +105,27 @@
       "attribute": "outcome-explanation",
       "type": "string",
       "freshnessSeconds": 300
+    },
+    {
+      "property": "syntaxStatus",
+      "subject": "generated-program-run",
+      "attribute": "syntax-status",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "syntaxError",
+      "subject": "generated-program-run",
+      "attribute": "syntax-error",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "syntaxDurationMs",
+      "subject": "generated-program-run",
+      "attribute": "syntax-duration-milliseconds",
+      "type": "number",
+      "freshnessSeconds": 300
     }
   ]
 }
