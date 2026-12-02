@@ -419,7 +419,6 @@ internal static class OpenAiChatCompletionApi
 
         var completedResponses = new Dictionary<int, string>();
         var progressedClauses = new HashSet<int>();
-        var nextToolCalls = new List<OpenAiFunctionToolCall>();
         var consumedFunctionNames = new List<string>();
 
         foreach (var assistantMessage in assistantToolCallMessages)
@@ -488,13 +487,6 @@ internal static class OpenAiChatCompletionApi
                         nextIntent,
                         nextFunctionName));
 
-                    nextToolCalls.Add(new OpenAiFunctionToolCall(
-                        $"call_{Guid.NewGuid():N}",
-                        "function",
-                        new OpenAiFunctionCall(
-                            nextFunctionName,
-                            nextIntent.ArgumentsJson)));
-
                     continue;
                 }
 
@@ -517,7 +509,16 @@ internal static class OpenAiChatCompletionApi
             return null;
         }
 
-        if (nextToolCalls.Count > 0)
+        var nextToolCalls = pendingIntents
+            .Select(pending => new OpenAiFunctionToolCall(
+                $"call_{Guid.NewGuid():N}",
+                "function",
+                new OpenAiFunctionCall(
+                    pending.FunctionName,
+                    pending.Intent.ArgumentsJson)))
+            .ToArray();
+
+        if (nextToolCalls.Length > 0)
         {
             return new OpenAiToolContinuation(
                 nextToolCalls,
