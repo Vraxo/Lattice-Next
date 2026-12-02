@@ -140,8 +140,8 @@ Expose structured, observable runtime outcomes separately from user-facing answe
 - [x] Return the trace in `reasoning_content` while keeping the final answer in `content`.
 - [x] Emit the trace before final content in SSE responses and include a concise trace for manifest tool-call resolution.
 - [x] Verify non-streaming and streaming response shapes in the server TestServer suite.
-- [ ] Verify the collapsible thinking block in a live Pi process.
+- [x] Verify the collapsible thinking block in a live Pi process.
 
 **Section exit:** Clients that understand OpenAI-compatible reasoning content can display a deterministic execution trace separately from the answer; clients that ignore the field still receive the ordinary answer.
 
-**Result:** The server now emits deterministic trace text from structured turn outcomes, including stored facts and evidence counts, in `reasoning_content`. Automated response-shape tests cover regular and streaming completions. Live Pi UI verification remains outstanding.
+**Result:** The server emits deterministic trace text from structured turn outcomes, including stored facts and evidence counts, in `reasoning_content`. Automated response-shape tests cover regular and streaming completions. A live Pi run against `Lattice.Server` confirmed that Pi renders the trace in its collapsible thinking block; the final answer remains in the normal response area. Sending the fact and question in one user message also returns the ordinary fact-storage acknowledgement before the answer. This verifies text/thinking interoperability, not a live Pi tool-call round trip.
