@@ -235,6 +235,58 @@ public sealed class OpenAiChatCompletionTests
             toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
         Assert.Equal("Pong", arguments.RootElement.GetProperty("subject").GetString());
         Assert.Equal("Python", arguments.RootElement.GetProperty("language").GetString());
+
+        using var followUpResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "Write Pong in Python." },
+                    choice.GetProperty("message").Clone(),
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = toolCall.GetProperty("id").GetString(),
+                        name = "lattice_save_generated_program",
+                        content = "Saved pong.py"
+                    }
+                },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_save_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        followUpResponse.EnsureSuccessStatusCode();
+
+        using var followUpDocument = JsonDocument.Parse(
+            await followUpResponse.Content.ReadAsStringAsync());
+        var followUpChoice = followUpDocument.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", followUpChoice.GetProperty("finish_reason").GetString());
+        Assert.Equal(
+            "The client reported: Saved pong.py.",
+            followUpChoice.GetProperty("message").GetProperty("content").GetString());
+        Assert.False(
+            followUpChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
     }
 
     [Fact]
