@@ -168,6 +168,10 @@ public sealed class TaskRequestResponseTests
         var utterance = Assert.Single(result.Utterances);
         Assert.Equal(LatticeTurnStatus.Completed, result.Status);
         Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, utterance.Kind);
+        var artifact = Assert.IsType<LatticeGeneratedArtifact>(utterance.GeneratedArtifact);
+        Assert.EndsWith(".py", artifact.SuggestedFileName, StringComparison.Ordinal);
+        Assert.Equal("python", artifact.Language);
+        Assert.Equal(ExtractPythonCode(utterance.Message), artifact.Content);
         Assert.Contains("## replace matching Blender objects with point lights", utterance.Message, StringComparison.Ordinal);
         Assert.Contains("### Script", utterance.Message, StringComparison.Ordinal);
         Assert.Contains("```python", utterance.Message, StringComparison.Ordinal);
