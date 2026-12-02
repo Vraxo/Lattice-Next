@@ -1,0 +1,46 @@
+{
+  "protocolVersion": 1,
+  "id": "lattice_run_generated_program",
+  "name": "lattice_run_generated_program",
+  "description": "Ask Lattice to generate a supported Python or JavaScript program, save it after approval, then run it after a separate approval. This client-side capability executes generated code with the current user's permissions.",
+  "command": "python",
+  "arguments": [
+    "main.py"
+  ],
+  "inputs": [
+    {
+      "name": "subject",
+      "description": "The program or artifact requested by the user, such as Pong.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "language",
+      "description": "The supported target language, Python or JavaScript.",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "permissions": [
+    "write"
+  ],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "run {subject:text} in python",
+      "arguments": {
+        "subject": "$subject",
+        "language": "python"
+      },
+      "response": "Execution report: {result}"
+    },
+    {
+      "pattern": "run {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "Execution report: {result}"
+    }
+  ]
+}
