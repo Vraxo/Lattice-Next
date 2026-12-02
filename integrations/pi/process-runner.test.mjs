@@ -85,6 +85,29 @@ test("terminates a program that exceeds its runtime limit", async () => {
   );
 });
 
+test("terminates a running program when its AbortSignal is cancelled", async () => {
+  await withProgram(
+    "import time\\ntime.sleep(10)\\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const controller = new AbortController();
+      const running = runGeneratedProgram(
+        targetPath,
+        workspace,
+        "python",
+        fileName,
+        controller.signal,
+      );
+
+      setTimeout(() => controller.abort(), 100);
+      const report = await running;
+
+      assert.equal(report.status, "cancelled");
+      assert.equal(report.exitCode, null);
+      assert.equal(report.exitCodeText, "unavailable");
+    },
+  );
+});
+
 test("terminates a program and caps captured output", async () => {
   await withProgram(
     "import sys\nsys.stdout.write('x' * 8192)\nsys.stdout.flush()\n",
