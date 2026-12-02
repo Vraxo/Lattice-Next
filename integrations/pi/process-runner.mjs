@@ -18,6 +18,25 @@ function getProgramEnvironment() {
   );
 }
 
+function decodeWithinByteLimit(chunks, maximumBytes) {
+  const decoded = new TextDecoder().decode(Buffer.concat(chunks));
+  let content = "";
+  let usedBytes = 0;
+
+  for (const character of decoded) {
+    const characterBytes = Buffer.byteLength(character, "utf8");
+
+    if (usedBytes + characterBytes > maximumBytes) {
+      break;
+    }
+
+    content += character;
+    usedBytes += characterBytes;
+  }
+
+  return content;
+}
+
 function terminateProcessTree(child) {
   if (!child?.pid) {
     child?.kill("SIGKILL");
@@ -90,8 +109,8 @@ export function runGeneratedProgram(
       clearTimeout(timeout);
       signal?.removeEventListener("abort", onAbort);
 
-      const stdout = new TextDecoder().decode(Buffer.concat(stdoutChunks), { stream: true });
-      const stderr = new TextDecoder().decode(Buffer.concat(stderrChunks), { stream: true });
+      const stdout = decodeWithinByteLimit(stdoutChunks, maxOutputBytes);
+      const stderr = decodeWithinByteLimit(stderrChunks, maxOutputBytes);
 
       resolveResult({
         status,
