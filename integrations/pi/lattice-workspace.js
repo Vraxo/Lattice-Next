@@ -7,7 +7,7 @@ import { basename, dirname, resolve } from "node:path";
 const DEFAULT_SERVER_URL = "http://127.0.0.1:5000";
 const MAX_SOURCE_BYTES = 1024 * 1024;
 const MAX_PROGRAM_RUNTIME_MS = 120_000;
-const MAX_PROGRAM_OUTPUT_BYTES = 2_048;
+const MAX_PROGRAM_OUTPUT_BYTES = 1_024;
 const SAFE_FILE_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/;
 
 function getServerConfiguration() {
