@@ -53,6 +53,12 @@ Natural drawing currently targets `screen`; alternate surfaces can be requested 
 
 The frozen request specifies per-frame movement at a capped frame rate, so no elapsed-time multiplication is invented. Separate tests prove elapsed results can participate in ordinary arithmetic. The generated game implements the requested rules, not additional paddle clamping, menus or unrequested physics.
 
+## Structured generated artifacts
+
+Program-producing utterances expose a `LatticeGeneratedArtifact` alongside their display message. The artifact contains the exact generated source, language identifier, and a suggested filename. The filename stem comes from the resolved semantic task/game identity; the extension comes from the selected generation language pack's optional `fileExtension` metadata. The host can hand this structured output to a client-side file-writing capability without scraping Markdown fences or reconstructing source from presentation text.
+
+The artifact is only a generated proposal. It is not written automatically, does not claim that a file exists, and does not execute the program. A host must choose whether to save it and where, enforce its own workspace/permission policy, and report the actual tool result. The ordinary task message remains available for clients that do not support artifacts.
+
 ## Generic generation mechanism
 
 The selected pack's declarative productions define legal surface sequences. The shared `SequenceGenerator` expands nonterminals and resolves already-prepared bindings under deterministic search limits. It does not filter grammar candidates against request facts, advance semantic collection cursors, interpret effects, or plan operations. Those concerns belong before realization in request interpretation, generic validation, and semantic planning. Keep the sequence expander language- and domain-agnostic; add no second generator for a new programming construct.

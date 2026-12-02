@@ -27,6 +27,10 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
         Assert.Equal(LatticeTurnStatus.Completed, response.Status);
         var generated = Assert.Single(response.Utterances);
         Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, generated.Kind);
+        var artifact = Assert.IsType<LatticeGeneratedArtifact>(generated.GeneratedArtifact);
+        Assert.Equal("pong.py", artifact.SuggestedFileName);
+        Assert.Equal("python", artifact.Language);
+        Assert.Equal(ExtractProgram(generated), artifact.Content);
         Assert.Contains("```python", generated.Message, StringComparison.Ordinal);
         Assert.Contains("def read_game_controls(", generated.Message, StringComparison.Ordinal);
         Assert.Contains("def advance_game_frame(", generated.Message, StringComparison.Ordinal);

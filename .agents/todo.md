@@ -146,3 +146,22 @@ Expose structured, observable runtime outcomes separately from user-facing answe
 **Section exit:** Clients that understand OpenAI-compatible reasoning content can display a deterministic execution trace separately from the answer; clients that ignore the field still receive the ordinary answer.
 
 **Result:** The server emits deterministic trace text from structured runtime outcomes in `reasoning_content`, limited to the latest user turn in each response. Earlier messages are still replayed to reconstruct state, but their trace entries are not repeated. For a message containing both a fact assertion and a question, the user-facing `content` contains only the answer while the fact-storage acknowledgement and evidence summary remain in `reasoning_content`; standalone fact statements retain their acknowledgement. A live Pi run confirmed the collapsible thinking UI. Text/thinking interoperability is verified; a live Pi client-side tool-call round trip remains outstanding.
+
+---
+
+## 8. Make generated programs usable by an agent host
+
+### Goal
+
+Turn knowledge-driven program generation into an observable workspace workflow. Lattice should expose generated source as structured data, let a compatible host save and run it using client-side tools, and then use the returned results to decide whether the request is complete or blocked. Lattice must not write to the user's workspace or execute client tools on its own.
+
+- [x] Expose generated source, language, and a safe suggested filename as a structured artifact alongside the display message.
+- [ ] Convert an explicit save request into a client-side write-tool call using the structured artifact; never infer or overwrite an arbitrary path.
+- [ ] Consume the write result and report success only from the client's actual result.
+- [ ] Add a bounded run/test action with explicit user approval and a working-directory boundary.
+- [ ] Retain structured process exit code, stdout, and stderr as sourced observations.
+- [ ] Evaluate the original goal against the execution result; finish, ask for clarification, or emit a justified next action.
+- [ ] Verify the complete generate → save → run → observe workflow in a live Pi process.
+
+**Current result:** Generated programs now carry a structured artifact with exact source and language-pack-derived file extension metadata. The display message remains unchanged. Saving, execution, and result-driven continuation are intentionally not implied by artifact creation and remain outstanding.
+

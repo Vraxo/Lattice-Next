@@ -23,10 +23,12 @@ internal static class TaskProgramGenerationResponder
         SemanticWorldModel model,
         SemanticWorldModelReasoner reasoner,
         out string message,
-        out ImmutableArray<LatticeEvidence> evidence)
+        out ImmutableArray<LatticeEvidence> evidence,
+        out LatticeGeneratedArtifact? generatedArtifact)
     {
         message = string.Empty;
         evidence = ImmutableArray<LatticeEvidence>.Empty;
+        generatedArtifact = null;
 
         if (request.Scope != "program-generation")
         {
@@ -139,6 +141,10 @@ internal static class TaskProgramGenerationResponder
         }
 
         message = string.Join(Environment.NewLine, messageLines);
+        generatedArtifact = GeneratedArtifactFactory.TryCreate(
+            task.Id,
+            pack,
+            program!.Text);
         evidence = ImmutableArray.Create(new LatticeEvidence(
             LatticeEvidenceKind.Derived,
             LatticeEvidencePolarity.Positive,

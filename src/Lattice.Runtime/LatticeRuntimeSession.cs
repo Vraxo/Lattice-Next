@@ -523,7 +523,8 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             semanticWorldModel,
             semanticWorldModelReasoner,
             out var message,
-            out var evidence))
+            out var evidence,
+            out var generatedArtifact))
         {
             return new LatticeUtteranceResult(
                 LatticeUtteranceResultKind.InformationUnavailable,
@@ -538,7 +539,10 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             SupportingEvidence: evidence.IsDefault
                 ? ImmutableArray<LatticeEvidence>.Empty
                 : evidence,
-            OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty);
+            OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty)
+        {
+            GeneratedArtifact = generatedArtifact
+        };
     }
 
 

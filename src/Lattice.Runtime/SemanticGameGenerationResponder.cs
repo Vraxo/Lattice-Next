@@ -78,7 +78,13 @@ internal static class SemanticGameGenerationResponder
             $"## {profile.Game.Label}\n### Script\n{fence}{pack.Language}\n{source}\n{fence}",
             "semantic-game-profile-and-requirements",
             SupportingEvidence: ImmutableArray<LatticeEvidence>.Empty,
-            OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty);
+            OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty)
+        {
+            GeneratedArtifact = GeneratedArtifactFactory.TryCreate(
+                profile.Game.Id,
+                pack,
+                source)
+        };
         return true;
     }
 

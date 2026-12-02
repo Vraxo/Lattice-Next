@@ -13,6 +13,7 @@ internal static class GenerationLanguagePackValidator
         if (pack is null ||
             pack.FormatVersion != 1 ||
             !IsIdentifier(pack.Language) ||
+            (pack.FileExtension is not null && !IsValidFileExtension(pack.FileExtension)) ||
             !IsIdentifier(pack.StartSymbol) ||
             pack.Productions.IsDefaultOrEmpty ||
             pack.Productions.Length > 128 ||
@@ -661,6 +662,10 @@ internal static class GenerationLanguagePackValidator
 
         return true;
     }
+
+    private static bool IsValidFileExtension(string value) =>
+        value.Length is > 0 and <= 16 &&
+        value.All(char.IsAsciiLetterOrDigit);
 
     private static bool IsCapabilityIdentifier(string? value)
     {

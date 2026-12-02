@@ -1,5 +1,6 @@
 formatVersion: 1
 language: javascript
+fileExtension: js
 startSymbol: program
 productions[16]:
   - head: program

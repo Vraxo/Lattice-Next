@@ -1,5 +1,6 @@
 formatVersion: 1
 language: python
+fileExtension: py
 startSymbol: program
 productions[115]:
   - head: program
