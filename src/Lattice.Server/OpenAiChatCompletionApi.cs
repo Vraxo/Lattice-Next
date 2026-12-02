@@ -124,7 +124,6 @@ internal static class OpenAiChatCompletionApi
 
         await using var session = await sessions.CreateAsync(cancellationToken);
         LatticeTurnResult? lastTurn = null;
-        var turnHistory = new List<LatticeTurnResult>();
 
         foreach (var message in request.Messages)
         {
@@ -138,7 +137,6 @@ internal static class OpenAiChatCompletionApi
                 }
 
                 lastTurn = await session.SubmitAsync(userInput, cancellationToken);
-                turnHistory.Add(lastTurn);
 
                 if (!lastTurn.IsSuccess)
                 {
@@ -180,7 +178,7 @@ internal static class OpenAiChatCompletionApi
         }
 
         var content = FormatResponse(lastTurn);
-        var reasoning = FormatExecutionTrace(turnHistory);
+        var reasoning = FormatExecutionTrace(lastTurn);
 
         if (request.Stream)
         {
@@ -615,11 +613,14 @@ internal static class OpenAiChatCompletionApi
             _ => false
         };
 
-    private static string FormatExecutionTrace(IReadOnlyList<LatticeTurnResult> turns)
+    private static string FormatExecutionTrace(LatticeTurnResult? turn)
     {
-        var entries = turns
-            .Where(turn => turn.IsSuccess)
-            .SelectMany(turn => turn.Utterances)
+        if (turn is null || !turn.IsSuccess)
+        {
+            return string.Empty;
+        }
+
+        var entries = turn.Utterances
             .Select(FormatExecutionTraceEntry)
             .Where(entry => !string.IsNullOrWhiteSpace(entry));
 

@@ -54,9 +54,47 @@ public sealed class OpenAiChatCompletionTests
         var reasoning = message.GetProperty("reasoning_content").GetString();
 
         Assert.Equal("Yes.", content);
-        Assert.Contains("Stored fact: dog(fido)", reasoning);
+        Assert.DoesNotContain("Stored fact:", reasoning);
         Assert.Contains("supporting: 1", reasoning);
         Assert.Equal("chat.completion", document.RootElement.GetProperty("object").GetString());
+    }
+
+    [Fact]
+    public async Task Chat_completions_only_include_the_latest_turn_in_reasoning_when_history_is_replayed()
+    {
+        await using var app = CreateApp();
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "Fido is a dog. Is Fido a dog?" },
+                    new { role = "assistant", content = "Yes." },
+                    new { role = "user", content = "Fido is a dog. Is Fido a dog?" },
+                    new { role = "assistant", content = "Yes." },
+                    new { role = "user", content = "Fido is a dog. Is Fido a dog?" }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var message = document.RootElement.GetProperty("choices")[0].GetProperty("message");
+        var content = message.GetProperty("content").GetString();
+        var reasoning = message.GetProperty("reasoning_content").GetString();
+
+        Assert.Equal("Yes.", content);
+        Assert.Equal(
+            1,
+            reasoning!.Split("Stored fact: dog(fido)", StringSplitOptions.None).Length - 1);
+        Assert.Equal(
+            1,
+            reasoning.Split("Evaluated the question against available evidence", StringSplitOptions.None).Length - 1);
+        Assert.Contains("supporting: 1", reasoning);
     }
 
     [Fact]
@@ -141,7 +179,8 @@ public sealed class OpenAiChatCompletionTests
         Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
         Assert.Contains("data: [DONE]", content);
         Assert.Contains("\"reasoning_content\":", content);
-        Assert.Contains("Stored fact: dog(fido)", content);
+        Assert.DoesNotContain("Stored fact: dog(fido)", content);
+        Assert.Contains("supporting: 1", content);
         Assert.Contains("Yes.", content);
     }
 
