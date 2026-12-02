@@ -87,7 +87,7 @@ test("terminates a program that exceeds its runtime limit", async () => {
 
 test("terminates a running program when its AbortSignal is cancelled", async () => {
   await withProgram(
-    "import time\\ntime.sleep(10)\\n",
+    "import time\ntime.sleep(10)\n",
     async ({ workspace, targetPath, fileName }) => {
       const controller = new AbortController();
       const running = runGeneratedProgram(
