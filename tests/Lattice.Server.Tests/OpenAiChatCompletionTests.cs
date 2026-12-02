@@ -488,6 +488,51 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Pi_run_generated_program_tool_does_not_intercept_unsupported_languages()
+    {
+        using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Run a poem in English." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_run_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
+        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    [Fact]
     public async Task Chat_completions_return_a_function_tool_call_for_a_matching_manifest_intent()
     {
         using var toolDirectory = new TemporaryToolDirectory();
