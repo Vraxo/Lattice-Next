@@ -125,11 +125,11 @@ export function runGeneratedProgram(
       const retained = buffer.subarray(0, remaining);
 
       if (stream === "stdout") {
-        stdoutChunks.push(retained);
+        if (retained.length > 0) stdoutChunks.push(retained);
         stdoutBytes += retained.length;
         if (buffer.length > remaining) stdoutTruncated = true;
       } else {
-        stderrChunks.push(retained);
+        if (retained.length > 0) stderrChunks.push(retained);
         stderrBytes += retained.length;
         if (buffer.length > remaining) stderrTruncated = true;
       }
