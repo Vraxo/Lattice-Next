@@ -77,6 +77,34 @@
       "attribute": "duration-milliseconds",
       "type": "number",
       "freshnessSeconds": 300
+    },
+    {
+      "property": "processOutcome",
+      "subject": "generated-program-run",
+      "attribute": "process-outcome",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "goalAssessment",
+      "subject": "generated-program-run",
+      "attribute": "goal-assessment",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "nextAction",
+      "subject": "generated-program-run",
+      "attribute": "next-action",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "outcomeExplanation",
+      "subject": "generated-program-run",
+      "attribute": "outcome-explanation",
+      "type": "string",
+      "freshnessSeconds": 300
     }
   ]
 }
