@@ -32,7 +32,52 @@
         "subject": "$subject",
         "language": "python"
       },
-      "response": "Execution report: {result}"
+      "response": "Execution report: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "exited",
+            "exitCodeText": "0"
+          },
+          "response": "Program execution succeeded. Execution report: {result}"
+        },
+        {
+          "when": {
+            "status": "exited"
+          },
+          "response": "Program exited, but its exit code was non-zero or unavailable. Execution report: {result}"
+        },
+        {
+          "when": {
+            "status": "timed-out"
+          },
+          "response": "Program exceeded the execution time limit and was terminated. Execution report: {result}"
+        },
+        {
+          "when": {
+            "status": "output-limit"
+          },
+          "response": "Program exceeded the output limit and was terminated. Execution report: {result}"
+        },
+        {
+          "when": {
+            "status": "spawn-error"
+          },
+          "response": "The program could not be started by the selected interpreter. Execution report: {result}"
+        },
+        {
+          "when": {
+            "status": "cancelled"
+          },
+          "response": "Program execution was cancelled. Execution report: {result}"
+        },
+        {
+          "when": {
+            "status": "saved-not-run"
+          },
+          "response": "The program was saved, but execution was not approved. Execution report: {result}"
+        }
+      ]
     }
   ],
   "observationBindings": [
