@@ -484,14 +484,95 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
             pair => FormatValue(pair.Value),
             StringComparer.Ordinal);
         values["result"] = FormatObservation(observation.Content);
+        var responseTemplate = SelectResponseTemplate(definition, observation.Content);
 
         return Regex.Replace(
-            definition.ResponseTemplate,
+            responseTemplate,
             @"\{(?<name>[A-Za-z][A-Za-z0-9_]*)\}",
             match => values.TryGetValue(match.Groups["name"].Value, out var value)
                 ? value
                 : match.Value,
             RegexOptions.CultureInvariant);
+    }
+
+    private static string SelectResponseTemplate(
+        ToolIntentDefinition definition,
+        string observationContent)
+    {
+        if (definition.ResponseCases.IsDefaultOrEmpty)
+        {
+            return definition.ResponseTemplate;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(
+                observationContent,
+                new JsonDocumentOptions { MaxDepth = 4 });
+
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return definition.ResponseTemplate;
+            }
+
+            var matchingCases = definition.ResponseCases
+                .Where(responseCase => responseCase.Conditions.All(condition =>
+                    TryGetScalarValue(
+                        document.RootElement,
+                        condition.Key,
+                        out var actualValue) &&
+                    string.Equals(actualValue, condition.Value, StringComparison.Ordinal)))
+                .ToArray();
+
+            if (matchingCases.Length == 0)
+            {
+                return definition.ResponseTemplate;
+            }
+
+            var specificity = matchingCases.Max(responseCase => responseCase.Conditions.Count);
+            var mostSpecific = matchingCases
+                .Where(responseCase => responseCase.Conditions.Count == specificity)
+                .ToArray();
+
+            return mostSpecific.Length == 1
+                ? mostSpecific[0].ResponseTemplate
+                : definition.ResponseTemplate;
+        }
+        catch (JsonException)
+        {
+            return definition.ResponseTemplate;
+        }
+    }
+
+    private static bool TryGetScalarValue(
+        JsonElement observation,
+        string propertyName,
+        out string value)
+    {
+        value = string.Empty;
+
+        if (!observation.TryGetProperty(propertyName, out var property))
+        {
+            return false;
+        }
+
+        switch (property.ValueKind)
+        {
+            case JsonValueKind.String:
+                value = property.GetString() ?? string.Empty;
+                return true;
+            case JsonValueKind.Number:
+                value = property.GetRawText();
+                return true;
+            case JsonValueKind.True:
+                value = "true";
+                return true;
+            case JsonValueKind.False:
+                value = "false";
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static string FormatObservation(string content)
