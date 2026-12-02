@@ -234,7 +234,7 @@ public sealed class OpenAiChatCompletionTests
         using var arguments = JsonDocument.Parse(
             toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
         Assert.Equal("Pong", arguments.RootElement.GetProperty("subject").GetString());
-        Assert.Equal("Python", arguments.RootElement.GetProperty("language").GetString());
+        Assert.Equal("python", arguments.RootElement.GetProperty("language").GetString());
 
         using var followUpResponse = await http.PostAsJsonAsync(
             "/v1/chat/completions",
@@ -287,6 +287,51 @@ public sealed class OpenAiChatCompletionTests
             followUpChoice.GetProperty("message").GetProperty("content").GetString());
         Assert.False(
             followUpChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    [Fact]
+    public async Task Pi_generated_program_tool_does_not_intercept_unsupported_languages_or_ordinary_writing()
+    {
+        using var toolDirectory = new TemporaryPiGeneratedProgramToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Write a poem in English." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_save_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
+        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
     }
 
     [Fact]
@@ -1250,8 +1295,13 @@ public sealed class OpenAiChatCompletionTests
                   "clientOnly": true,
                   "intents": [
                     {
-                      "pattern": "write {subject:text} in {language:word}",
-                      "arguments": { "subject": "$subject", "language": "$language" },
+                      "pattern": "write {subject:text} in python",
+                      "arguments": { "subject": "$subject", "language": "python" },
+                      "response": "The client reported: {result}."
+                    },
+                    {
+                      "pattern": "write {subject:text} in javascript",
+                      "arguments": { "subject": "$subject", "language": "javascript" },
                       "response": "The client reported: {result}."
                     }
                   ]
