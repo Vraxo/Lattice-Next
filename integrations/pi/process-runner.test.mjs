@@ -251,6 +251,11 @@ const outcomeCases = [
     expected: ["cancelled", "unverified", "await-user-direction"],
   },
   {
+    name: "invalid Python syntax",
+    report: { status: "syntax-error" },
+    expected: ["not-started", "unverified", "repair-syntax"],
+  },
+  {
     name: "process launch error",
     report: { status: "spawn-error" },
     expected: ["launch-failed", "unverified", "inspect-launch-error"],
