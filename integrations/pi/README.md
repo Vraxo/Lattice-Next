@@ -30,6 +30,7 @@ $extensionDirectory = Join-Path $env:USERPROFILE ".pi\agent\extensions"
 New-Item -ItemType Directory -Force $extensionDirectory | Out-Null
 Copy-Item ".\integrations\pi\lattice-workspace.js" (Join-Path $extensionDirectory "lattice-workspace.js") -Force
 Copy-Item ".\integrations\pi\process-runner.mjs" (Join-Path $extensionDirectory "process-runner.mjs") -Force
+Copy-Item ".\integrations\pi\process-runner.mjs" (Join-Path $extensionDirectory "process-runner.mjs") -Force
 ```
 
 On Linux or macOS, copy both files into `~/.pi/agent/extensions/`:
