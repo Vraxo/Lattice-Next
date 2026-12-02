@@ -6,10 +6,13 @@ using Lattice.Core.Tools;
 namespace Lattice.Runtime;
 
 /// <summary>
-/// Admits explicitly mapped, fresh observations whose typed values match the active objective.
+/// Retains bounded, fresh, explicitly mapped observations separately from trusted knowledge.
+/// Matching observations may also be admitted as evidence for the active objective.
 /// </summary>
 internal sealed class ToolObservationSemanticEvidenceRegistrar
 {
+    private const int MaximumRetainedObservations = 256;
+    private readonly List<ToolObservationSemanticEvidence> observations = [];
     private readonly KnowledgeBase knowledgeBase;
     private readonly ObjectiveEvaluator objectiveEvaluator;
     private readonly Func<ObjectiveFormula?> getActiveObjective;
@@ -27,22 +30,71 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
     public void Add(ImmutableArray<ToolObservationSemanticEvidence> evidence)
     {
         var objective = getActiveObjective();
-
-        if (objective is null)
-        {
-            return;
-        }
+        var now = DateTimeOffset.UtcNow;
 
         foreach (var item in evidence)
         {
-            if (item is null)
+            if (item is null || !IsValid(item, now))
             {
                 continue;
             }
 
-            Add(item, objective);
+            observations.RemoveAll(existing =>
+                string.Equals(existing.Subject, item.Subject, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(existing.AttributeName, item.AttributeName, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(existing.Source.SourceId, item.Source.SourceId, StringComparison.Ordinal));
+
+            observations.Add(item);
+
+            if (observations.Count > MaximumRetainedObservations)
+            {
+                observations.RemoveAt(0);
+            }
+
+            if (objective is not null)
+            {
+                AddToObjective(item, objective);
+            }
         }
+
+        observations.RemoveAll(item => item.FreshUntil <= now);
     }
+
+    public ImmutableArray<ToolObservationSemanticEvidence> GetCurrent(
+        string subject,
+        string attributeName)
+    {
+        var now = DateTimeOffset.UtcNow;
+        observations.RemoveAll(item => item.FreshUntil <= now);
+
+        return observations
+            .Where(item =>
+                string.Equals(item.Subject, subject, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(item.AttributeName, attributeName, StringComparison.OrdinalIgnoreCase) &&
+                item.FreshUntil > now)
+            .OrderByDescending(item => item.RetrievedAt)
+            .ToImmutableArray();
+    }
+
+    private static bool IsValid(ToolObservationSemanticEvidence evidence, DateTimeOffset now) =>
+        evidence.Source is not null &&
+        TryCreateObjectiveValue(evidence, out _) &&
+        !string.IsNullOrWhiteSpace(evidence.Subject) &&
+        evidence.Subject.Length <= 256 &&
+        !string.IsNullOrWhiteSpace(evidence.AttributeName) &&
+        evidence.AttributeName.Length <= 64 &&
+        evidence.RetrievedAt != default &&
+        evidence.RetrievedAt <= now.AddMinutes(5) &&
+        evidence.FreshUntil > now &&
+        evidence.FreshUntil > evidence.RetrievedAt &&
+        !string.IsNullOrWhiteSpace(evidence.ToolId) &&
+        evidence.ToolId.Length <= 128 &&
+        evidence.ToolCallId?.Length <= 256 &&
+        evidence.FunctionName?.Length <= 128 &&
+        evidence.Source.Kind == KnowledgeSourceKind.ExternalObservation &&
+        !string.IsNullOrWhiteSpace(evidence.Source.SourceText) &&
+        evidence.Source.SourceText.Length <= 4000 &&
+        !string.IsNullOrWhiteSpace(evidence.Source.SourceId);
 
     private static bool TryCreateObjectiveValue(
         ToolObservationSemanticEvidence evidence,
@@ -77,7 +129,8 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
         if (evidence.Value is decimal amount &&
             amount >= 0m &&
             !string.IsNullOrWhiteSpace(evidence.CurrencySymbol) &&
-            evidence.CurrencySymbol.Length <= 8)
+            evidence.CurrencySymbol.Length <= 8 &&
+            evidence.Unit is null)
         {
             value = new ObjectiveMoneyValue(amount, evidence.CurrencySymbol);
             return true;
@@ -86,28 +139,9 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
         return false;
     }
 
-    private void Add(ToolObservationSemanticEvidence evidence, ObjectiveFormula objective)
+    private void AddToObjective(ToolObservationSemanticEvidence evidence, ObjectiveFormula objective)
     {
-        var now = DateTimeOffset.UtcNow;
-
-        if (evidence.Source is null ||
-            !TryCreateObjectiveValue(evidence, out var objectiveValue) ||
-            string.IsNullOrWhiteSpace(evidence.Subject) ||
-            evidence.Subject.Length > 256 ||
-            string.IsNullOrWhiteSpace(evidence.AttributeName) ||
-            evidence.AttributeName.Length > 64 ||
-            evidence.RetrievedAt == default ||
-            evidence.RetrievedAt > now.AddMinutes(5) ||
-            evidence.FreshUntil <= now ||
-            evidence.FreshUntil <= evidence.RetrievedAt ||
-            string.IsNullOrWhiteSpace(evidence.ToolId) ||
-            evidence.ToolId.Length > 128 ||
-            (evidence.ToolCallId?.Length > 256) ||
-            (evidence.FunctionName?.Length > 128) ||
-            evidence.Source.Kind != KnowledgeSourceKind.ExternalObservation ||
-            string.IsNullOrWhiteSpace(evidence.Source.SourceText) ||
-            evidence.Source.SourceText.Length > 4000 ||
-            string.IsNullOrWhiteSpace(evidence.Source.SourceId))
+        if (!TryCreateObjectiveValue(evidence, out var objectiveValue))
         {
             return;
         }
