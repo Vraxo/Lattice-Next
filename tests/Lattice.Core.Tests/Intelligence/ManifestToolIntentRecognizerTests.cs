@@ -204,6 +204,50 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.StartsWith("Execution report:", unrecognized, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Uses_the_default_response_when_equally_specific_cases_are_ambiguous()
+    {
+        var definition = new ToolIntentDefinition(
+            "run {subject:text} in python",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "subject",
+                new ToolIntentBinding("subject", null)),
+            "Default execution report: {result}")
+        {
+            ResponseCases = ImmutableArray.Create(
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty
+                        .Add("status", "exited")
+                        .Add("exitCodeText", "0"),
+                    "Success response: {result}"),
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty
+                        .Add("status", "exited")
+                        .Add("stdout", "ok"),
+                    "Alternate response: {result}"))
+        };
+        var descriptor = new ToolDescriptor(
+            "program-runner",
+            "Program runner",
+            "Runs a generated program.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("subject", "Program subject.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(definition));
+        var resolver = new ToolIntentResolver(
+        [
+            new ManifestToolIntentRecognizer(descriptor, definition)
+        ]);
+        var resolution = resolver.Resolve("Run Pong in Python.");
+
+        Assert.True(resolution.IsResolved);
+        Assert.StartsWith(
+            "Default execution report:",
+            resolution.Intent!.FormatResponse(new ToolObservation(
+                "program-runner",
+                """{"status":"exited","exitCodeText":"0","stdout":"ok"}""")),
+            StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("36", "36")]
     [InlineData("-12.5", "-12.5")]
