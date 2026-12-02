@@ -64,7 +64,20 @@ public sealed record LatticeUtteranceResult(
     LatticeTruthValue? TruthValue = null,
     LatticeReferenceStatus? ReferenceStatus = null,
     ImmutableArray<LatticeEvidence> SupportingEvidence = default,
-    ImmutableArray<LatticeEvidence> OpposingEvidence = default);
+    ImmutableArray<LatticeEvidence> OpposingEvidence = default)
+{
+    /// <summary>
+    /// Structured source output produced by a supported generation task. The message remains suitable for
+    /// display; hosts can use this artifact to hand the exact source to a client-side file-writing tool.
+    /// </summary>
+    public LatticeGeneratedArtifact? GeneratedArtifact { get; init; }
+}
+
+/// <summary>A generated source file before it is written to a user's workspace.</summary>
+public sealed record LatticeGeneratedArtifact(
+    string SuggestedFileName,
+    string Language,
+    string Content);
 
 public enum LatticeEvidenceKind
 {
