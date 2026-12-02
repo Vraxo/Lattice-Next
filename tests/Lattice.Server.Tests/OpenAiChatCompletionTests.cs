@@ -1582,6 +1582,7 @@ public sealed class OpenAiChatCompletionTests
                   "clientOnly": true,
                   "observationBindings": [
                     { "property": "status", "subject": "generated-program-run", "attribute": "execution-status", "type": "string", "freshnessSeconds": 300 },
+                    { "property": "fileName", "subject": "generated-program-run", "attribute": "file-name", "type": "string", "freshnessSeconds": 300 },
                     { "property": "exitCodeText", "subject": "generated-program-run", "attribute": "exit-code-text", "type": "string", "freshnessSeconds": 300 },
                     { "property": "stdout", "subject": "generated-program-run", "attribute": "standard-output", "type": "string", "freshnessSeconds": 300 },
                     { "property": "stderr", "subject": "generated-program-run", "attribute": "standard-error", "type": "string", "freshnessSeconds": 300 },
