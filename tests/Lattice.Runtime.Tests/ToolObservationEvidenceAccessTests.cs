@@ -69,5 +69,60 @@ public sealed class ToolObservationEvidenceAccessTests
             "opening-hours",
             TestContext.Current.CancellationToken);
         Assert.Empty(otherAttribute);
+
+        var answer = await evidenceSession.AnswerToolObservationQuestionAsync(
+            "Quiet Park",
+            "transport-mode",
+            TestContext.Current.CancellationToken);
+        Assert.Equal(LatticeToolObservationAnswerStatus.Answered, answer.Status);
+        Assert.Equal("walking", answer.Value);
+        Assert.Equal("call_park_1", Assert.Single(answer.Evidence).ToolCallId);
+    }
+
+    [Fact]
+    public async Task Reports_conflicting_current_observations_as_ambiguous()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        var descriptor = new ToolDescriptor(
+            "park.lookup",
+            "Park lookup",
+            "Returns a park's transport mode.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "mode",
+                    "Quiet Park",
+                    "transport-mode",
+                    ToolObservationValueType.String,
+                    900)
+            ]);
+
+        foreach (var (value, callId) in new[] { ("walking", "call_1"), ("cycling", "call_2") })
+        {
+            var observation = new ToolObservation(
+                "park.lookup",
+                $"""{"mode":"{{value}}"}""",
+                callId,
+                "lookup_park");
+            Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+                observation,
+                descriptor,
+                out var evidence));
+            await evidenceSession.AddToolObservationEvidenceAsync(
+                evidence,
+                TestContext.Current.CancellationToken);
+        }
+
+        var answer = await evidenceSession.AnswerToolObservationQuestionAsync(
+            "Quiet Park",
+            "transport-mode",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(LatticeToolObservationAnswerStatus.Ambiguous, answer.Status);
+        Assert.Null(answer.Value);
+        Assert.Equal(2, answer.Evidence.Length);
     }
 }
