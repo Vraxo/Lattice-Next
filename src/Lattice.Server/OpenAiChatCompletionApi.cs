@@ -69,7 +69,7 @@ internal static class OpenAiChatCompletionApi
         var completionId = $"chatcmpl-{Guid.NewGuid():N}";
         var created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var model = string.IsNullOrWhiteSpace(request.Model) ? DefaultModel : request.Model;
-        var toolCall = TryCreateToolCall(
+        var toolCalls = TryCreateToolCalls(
             request,
             tools,
             userMessages[^1],
@@ -81,7 +81,7 @@ internal static class OpenAiChatCompletionApi
             return OpenAiError.BadRequest(toolChoiceError);
         }
 
-        if (toolCall is not null)
+        if (toolCalls is { Count: > 0 })
         {
             if (request.Stream)
             {
@@ -90,7 +90,7 @@ internal static class OpenAiChatCompletionApi
                     completionId,
                     created,
                     model,
-                    toolCall,
+                    toolCalls,
                     cancellationToken);
                 return Results.Empty;
             }
@@ -110,7 +110,7 @@ internal static class OpenAiChatCompletionApi
                         {
                             role = "assistant",
                             content = (string?)null,
-                            tool_calls = new[] { toolCall }
+                            tool_calls = toolCalls
                         },
                         finish_reason = "tool_calls"
                     }
@@ -298,7 +298,7 @@ internal static class OpenAiChatCompletionApi
         return true;
     }
 
-    private static OpenAiFunctionToolCall? TryCreateToolCall(
+    private static IReadOnlyList<OpenAiFunctionToolCall>? TryCreateToolCalls(
         OpenAiChatCompletionRequest request,
         LatticeServerToolRegistry tools,
         string input,
@@ -332,56 +332,75 @@ internal static class OpenAiChatCompletionApi
             return null;
         }
 
-        var resolution = tools.Resolve(input, latestObservation);
+        // Only explicit separators establish independent requests. Conjunctions and
+        // other natural-language phrasing remain a single intent and are never guessed apart.
+        var clauses = input
+            .Split([';', '\\r', '\\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
-        if (!resolution.IsResolved || resolution.Intent is null)
+        if (clauses.Length == 0)
         {
-            if (requiresTool)
+            return null;
+        }
+
+        var calls = new List<OpenAiFunctionToolCall>(clauses.Length);
+
+        foreach (var clause in clauses)
+        {
+            var resolution = tools.Resolve(clause, latestObservation);
+
+            if (!resolution.IsResolved || resolution.Intent is null)
             {
-                error = "tool_choice requires a function, but no matching manifest intent was recognized.";
+                if (requiresTool)
+                {
+                    error = resolution.Status == Lattice.Core.Intelligence.ToolIntentResolutionStatus.Ambiguous
+                        ? "tool_choice requires an unambiguous intent for every explicitly separated request."
+                        : "tool_choice requires a matching manifest intent for every explicitly separated request.";
+                }
+
+                return null;
             }
 
-            return null;
-        }
+            var descriptor = tools.GetDescriptor(resolution.Intent.ToolId);
 
-        var descriptor = tools.GetDescriptor(resolution.Intent.ToolId);
-
-        if (descriptor is null)
-        {
-            if (requiresTool)
+            if (descriptor is null)
             {
-                error = "The recognized tool is not available.";
+                if (requiresTool)
+                {
+                    error = "The recognized tool is not available.";
+                }
+
+                return null;
             }
 
-            return null;
-        }
-
-        if (forcedFunctionName is not null &&
-            !string.Equals(forcedFunctionName, descriptor.Id, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(forcedFunctionName, descriptor.Name, StringComparison.OrdinalIgnoreCase))
-        {
-            error = "The recognized intent does not match the function required by tool_choice.";
-            return null;
-        }
-
-        if (!TryGetAdvertisedFunctionName(
-            request.Tools,
-            descriptor,
-            resolution.Intent.ArgumentsJson,
-            out var functionName))
-        {
-            if (requiresTool)
+            if (forcedFunctionName is not null &&
+                !string.Equals(forcedFunctionName, descriptor.Id, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(forcedFunctionName, descriptor.Name, StringComparison.OrdinalIgnoreCase))
             {
-                error = "The required function was not advertised with a compatible parameter schema.";
+                error = "A recognized intent does not match the function required by tool_choice.";
+                return null;
             }
 
-            return null;
+            if (!TryGetAdvertisedFunctionName(
+                request.Tools,
+                descriptor,
+                resolution.Intent.ArgumentsJson,
+                out var functionName))
+            {
+                if (requiresTool)
+                {
+                    error = "Every recognized function must be advertised with a compatible parameter schema.";
+                }
+
+                return null;
+            }
+
+            calls.Add(new OpenAiFunctionToolCall(
+                $"call_{Guid.NewGuid():N}",
+                "function",
+                new OpenAiFunctionCall(functionName, resolution.Intent.ArgumentsJson)));
         }
 
-        return new OpenAiFunctionToolCall(
-            $"call_{Guid.NewGuid():N}",
-            "function",
-            new OpenAiFunctionCall(functionName, resolution.Intent.ArgumentsJson));
+        return calls;
     }
 
     private static bool TryGetToolChoice(
@@ -717,7 +736,7 @@ internal static class OpenAiChatCompletionApi
         string completionId,
         long created,
         string model,
-        OpenAiFunctionToolCall toolCall,
+        IReadOnlyList<OpenAiFunctionToolCall> toolCalls,
         CancellationToken cancellationToken)
     {
         PrepareStream(context);
@@ -757,20 +776,17 @@ internal static class OpenAiChatCompletionApi
                         index = 0,
                         delta = new
                         {
-                            tool_calls = new[]
+                            tool_calls = toolCalls.Select((toolCall, index) => new
                             {
-                                new
+                                index,
+                                id = toolCall.Id,
+                                type = toolCall.Type,
+                                function = new
                                 {
-                                    index = 0,
-                                    id = toolCall.Id,
-                                    type = toolCall.Type,
-                                    function = new
-                                    {
-                                        name = toolCall.Function.Name,
-                                        arguments = toolCall.Function.Arguments
-                                    }
+                                    name = toolCall.Function.Name,
+                                    arguments = toolCall.Function.Arguments
                                 }
-                            }
+                            }).ToArray()
                         },
                         finish_reason = (string?)null
                     }
