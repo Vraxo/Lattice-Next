@@ -56,7 +56,7 @@ Add this provider entry (merge it into an existing `providers` object rather tha
         {
           "id": "lattice-next",
           "name": "Lattice Next",
-          "reasoning": false,
+          "reasoning": true,
           "input": ["text"],
           "cost": {
             "input": 0,
@@ -75,7 +75,7 @@ Add this provider entry (merge it into an existing `providers` object rather tha
 
 The `contextWindow` and `maxTokens` values are conservative Pi catalog metadata; Lattice does not enforce token-based limits. The local placeholder key makes the custom model available in Pi. With no server key configured, Lattice ignores the Authorization header and enforces loopback-only access. If the server is configured with `LATTICE_SERVER_API_KEY`, replace `apiKey` with `"$LATTICE_SERVER_API_KEY"`, set that environment variable in the process that launches Pi, and use an HTTPS `baseUrl` for remote access.
 
-Restart Pi or open its `/model` picker to reload the model configuration, then select **Lattice Next**. The compatibility flags above reflect the current endpoint: it does not implement reasoning-effort or store parameters and does not report token usage in streaming responses.
+Restart Pi or open its `/model` picker to reload the model configuration, then select **Lattice Next**. The model is marked as reasoning-capable so Pi displays its collapsible thinking section. This does not enable a reasoning-effort control: the trace is generated deterministically from structured runtime results, not from a language model.
 
 ## What works in Pi
 
@@ -105,7 +105,9 @@ Each Chat Completions request creates a fresh Lattice session and replays the su
 
 A user message can explicitly separate independent requests with semicolons or newlines. Each clause must independently resolve to one advertised manifest intent. If any clause is unresolved or ambiguous, Lattice emits no calls for the set. It deliberately does not split conjunctions such as `and`.
 
-Streaming uses SSE and includes completed response content or complete tool-call objects. It does not stream incremental reasoning or generated tokens. Streamed tool calls include stable zero-based indexes and unique call IDs. Token usage is not reported. The Responses API, image input, model-generated reasoning, and general-purpose natural-language generation are not implemented.
+Successful assistant responses include a separate `reasoning_content` field containing a deterministic execution trace, while `content` remains the user-facing answer. The trace is assembled from structured turn results across the replayed conversation; for example, a stored fact appears as `Stored fact: dog(fido)`, followed by a compact description of the evidence used to answer the question. It is not a private chain-of-thought transcript and does not expose unrecorded internal deliberation.
+
+Streaming emits the same trace in a `reasoning_content` delta before the final `content` delta, using the OpenAI-compatible SSE shape that Pi recognizes as a collapsible thinking block. Tool-call responses also include a short trace identifying the resolved manifest function(s). Streamed tool calls include stable zero-based indexes and unique call IDs. Token usage is not reported. The Responses API, image input, model-generated natural-language reasoning, and general-purpose natural-language generation are not implemented.
 
 ## Compatibility status
 
