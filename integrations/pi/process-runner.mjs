@@ -77,8 +77,10 @@ export function runGeneratedProgram(
     let timeout;
     let settled = false;
     let terminationReason = null;
-    let stdout = "";
-    let stderr = "";
+    const stdoutChunks = [];
+    const stderrChunks = [];
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
     let stdoutTruncated = false;
     let stderrTruncated = false;
 
@@ -87,6 +89,9 @@ export function runGeneratedProgram(
       settled = true;
       clearTimeout(timeout);
       signal?.removeEventListener("abort", onAbort);
+
+      const stdout = new TextDecoder().decode(Buffer.concat(stdoutChunks), { stream: true });
+      const stderr = new TextDecoder().decode(Buffer.concat(stderrChunks), { stream: true });
 
       resolveResult({
         status,
@@ -115,16 +120,17 @@ export function runGeneratedProgram(
 
     const appendOutput = (stream, chunk) => {
       const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      const current = stream === "stdout" ? stdout : stderr;
-      const usedBytes = Buffer.byteLength(current, "utf8");
+      const usedBytes = stream === "stdout" ? stdoutBytes : stderrBytes;
       const remaining = Math.max(0, maxOutputBytes - usedBytes);
-      const retained = buffer.subarray(0, remaining).toString("utf8");
+      const retained = buffer.subarray(0, remaining);
 
       if (stream === "stdout") {
-        stdout += retained;
+        stdoutChunks.push(retained);
+        stdoutBytes += retained.length;
         if (buffer.length > remaining) stdoutTruncated = true;
       } else {
-        stderr += retained;
+        stderrChunks.push(retained);
+        stderrBytes += retained.length;
         if (buffer.length > remaining) stderrTruncated = true;
       }
 
