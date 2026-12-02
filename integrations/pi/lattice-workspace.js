@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
 import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { getProgramInterpreter, runGeneratedProgram } from "./process-runner.mjs";
 import { open, unlink } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 
@@ -185,158 +185,6 @@ async function saveGeneratedArtifact(subject, language, signal, ctx) {
   return { status: "saved", artifact, fileName, sizeBytes, workspace, targetPath };
 }
 
-function getInterpreter(language) {
-  if (language.trim().toLowerCase() !== "python") {
-    throw new Error("This integration currently runs Python programs only.");
-  }
-
-  return "python";
-}
-
-function terminateProcessTree(child) {
-  if (!child?.pid) {
-    child?.kill("SIGKILL");
-    return;
-  }
-
-  if (process.platform === "win32") {
-    try {
-      const killer = spawn(
-        "taskkill",
-        ["/PID", String(child.pid), "/T", "/F"],
-        { shell: false, windowsHide: true, stdio: "ignore" },
-      );
-      killer.once("error", () => child.kill("SIGKILL"));
-      killer.once("close", (code) => {
-        if (code !== 0) child.kill("SIGKILL");
-      });
-      killer.unref();
-    } catch {
-      child.kill("SIGKILL");
-    }
-
-    return;
-  }
-
-  try {
-    process.kill(-child.pid, "SIGKILL");
-  } catch {
-    child.kill("SIGKILL");
-  }
-}
-
-function getProgramEnvironment() {
-  const sensitiveName = /(?:API[_-]?KEY|ACCESS[_-]?KEY|(?:^|[_-])KEY(?:$|[_-])|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|SESSION)/i;
-  return Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !sensitiveName.test(name)),
-  );
-}
-
-function runGeneratedProgram(targetPath, workspace, language, fileName, signal) {
-  const interpreter = getInterpreter(language);
-
-  return new Promise((resolveResult) => {
-    const startedAt = Date.now();
-    let child;
-    let timeout;
-    let settled = false;
-    let terminationReason = null;
-    let stdout = "";
-    let stderr = "";
-    let stdoutTruncated = false;
-    let stderrTruncated = false;
-
-    const finish = (status, exitCode, childSignal, error = "") => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      signal?.removeEventListener("abort", onAbort);
-
-      resolveResult({
-        status,
-        fileName,
-        language,
-        interpreter,
-        exitCode,
-        exitCodeText: exitCode === null ? "unavailable" : String(exitCode),
-        signal: childSignal,
-        error,
-        stdout,
-        stderr,
-        stdoutTruncated,
-        stderrTruncated,
-        durationMs: Date.now() - startedAt,
-      });
-    };
-
-    const terminate = (reason) => {
-      if (terminationReason !== null || settled) return;
-      terminationReason = reason;
-      terminateProcessTree(child);
-    };
-
-    const onAbort = () => terminate("cancelled");
-
-    const appendOutput = (stream, chunk) => {
-      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      const current = stream === "stdout" ? stdout : stderr;
-      const usedBytes = Buffer.byteLength(current, "utf8");
-      const remaining = Math.max(0, MAX_PROGRAM_OUTPUT_BYTES - usedBytes);
-      const retained = buffer.subarray(0, remaining).toString("utf8");
-
-      if (stream === "stdout") {
-        stdout += retained;
-        if (buffer.length > remaining) stdoutTruncated = true;
-      } else {
-        stderr += retained;
-        if (buffer.length > remaining) stderrTruncated = true;
-      }
-
-      if (buffer.length > remaining) {
-        terminate("output-limit");
-      }
-    };
-
-    if (signal?.aborted) {
-      finish("cancelled", null, null);
-      return;
-    }
-
-    try {
-      child = spawn(interpreter, [targetPath], {
-        cwd: workspace,
-        shell: false,
-        windowsHide: true,
-        detached: process.platform !== "win32",
-        stdio: ["ignore", "pipe", "pipe"],
-        // Do not pass API keys, access tokens, passwords, or other named secrets to generated code.
-        // This is still not an OS sandbox: the program runs with the user's account permissions.
-        env: {
-          ...getProgramEnvironment(),
-          PYGAME_HIDE_SUPPORT_PROMPT: "1",
-        },
-      });
-    } catch (error) {
-      finish("spawn-error", null, null, error instanceof Error ? error.message : "The process could not start.");
-      return;
-    }
-
-    timeout = setTimeout(() => terminate("timed-out"), MAX_PROGRAM_RUNTIME_MS);
-    signal?.addEventListener("abort", onAbort, { once: true });
-
-    child.stdout?.on("data", (chunk) => appendOutput("stdout", chunk));
-    child.stderr?.on("data", (chunk) => appendOutput("stderr", chunk));
-    child.once("error", (error) => {
-      finish("spawn-error", null, null, error.message);
-    });
-    child.once("close", (exitCode, childSignal) => {
-      finish(terminationReason ?? "exited", exitCode, childSignal);
-    });
-
-    if (signal?.aborted) onAbort();
-  });
-}
-
 function executionResult(report) {
   const isFailure =
     report.status === "spawn-error" ||
@@ -435,7 +283,7 @@ export default function latticeWorkspaceExtension(pi) {
           };
         }
 
-        const interpreter = getInterpreter(saved.artifact.language);
+        const interpreter = getProgramInterpreter(saved.artifact.language);
         const runApproved = await ctx.ui.confirm(
           "Run generated program?",
           "Run " + saved.fileName + " with " + interpreter + " for up to 120 seconds? It will execute with your current user permissions and may access local files or the network. This is not a sandbox.",
