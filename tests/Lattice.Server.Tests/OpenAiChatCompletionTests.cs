@@ -478,6 +478,106 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_complete_a_multi_tool_client_round_trip()
+    {
+        using var toolDirectory = new TemporaryCalculatorToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        var advertisedTools = new[]
+        {
+            new
+            {
+                type = "function",
+                function = new
+                {
+                    name = "calculator",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            left = new { type = "number" },
+                            operation = new { type = "string" },
+                            right = new { type = "number" }
+                        },
+                        required = new[] { "left", "operation", "right" }
+                    }
+                }
+            }
+        };
+
+        using var firstResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[]
+                {
+                    new { role = "user", content = "What is 12 multiplied by 3?; What is 4 multiplied by 5?" }
+                },
+                tools = advertisedTools
+            });
+        firstResponse.EnsureSuccessStatusCode();
+
+        using var firstDocument = JsonDocument.Parse(await firstResponse.Content.ReadAsStringAsync());
+        var firstChoice = firstDocument.RootElement.GetProperty("choices")[0];
+        Assert.Equal("tool_calls", firstChoice.GetProperty("finish_reason").GetString());
+
+        var assistantMessage = firstChoice.GetProperty("message").Clone();
+        var calls = assistantMessage.GetProperty("tool_calls");
+        Assert.Equal(2, calls.GetArrayLength());
+
+        var toolResults = calls.EnumerateArray().Select(call =>
+        {
+            var function = call.GetProperty("function");
+            using var arguments = JsonDocument.Parse(function.GetProperty("arguments").GetString()!);
+            var left = arguments.RootElement.GetProperty("left").GetDecimal();
+            var right = arguments.RootElement.GetProperty("right").GetDecimal();
+            return new
+            {
+                role = "tool",
+                tool_call_id = call.GetProperty("id").GetString(),
+                name = function.GetProperty("name").GetString(),
+                content = (left * right).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            };
+        }).ToArray();
+
+        Assert.Equal("36", toolResults[0].content);
+        Assert.Equal("20", toolResults[1].content);
+
+        var followUpMessages = new object[]
+        {
+            new { role = "user", content = "What is 12 multiplied by 3?; What is 4 multiplied by 5?" },
+            assistantMessage,
+            toolResults[0],
+            toolResults[1],
+            new { role = "user", content = "Multiply that by 5." }
+        };
+
+        using var followUpResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = followUpMessages,
+                tools = advertisedTools
+            });
+        followUpResponse.EnsureSuccessStatusCode();
+
+        using var followUpDocument = JsonDocument.Parse(await followUpResponse.Content.ReadAsStringAsync());
+        var followUpChoice = followUpDocument.RootElement.GetProperty("choices")[0];
+        var followUpCall = followUpChoice.GetProperty("message").GetProperty("tool_calls")[0];
+
+        Assert.Equal("tool_calls", followUpChoice.GetProperty("finish_reason").GetString());
+        using var followUpArguments = JsonDocument.Parse(
+            followUpCall.GetProperty("function").GetProperty("arguments").GetString()!);
+        Assert.Equal(20m, followUpArguments.RootElement.GetProperty("left").GetDecimal());
+        Assert.Equal(5m, followUpArguments.RootElement.GetProperty("right").GetDecimal());
+    }
+
+    [Fact]
     public async Task Chat_completions_reject_a_tool_result_without_a_matching_call_id()
     {
         using var toolDirectory = new TemporaryCalculatorToolDirectory();
