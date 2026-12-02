@@ -79,6 +79,63 @@ public sealed class StdioToolProviderTests
     }
 
     [Fact]
+    public void Excludes_client_only_tools_from_local_discovery_but_includes_them_for_server_clients()
+    {
+        var root = CreateTemporaryDirectory();
+
+        try
+        {
+            var toolDirectory = Directory.CreateDirectory(Path.Combine(root, "client-save")).FullName;
+            var manifest = JsonSerializer.Serialize(new
+            {
+                protocolVersion = 1,
+                id = "client-save",
+                name = "Client save",
+                description = "A capability executed only by a connected client.",
+                command = "python",
+                arguments = new[] { "main.py" },
+                inputs = new[]
+                {
+                    new { name = "subject", description = "Program subject.", type = "string", required = true }
+                },
+                permissions = new[] { "write" },
+                clientOnly = true,
+                intents = new[]
+                {
+                    new
+                    {
+                        pattern = "write {subject:text}",
+                        arguments = new Dictionary<string, string> { ["subject"] = "$subject" },
+                        response = "Client reported: {result}."
+                    }
+                }
+            });
+            WriteManifest(toolDirectory, manifest);
+            File.WriteAllText(Path.Combine(toolDirectory, "main.py"), "# client-side only");
+
+            var localDiscovery = StdioToolProvider.TryDiscover(root, out var localTools, out var localError);
+
+            Assert.True(localDiscovery, localError);
+            Assert.Empty(localTools);
+
+            var serverDiscovery = StdioToolProvider.TryDiscover(
+                root,
+                out var serverTools,
+                out var serverError,
+                includeClientOnly: true);
+
+            Assert.True(serverDiscovery, serverError);
+            var tool = Assert.Single(serverTools);
+            Assert.Equal("client-save", tool.Descriptor.Id);
+            Assert.Equal(ToolPermission.Write, tool.Descriptor.RequiredPermissions);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Parses_manifest_intent_patterns_and_argument_bindings()
     {
         var root = CreateTemporaryDirectory();
