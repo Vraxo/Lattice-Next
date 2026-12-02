@@ -675,7 +675,14 @@ internal static class OpenAiChatCompletionApi
             return turn.Error ?? "The input could not be processed.";
         }
 
-        var messages = turn.Utterances.Select(FormatUtterance)
+        var hasQuestionAnswer = turn.Utterances.Any(utterance =>
+            utterance.Kind == LatticeUtteranceResultKind.QuestionAnswered);
+
+        var messages = turn.Utterances
+            .Where(utterance =>
+                !hasQuestionAnswer ||
+                utterance.Kind != LatticeUtteranceResultKind.StatementStored)
+            .Select(FormatUtterance)
             .Where(message => !string.IsNullOrWhiteSpace(message));
 
         return string.Join(Environment.NewLine, messages);
