@@ -370,6 +370,37 @@ public sealed class ObjectiveRequestTests
         Assert.Equal(new ObjectiveTextValue("walking"), mode.Value);
     }
 
+    [Theory]
+    [InlineData("Help me find a laptop that must be waterproof.", true)]
+    [InlineData("Help me find a laptop that must not be waterproof.", false)]
+    public void Parses_explicit_boolean_objective_requirements(string input, bool expected)
+    {
+        var result = parser.ParseText(input);
+
+        Assert.True(result.IsSuccess, result.Error);
+        var objective = Assert.IsType<ObjectiveFormula>(Assert.Single(result.Utterances).Meaning);
+        var condition = Assert.Single(objective.Conditions, item => item.TargetAttribute == "waterproof");
+
+        Assert.Equal(ObjectiveConditionRole.HardConstraint, condition.Role);
+        Assert.Equal(ObjectiveConditionOperator.Equals, condition.Operator);
+        Assert.Equal(new ObjectiveBooleanValue(expected), condition.Value);
+        Assert.Equal(ObjectiveConditionValueKind.Boolean, condition.ExpectedValueKind);
+    }
+
+    [Fact]
+    public void Parses_unit_bearing_numeric_objective_limits()
+    {
+        var result = parser.ParseText("Help me find a laptop with battery-life at most 10 hours.");
+
+        Assert.True(result.IsSuccess, result.Error);
+        var objective = Assert.IsType<ObjectiveFormula>(Assert.Single(result.Utterances).Meaning);
+        var condition = Assert.Single(objective.Conditions, item => item.TargetAttribute == "battery-life");
+
+        Assert.Equal(ObjectiveConditionOperator.AtMost, condition.Operator);
+        Assert.Equal(new ObjectiveNumberValue(10m, "hours"), condition.Value);
+        Assert.Equal(ObjectiveConditionValueKind.Number, condition.ExpectedValueKind);
+    }
+
     [Fact]
     public void Does_not_treat_a_statement_about_helping_as_an_objective()
     {

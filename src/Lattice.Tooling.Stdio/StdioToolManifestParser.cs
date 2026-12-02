@@ -367,7 +367,7 @@ internal static class StdioToolManifestParser
             foreach (var item in value.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object ||
-                    !HasOnlyProperties(item, "property", "subject", "attribute", "type", "freshnessSeconds", "currencySymbol") ||
+                    !HasOnlyProperties(item, "property", "subject", "attribute", "type", "freshnessSeconds", "currencySymbol", "unit") ||
                     !TryGetString(item, "property", out var property) ||
                     !TryGetString(item, "subject", out var subject) ||
                     !TryGetString(item, "attribute", out var attribute) ||
@@ -385,6 +385,14 @@ internal static class StdioToolManifestParser
                 if (item.TryGetProperty("currencySymbol", out _) &&
                     (!TryGetString(item, "currencySymbol", out currencySymbol) ||
                      currencySymbol!.Length > 8))
+                {
+                    return false;
+                }
+
+                string? unit = null;
+
+                if (item.TryGetProperty("unit", out _) &&
+                    (!TryGetString(item, "unit", out unit) || unit!.Length > 32))
                 {
                     return false;
                 }
@@ -408,7 +416,9 @@ internal static class StdioToolManifestParser
                 }
 
                 if (valueType is null ||
-                    (currencySymbol is not null && valueType != ToolObservationValueType.Number))
+                    (currencySymbol is not null && valueType != ToolObservationValueType.Number) ||
+                    (unit is not null && valueType != ToolObservationValueType.Number) ||
+                    (currencySymbol is not null && unit is not null))
                 {
                     return false;
                 }
@@ -419,7 +429,8 @@ internal static class StdioToolManifestParser
                     attribute,
                     valueType.Value,
                     freshnessSeconds,
-                    currencySymbol));
+                    currencySymbol,
+                    unit));
             }
 
             bindings = parsed.ToImmutable();

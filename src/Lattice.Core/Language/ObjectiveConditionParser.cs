@@ -15,6 +15,14 @@ internal static class ObjectiveConditionParser
         @"\blimited budget\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    private static readonly Regex NumericRequirementPattern = new(
+        @"\b(?<attribute>[a-z][a-z0-9-]{0,63})\s+at most\s+(?<amount>\d+(?:\.\d+)?)\s+(?<unit>[a-z][a-z-]{0,31})\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly Regex BooleanRequirementPattern = new(
+        @"\bmust\s+(?<negation>not\s+)?(?<verb>be|have)\s+(?<attribute>[a-z][a-z0-9-]{0,63})\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     private static readonly Regex NoCarPattern = new(
         @"\b(?:no car|I don't have (?:access to )?a car|I do not have (?:access to )?a car|I won't have (?:access to )?a car|I will not have (?:access to )?a car|I'm without a car|I am without a car|I'm car-free|I am car-free)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -73,6 +81,49 @@ internal static class ObjectiveConditionParser
                     MissingValuePrompt = "What is your spending limit?"
                 }));
             }
+        }
+
+        var numericRequirement = NumericRequirementPattern.Match(source);
+
+        if (numericRequirement.Success &&
+            decimal.TryParse(
+                numericRequirement.Groups["amount"].Value,
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out var numericAmount))
+        {
+            var attribute = numericRequirement.Groups["attribute"].Value.ToLowerInvariant();
+            var unit = numericRequirement.Groups["unit"].Value.ToLowerInvariant();
+            conditions.Add((numericRequirement.Index, new ObjectiveCondition(
+                $"maximum-{attribute}",
+                ObjectiveConditionRole.HardConstraint,
+                ObjectiveConditionOperator.AtMost,
+                new ObjectiveNumberValue(numericAmount, unit),
+                numericRequirement.Value)
+            {
+                TargetAttribute = attribute,
+                ExpectedValueKind = ObjectiveConditionValueKind.Number,
+                MissingValuePrompt = $"What is the {attribute} in {unit}?"
+            }));
+        }
+
+        var booleanRequirement = BooleanRequirementPattern.Match(source);
+
+        if (booleanRequirement.Success)
+        {
+            var attribute = booleanRequirement.Groups["attribute"].Value.ToLowerInvariant();
+            var value = !booleanRequirement.Groups["negation"].Success;
+            conditions.Add((booleanRequirement.Index, new ObjectiveCondition(
+                $"require-{attribute}",
+                ObjectiveConditionRole.HardConstraint,
+                ObjectiveConditionOperator.Equals,
+                new ObjectiveBooleanValue(value),
+                booleanRequirement.Value)
+            {
+                TargetAttribute = attribute,
+                ExpectedValueKind = ObjectiveConditionValueKind.Boolean,
+                MissingValuePrompt = $"Does the candidate {booleanRequirement.Groups["verb"].Value} {attribute}?"
+            }));
         }
 
         var noCar = NoCarPattern.Match(source);

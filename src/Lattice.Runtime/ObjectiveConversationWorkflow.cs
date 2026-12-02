@@ -146,9 +146,12 @@ internal sealed class ObjectiveConversationWorkflow
             (condition.Operator switch
             {
                 ObjectiveConditionOperator.AtMost =>
-                    condition.Value is ObjectiveMoneyValue && information.Value is ObjectiveMoneyValue,
-                ObjectiveConditionOperator.Excludes or ObjectiveConditionOperator.Equals =>
+                    (condition.Value is ObjectiveMoneyValue && information.Value is ObjectiveMoneyValue) ||
+                    (condition.Value is ObjectiveNumberValue && information.Value is ObjectiveNumberValue),
+                ObjectiveConditionOperator.Excludes =>
                     condition.Value is ObjectiveTextValue && information.Value is ObjectiveTextValue,
+                ObjectiveConditionOperator.Equals =>
+                    condition.Value?.GetType() == information.Value.GetType(),
                 _ => false
             });
 
@@ -473,6 +476,8 @@ internal sealed class ObjectiveConversationWorkflow
             ObjectiveConditionValueKind.Money => value is ObjectiveMoneyValue,
             ObjectiveConditionValueKind.Text => value is ObjectiveTextValue,
             ObjectiveConditionValueKind.TimeWindow => value is ObjectiveTimeWindowValue,
+            ObjectiveConditionValueKind.Boolean => value is ObjectiveBooleanValue,
+            ObjectiveConditionValueKind.Number => value is ObjectiveNumberValue,
             _ => false
         };
 

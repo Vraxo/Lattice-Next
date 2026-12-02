@@ -17,7 +17,8 @@ public sealed record ToolObservationBinding(
     string AttributeName,
     ToolObservationValueType ValueType,
     int FreshnessSeconds = 300,
-    string? CurrencySymbol = null);
+    string? CurrencySymbol = null,
+    string? Unit = null);
 
 /// <summary>
 /// A tool result value interpreted only through an explicit manifest binding.
@@ -33,4 +34,5 @@ public sealed record ToolObservationSemanticEvidence(
     string ToolId,
     string? ToolCallId,
     string? FunctionName,
-    string? CurrencySymbol = null);
+    string? CurrencySymbol = null,
+    string? Unit = null);

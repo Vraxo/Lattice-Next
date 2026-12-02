@@ -572,6 +572,150 @@ public sealed class ExternalPageEvidenceReviewTests
     }
 
     [Fact]
+    public async Task Uses_explicitly_bound_tool_boolean_as_objective_evidence()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        var pack = await session.LoadKnowledgePackAsync(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            TestContext.Current.CancellationToken);
+        Assert.True(pack.IsSuccess, pack.Error);
+        await session.SubmitAsync(
+            "I'm looking for a laptop. It must be waterproof. Help me choose one.",
+            TestContext.Current.CancellationToken);
+
+        var descriptor = new ToolDescriptor(
+            "laptop.lookup",
+            "Laptop lookup",
+            "Returns laptop features.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "waterproof",
+                    "Aster 14",
+                    "waterproof",
+                    ToolObservationValueType.Boolean,
+                    900)
+            ]);
+        var observation = new ToolObservation(
+            "laptop.lookup",
+            """{"waterproof":true}""",
+            "call_laptop_waterproof",
+            "lookup_laptop");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            observation,
+            descriptor,
+            out var evidence));
+        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        await evidenceSession.AddToolObservationEvidenceAsync(
+            evidence,
+            TestContext.Current.CancellationToken);
+
+        var status = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var evaluation = Assert.IsType<LatticeObjectiveEvaluation>(status.ObjectiveEvaluation);
+        var aster = Assert.Single(evaluation.Candidates, candidate => candidate.Candidate == "Aster 14");
+        var waterproof = Assert.Single(aster.Conditions, condition => condition.Name == "require-waterproof");
+
+        Assert.Equal("Satisfied", waterproof.Status);
+        Assert.Contains(waterproof.Evidence, source =>
+            source.Kind == "ExternalObservation" &&
+            source.SourceId == "call_laptop_waterproof" &&
+            source.RequiresFreshness);
+    }
+
+    [Fact]
+    public async Task Uses_explicitly_unit_bound_tool_number_as_objective_numeric_evidence()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        var pack = await session.LoadKnowledgePackAsync(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            TestContext.Current.CancellationToken);
+        Assert.True(pack.IsSuccess, pack.Error);
+        await session.SubmitAsync(
+            "Help me find a laptop with battery-life at most 10 hours.",
+            TestContext.Current.CancellationToken);
+
+        var mismatchedDescriptor = new ToolDescriptor(
+            "laptop.lookup",
+            "Laptop lookup",
+            "Returns laptop specifications.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "batteryLife",
+                    "Aster 14",
+                    "battery-life",
+                    ToolObservationValueType.Number,
+                    900,
+                    Unit: "minutes")
+            ]);
+        var mismatchedObservation = new ToolObservation(
+            "laptop.lookup",
+            """{"batteryLife":8}""",
+            "call_laptop_battery_wrong_unit",
+            "lookup_laptop");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            mismatchedObservation,
+            mismatchedDescriptor,
+            out var mismatchedEvidence));
+        var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        await evidenceSession.AddToolObservationEvidenceAsync(
+            mismatchedEvidence,
+            TestContext.Current.CancellationToken);
+
+        var unresolvedStatus = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var unresolvedEvaluation = Assert.IsType<LatticeObjectiveEvaluation>(unresolvedStatus.ObjectiveEvaluation);
+        var unresolvedAster = Assert.Single(unresolvedEvaluation.Candidates, candidate => candidate.Candidate == "Aster 14");
+        var unresolvedBatteryLife = Assert.Single(unresolvedAster.Conditions, condition => condition.Name == "maximum-battery-life");
+        Assert.Equal("Unknown", unresolvedBatteryLife.Status);
+
+        var descriptor = new ToolDescriptor(
+            "laptop.lookup",
+            "Laptop lookup",
+            "Returns laptop specifications.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "batteryLife",
+                    "Aster 14",
+                    "battery-life",
+                    ToolObservationValueType.Number,
+                    900,
+                    Unit: "hours")
+            ]);
+        var observation = new ToolObservation(
+            "laptop.lookup",
+            """{"batteryLife":8}""",
+            "call_laptop_battery",
+            "lookup_laptop");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            observation,
+            descriptor,
+            out var evidence));
+        await evidenceSession.AddToolObservationEvidenceAsync(
+            evidence,
+            TestContext.Current.CancellationToken);
+
+        var status = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var evaluation = Assert.IsType<LatticeObjectiveEvaluation>(status.ObjectiveEvaluation);
+        var aster = Assert.Single(evaluation.Candidates, candidate => candidate.Candidate == "Aster 14");
+        var batteryLife = Assert.Single(aster.Conditions, condition => condition.Name == "maximum-battery-life");
+
+        Assert.Equal("Satisfied", batteryLife.Status);
+        Assert.Contains(batteryLife.Evidence, source =>
+            source.Kind == "ExternalObservation" &&
+            source.SourceId == "call_laptop_battery" &&
+            source.RequiresFreshness);
+    }
+
+    [Fact]
     public async Task Rejects_tool_money_evidence_when_currency_does_not_match_objective()
     {
         var client = new LatticeRuntimeClient();
