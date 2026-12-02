@@ -141,6 +141,144 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_return_multiple_tool_calls_for_explicitly_separated_intents()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Echo first; Echo second" } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "string" } },
+                                required = new[] { "message" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+        var calls = choice.GetProperty("message").GetProperty("tool_calls");
+
+        Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
+        Assert.Equal(2, calls.GetArrayLength());
+        Assert.NotEqual(
+            calls[0].GetProperty("id").GetString(),
+            calls[1].GetProperty("id").GetString());
+
+        using var firstArguments = JsonDocument.Parse(
+            calls[0].GetProperty("function").GetProperty("arguments").GetString()!);
+        using var secondArguments = JsonDocument.Parse(
+            calls[1].GetProperty("function").GetProperty("arguments").GetString()!);
+
+        Assert.Equal("first", firstArguments.RootElement.GetProperty("message").GetString());
+        Assert.Equal("second", secondArguments.RootElement.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Chat_completions_do_not_partially_emit_multiple_tool_calls_when_a_clause_is_unrecognized()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Echo first; tell me a story" } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "string" } },
+                                required = new[] { "message" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+
+        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
+        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+    }
+
+    [Fact]
+    public async Task Chat_completions_stream_multiple_tool_calls_with_stable_indices()
+    {
+        using var toolDirectory = new TemporaryToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                stream = true,
+                messages = new[] { new { role = "user", content = "Echo first; Echo second" } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "echo",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new { message = new { type = "string" } },
+                                required = new[] { "message" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        var content = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("\"index\":0", content);
+        Assert.Contains("\"index\":1", content);
+        Assert.Contains("\"finish_reason\":\"tool_calls\"", content);
+        Assert.Contains("data: [DONE]", content);
+    }
+
+    [Fact]
     public async Task Chat_completions_honor_a_forced_function_tool_choice()
     {
         using var toolDirectory = new TemporaryToolDirectory();
