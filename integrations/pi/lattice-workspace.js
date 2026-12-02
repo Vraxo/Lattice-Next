@@ -228,6 +228,13 @@ function terminateProcessTree(child) {
   }
 }
 
+function getProgramEnvironment() {
+  const sensitiveName = /(?:API[_-]?KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTHORIZATION)/i;
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !sensitiveName.test(name)),
+  );
+}
+
 function runGeneratedProgram(targetPath, workspace, language, fileName, signal) {
   const interpreter = getInterpreter(language);
 
@@ -305,8 +312,10 @@ function runGeneratedProgram(targetPath, workspace, language, fileName, signal) 
         windowsHide: true,
         detached: process.platform !== "win32",
         stdio: ["ignore", "pipe", "pipe"],
+        // Do not pass API keys, access tokens, passwords, or other named secrets to generated code.
+        // This is still not an OS sandbox: the program runs with the user's account permissions.
         env: {
-          ...process.env,
+          ...getProgramEnvironment(),
           PYGAME_HIDE_SUPPORT_PROMPT: "1",
         },
       });
