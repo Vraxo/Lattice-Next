@@ -61,8 +61,8 @@ Pi should ask for confirmation before creating `pong.py` in the workspace root. 
 
 ## Current limits
 
-- Supported phrases are currently bounded to `write/create/generate/build/make {subject} in {language}`.
-- The language must match an embedded generation language pack.
+- Supported phrases are currently bounded to `write/create/generate/build/make {subject} in python` or `... in javascript`.
+- Only the embedded Python and JavaScript generation packs are advertised by this save tool; other languages and ordinary writing requests are not intercepted.
 - The underlying Lattice runtime must have enough structured knowledge to generate the requested program.
 - Files are saved in the workspace root only. Custom paths, editing existing files, running programs, installing dependencies, and test/repair loops are not implemented by this first integration.
 - The extension and server protocol have automated coverage, but a live Pi save flow has not yet been verified. Do not treat the server TestServer tests as a live Pi test.
