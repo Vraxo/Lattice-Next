@@ -1,6 +1,10 @@
 import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { getProgramInterpreter, runGeneratedProgram } from "./process-runner.mjs";
+import {
+  evaluateProgramTaskOutcome,
+  getProgramInterpreter,
+  runGeneratedProgram,
+} from "./process-runner.mjs";
 import { open, unlink } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 
@@ -184,14 +188,18 @@ async function saveGeneratedArtifact(subject, language, signal, ctx) {
 }
 
 function executionResult(report) {
+  const evaluatedReport = {
+    ...report,
+    ...evaluateProgramTaskOutcome(report),
+  };
   const isFailure =
-    report.status === "spawn-error" ||
-    report.status === "timed-out" ||
-    report.status === "output-limit" ||
-    (report.status === "exited" && report.exitCode !== 0);
+    evaluatedReport.status === "spawn-error" ||
+    evaluatedReport.status === "timed-out" ||
+    evaluatedReport.status === "output-limit" ||
+    (evaluatedReport.status === "exited" && evaluatedReport.exitCode !== 0);
   return {
-    content: [{ type: "text", text: JSON.stringify(report) }],
-    details: report,
+    content: [{ type: "text", text: JSON.stringify(evaluatedReport) }],
+    details: evaluatedReport,
     isError: isFailure,
   };
 }
@@ -314,10 +322,6 @@ export default function latticeWorkspaceExtension(pi) {
             saved.artifact.language,
             saved.fileName,
             signal,
-            {
-              timeoutMs: MAX_PROGRAM_RUNTIME_MS,
-              maxOutputBytes: MAX_PROGRAM_OUTPUT_BYTES,
-            },
           ),
         );
 
