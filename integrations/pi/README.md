@@ -1,6 +1,6 @@
 # Pi generated-program workspace integration
 
-This extension connects Lattice's structured program generation to Pi's client-side workspace. It is intentionally narrow: it saves a program only when Lattice can produce a structured artifact for the requested subject and language.
+This extension connects Lattice's structured Python program generation to Pi's client-side workspace. It is intentionally narrow: it saves a program only when Lattice can produce a structured Python artifact for the requested subject.
 
 ## What it does
 
