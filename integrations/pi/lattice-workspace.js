@@ -2,6 +2,7 @@ import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import {
   checkGeneratedProgramSyntax,
+  inspectGeneratedProgramImports,
   evaluateProgramTaskOutcome,
   getProgramInterpreter,
   runGeneratedProgram,
@@ -320,12 +321,55 @@ export default function latticeWorkspaceExtension(pi) {
             syntaxStatus: syntaxCheck.status,
             syntaxError: syntaxCheck.stderr,
             syntaxDurationMs: syntaxCheck.durationMs,
+            importStatus: importCheck.status,
+            imports: importCheck.imports,
+            unresolvedImports: importCheck.unresolvedImports,
+            importDurationMs: importCheck.durationMs,
+          });
+        }
+
+        const importCheck = await withFileMutationQueue(saved.targetPath, () =>
+          inspectGeneratedProgramImports(
+            saved.targetPath,
+            saved.workspace,
+            saved.artifact.language,
+            saved.fileName,
+            signal,
+          ),
+        );
+
+        if (importCheck.status !== "checked") {
+          return executionResult({
+            status: importCheck.status,
+            fileName: saved.fileName,
+            language: saved.artifact.language,
+            interpreter,
+            exitCode: importCheck.exitCode,
+            exitCodeText: importCheck.exitCodeText,
+            signal: importCheck.signal,
+            error: importCheck.error,
+            stdout: "",
+            stderr: importCheck.stderr,
+            stdoutTruncated: false,
+            stderrTruncated: importCheck.stderrTruncated,
+            durationMs: importCheck.durationMs,
+            syntaxStatus: syntaxCheck.status,
+            syntaxError: "",
+            syntaxDurationMs: syntaxCheck.durationMs,
+            importStatus: importCheck.status,
+            imports: importCheck.imports,
+            unresolvedImports: importCheck.unresolvedImports,
+            importDurationMs: importCheck.durationMs,
           });
         }
 
         const runApproved = await ctx.ui.confirm(
           "Run generated program?",
-          "Python parsed " + saved.fileName + " successfully. This confirms syntax only, not behavior or safety. Run it for up to 120 seconds? It will execute with your current user permissions and may access local files or the network. This is not a sandbox.",
+          "Python syntax is valid. Static import inspection found " +
+            importCheck.unresolvedImports.length +
+            " unresolved import(s): " +
+            (importCheck.unresolvedImports.join(", ") || "none") +
+            ". This is best-effort only; imports may be conditional or dynamic. No dependencies will be installed. Run for up to 120 seconds? The program uses your current permissions and is not sandboxed.",
         );
 
         if (!runApproved || signal?.aborted) {
@@ -366,6 +410,10 @@ export default function latticeWorkspaceExtension(pi) {
           syntaxStatus: syntaxCheck.status,
           syntaxError: "",
           syntaxDurationMs: syntaxCheck.durationMs,
+          importStatus: importCheck.status,
+          imports: importCheck.imports,
+          unresolvedImports: importCheck.unresolvedImports,
+          importDurationMs: importCheck.durationMs,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : "The generated program could not be run.";
