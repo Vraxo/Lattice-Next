@@ -620,10 +620,12 @@ public sealed class OpenAiChatCompletionTests
                 },
                 tools = advertisedTools
             });
-        followUpResponse.EnsureSuccessStatusCode();
+        var followUpBody = await followUpResponse.Content.ReadAsStringAsync();
+        Assert.True(
+            followUpResponse.IsSuccessStatusCode,
+            $"Tool-result follow-up returned HTTP {(int)followUpResponse.StatusCode}: {followUpBody}");
 
-        using var followUpDocument = JsonDocument.Parse(
-            await followUpResponse.Content.ReadAsStringAsync());
+        using var followUpDocument = JsonDocument.Parse(followUpBody);
         var followUpChoice = followUpDocument.RootElement.GetProperty("choices")[0];
         var finalContent = followUpChoice.GetProperty("message").GetProperty("content").GetString();
 
