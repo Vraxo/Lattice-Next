@@ -287,6 +287,49 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.StartsWith("Default result:", oversized, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Uses_the_default_response_when_equally_specific_cases_are_ambiguous()
+    {
+        var definition = new ToolIntentDefinition(
+            "inspect {subject:text}",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "subject",
+                new ToolIntentBinding("subject", null)),
+            "Default result: {result}")
+        {
+            ResponseCases = ImmutableArray.Create(
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty.Add("status", "exited"),
+                    "Status response: {result}"),
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty.Add("exitCodeText", "0"),
+                    "Exit response: {result}"))
+        };
+        var descriptor = new ToolDescriptor(
+            "inspector",
+            "Inspector",
+            "Returns structured inspection results.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("subject", "Inspection subject.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(definition));
+        var resolver = new ToolIntentResolver(
+        [
+            new ManifestToolIntentRecognizer(descriptor, definition)
+        ]);
+        var resolution = resolver.Resolve("Inspect the generated program.");
+        Assert.True(resolution.IsResolved);
+
+        var ambiguous = resolution.Intent!.FormatResponse(new ToolObservation(
+            "inspector",
+            """{"status":"exited","exitCodeText":"0"}"""));
+        Assert.StartsWith("Default result:", ambiguous, StringComparison.Ordinal);
+
+        var malformed = resolution.Intent.FormatResponse(new ToolObservation(
+            "inspector",
+            """{"status":"exited","exitCodeText":"""));
+        Assert.StartsWith("Default result:", malformed, StringComparison.Ordinal);
+    }
+
     public void Parses_numeric_tool_results_as_sourced_evidence(
         string content,
         string expectedValue)
