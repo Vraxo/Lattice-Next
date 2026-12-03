@@ -399,7 +399,9 @@ public sealed class OpenAiChatCompletionTests
                                 properties = new
                                 {
                                     subject = new { type = "string" },
-                                    language = new { type = "string" }
+                                    language = new { type = "string" },
+                                    expectedOutput = new { type = "string" },
+
                                 },
                                 required = new[] { "subject", "language" }
                             }
@@ -444,7 +446,9 @@ public sealed class OpenAiChatCompletionTests
                                 properties = new
                                 {
                                     subject = new { type = "string" },
-                                    language = new { type = "string" }
+                                    language = new { type = "string" },
+                                    expectedOutput = new { type = "string" },
+
                                 },
                                 required = new[] { "subject", "language" }
                             }
@@ -542,7 +546,9 @@ public sealed class OpenAiChatCompletionTests
                         properties = new
                         {
                             subject = new { type = "string" },
-                            language = new { type = "string" }
+                            language = new { type = "string" },
+                            expectedOutput = new { type = "string" },
+
                         },
                         required = new[] { "subject", "language" }
                     }
@@ -656,7 +662,9 @@ public sealed class OpenAiChatCompletionTests
                                 properties = new
                                 {
                                     subject = new { type = "string" },
-                                    language = new { type = "string" }
+                                    language = new { type = "string" },
+                                    expectedOutput = new { type = "string" },
+
                                 },
                                 required = new[] { "subject", "language" }
                             }
