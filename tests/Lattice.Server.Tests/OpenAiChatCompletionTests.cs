@@ -608,7 +608,7 @@ public sealed class OpenAiChatCompletionTests
                 model = "lattice-next",
                 messages = new object[]
                 {
-                    new { role = "user", content = "Run Pong in Python." },
+                    new { role = "user", content = "Run Pong in Python and verify stdout equals \"pong window closed\"." },
                     firstMessage.Clone(),
                     new
                     {
@@ -663,7 +663,7 @@ public sealed class OpenAiChatCompletionTests
                 model = "lattice-next",
                 messages = new object[]
                 {
-                    new { role = "user", content = "Run Pong in Python." },
+                    new { role = "user", content = "Run Pong in Python and verify stdout equals \"pong window closed\"." },
                     firstMessage.Clone(),
                     new
                     {
