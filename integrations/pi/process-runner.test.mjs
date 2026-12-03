@@ -287,6 +287,16 @@ const outcomeCases = [
     expected: ["unknown", "unverified", "inspect-process-report"],
   },
   {
+    name: "failed import inspection",
+    report: { status: "failed", importStatus: "failed" },
+    expected: ["preflight-failed", "unverified", "inspect-preflight-report"],
+  },
+  {
+    name: "invalid import inspection report",
+    report: { status: "invalid-report", importStatus: "invalid-report" },
+    expected: ["preflight-failed", "unverified", "inspect-preflight-report"],
+  },
+  {
     name: "unknown process status",
     report: { status: "unexpected" },
     expected: ["unknown", "unverified", "inspect-process-report"],
