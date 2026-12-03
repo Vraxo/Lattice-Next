@@ -218,15 +218,15 @@ export default function latticeWorkspaceExtension(pi) {
     name: "lattice_save_generated_program",
     label: "Save Generated Program",
     description:
-      "Ask Lattice to generate a supported Python program and save its exact source as a new file in the current Pi workspace. Requires interactive user approval. Uses only Lattice's suggested filename, saves in the workspace root, and never overwrites an existing file.",
+      "Ask Lattice to generate a supported Python or JavaScript program and save its exact source as a new file in the current Pi workspace. Requires interactive user approval. Uses only Lattice's suggested filename, saves in the workspace root, and never overwrites an existing file.",
     promptSnippet: "Generate supported source with Lattice and save it after user approval.",
     promptGuidelines: [
-      "Use lattice_save_generated_program only when the user asks to save a generated Python program as a file.",
-      "lattice_save_generated_program supports only Python generation requests for which Lattice has structured knowledge. It asks for approval before writing and refuses to overwrite an existing file.",
+      "Use lattice_save_generated_program only when the user asks to save a generated Python or JavaScript program as a file.",
+      "lattice_save_generated_program supports only Python or JavaScript generation requests for which Lattice has structured knowledge. It asks for approval before writing and refuses to overwrite an existing file.",
     ],
     parameters: Type.Object({
       subject: Type.String({ description: "What program or artifact to generate, for example Pong." }),
-      language: Type.String({ description: "Target programming language, Python." }),
+      language: Type.String({ description: "Target programming language: Python or JavaScript." }),
     }),
     annotations: {
       readOnlyHint: false,
@@ -264,15 +264,15 @@ export default function latticeWorkspaceExtension(pi) {
     name: "lattice_run_generated_program",
     label: "Generate, Save, and Run Program",
     description:
-      "Ask Lattice to generate a supported Python program, save it as a new workspace file after approval, then run it after a separate approval. Execution uses the current user's permissions and is not sandboxed.",
+      "Ask Lattice to generate a supported Python or JavaScript program, save it as a new workspace file after approval, then run it after a separate approval. Execution uses the current user's permissions and is not sandboxed.",
     promptSnippet: "Generate a supported program with Lattice, save it, and run it only after separate confirmation.",
     promptGuidelines: [
-      "Use lattice_run_generated_program only when the user explicitly asks to run a newly generated Python program.",
+      "Use lattice_run_generated_program only when the user explicitly asks to run a newly generated Python or JavaScript program.",
       "lattice_run_generated_program always asks separately before saving and before executing. Generated code runs with the current user's OS permissions; it is not sandboxed.",
     ],
     parameters: Type.Object({
       subject: Type.String({ description: "What program to generate and run, for example Pong." }),
-      language: Type.String({ description: "Supported language: Python." }),
+      language: Type.String({ description: "Supported languages: Python or JavaScript." }),
     }),
     annotations: {
       readOnlyHint: false,
@@ -363,11 +363,11 @@ export default function latticeWorkspaceExtension(pi) {
 
         const runApproved = await ctx.ui.confirm(
           "Run generated program?",
-          "Python syntax is valid. Static import inspection found " +
+          "The " + saved.artifact.language + " syntax check passed. Static module inspection found " +
             importCheck.unresolvedImports.length +
-            " unresolved import(s): " +
+            " unresolved module(s): " +
             (importCheck.unresolvedImports.join(", ") || "none") +
-            ". This is best-effort only; imports may be conditional or dynamic. No dependencies will be installed. Run for up to 120 seconds? The program uses your current permissions and is not sandboxed.",
+            ". This is best-effort only; conditional, dynamic, or unsupported module references may be missed. No dependencies will be installed. Run for up to 120 seconds? The program uses your current permissions and is not sandboxed.",
         );
 
         if (!runApproved || signal?.aborted) {
