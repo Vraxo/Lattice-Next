@@ -80,6 +80,15 @@ export function evaluateProgramTaskOutcome(report) {
         outcomeExplanation: "Execution exceeded the captured output limit and was terminated; the available output is incomplete.",
       };
 
+    case "failed":
+    case "invalid-report":
+      return {
+        processOutcome: "preflight-failed",
+        goalAssessment: "unverified",
+        nextAction: "inspect-preflight-report",
+        outcomeExplanation: "The import inspection did not produce a usable result, so execution was not approved.",
+      };
+
     case "exited":
       if (Number.isInteger(report.exitCode) && report.exitCode === 0) {
         return {
