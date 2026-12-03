@@ -82,12 +82,6 @@ The result reports syntax and import-inspection status, discovered and unresolve
 
 The integration does not install dependencies or create an isolated runtime. For example, a generated Pygame program requires Pygame to be installed in the selected Python environment. Running generated code can read or modify any files available to your user account and can access the network; the confirmation is an explicit execution gate, not a sandbox.
 
-## Integration test
-
-CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode. The test starts a real `Lattice.Server`, loads this actual extension into Pi, submits `Write Pong in Python.`, answers the extension's save-confirmation request through Pi's RPC UI protocol, and verifies the function call, matching tool result, final Lattice response, and saved source file.
-
-This exercises a real Pi process and the OpenAI-compatible streaming/tool-call path; the confirmation is approved by the test client, not by a person. It verifies generation and saving only. The full save-and-run flow and an interactive TUI session are not covered by this test.
-
 ## Current limits
 
 - Supported phrases are currently bounded to `write/create/generate/build/make {subject} in python` or `run {subject} in python`.
@@ -95,4 +89,4 @@ This exercises a real Pi process and the OpenAI-compatible streaming/tool-call p
 - The underlying Lattice runtime must have enough structured knowledge to generate the requested program.
 - Files are saved in the workspace root only. Custom paths, editing existing files, dependency installation, automated test discovery, and repair loops are not implemented by this integration.
 - The AST check verifies Python syntax only; import inspection is best-effort static analysis and does not prove that every dependency is available at runtime. The process-outcome classifier evaluates process evidence only; none of these checks can see application windows, interact with a GUI, verify requested behavior, install dependencies, or repair generated code.
-- CI verifies a live Pi RPC generation/save round trip against Lattice.Server. The complete generate/save/run/observe sequence and interactive TUI behavior remain unverified. Do not treat the RPC smoke test as evidence that generated programs are sandboxed or behaviorally correct.
+- The extension and server protocol have automated coverage, but a live Pi save-and-run flow has not yet been verified. Do not treat the server TestServer tests as a live Pi test.

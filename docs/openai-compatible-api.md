@@ -131,8 +131,6 @@ The automated TestServer suite verifies client-side tool-result handling: it rea
 
 A live Pi process has also been exercised against `Lattice.Server` using the documented custom provider. The basic text test confirmed that Pi displays `reasoning_content` in its collapsible thinking block and keeps the answer in the normal response area. When a fact assertion and question are sent together in one user message, the normal answer contains only the answer (for example, `Yes.`); the fact-storage acknowledgement and evidence summary belong in the thinking trace. A standalone fact statement can still receive its ordinary storage acknowledgement.
 
-CI now runs `integrations/pi/rpc-integration.test.mjs` using the pinned Pi CLI package in RPC mode. The test starts a real `Lattice.Server`, loads the actual Pi workspace extension, submits `Write Pong in Python.`, answers the save-confirmation dialog through Pi's RPC UI protocol, and asserts that Pi receives the assistant tool call, executes the extension, returns a matching tool result, receives the manifest-formatted final answer, and creates the generated source file. This verifies a live Pi client tool-call round trip rather than only simulating the client in TestServer.
-
-The RPC test covers generation and save, not execution of the generated program. It is also a scripted RPC client rather than an interactive terminal session. The complete generate → save → run → observe sequence and live TUI confirmation flow remain unverified.
+The live Pi check verifies text completion and thinking-block interoperability only. A real Pi tool-call round trip remains unverified; the TestServer results must not be mistaken for a live Pi test.
 
 This is a compatibility boundary for the capabilities listed above, not a claim that Lattice currently behaves like a general-purpose language model.

@@ -381,7 +381,7 @@ test(
     let serverStartError = null;
     const serverEnvironment = { ...process.env, ASPNETCORE_URLS: serverUrl };
     delete serverEnvironment.LATTICE_SERVER_API_KEY;
-    delete serverEnvironment.LATTICE_TOOLS_DIR;
+    serverEnvironment.LATTICE_TOOLS_DIR = join(REPOSITORY_ROOT, "tools");
 
     const server = spawn(
       "dotnet",
