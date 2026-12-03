@@ -195,10 +195,8 @@ function executionResult(report) {
     ...evaluateProgramTaskOutcome(report),
   };
   const isFailure =
-    evaluatedReport.status === "spawn-error" ||
-    evaluatedReport.status === "timed-out" ||
-    evaluatedReport.status === "output-limit" ||
-    evaluatedReport.status === "syntax-error" ||
+    ["spawn-error", "timed-out", "output-limit", "syntax-error", "failed", "invalid-report"]
+      .includes(evaluatedReport.status) ||
     (evaluatedReport.status === "exited" && evaluatedReport.exitCode !== 0);
   return {
     content: [{ type: "text", text: JSON.stringify(evaluatedReport) }],
@@ -321,10 +319,10 @@ export default function latticeWorkspaceExtension(pi) {
             syntaxStatus: syntaxCheck.status,
             syntaxError: syntaxCheck.stderr,
             syntaxDurationMs: syntaxCheck.durationMs,
-            importStatus: importCheck.status,
-            imports: importCheck.imports,
-            unresolvedImports: importCheck.unresolvedImports,
-            importDurationMs: importCheck.durationMs,
+            importStatus: "not-run",
+            imports: [],
+            unresolvedImports: [],
+            importDurationMs: 0,
           });
         }
 
