@@ -119,6 +119,69 @@ export function evaluateProgramTaskOutcome(report) {
   };
 }
 
+export function evaluateProgramOutputAcceptance(report, expectedOutput) {
+  if (typeof expectedOutput !== "string") {
+    return {
+      acceptanceAssessment: "not-requested",
+      acceptanceCheck: null,
+    };
+  }
+
+  const actualOutput = typeof report?.stdout === "string" ? report.stdout : "";
+  const isQuoted =
+    expectedOutput.length >= 2 &&
+    ((expectedOutput.startsWith('"') && expectedOutput.endsWith('"')) ||
+      (expectedOutput.startsWith("'") && expectedOutput.endsWith("'")));
+  const comparisonOutput = isQuoted
+    ? expectedOutput.slice(1, -1)
+    : expectedOutput;
+  const check = {
+    criterion: "stdout-equals",
+    expectedOutput: comparisonOutput,
+    actualOutput,
+    passed: false,
+    ...(isQuoted ? { expectedOutputWasQuoted: true } : {}),
+  };
+
+  if (report?.status !== "exited" || report.exitCode !== 0) {
+    return {
+      acceptanceAssessment: "not-evaluated",
+      acceptanceCheck: {
+        ...check,
+        reason: "The process did not exit successfully.",
+      },
+    };
+  }
+
+  if (report.stdoutTruncated === true) {
+    return {
+      acceptanceAssessment: "not-evaluated",
+      acceptanceCheck: {
+        ...check,
+        reason: "Standard output was truncated, so the complete criterion cannot be checked.",
+      },
+    };
+  }
+
+  const removeOneTrailingLineEnding = (value) =>
+    value.endsWith("\r\n") ? value.slice(0, -2) :
+      value.endsWith("\n") || value.endsWith("\r") ? value.slice(0, -1) :
+        value;
+
+  const passed =
+    removeOneTrailingLineEnding(actualOutput) ===
+    removeOneTrailingLineEnding(comparisonOutput);
+
+  return {
+    acceptanceAssessment: passed ? "passed" : "failed",
+    acceptanceCheck: {
+      ...check,
+      passed,
+      normalization: "One trailing line ending is ignored.",
+    },
+  };
+}
+
 function getProgramEnvironment() {
   const sensitiveName = /(?:API[_-]?KEY|ACCESS[_-]?KEY|(?:^|[_-])KEY(?:$|[_-])|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|SESSION)/i;
   return Object.fromEntries(
