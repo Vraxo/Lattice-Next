@@ -128,11 +128,19 @@ export function evaluateProgramOutputAcceptance(report, expectedOutput) {
   }
 
   const actualOutput = typeof report?.stdout === "string" ? report.stdout : "";
+  const isQuoted =
+    expectedOutput.length >= 2 &&
+    ((expectedOutput.startsWith('"') && expectedOutput.endsWith('"')) ||
+      (expectedOutput.startsWith("'") && expectedOutput.endsWith("'")));
+  const comparisonOutput = isQuoted
+    ? expectedOutput.slice(1, -1)
+    : expectedOutput;
   const check = {
     criterion: "stdout-equals",
-    expectedOutput,
+    expectedOutput: comparisonOutput,
     actualOutput,
     passed: false,
+    ...(isQuoted ? { expectedOutputWasQuoted: true } : {}),
   };
 
   if (report?.status !== "exited" || report.exitCode !== 0) {
@@ -162,7 +170,7 @@ export function evaluateProgramOutputAcceptance(report, expectedOutput) {
 
   const passed =
     removeOneTrailingLineEnding(actualOutput) ===
-    removeOneTrailingLineEnding(expectedOutput);
+    removeOneTrailingLineEnding(comparisonOutput);
 
   return {
     acceptanceAssessment: passed ? "passed" : "failed",
