@@ -22,7 +22,7 @@
     },
     {
       "name": "expectedOutput",
-      "description": "Optional exact stdout value explicitly requested by the user; checked after successful execution.",
+      "description": "Optional exact stdout value explicitly requested by the user. Quote values containing punctuation or edge whitespace; checked after successful execution.",
       "type": "string",
       "required": false
     }
