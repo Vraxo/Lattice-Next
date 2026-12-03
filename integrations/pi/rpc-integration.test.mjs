@@ -18,7 +18,9 @@ const REPOSITORY_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url))
 const PI_EXECUTABLE = resolve(REPOSITORY_ROOT, "node_modules", ".bin", "pi");
 const PI_EXTENSION = resolve(REPOSITORY_ROOT, "integrations/pi/lattice-workspace.js");
 const SAVE_TOOL = "lattice_save_generated_program";
+const RUN_TOOL = "lattice_run_generated_program";
 const SAVE_CONFIRMATION = "Save generated program?";
+const RUN_CONFIRMATION = "Run generated program?";
 const SERVER_START_TIMEOUT_MS = 60_000;
 const PI_RUN_TIMEOUT_MS = 150_000;
 
@@ -128,8 +130,9 @@ async function stopProcess(child, processGroup = false) {
 }
 
 class PiRpcProcess {
-  constructor(child) {
+  constructor(child, confirmationHandler = (request) => request.title === SAVE_CONFIRMATION) {
     this.child = child;
+    this.confirmationHandler = confirmationHandler;
     this.stdoutBuffer = "";
     this.stdout = "";
     this.stderr = "";
@@ -213,7 +216,7 @@ class PiRpcProcess {
     }
 
     if (record.type === "extension_ui_request") {
-      this.handleExtensionUiRequest(record);
+      void this.handleExtensionUiRequest(record).catch((error) => this.fail(error));
     }
 
     for (let index = this.waiters.length - 1; index >= 0; index--) {
@@ -225,20 +228,29 @@ class PiRpcProcess {
     }
   }
 
-  handleExtensionUiRequest(request) {
+  async handleExtensionUiRequest(request) {
     if (request.method !== "confirm") return;
 
     this.confirmations.push(request);
-    const confirmed = request.title === SAVE_CONFIRMATION;
-    this.child.stdin.write(JSON.stringify({
-      type: "extension_ui_response",
-      id: request.id,
-      confirmed,
-    }) + "\n");
+    let confirmed = false;
 
-    if (!confirmed) {
+    try {
+      confirmed = await this.confirmationHandler(request);
+    } catch (error) {
+      this.fail(error);
+    }
+
+    if (!this.child.stdin.destroyed && this.child.stdin.writable) {
+      this.child.stdin.write(JSON.stringify({
+        type: "extension_ui_response",
+        id: request.id,
+        confirmed,
+      }) + "\n");
+    }
+
+    if (!confirmed && this.protocolError === null) {
       this.fail(new Error(
-        "Pi requested an unexpected confirmation: " + request.title,
+        "Pi requested an unexpected or declined confirmation: " + request.title,
       ));
     }
   }
@@ -322,6 +334,176 @@ class PiRpcProcess {
       await stopProcess(this.child);
     }
   }
+}
+
+
+
+async function startPiRpcHost(toolName, confirmationHandler) {
+  const temporaryRoot = await mkdtemp(join(tmpdir(), "lattice-pi-run-rpc-"));
+  const homeDirectory = join(temporaryRoot, "home");
+  const workspace = join(temporaryRoot, "workspace");
+  const configDirectory = join(homeDirectory, ".pi", "agent");
+  await mkdir(configDirectory, { recursive: true });
+  await mkdir(workspace, { recursive: true });
+
+  const port = await getFreePort();
+  const serverUrl = "http://127.0.0.1:" + port;
+  const modelsPath = join(configDirectory, "models.json");
+  await writeFile(
+    modelsPath,
+    JSON.stringify({
+      "$schema": "https://pi.dev/schemas/models.schema.json",
+      providers: {
+        lattice: {
+          name: "Lattice",
+          baseUrl: serverUrl + "/v1",
+          api: "openai-completions",
+          apiKey: "lattice-local",
+          authHeader: true,
+          compat: {
+            supportsDeveloperRole: false,
+            supportsReasoningEffort: false,
+            supportsStore: false,
+            supportsUsageInStreaming: false,
+          },
+          models: [
+            {
+              id: "lattice-next",
+              name: "Lattice Next",
+              reasoning: true,
+              input: ["text"],
+              cost: {
+                input: 0,
+                output: 0,
+                cacheRead: 0,
+                cacheWrite: 0,
+              },
+              contextWindow: 8192,
+              maxTokens: 1024,
+            },
+          ],
+        },
+      },
+    }, null, 2),
+    "utf8",
+  );
+
+  let serverOutput = "";
+  let serverStartError = null;
+  let piRpc = null;
+  let cleaned = false;
+  const serverEnvironment = { ...process.env, ASPNETCORE_URLS: serverUrl };
+  delete serverEnvironment.LATTICE_SERVER_API_KEY;
+  serverEnvironment.LATTICE_TOOLS_DIR = join(REPOSITORY_ROOT, "tools");
+
+  const server = spawn(
+    "dotnet",
+    [
+      "run",
+      "--configuration",
+      "Release",
+      "--no-build",
+      "--project",
+      "src/Lattice.Server",
+      "--",
+      "--urls",
+      serverUrl,
+    ],
+    {
+      cwd: REPOSITORY_ROOT,
+      env: serverEnvironment,
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: process.platform !== "win32",
+    },
+  );
+  server.stdout.on("data", (chunk) => {
+    serverOutput = appendBounded(serverOutput, chunk);
+  });
+  server.stderr.on("data", (chunk) => {
+    serverOutput = appendBounded(serverOutput, chunk);
+  });
+  server.once("error", (error) => {
+    serverStartError = error;
+  });
+
+  async function cleanup() {
+    if (cleaned) return;
+    cleaned = true;
+
+    if (piRpc !== null) {
+      await piRpc.stop();
+    }
+    await stopProcess(server, true);
+    await rm(temporaryRoot, { recursive: true, force: true });
+  }
+
+  try {
+    await waitForServer(
+      server,
+      serverUrl,
+      () => serverOutput,
+      () => serverStartError,
+    );
+
+    const piEnvironment = {
+      ...process.env,
+      HOME: homeDirectory,
+      LATTICE_SERVER_URL: serverUrl,
+    };
+    delete piEnvironment.LATTICE_SERVER_API_KEY;
+
+    const pi = spawn(
+      PI_EXECUTABLE,
+      [
+        "--mode",
+        "rpc",
+        "--no-session",
+        "--offline",
+        "--no-mcp",
+        "--model",
+        "lattice/lattice-next",
+        "--tools",
+        toolName,
+        "--extension",
+        PI_EXTENSION,
+      ],
+      {
+        cwd: workspace,
+        env: piEnvironment,
+        stdio: ["pipe", "pipe", "pipe"],
+      },
+    );
+    piRpc = new PiRpcProcess(pi, confirmationHandler);
+
+    const state = await piRpc.command("get_state");
+    assert.equal(state.data?.model?.provider, "lattice");
+    assert.equal(state.data?.model?.id, "lattice-next");
+
+    return {
+      workspace,
+      piRpc,
+      cleanup,
+      getServerOutput: () => serverOutput,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await cleanup();
+    throw new Error(
+      message +
+      "\n\nPi stderr:\n" + (piRpc?.stderr ?? "") +
+      "\n\nLattice.Server output:\n" + serverOutput,
+      { cause: error },
+    );
+  }
+}
+
+function getPiMessageText(message) {
+  return Array.isArray(message.content)
+    ? message.content
+        .filter((part) => part.type === "text")
+        .map((part) => part.text)
+        .join("\n")
+    : String(message.content ?? "");
 }
 
 test(
@@ -548,6 +730,154 @@ test(
       }
       await stopProcess(server, true);
       await rm(temporaryRoot, { recursive: true, force: true });
+    }
+  },
+);
+
+
+test(
+  "real Pi RPC mode completes the Lattice generate-save-run-observe round trip",
+  { timeout: 180_000 },
+  async () => {
+    let workspace = "";
+    const host = await startPiRpcHost(
+      RUN_TOOL,
+      async (request) => {
+        if (request.title === SAVE_CONFIRMATION) {
+          assert.match(request.message, /Existing files are never overwritten/);
+          return true;
+        }
+
+        if (request.title === RUN_CONFIRMATION) {
+          const savedFiles = (await readdir(workspace)).filter((name) => name.endsWith(".py"));
+          assert.equal(savedFiles.length, 1, "The run confirmation arrived before one program was saved.");
+
+          const source = await readFile(join(workspace, savedFiles[0]), "utf8");
+          assert.match(
+            source,
+            /^\s*print\(["']Hello, world!["']\)\s*$/,
+            "Refusing to execute source that is not the expected harmless Hello World program.",
+          );
+          assert.match(request.message, /current permissions/i);
+          assert.match(request.message, /not sandboxed/i);
+          assert.match(request.message, /No dependencies will be installed/i);
+          return true;
+        }
+
+        return false;
+      },
+    );
+
+    workspace = host.workspace;
+    const { piRpc } = host;
+
+    try {
+      const settled = piRpc.waitForRecord(
+        (record) => record.type === "agent_settled",
+        PI_RUN_TIMEOUT_MS,
+      );
+      await piRpc.command("prompt", {
+        message: "Run a Hello World program in Python.",
+      });
+      await settled;
+
+      if (piRpc.protocolError !== null) {
+        throw piRpc.protocolError;
+      }
+
+      const messageResponse = await piRpc.command("get_messages");
+      const messages = messageResponse.data?.messages;
+      assert.ok(Array.isArray(messages), "Pi did not return its session messages.");
+
+      const assistantToolMessage = messages.find(
+        (message) =>
+          message.role === "assistant" &&
+          Array.isArray(message.content) &&
+          message.content.some(
+            (part) => part.type === "toolCall" && part.name === RUN_TOOL,
+          ),
+      );
+      assert.ok(
+        assistantToolMessage,
+        "Pi did not receive the Lattice run function call.\n" +
+        "Messages: " + JSON.stringify(messages) + "\n" +
+        "Pi stderr: " + piRpc.stderr,
+      );
+
+      const toolCall = assistantToolMessage.content.find(
+        (part) => part.type === "toolCall" && part.name === RUN_TOOL,
+      );
+      assert.match(toolCall.arguments.subject, /hello world/i);
+      assert.equal(toolCall.arguments.language, "python");
+
+      const toolResult = messages.find(
+        (message) =>
+          message.role === "toolResult" && message.toolCallId === toolCall.id,
+      );
+      assert.ok(toolResult, "Pi did not record the result for the matching run call.");
+      assert.equal(toolResult.isError, false);
+
+      const reportText = getPiMessageText(toolResult);
+      let report;
+      try {
+        report = JSON.parse(reportText);
+      } catch (error) {
+        throw new Error(
+          "The Pi run tool did not return a structured process report: " + reportText,
+          { cause: error },
+        );
+      }
+
+      assert.equal(report.status, "exited");
+      assert.equal(report.exitCode, 0);
+      assert.equal(report.exitCodeText, "0");
+      assert.equal(report.stdout, "Hello, world!\n");
+      assert.equal(report.stderr, "");
+      assert.equal(report.syntaxStatus, "passed");
+      assert.equal(report.importStatus, "checked");
+      assert.deepEqual(report.imports, []);
+      assert.deepEqual(report.unresolvedImports, []);
+      assert.equal(report.processOutcome, "process-succeeded");
+      assert.equal(report.goalAssessment, "unverified");
+      assert.equal(report.nextAction, "verify-application-behavior");
+
+      assert.deepEqual(
+        piRpc.confirmations.map((request) => request.title),
+        [SAVE_CONFIRMATION, RUN_CONFIRMATION],
+        "Saving and execution must have separate confirmations in the correct order.",
+      );
+
+      const savedFiles = (await readdir(workspace)).filter((name) => name.endsWith(".py"));
+      assert.equal(savedFiles.length, 1, "The Pi extension did not save exactly one Python source file.");
+      const savedSource = await readFile(join(workspace, savedFiles[0]), "utf8");
+      assert.match(savedSource, /^\s*print\(["']Hello, world!["']\)\s*$/);
+
+      const toolMessageIndex = messages.indexOf(toolResult);
+      const finalAssistantMessage = messages
+        .slice(toolMessageIndex + 1)
+        .findLast((message) => message.role === "assistant");
+      assert.ok(finalAssistantMessage, "Pi did not receive Lattice's final run response.");
+
+      const finalText = getPiMessageText(finalAssistantMessage);
+      assert.match(finalText, /Execution report:/i);
+      assert.match(finalText, /Hello, world!/);
+      assert.match(finalText, /process-succeeded/);
+
+      console.log(
+        "Pi RPC run round trip passed: " + savedFiles[0] +
+        " was inspected before approval, executed after separate confirmation, " +
+        "and its structured process result returned to Lattice.",
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        message +
+        "\n\nPi stderr:\n" + piRpc.stderr +
+        "\n\nLattice.Server output:\n" + host.getServerOutput(),
+        { cause: error },
+      );
+    } finally {
+      await host.cleanup();
     }
   },
 );
