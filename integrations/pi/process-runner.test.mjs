@@ -6,6 +6,7 @@ import test from "node:test";
 
 import {
   checkGeneratedProgramSyntax,
+  inspectGeneratedProgramImports,
   evaluateProgramTaskOutcome,
   getProgramInterpreter,
   runGeneratedProgram,
@@ -373,4 +374,21 @@ test("honors cancellation before starting the Python syntax checker", async () =
       assert.equal(report.exitCodeText, "unavailable");
     },
   );
+});
+
+test("reports unresolved imports without importing generated modules", async () => {
+  await withProgram("import json\\nimport definitely_missing_lattice_test_package\\n", async ({ workspace, targetPath, fileName }) => {
+    const report = await inspectGeneratedProgramImports(targetPath, workspace, "python", fileName);
+    assert.equal(report.status, "checked");
+    assert.ok(report.imports.includes("json"));
+    assert.ok(report.unresolvedImports.includes("definitely_missing_lattice_test_package"));
+  });
+});
+
+test("does not execute generated code during import inspection", async () => {
+  await withProgram("from pathlib import Path\\nPath('import-check-should-not-run').write_text('executed')\\n", async ({ workspace, targetPath, fileName }) => {
+    const report = await inspectGeneratedProgramImports(targetPath, workspace, "python", fileName);
+    assert.equal(report.status, "checked");
+    await assert.rejects(access(join(workspace, "import-check-should-not-run")));
+  });
 });
