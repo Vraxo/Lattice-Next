@@ -379,7 +379,7 @@ test("honors cancellation before starting the Python syntax checker", async () =
 test("reports unresolved imports without importing generated modules", async () => {
   await withProgram("import json\\nimport definitely_missing_lattice_test_package\\n", async ({ workspace, targetPath, fileName }) => {
     const report = await inspectGeneratedProgramImports(targetPath, workspace, "python", fileName);
-    assert.equal(report.status, "checked");
+    assert.equal(report.status, "checked", report.stderr || report.error);
     assert.ok(report.imports.includes("json"));
     assert.ok(report.unresolvedImports.includes("definitely_missing_lattice_test_package"));
   });
