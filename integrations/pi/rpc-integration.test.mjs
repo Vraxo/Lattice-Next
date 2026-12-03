@@ -869,6 +869,8 @@ test(
       assert.match(finalText, /Hello, world!/);
       assert.match(finalText, /process-succeeded/);
       assert.match(finalText, /acceptanceAssessment.*passed/);
+      assert.match(finalText, /The explicitly requested stdout criterion passed/);
+      assert.match(finalText, /does not verify broader application behavior/);
 
       console.log(
         "Pi RPC run round trip passed: " + savedFiles[0] +
@@ -987,6 +989,7 @@ test(
       const finalText = getPiMessageText(finalAssistantMessage);
       assert.match(finalText, /Execution report:/i);
       assert.match(finalText, /acceptanceAssessment.*failed/);
+      assert.match(finalText, /The process ran, but its stdout did not match/);
 
       console.log(
         "Pi RPC acceptance-failure round trip passed: the safe Hello World program ran, " +
@@ -1134,6 +1137,8 @@ test(
       assert.match(finalText, /Execution report:/i);
       assert.match(finalText, /Hello, world!/);
       assert.match(finalText, /process-succeeded/);
+      assert.match(finalText, /Program execution succeeded/);
+      assert.match(finalText, /does not verify broader application behavior/);
 
       console.log(
         "Pi RPC JavaScript run round trip passed: " + savedFiles[0] +

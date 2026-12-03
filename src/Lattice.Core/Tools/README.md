@@ -73,6 +73,7 @@ The optional `intents` array declares which constrained phrases select a tool. E
 - `pattern`: an exact sequence of literal tokens and typed placeholders such as `{value:number}`.
 - `arguments`: the tool input values. A string beginning with `$` refers to a captured slot; `$previous` refers to the latest successful numeric observation. Other strings, numbers, and booleans are literal constants.
 - `response`: a response template containing one or more tool argument names and `{result}`.
+- `responseCases`: optional bounded outcome-specific response templates. Each case has a `when` object with one to eight exact top-level scalar property/value conditions and a `response` template. A manifest may declare at most 16 cases per intent. Conditions compare JSON strings, number text, and lowercase boolean text exactly; nested objects and arrays do not match. The uniquely most-specific matching case is selected. Equal-specificity ambiguity, malformed or oversized observation JSON, duplicate queried properties, or no match uses the default `response`.
 
 Slot types are `number` (invariant decimal), `word` (letters only), and `text` (one or more non-whitespace tokens). Matching is case-insensitive; punctuation at token edges is ignored. Optional literal phrase groups use square brackets, for example `[please do]`; each group may be omitted or included once. Slots inside optional groups are not supported. `text` captures one or more tokens, while `number` and `word` remain single-token slots. A pattern may contain at most 64 parts and eight optional groups. Input is limited to 256 tokens. If a multiword capture has more than one equally preferred valid boundary, the match is rejected instead of guessed. A manifest is rejected when a slot reference, binding type, required input, or response placeholder is invalid.
 
@@ -122,6 +123,8 @@ Failed response:
 ```
 
 The response must echo the protocol version and request ID. The `result` may be any JSON value. Lattice preserves it as JSON in the resulting sourced observation and does not infer facts from it. Numeric results are represented as JSON numbers so subsequent numeric intents can use the observation directly.
+
+Response cases are evaluated against a bounded JSON object observation (16 KiB maximum, depth 4). They select only the final response text. The matched values are not interpreted as predicates, promoted to trusted facts, or passed to symbolic reasoning.
 
 A manifest may optionally declare `observationBindings`. Each binding maps one exact top-level result property to a fixed semantic `subject`, `attribute`, and primitive `type` (`string`, `number`, or `boolean`). `freshnessSeconds` is optional (default 300; maximum 604800). Duplicate property bindings, unknown binding fields, unsupported types, and invalid freshness windows reject the manifest. The result must be a bounded flat JSON object, and every declared property must be present with the declared JSON type. Successful projection retains the tool/call/function provenance and retrieval/freshness timestamps. This is still observation evidence—not a knowledge-base write, verified assertion, instruction, or reasoning premise. The mapping is an explicit declaration by the tool author; Lattice never infers semantic meaning from a JSON property name.
 

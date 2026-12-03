@@ -561,7 +561,7 @@ public sealed class OpenAiChatCompletionTests
             new
             {
                 model = "lattice-next",
-                messages = new[] { new { role = "user", content = "Run Pong in Python." } },
+                messages = new[] { new { role = "user", content = "Run Pong in Python and verify stdout equals \"pong window closed\"." } },
                 tools = advertisedTools
             });
         firstResponse.EnsureSuccessStatusCode();
@@ -581,6 +581,7 @@ public sealed class OpenAiChatCompletionTests
             toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
         Assert.Equal("Pong", arguments.RootElement.GetProperty("subject").GetString());
         Assert.Equal("python", arguments.RootElement.GetProperty("language").GetString());
+        Assert.Equal("\"pong window closed\"", arguments.RootElement.GetProperty("expectedOutput").GetString());
 
         var executionReport = JsonSerializer.Serialize(new
         {
@@ -593,6 +594,7 @@ public sealed class OpenAiChatCompletionTests
             signal = (string?)null,
             error = string.Empty,
             stdout = "pong window closed",
+            acceptanceAssessment = "passed",
             stderr = string.Empty,
             stdoutTruncated = false,
             stderrTruncated = false,
@@ -606,7 +608,7 @@ public sealed class OpenAiChatCompletionTests
                 model = "lattice-next",
                 messages = new object[]
                 {
-                    new { role = "user", content = "Run Pong in Python." },
+                    new { role = "user", content = "Run Pong in Python and verify stdout equals \"pong window closed\"." },
                     firstMessage.Clone(),
                     new
                     {
@@ -618,20 +620,127 @@ public sealed class OpenAiChatCompletionTests
                 },
                 tools = advertisedTools
             });
-        followUpResponse.EnsureSuccessStatusCode();
+        var followUpBody = await followUpResponse.Content.ReadAsStringAsync();
+        Assert.True(
+            followUpResponse.IsSuccessStatusCode,
+            $"Tool-result follow-up returned HTTP {(int)followUpResponse.StatusCode}: {followUpBody}");
 
-        using var followUpDocument = JsonDocument.Parse(
-            await followUpResponse.Content.ReadAsStringAsync());
+        using var followUpDocument = JsonDocument.Parse(followUpBody);
         var followUpChoice = followUpDocument.RootElement.GetProperty("choices")[0];
         var finalContent = followUpChoice.GetProperty("message").GetProperty("content").GetString();
 
         Assert.Equal("stop", followUpChoice.GetProperty("finish_reason").GetString());
+        Assert.Contains("The explicitly requested stdout criterion passed.", finalContent, StringComparison.Ordinal);
+        Assert.Contains("does not verify broader application behavior", finalContent, StringComparison.Ordinal);
         Assert.Contains("Execution report:", finalContent, StringComparison.Ordinal);
         Assert.Contains("\"exitCode\":0", finalContent, StringComparison.Ordinal);
         Assert.Contains("\"stdout\":\"pong window closed\"", finalContent, StringComparison.Ordinal);
         Assert.Contains("\"durationMs\":125", finalContent, StringComparison.Ordinal);
         Assert.False(
             followUpChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
+
+        var failedExecutionReport = JsonSerializer.Serialize(new
+        {
+            status = "exited",
+            fileName = "pong.py",
+            language = "python",
+            interpreter = "python",
+            exitCode = 7,
+            exitCodeText = "7",
+            signal = (string?)null,
+            error = string.Empty,
+            stdout = string.Empty,
+            stderr = "AssertionError: expected 2, got 3",
+            stdoutTruncated = false,
+            stderrTruncated = false,
+            durationMs = 80
+        });
+
+        using var failedFollowUpResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "Run Pong in Python and verify stdout equals \"pong window closed\"." },
+                    firstMessage.Clone(),
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = callId,
+                        name = "lattice_run_generated_program",
+                        content = failedExecutionReport
+                    }
+                },
+                tools = advertisedTools
+            });
+        failedFollowUpResponse.EnsureSuccessStatusCode();
+
+        using var failedFollowUpDocument = JsonDocument.Parse(
+            await failedFollowUpResponse.Content.ReadAsStringAsync());
+        var failedChoice = failedFollowUpDocument.RootElement.GetProperty("choices")[0];
+        var failedContent = failedChoice.GetProperty("message").GetProperty("content").GetString();
+
+        Assert.Equal("stop", failedChoice.GetProperty("finish_reason").GetString());
+        Assert.Contains(
+            "The program process exited with a non-zero or unavailable exit code.",
+            failedContent,
+            StringComparison.Ordinal);
+        Assert.Contains("\"exitCode\":7", failedContent, StringComparison.Ordinal);
+        Assert.False(failedChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
+
+        var failedAcceptanceReport = JsonSerializer.Serialize(new
+        {
+            status = "exited",
+            fileName = "pong.py",
+            language = "python",
+            interpreter = "python",
+            exitCode = 0,
+            exitCodeText = "0",
+            acceptanceAssessment = "failed",
+            signal = (string?)null,
+            error = string.Empty,
+            stdout = "unexpected output",
+            stderr = string.Empty,
+            stdoutTruncated = false,
+            stderrTruncated = false,
+            durationMs = 92
+        });
+
+        using var failedAcceptanceResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "Run Pong in Python and verify stdout equals \"pong window closed\"." },
+                    firstMessage.Clone(),
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = callId,
+                        name = "lattice_run_generated_program",
+                        content = failedAcceptanceReport
+                    }
+                },
+                tools = advertisedTools
+            });
+        failedAcceptanceResponse.EnsureSuccessStatusCode();
+
+        using var failedAcceptanceDocument = JsonDocument.Parse(
+            await failedAcceptanceResponse.Content.ReadAsStringAsync());
+        var failedAcceptanceChoice = failedAcceptanceDocument.RootElement.GetProperty("choices")[0];
+        var failedAcceptanceContent = failedAcceptanceChoice.GetProperty("message").GetProperty("content").GetString();
+
+        Assert.Equal("stop", failedAcceptanceChoice.GetProperty("finish_reason").GetString());
+        Assert.Contains(
+            "The process ran, but its stdout did not match the explicitly requested value.",
+            failedAcceptanceContent,
+            StringComparison.Ordinal);
+        Assert.Contains("\"acceptanceAssessment\":\"failed\"", failedAcceptanceContent, StringComparison.Ordinal);
+        Assert.False(failedAcceptanceChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
     }
 
     [Fact]
@@ -1705,22 +1814,78 @@ public sealed class OpenAiChatCompletionTests
                     {
                       "pattern": "run {subject:text} in python",
                       "arguments": { "subject": "$subject", "language": "python" },
-                      "response": "Execution report: {result}"
+                      "response": "Execution report: {result}",
+                      "responseCases": [
+                        {"when":{"status":"exited","exitCodeText":"0"},"response":"Program execution succeeded. This does not verify broader application behavior. Execution report: {result}"},
+                        {"when":{"status":"exited"},"response":"The program process exited with a non-zero or unavailable exit code. Execution report: {result}"},
+                        {"when":{"status":"timed-out"},"response":"The program exceeded the execution time limit and was terminated. Execution report: {result}"},
+                        {"when":{"status":"output-limit"},"response":"The program exceeded the captured output limit and was terminated. Execution report: {result}"},
+                        {"when":{"status":"spawn-error"},"response":"The selected interpreter could not start the program. Execution report: {result}"},
+                        {"when":{"status":"syntax-error"},"response":"The generated source failed syntax validation and was not executed. Execution report: {result}"},
+                        {"when":{"status":"failed"},"response":"Pre-execution inspection failed; the program was not approved to run. Execution report: {result}"},
+                        {"when":{"status":"invalid-report"},"response":"Pre-execution inspection returned an invalid report; the program was not approved to run. Execution report: {result}"},
+                        {"when":{"status":"cancelled"},"response":"Program execution was cancelled. Execution report: {result}"},
+                        {"when":{"status":"saved-not-run"},"response":"The program was saved, but execution was not approved. Execution report: {result}"},
+                        {"when":{"status":"exited","exitCodeText":"0","acceptanceAssessment":"passed"},"response":"The explicitly requested stdout criterion passed. This does not verify broader application behavior. Execution report: {result}"},
+                        {"when":{"status":"exited","exitCodeText":"0","acceptanceAssessment":"failed"},"response":"The process ran, but its stdout did not match the explicitly requested value. Execution report: {result}"}
+                      ]
                     },
                     {
                       "pattern": "run {subject:text} in javascript",
                       "arguments": { "subject": "$subject", "language": "javascript" },
-                      "response": "Execution report: {result}"
+                      "response": "Execution report: {result}",
+                      "responseCases": [
+                        {"when":{"status":"exited","exitCodeText":"0"},"response":"Program execution succeeded. This does not verify broader application behavior. Execution report: {result}"},
+                        {"when":{"status":"exited"},"response":"The program process exited with a non-zero or unavailable exit code. Execution report: {result}"},
+                        {"when":{"status":"timed-out"},"response":"The program exceeded the execution time limit and was terminated. Execution report: {result}"},
+                        {"when":{"status":"output-limit"},"response":"The program exceeded the captured output limit and was terminated. Execution report: {result}"},
+                        {"when":{"status":"spawn-error"},"response":"The selected interpreter could not start the program. Execution report: {result}"},
+                        {"when":{"status":"syntax-error"},"response":"The generated source failed syntax validation and was not executed. Execution report: {result}"},
+                        {"when":{"status":"failed"},"response":"Pre-execution inspection failed; the program was not approved to run. Execution report: {result}"},
+                        {"when":{"status":"invalid-report"},"response":"Pre-execution inspection returned an invalid report; the program was not approved to run. Execution report: {result}"},
+                        {"when":{"status":"cancelled"},"response":"Program execution was cancelled. Execution report: {result}"},
+                        {"when":{"status":"saved-not-run"},"response":"The program was saved, but execution was not approved. Execution report: {result}"},
+                        {"when":{"status":"exited","exitCodeText":"0","acceptanceAssessment":"passed"},"response":"The explicitly requested stdout criterion passed. This does not verify broader application behavior. Execution report: {result}"},
+                        {"when":{"status":"exited","exitCodeText":"0","acceptanceAssessment":"failed"},"response":"The process ran, but its stdout did not match the explicitly requested value. Execution report: {result}"}
+                      ]
                     },
                     {
                       "pattern": "run {subject:text} in python and verify stdout equals {expectedOutput:text}",
                       "arguments": { "subject": "$subject", "language": "python", "expectedOutput": "$expectedOutput" },
-                      "response": "Execution report: {result}"
+                      "response": "Execution report: {result}",
+                      "responseCases": [
+                        {"when":{"status":"exited","exitCodeText":"0"},"response":"Program execution succeeded. This does not verify broader application behavior. Execution report: {result}"},
+                        {"when":{"status":"exited"},"response":"The program process exited with a non-zero or unavailable exit code. Execution report: {result}"},
+                        {"when":{"status":"timed-out"},"response":"The program exceeded the execution time limit and was terminated. Execution report: {result}"},
+                        {"when":{"status":"output-limit"},"response":"The program exceeded the captured output limit and was terminated. Execution report: {result}"},
+                        {"when":{"status":"spawn-error"},"response":"The selected interpreter could not start the program. Execution report: {result}"},
+                        {"when":{"status":"syntax-error"},"response":"The generated source failed syntax validation and was not executed. Execution report: {result}"},
+                        {"when":{"status":"failed"},"response":"Pre-execution inspection failed; the program was not approved to run. Execution report: {result}"},
+                        {"when":{"status":"invalid-report"},"response":"Pre-execution inspection returned an invalid report; the program was not approved to run. Execution report: {result}"},
+                        {"when":{"status":"cancelled"},"response":"Program execution was cancelled. Execution report: {result}"},
+                        {"when":{"status":"saved-not-run"},"response":"The program was saved, but execution was not approved. Execution report: {result}"},
+                        {"when":{"status":"exited","exitCodeText":"0","acceptanceAssessment":"passed"},"response":"The explicitly requested stdout criterion passed. This does not verify broader application behavior. Execution report: {result}"},
+                        {"when":{"status":"exited","exitCodeText":"0","acceptanceAssessment":"failed"},"response":"The process ran, but its stdout did not match the explicitly requested value. Execution report: {result}"}
+                      ]
                     },
                     {
                       "pattern": "run {subject:text} in javascript and verify stdout equals {expectedOutput:text}",
                       "arguments": { "subject": "$subject", "language": "javascript", "expectedOutput": "$expectedOutput" },
-                      "response": "Execution report: {result}"
+                      "response": "Execution report: {result}",
+                      "responseCases": [
+                        {"when":{"status":"exited","exitCodeText":"0"},"response":"Program execution succeeded. This does not verify broader application behavior. Execution report: {result}"},
+                        {"when":{"status":"exited"},"response":"The program process exited with a non-zero or unavailable exit code. Execution report: {result}"},
+                        {"when":{"status":"timed-out"},"response":"The program exceeded the execution time limit and was terminated. Execution report: {result}"},
+                        {"when":{"status":"output-limit"},"response":"The program exceeded the captured output limit and was terminated. Execution report: {result}"},
+                        {"when":{"status":"spawn-error"},"response":"The selected interpreter could not start the program. Execution report: {result}"},
+                        {"when":{"status":"syntax-error"},"response":"The generated source failed syntax validation and was not executed. Execution report: {result}"},
+                        {"when":{"status":"failed"},"response":"Pre-execution inspection failed; the program was not approved to run. Execution report: {result}"},
+                        {"when":{"status":"invalid-report"},"response":"Pre-execution inspection returned an invalid report; the program was not approved to run. Execution report: {result}"},
+                        {"when":{"status":"cancelled"},"response":"Program execution was cancelled. Execution report: {result}"},
+                        {"when":{"status":"saved-not-run"},"response":"The program was saved, but execution was not approved. Execution report: {result}"},
+                        {"when":{"status":"exited","exitCodeText":"0","acceptanceAssessment":"passed"},"response":"The explicitly requested stdout criterion passed. This does not verify broader application behavior. Execution report: {result}"},
+                        {"when":{"status":"exited","exitCodeText":"0","acceptanceAssessment":"failed"},"response":"The process ran, but its stdout did not match the explicitly requested value. Execution report: {result}"}
+                      ]
                     }
                   ]
                 }
