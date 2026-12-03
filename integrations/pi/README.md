@@ -85,13 +85,14 @@ The integration does not install dependencies or create an isolated runtime. For
 
 ## Integration test
 
-CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode against a real `Lattice.Server`. It covers three real-client workflows:
+CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode against a real `Lattice.Server`. It covers four real-client workflows:
 
 - `Write Pong in Python.` verifies the assistant tool call, explicit save confirmation, file creation, matching tool result, and final Lattice response.
 - `Run a Hello World program in Python and verify stdout equals "Hello, world!"` verifies separate save/run confirmations, Python syntax and module preflight, bounded execution, the explicitly requested stdout check, the structured process report, and Lattice's final response.
 - `Run a Hello World program in JavaScript.` verifies the same save/run loop using the JavaScript artifact, Node syntax/module checks, Node execution, and the returned process report.
+- `Run a Hello World program in Python and verify stdout equals "Goodbye!".` verifies that a normal process exit can still fail an explicit output criterion, and that the failed tool result returns through Pi to Lattice.
 
-Before approving either run case, the RPC test client reads the saved file and approves execution only when it matches the expected one-line Hello World program for that language. The test client supplies the confirmations; this is not a human TUI interaction. The production runner still uses the user's permissions and is not sandboxed. The Python case also proves that an explicit stdout criterion can pass independently while the overall application goal remains unverified. These tests prove the specific Hello World cases, not that arbitrary generated applications behave correctly.
+Before approving either run case, the RPC test client reads the saved file and approves execution only when it matches the expected one-line Hello World program for that language. The test client supplies the confirmations; this is not a human TUI interaction. The production runner still uses the user's permissions and is not sandboxed. The Python cases prove both sides of the explicit stdout check: a match passes, while a mismatch produces a failed tool result even though the interpreter exits normally. The overall application goal remains unverified in either case. These tests prove the specific Hello World cases, not that arbitrary generated applications behave correctly.
 
 ## Current limits
 
