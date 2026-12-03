@@ -8,6 +8,7 @@ import {
   checkGeneratedProgramSyntax,
   inspectGeneratedProgramImports,
   evaluateProgramTaskOutcome,
+  evaluateProgramOutputAcceptance,
   getProgramInterpreter,
   runGeneratedProgram,
 } from "./process-runner.mjs";
@@ -380,6 +381,67 @@ for (const { name, report, expected } of outcomeCases) {
     assert.ok(outcome.outcomeExplanation.length > 0);
   });
 }
+
+test("passes an explicit stdout acceptance criterion while keeping the application goal unverified", () => {
+  const acceptance = evaluateProgramOutputAcceptance({
+    status: "exited",
+    exitCode: 0,
+    stdout: "Hello, world!\r\n",
+    stdoutTruncated: false,
+  }, '"Hello, world!"');
+
+  assert.equal(acceptance.acceptanceAssessment, "passed");
+  assert.equal(acceptance.acceptanceCheck.criterion, "stdout-equals");
+  assert.equal(acceptance.acceptanceCheck.expectedOutput, "Hello, world!");
+  assert.equal(acceptance.acceptanceCheck.expectedOutputWasQuoted, true);
+  assert.equal(acceptance.acceptanceCheck.passed, true);
+
+  const processOutcome = evaluateProgramTaskOutcome({ status: "exited", exitCode: 0 });
+  assert.equal(processOutcome.goalAssessment, "unverified");
+});
+
+test("fails an explicit stdout acceptance criterion when the output differs", () => {
+  const acceptance = evaluateProgramOutputAcceptance({
+    status: "exited",
+    exitCode: 0,
+    stdout: "Goodbye!\n",
+    stdoutTruncated: false,
+  }, "Hello, world!");
+
+  assert.equal(acceptance.acceptanceAssessment, "failed");
+  assert.equal(acceptance.acceptanceCheck.passed, false);
+  assert.equal(acceptance.acceptanceCheck.actualOutput, "Goodbye!\n");
+});
+
+test("does not evaluate stdout acceptance when the process failed or output was truncated", () => {
+  const failed = evaluateProgramOutputAcceptance({
+    status: "exited",
+    exitCode: 1,
+    stdout: "Hello, world!\n",
+    stdoutTruncated: false,
+  }, "Hello, world!");
+  assert.equal(failed.acceptanceAssessment, "not-evaluated");
+
+  const truncated = evaluateProgramOutputAcceptance({
+    status: "exited",
+    exitCode: 0,
+    stdout: "Hello",
+    stdoutTruncated: true,
+  }, "Hello, world!");
+  assert.equal(truncated.acceptanceAssessment, "not-evaluated");
+  assert.match(truncated.acceptanceCheck.reason, /truncated/i);
+});
+
+test("does not invent an acceptance criterion when the user did not state one", () => {
+  const acceptance = evaluateProgramOutputAcceptance({
+    status: "exited",
+    exitCode: 0,
+    stdout: "anything",
+  }, undefined);
+
+  assert.equal(acceptance.acceptanceAssessment, "not-requested");
+  assert.equal(acceptance.acceptanceCheck, null);
+});
 
 test("a zero exit code never marks the requested application goal as verified", () => {
   const outcome = evaluateProgramTaskOutcome({ status: "exited", exitCode: 0 });

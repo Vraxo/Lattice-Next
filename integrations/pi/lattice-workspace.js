@@ -4,6 +4,7 @@ import {
   checkGeneratedProgramSyntax,
   inspectGeneratedProgramImports,
   evaluateProgramTaskOutcome,
+  evaluateProgramOutputAcceptance,
   getProgramInterpreter,
   runGeneratedProgram,
 } from "./process-runner.mjs";
@@ -190,14 +191,17 @@ async function saveGeneratedArtifact(subject, language, signal, ctx) {
 }
 
 function executionResult(report) {
+  const { expectedOutput, ...processReport } = report;
   const evaluatedReport = {
-    ...report,
-    ...evaluateProgramTaskOutcome(report),
+    ...processReport,
+    ...evaluateProgramTaskOutcome(processReport),
+    ...evaluateProgramOutputAcceptance(processReport, expectedOutput),
   };
   const isFailure =
     ["spawn-error", "timed-out", "output-limit", "syntax-error", "failed", "invalid-report"]
       .includes(evaluatedReport.status) ||
-    (evaluatedReport.status === "exited" && evaluatedReport.exitCode !== 0);
+    (evaluatedReport.status === "exited" && evaluatedReport.exitCode !== 0) ||
+    evaluatedReport.acceptanceAssessment === "failed";
   return {
     content: [{ type: "text", text: JSON.stringify(evaluatedReport) }],
     details: evaluatedReport,
@@ -273,6 +277,9 @@ export default function latticeWorkspaceExtension(pi) {
     parameters: Type.Object({
       subject: Type.String({ description: "What program to generate and run, for example Pong." }),
       language: Type.String({ description: "Supported languages: Python or JavaScript." }),
+      expectedOutput: Type.Optional(Type.String({
+        description: "Expected standard output, checked only when the user explicitly states it.",
+      })),
     }),
     annotations: {
       readOnlyHint: false,
@@ -303,6 +310,7 @@ export default function latticeWorkspaceExtension(pi) {
 
         if (syntaxCheck.status !== "passed") {
           return executionResult({
+            expectedOutput: params.expectedOutput,
             status: syntaxCheck.status === "failed" ? "syntax-error" : syntaxCheck.status,
             fileName: saved.fileName,
             language: saved.artifact.language,
@@ -338,6 +346,7 @@ export default function latticeWorkspaceExtension(pi) {
 
         if (importCheck.status !== "checked") {
           return executionResult({
+            expectedOutput: params.expectedOutput,
             status: importCheck.status,
             fileName: saved.fileName,
             language: saved.artifact.language,
@@ -367,11 +376,17 @@ export default function latticeWorkspaceExtension(pi) {
             importCheck.unresolvedImports.length +
             " unresolved module(s): " +
             (importCheck.unresolvedImports.join(", ") || "none") +
-            ". This is best-effort only; conditional, dynamic, or unsupported module references may be missed. No dependencies will be installed. Run for up to 120 seconds? The program uses your current permissions and is not sandboxed.",
+            ". This is best-effort only; conditional, dynamic, or unsupported module references may be missed. No dependencies will be installed." +
+            (params.expectedOutput === undefined
+              ? ""
+              : " The user explicitly requested stdout to equal " + JSON.stringify(params.expectedOutput) +
+                " (ignoring one trailing line ending); this check runs after execution.") +
+            " Run for up to 120 seconds? The program uses your current permissions and is not sandboxed.",
         );
 
         if (!runApproved || signal?.aborted) {
           return executionResult({
+            expectedOutput: params.expectedOutput,
             status: "saved-not-run",
             fileName: saved.fileName,
             language: saved.artifact.language,
@@ -404,6 +419,7 @@ export default function latticeWorkspaceExtension(pi) {
         );
 
         return executionResult({
+            expectedOutput: params.expectedOutput,
           ...report,
           syntaxStatus: syntaxCheck.status,
           syntaxError: "",
