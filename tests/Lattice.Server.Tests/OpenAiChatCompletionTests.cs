@@ -372,7 +372,7 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
-    public async Task Pi_run_generated_program_tool_does_not_advertise_javascript_until_a_generation_route_exists()
+    public async Task Pi_run_generated_program_tool_advertises_javascript_for_a_supported_generation_request()
     {
         using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
@@ -384,7 +384,7 @@ public sealed class OpenAiChatCompletionTests
             new
             {
                 model = "lattice-next",
-                messages = new[] { new { role = "user", content = "Run Pong in JavaScript." } },
+                messages = new[] { new { role = "user", content = "Run a Hello World program in JavaScript." } },
                 tools = new[]
                 {
                     new
@@ -411,9 +411,52 @@ public sealed class OpenAiChatCompletionTests
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var choice = document.RootElement.GetProperty("choices")[0];
+        Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
+        var toolCall = Assert.Single(choice.GetProperty("message").GetProperty("tool_calls").EnumerateArray());
+        Assert.Equal(
+            "lattice_run_generated_program",
+            toolCall.GetProperty("function").GetProperty("name").GetString());
+        using var arguments = JsonDocument.Parse(
+            toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
+        Assert.Equal("javascript", arguments.RootElement.GetProperty("language").GetString());
+        Assert.Contains(
+            "Hello World",
+            arguments.RootElement.GetProperty("subject").GetString()!,
+            StringComparison.OrdinalIgnoreCase);
 
-        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
-        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+        using var unsupportedResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[] { new { role = "user", content = "Run a Hello World program in Ruby." } },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_run_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        unsupportedResponse.EnsureSuccessStatusCode();
+        using var unsupportedDocument = JsonDocument.Parse(await unsupportedResponse.Content.ReadAsStringAsync());
+        var unsupportedChoice = unsupportedDocument.RootElement.GetProperty("choices")[0];
+        Assert.Equal("stop", unsupportedChoice.GetProperty("finish_reason").GetString());
+        Assert.False(unsupportedChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
     }
 
     [Fact]
@@ -1592,6 +1635,11 @@ public sealed class OpenAiChatCompletionTests
                     {
                       "pattern": "run {subject:text} in python",
                       "arguments": { "subject": "$subject", "language": "python" },
+                      "response": "Execution report: {result}"
+                    },
+                    {
+                      "pattern": "run {subject:text} in javascript",
+                      "arguments": { "subject": "$subject", "language": "javascript" },
                       "response": "Execution report: {result}"
                     }
                   ]
