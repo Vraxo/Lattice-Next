@@ -388,10 +388,12 @@ test("passes an explicit stdout acceptance criterion while keeping the applicati
     exitCode: 0,
     stdout: "Hello, world!\r\n",
     stdoutTruncated: false,
-  }, "Hello, world!");
+  }, '"Hello, world!"');
 
   assert.equal(acceptance.acceptanceAssessment, "passed");
   assert.equal(acceptance.acceptanceCheck.criterion, "stdout-equals");
+  assert.equal(acceptance.acceptanceCheck.expectedOutput, "Hello, world!");
+  assert.equal(acceptance.acceptanceCheck.expectedOutputWasQuoted, true);
   assert.equal(acceptance.acceptanceCheck.passed, true);
 
   const processOutcome = evaluateProgramTaskOutcome({ status: "exited", exitCode: 0 });
