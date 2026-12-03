@@ -460,6 +460,67 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_preserve_explicit_stdout_acceptance_text_for_Pi_run_tool()
+    {
+        using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[]
+                {
+                    new
+                    {
+                        role = "user",
+                        content = "Run a Hello World program in Python and verify stdout equals \"Hello, world!\"."
+                    }
+                },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_run_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" },
+                                    expectedOutput = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var choice = document.RootElement.GetProperty("choices")[0];
+        Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
+        var toolCall = Assert.Single(choice.GetProperty("message").GetProperty("tool_calls").EnumerateArray());
+        using var arguments = JsonDocument.Parse(
+            toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
+
+        Assert.Equal("python", arguments.RootElement.GetProperty("language").GetString());
+        Assert.Equal("\"Hello, world!\"", arguments.RootElement.GetProperty("expectedOutput").GetString());
+        Assert.Contains(
+            "Hello World",
+            arguments.RootElement.GetProperty("subject").GetString(),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Chat_completions_offer_Pi_run_tool_and_consume_structured_process_results()
     {
         using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
@@ -1619,7 +1680,8 @@ public sealed class OpenAiChatCompletionTests
                   "arguments": ["main.py"],
                   "inputs": [
                     { "name": "subject", "description": "Program subject.", "type": "string", "required": true },
-                    { "name": "language", "description": "Target language.", "type": "string", "required": true }
+                    { "name": "language", "description": "Target language.", "type": "string", "required": true },
+                    { "name": "expectedOutput", "description": "Expected output.", "type": "string", "required": false }
                   ],
                   "permissions": ["write"],
                   "clientOnly": true,
@@ -1640,6 +1702,16 @@ public sealed class OpenAiChatCompletionTests
                     {
                       "pattern": "run {subject:text} in javascript",
                       "arguments": { "subject": "$subject", "language": "javascript" },
+                      "response": "Execution report: {result}"
+                    },
+                    {
+                      "pattern": "run {subject:text} in python and verify stdout equals {expectedOutput:text}",
+                      "arguments": { "subject": "$subject", "language": "python", "expectedOutput": "$expectedOutput" },
+                      "response": "Execution report: {result}"
+                    },
+                    {
+                      "pattern": "run {subject:text} in javascript and verify stdout equals {expectedOutput:text}",
+                      "arguments": { "subject": "$subject", "language": "javascript", "expectedOutput": "$expectedOutput" },
                       "response": "Execution report: {result}"
                     }
                   ]
