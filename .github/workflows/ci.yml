@@ -26,6 +26,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+
+      - name: Install Pi CLI for RPC integration test
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @earendil-works/pi-coding-agent@1.7.0
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
@@ -41,6 +49,7 @@ jobs:
           node --input-type=module --check < integrations/pi/lattice-workspace.js
           node --check integrations/pi/process-runner.mjs
           node --check integrations/pi/process-runner.test.mjs
+          node --check integrations/pi/rpc-integration.test.mjs
 
       - name: Test Pi process runner
         run: node --test integrations/pi/process-runner.test.mjs
@@ -118,3 +127,6 @@ jobs:
 
       - name: Test headless Python runtime
         run: python -m unittest discover -s tests/python -p "test_*.py"
+
+      - name: Test live Pi RPC tool round trip
+        run: node --test integrations/pi/rpc-integration.test.mjs
