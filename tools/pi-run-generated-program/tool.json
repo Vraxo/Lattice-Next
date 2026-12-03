@@ -19,6 +19,12 @@
       "description": "The supported target language, Python.",
       "type": "string",
       "required": true
+    },
+    {
+      "name": "expectedOutput",
+      "description": "Optional exact stdout value explicitly requested by the user. Quote values containing punctuation or edge whitespace; checked after successful execution.",
+      "type": "string",
+      "required": false
     }
   ],
   "permissions": [
@@ -39,6 +45,24 @@
       "arguments": {
         "subject": "$subject",
         "language": "javascript"
+      },
+      "response": "Execution report: {result}"
+    },
+    {
+      "pattern": "run {subject:text} in python and verify stdout equals {expectedOutput:text}",
+      "arguments": {
+        "subject": "$subject",
+        "language": "python",
+        "expectedOutput": "$expectedOutput"
+      },
+      "response": "Execution report: {result}"
+    },
+    {
+      "pattern": "run {subject:text} in javascript and verify stdout equals {expectedOutput:text}",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript",
+        "expectedOutput": "$expectedOutput"
       },
       "response": "Execution report: {result}"
     }
