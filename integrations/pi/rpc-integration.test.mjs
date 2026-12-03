@@ -761,6 +761,7 @@ test(
           assert.match(request.message, /current permissions/i);
           assert.match(request.message, /not sandboxed/i);
           assert.match(request.message, /No dependencies will be installed/i);
+          assert.match(request.message, /stdout to equal/);
           return true;
         }
 
@@ -777,7 +778,7 @@ test(
         PI_RUN_TIMEOUT_MS,
       );
       await piRpc.command("prompt", {
-        message: "Run a Hello World program in Python.",
+        message: 'Run a Hello World program in Python and verify stdout equals "Hello, world!".',
       });
       await settled;
 
@@ -809,6 +810,7 @@ test(
       );
       assert.match(toolCall.arguments.subject, /hello world/i);
       assert.equal(toolCall.arguments.language, "python");
+      assert.equal(toolCall.arguments.expectedOutput, '"Hello, world!"');
 
       const toolResult = messages.find(
         (message) =>
@@ -838,6 +840,10 @@ test(
       assert.deepEqual(report.imports, []);
       assert.deepEqual(report.unresolvedImports, []);
       assert.equal(report.processOutcome, "process-succeeded");
+      assert.equal(report.acceptanceAssessment, "passed");
+      assert.equal(report.acceptanceCheck.criterion, "stdout-equals");
+      assert.equal(report.acceptanceCheck.expectedOutput, "Hello, world!");
+      assert.equal(report.acceptanceCheck.passed, true);
       assert.equal(report.goalAssessment, "unverified");
       assert.equal(report.nextAction, "verify-application-behavior");
 
@@ -862,6 +868,7 @@ test(
       assert.match(finalText, /Execution report:/i);
       assert.match(finalText, /Hello, world!/);
       assert.match(finalText, /process-succeeded/);
+      assert.match(finalText, /acceptanceAssessment.*passed/);
 
       console.log(
         "Pi RPC run round trip passed: " + savedFiles[0] +
