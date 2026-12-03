@@ -1,0 +1,553 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const REPOSITORY_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
+const PI_EXECUTABLE = resolve(REPOSITORY_ROOT, "node_modules", ".bin", "pi");
+const PI_EXTENSION = resolve(REPOSITORY_ROOT, "integrations/pi/lattice-workspace.js");
+const SAVE_TOOL = "lattice_save_generated_program";
+const SAVE_CONFIRMATION = "Save generated program?";
+const SERVER_START_TIMEOUT_MS = 60_000;
+const PI_RUN_TIMEOUT_MS = 150_000;
+
+function delay(milliseconds) {
+  return new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds));
+}
+
+function appendBounded(current, chunk, maximum = 16_000) {
+  const next = current + chunk.toString("utf8");
+  return next.length > maximum ? next.slice(-maximum) : next;
+}
+
+async function getFreePort() {
+  const listener = createServer();
+  await new Promise((resolveListen, rejectListen) => {
+    listener.once("error", rejectListen);
+    listener.listen(0, "127.0.0.1", resolveListen);
+  });
+
+  const address = listener.address();
+  if (address === null || typeof address === "string") {
+    throw new Error("Could not reserve a local TCP port.");
+  }
+
+  await new Promise((resolveClose, rejectClose) => {
+    listener.close((error) => error ? rejectClose(error) : resolveClose());
+  });
+
+  return address.port;
+}
+
+async function waitForServer(server, serverUrl, getLogs, getStartError) {
+  const deadline = Date.now() + SERVER_START_TIMEOUT_MS;
+  let lastError = "The endpoint did not become ready.";
+
+  while (Date.now() < deadline) {
+    if (getStartError() !== null || server.exitCode !== null || server.signalCode !== null) {
+      throw new Error(
+        "Lattice.Server exited before becoming ready.\n" +
+        String(getStartError() ?? "") + "\n" + getLogs(),
+      );
+    }
+
+    try {
+      const response = await fetch(serverUrl + "/v1/models", {
+        signal: AbortSignal.timeout(2_000),
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        assert.ok(
+          payload.data?.some((model) => model.id === "lattice-next"),
+          "Lattice.Server did not advertise lattice-next.",
+        );
+        return;
+      }
+
+      lastError = "Lattice.Server returned HTTP " + response.status + ".";
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+
+    await delay(250);
+  }
+
+  throw new Error(lastError + "\n" + getLogs());
+}
+
+function waitForChildExit(child, milliseconds) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve();
+  }
+
+  return Promise.race([
+    new Promise((resolveExit) => child.once("exit", resolveExit)),
+    delay(milliseconds),
+  ]);
+}
+
+async function stopProcess(child, processGroup = false) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) {
+    return;
+  }
+
+  try {
+    if (processGroup && process.platform !== "win32" && child.pid) {
+      process.kill(-child.pid, "SIGTERM");
+    } else {
+      child.kill("SIGTERM");
+    }
+  } catch {
+    // The process may have exited between the status check and the signal.
+  }
+
+  await waitForChildExit(child, 5_000);
+
+  if (child.exitCode === null && child.signalCode === null) {
+    try {
+      if (processGroup && process.platform !== "win32" && child.pid) {
+        process.kill(-child.pid, "SIGKILL");
+      } else {
+        child.kill("SIGKILL");
+      }
+    } catch {
+      // The process may have exited while cleanup was running.
+    }
+  }
+}
+
+class PiRpcProcess {
+  constructor(child) {
+    this.child = child;
+    this.stdoutBuffer = "";
+    this.stdout = "";
+    this.stderr = "";
+    this.records = [];
+    this.confirmations = [];
+    this.waiters = [];
+    this.pendingCommands = new Map();
+    this.nextCommandId = 0;
+    this.protocolError = null;
+
+    this.exitPromise = new Promise((resolveExit) => {
+      child.once("exit", (code, signal) => resolveExit({ code, signal }));
+    });
+
+    child.stdout.on("data", (chunk) => {
+      this.stdout = appendBounded(this.stdout, chunk, 32_000);
+      this.readStdout(chunk);
+    });
+    child.stderr.on("data", (chunk) => {
+      this.stderr = appendBounded(this.stderr, chunk);
+    });
+    child.once("error", (error) => this.fail(error));
+    child.once("exit", (code, signal) => {
+      this.fail(new Error(
+        "Pi exited unexpectedly (code " + code + ", signal " + signal + ").",
+      ));
+    });
+  }
+
+  fail(error) {
+    if (this.protocolError !== null) return;
+    this.protocolError = error instanceof Error ? error : new Error(String(error));
+
+    for (const waiter of this.waiters.splice(0)) {
+      clearTimeout(waiter.timer);
+      waiter.reject(this.protocolError);
+    }
+
+    for (const pending of this.pendingCommands.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(this.protocolError);
+    }
+    this.pendingCommands.clear();
+  }
+
+  readStdout(chunk) {
+    this.stdoutBuffer += chunk.toString("utf8");
+
+    let newlineIndex;
+    while ((newlineIndex = this.stdoutBuffer.indexOf("\n")) >= 0) {
+      let line = this.stdoutBuffer.slice(0, newlineIndex);
+      this.stdoutBuffer = this.stdoutBuffer.slice(newlineIndex + 1);
+      if (line.endsWith("\r")) line = line.slice(0, -1);
+      if (line.length === 0) continue;
+
+      let record;
+      try {
+        record = JSON.parse(line);
+      } catch (error) {
+        this.fail(new Error(
+          "Pi emitted a non-JSON RPC record: " + line + "\n" +
+          (error instanceof Error ? error.message : String(error)),
+        ));
+        return;
+      }
+
+      this.handleRecord(record);
+    }
+  }
+
+  handleRecord(record) {
+    this.records.push(record);
+
+    if (record.type === "response" && typeof record.id === "string") {
+      const pending = this.pendingCommands.get(record.id);
+      if (pending) {
+        this.pendingCommands.delete(record.id);
+        clearTimeout(pending.timer);
+        pending.resolve(record);
+      }
+    }
+
+    if (record.type === "extension_ui_request") {
+      this.handleExtensionUiRequest(record);
+    }
+
+    for (let index = this.waiters.length - 1; index >= 0; index--) {
+      const waiter = this.waiters[index];
+      if (!waiter.predicate(record)) continue;
+      this.waiters.splice(index, 1);
+      clearTimeout(waiter.timer);
+      waiter.resolve(record);
+    }
+  }
+
+  handleExtensionUiRequest(request) {
+    if (request.method !== "confirm") return;
+
+    this.confirmations.push(request);
+    const confirmed = request.title === SAVE_CONFIRMATION;
+    this.child.stdin.write(JSON.stringify({
+      type: "extension_ui_response",
+      id: request.id,
+      confirmed,
+    }) + "\n");
+
+    if (!confirmed) {
+      this.fail(new Error(
+        "Pi requested an unexpected confirmation: " + request.title,
+      ));
+    }
+  }
+
+  send(record) {
+    if (this.protocolError !== null) throw this.protocolError;
+    if (this.child.stdin.destroyed || !this.child.stdin.writable) {
+      throw new Error("Pi RPC input is closed.");
+    }
+
+    this.child.stdin.write(JSON.stringify(record) + "\n");
+  }
+
+  waitForRecord(predicate, timeoutMs = 15_000) {
+    if (this.protocolError !== null) {
+      return Promise.reject(this.protocolError);
+    }
+
+    const existing = this.records.find(predicate);
+    if (existing) return Promise.resolve(existing);
+
+    return new Promise((resolveRecord, rejectRecord) => {
+      const waiter = {
+        predicate,
+        resolve: resolveRecord,
+        reject: rejectRecord,
+        timer: setTimeout(() => {
+          const index = this.waiters.indexOf(waiter);
+          if (index >= 0) this.waiters.splice(index, 1);
+          rejectRecord(new Error("Timed out waiting for a Pi RPC record."));
+        }, timeoutMs),
+      };
+
+      this.waiters.push(waiter);
+    });
+  }
+
+  async command(type, fields = {}) {
+    const id = "lattice-pi-test-" + (++this.nextCommandId);
+    const responsePromise = new Promise((resolveResponse, rejectResponse) => {
+      const pending = {
+        resolve: resolveResponse,
+        reject: rejectResponse,
+        timer: setTimeout(() => {
+          this.pendingCommands.delete(id);
+          rejectResponse(new Error("Pi RPC command timed out: " + type));
+        }, 15_000),
+      };
+
+      this.pendingCommands.set(id, pending);
+    });
+
+    try {
+      this.send({ id, type, ...fields });
+    } catch (error) {
+      const pending = this.pendingCommands.get(id);
+      if (pending) {
+        clearTimeout(pending.timer);
+        this.pendingCommands.delete(id);
+      }
+      throw error;
+    }
+
+    const response = await responsePromise;
+    if (!response.success) {
+      throw new Error(
+        "Pi RPC command failed (" + type + "): " + (response.error ?? "unknown error"),
+      );
+    }
+
+    return response;
+  }
+
+  async stop() {
+    if (this.child.exitCode !== null || this.child.signalCode !== null) return;
+
+    this.child.stdin.end();
+    await Promise.race([this.exitPromise, delay(5_000)]);
+
+    if (this.child.exitCode === null && this.child.signalCode === null) {
+      await stopProcess(this.child);
+    }
+  }
+}
+
+test(
+  "real Pi RPC mode completes the Lattice generation-and-save tool round trip",
+  { timeout: 180_000 },
+  async () => {
+    const temporaryRoot = await mkdtemp(join(tmpdir(), "lattice-pi-rpc-"));
+    const homeDirectory = join(temporaryRoot, "home");
+    const workspace = join(temporaryRoot, "workspace");
+    const configDirectory = join(homeDirectory, ".pi", "agent");
+    await mkdir(configDirectory, { recursive: true });
+    await mkdir(workspace, { recursive: true });
+
+    const port = await getFreePort();
+    const serverUrl = "http://127.0.0.1:" + port;
+    const modelsPath = join(configDirectory, "models.json");
+    await writeFile(
+      modelsPath,
+      JSON.stringify({
+        "$schema": "https://pi.dev/schemas/models.schema.json",
+        providers: {
+          lattice: {
+            name: "Lattice",
+            baseUrl: serverUrl + "/v1",
+            api: "openai-completions",
+            apiKey: "lattice-local",
+            authHeader: true,
+            compat: {
+              supportsDeveloperRole: false,
+              supportsReasoningEffort: false,
+              supportsStore: false,
+              supportsUsageInStreaming: false,
+            },
+            models: [
+              {
+                id: "lattice-next",
+                name: "Lattice Next",
+                reasoning: true,
+                input: ["text"],
+                cost: {
+                  input: 0,
+                  output: 0,
+                  cacheRead: 0,
+                  cacheWrite: 0,
+                },
+                contextWindow: 8192,
+                maxTokens: 1024,
+              },
+            ],
+          },
+        },
+      }, null, 2),
+      "utf8",
+    );
+
+    let serverOutput = "";
+    let serverStartError = null;
+    const serverEnvironment = { ...process.env, ASPNETCORE_URLS: serverUrl };
+    delete serverEnvironment.LATTICE_SERVER_API_KEY;
+    serverEnvironment.LATTICE_TOOLS_DIR = join(REPOSITORY_ROOT, "tools");
+
+    const server = spawn(
+      "dotnet",
+      [
+        "run",
+        "--configuration",
+        "Release",
+        "--no-build",
+        "--project",
+        "src/Lattice.Server",
+        "--",
+        "--urls",
+        serverUrl,
+      ],
+      {
+        cwd: REPOSITORY_ROOT,
+        env: serverEnvironment,
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: process.platform !== "win32",
+      },
+    );
+    server.stdout.on("data", (chunk) => {
+      serverOutput = appendBounded(serverOutput, chunk);
+    });
+    server.stderr.on("data", (chunk) => {
+      serverOutput = appendBounded(serverOutput, chunk);
+    });
+    server.once("error", (error) => {
+      serverStartError = error;
+    });
+
+    let piRpc = null;
+
+    try {
+      await waitForServer(
+        server,
+        serverUrl,
+        () => serverOutput,
+        () => serverStartError,
+      );
+
+      const piEnvironment = {
+        ...process.env,
+        HOME: homeDirectory,
+        LATTICE_SERVER_URL: serverUrl,
+      };
+      delete piEnvironment.LATTICE_SERVER_API_KEY;
+
+      const pi = spawn(
+        PI_EXECUTABLE,
+        [
+          "--mode",
+          "rpc",
+          "--no-session",
+          "--offline",
+          "--no-mcp",
+          "--model",
+          "lattice/lattice-next",
+          "--tools",
+          SAVE_TOOL,
+          "--extension",
+          PI_EXTENSION,
+        ],
+        {
+          cwd: workspace,
+          env: piEnvironment,
+          stdio: ["pipe", "pipe", "pipe"],
+        },
+      );
+      piRpc = new PiRpcProcess(pi);
+
+      const state = await piRpc.command("get_state");
+      assert.equal(state.data?.model?.provider, "lattice");
+      assert.equal(state.data?.model?.id, "lattice-next");
+
+      const settled = piRpc.waitForRecord(
+        (record) => record.type === "agent_settled",
+        PI_RUN_TIMEOUT_MS,
+      );
+      await piRpc.command("prompt", { message: "Write Pong in Python." });
+      await settled;
+
+      if (piRpc.protocolError !== null) {
+        throw piRpc.protocolError;
+      }
+
+      const messageResponse = await piRpc.command("get_messages");
+      const messages = messageResponse.data?.messages;
+      assert.ok(Array.isArray(messages), "Pi did not return its session messages.");
+
+      const assistantToolMessage = messages.find(
+        (message) =>
+          message.role === "assistant" &&
+          Array.isArray(message.content) &&
+          message.content.some(
+            (part) => part.type === "toolCall" && part.name === SAVE_TOOL,
+          ),
+      );
+      assert.ok(
+        assistantToolMessage,
+        "Pi did not receive the Lattice save function call.\n" +
+        "Messages: " + JSON.stringify(messages) + "\n" +
+        "Pi stderr: " + piRpc.stderr,
+      );
+
+      const toolCall = assistantToolMessage.content.find(
+        (part) => part.type === "toolCall" && part.name === SAVE_TOOL,
+      );
+      assert.deepEqual(toolCall.arguments, {
+        subject: "Pong",
+        language: "python",
+      });
+
+      const toolResult = messages.find(
+        (message) =>
+          message.role === "toolResult" && message.toolCallId === toolCall.id,
+      );
+      assert.ok(toolResult, "Pi did not record the result for the matching tool call.");
+      assert.equal(toolResult.isError, false);
+
+      const toolMessageIndex = messages.indexOf(toolResult);
+      const finalAssistantMessage = messages
+        .slice(toolMessageIndex + 1)
+        .findLast((message) => message.role === "assistant");
+      assert.ok(finalAssistantMessage, "Pi did not receive a final assistant response.");
+
+      const finalText = Array.isArray(finalAssistantMessage.content)
+        ? finalAssistantMessage.content
+            .filter((part) => part.type === "text")
+            .map((part) => part.text)
+            .join("\n")
+        : String(finalAssistantMessage.content ?? "");
+      assert.match(
+        finalText,
+        /The client reported: Saved .+\.py\./i,
+        "Lattice did not consume the client tool result and format its declared response.",
+      );
+
+      assert.equal(piRpc.confirmations.length, 1);
+      assert.equal(piRpc.confirmations[0].title, SAVE_CONFIRMATION);
+      assert.match(piRpc.confirmations[0].message, /Existing files are never overwritten/);
+
+      const savedFiles = (await readdir(workspace)).filter((name) => name.endsWith(".py"));
+      assert.equal(savedFiles.length, 1, "The Pi extension did not save exactly one Python source file.");
+      assert.match(savedFiles[0], /^[A-Za-z0-9_-]+\.py$/);
+      const source = await readFile(join(workspace, savedFiles[0]), "utf8");
+      assert.ok(source.length > 100, "The saved generated source was unexpectedly small.");
+
+      console.log(
+        "Pi RPC round trip passed: " + SAVE_TOOL + " saved " + savedFiles[0] +
+        ", returned the client result, and received Lattice's final response.",
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        message +
+        "\n\nPi stderr:\n" + (piRpc?.stderr ?? "") +
+        "\n\nLattice.Server output:\n" + serverOutput,
+        { cause: error },
+      );
+    } finally {
+      if (piRpc !== null) {
+        await piRpc.stop();
+      }
+      await stopProcess(server, true);
+      await rm(temporaryRoot, { recursive: true, force: true });
+    }
+  },
+);
