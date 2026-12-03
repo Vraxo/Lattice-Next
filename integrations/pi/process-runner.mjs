@@ -5,21 +5,13 @@ const DEFAULT_OUTPUT_LIMIT_BYTES = 2_048;
 const DEFAULT_SYNTAX_TIMEOUT_MS = 10_000;
 const PYTHON_SYNTAX_CHECK_SCRIPT =
   "import ast, pathlib, sys; ast.parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'), filename=sys.argv[1])";
-const PYTHON_IMPORT_CHECK_SCRIPT = [
-  "import ast, importlib.util, json, pathlib, sys",
-  "tree = ast.parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'), filename=sys.argv[1])",
-  "names = set()",
-  "for node in ast.walk(tree):",
-  "    if isinstance(node, ast.Import): names.update(alias.name.split('.')[0] for alias in node.names)",
-  "    elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module: names.add(node.module.split('.')[0])",
-  "names.discard('__future__')",
-  "unresolved = []",
-  "for name in sorted(names):",
-  "    try:",
-  "        if importlib.util.find_spec(name) is None: unresolved.append(name)",
-  "    except (ImportError, ModuleNotFoundError, ValueError): unresolved.append(name)",
-  "print(json.dumps({'imports': sorted(names), 'unresolvedImports': unresolved}))",
-].join("\n");
+const PYTHON_IMPORT_CHECK_SCRIPT =
+  "import ast, importlib.util, json, pathlib, sys; " +
+  "tree = ast.parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'), filename=sys.argv[1]); " +
+  "names = ({alias.name.split('.')[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names} | " +
+  "{node.module.split('.')[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module}) - {'__future__'}; " +
+  "unresolved = sorted(name for name in names if importlib.util.find_spec(name) is None); " +
+  "print(json.dumps({'imports': sorted(names), 'unresolvedImports': unresolved}))";
 
 export function getProgramInterpreter(language) {
   if (language.trim().toLowerCase() !== "python") {
