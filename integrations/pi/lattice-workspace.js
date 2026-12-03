@@ -1,6 +1,7 @@
 import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import {
+  checkGeneratedProgramSyntax,
   evaluateProgramTaskOutcome,
   getProgramInterpreter,
   runGeneratedProgram,
@@ -196,6 +197,7 @@ function executionResult(report) {
     evaluatedReport.status === "spawn-error" ||
     evaluatedReport.status === "timed-out" ||
     evaluatedReport.status === "output-limit" ||
+    evaluatedReport.status === "syntax-error" ||
     (evaluatedReport.status === "exited" && evaluatedReport.exitCode !== 0);
   return {
     content: [{ type: "text", text: JSON.stringify(evaluatedReport) }],
@@ -290,9 +292,40 @@ export default function latticeWorkspaceExtension(pi) {
         }
 
         const interpreter = getProgramInterpreter(saved.artifact.language);
+        const syntaxCheck = await withFileMutationQueue(saved.targetPath, () =>
+          checkGeneratedProgramSyntax(
+            saved.targetPath,
+            saved.workspace,
+            saved.artifact.language,
+            saved.fileName,
+            signal,
+          ),
+        );
+
+        if (syntaxCheck.status !== "passed") {
+          return executionResult({
+            status: syntaxCheck.status === "failed" ? "syntax-error" : syntaxCheck.status,
+            fileName: saved.fileName,
+            language: saved.artifact.language,
+            interpreter,
+            exitCode: syntaxCheck.exitCode,
+            exitCodeText: syntaxCheck.exitCodeText,
+            signal: syntaxCheck.signal,
+            error: syntaxCheck.error,
+            stdout: "",
+            stderr: syntaxCheck.stderr,
+            stdoutTruncated: false,
+            stderrTruncated: syntaxCheck.stderrTruncated,
+            durationMs: syntaxCheck.durationMs,
+            syntaxStatus: syntaxCheck.status,
+            syntaxError: syntaxCheck.stderr,
+            syntaxDurationMs: syntaxCheck.durationMs,
+          });
+        }
+
         const runApproved = await ctx.ui.confirm(
           "Run generated program?",
-          "Run " + saved.fileName + " with " + interpreter + " for up to 120 seconds? It will execute with your current user permissions and may access local files or the network. This is not a sandbox.",
+          "Python parsed " + saved.fileName + " successfully. This confirms syntax only, not behavior or safety. Run it for up to 120 seconds? It will execute with your current user permissions and may access local files or the network. This is not a sandbox.",
         );
 
         if (!runApproved || signal?.aborted) {
@@ -310,6 +343,9 @@ export default function latticeWorkspaceExtension(pi) {
             stdoutTruncated: false,
             stderrTruncated: false,
             durationMs: 0,
+            syntaxStatus: syntaxCheck.status,
+            syntaxError: "",
+            syntaxDurationMs: syntaxCheck.durationMs,
           });
         }
 
@@ -325,7 +361,12 @@ export default function latticeWorkspaceExtension(pi) {
           ),
         );
 
-        return executionResult(report);
+        return executionResult({
+          ...report,
+          syntaxStatus: syntaxCheck.status,
+          syntaxError: "",
+          syntaxDurationMs: syntaxCheck.durationMs,
+        });
       } catch (error) {
         const message = error instanceof Error ? error.message : "The generated program could not be run.";
         return errorResult(message);
