@@ -72,11 +72,12 @@ A request such as:
 
 ```text
 Run Pong in Python.
+Run a Hello World program in JavaScript.
 ```
 
 uses a separate client-side tool. It first generates the source through Lattice, asks before saving the new file, and then asks again before executing it. The second confirmation explains that the program runs with your current account permissions and is not sandboxed. Review the saved source before approving execution.
 
-Programs currently run with `python` only. The JavaScript language pack describes syntax but does not yet have a general request-to-program generation route. The process runs in the workspace root with no shell. It is stopped after 120 seconds or when either captured output stream exceeds 2 KiB. Before asking to execute, the extension parses the saved Python source with the standard-library AST parser in a separate Python process. This reads and parses the source but does not import or execute it. A syntax error stops the flow before the run-approval prompt. It then statically extracts top-level import declarations and checks whether their root names resolve with `importlib.util.find_spec` in the selected Python environment. This is best-effort only: conditional imports may be optional, dynamic imports cannot be discovered, and a resolvable module may still fail when used. The checker never imports the generated program and never installs dependencies. Unresolved names are shown before execution approval and returned for the user to review.
+The extension runs Python with `python` and JavaScript with `node`, in the workspace root and without a shell. A process is stopped after 120 seconds or when either captured output stream exceeds 2 KiB. Before asking to execute, the extension parses Python with the standard-library AST parser or checks JavaScript with `node --check`; neither syntax check imports or executes the generated source. It then performs best-effort static module inspection without importing the program: Python imports are extracted from the AST and checked with `importlib.util.find_spec`, while JavaScript literal `import`, re-export, and `require()` references are scanned and checked with Node's module resolver. Conditional and dynamic references may be missed, the JavaScript scan may produce false positives, and a resolvable module may still fail when used. The checker never executes generated source and never installs dependencies. Unresolved names are shown before execution approval and returned for the user to review.
 
 The result reports syntax and import-inspection status, discovered and unresolved import names, process status, exit code when available, stdout, stderr, truncation flags, and duration. It also classifies the process outcome, marks the requested application goal as unverified, and emits a bounded next-action code such as `repair-syntax`, `inspect-process-error`, or `verify-application-behavior`. Passing AST parsing proves only that Python accepts the source grammar; it does not prove that imports exist, the program starts successfully, or the requested application works. These fields return to Lattice as sourced, freshness-bounded observations. If execution is declined, the saved file remains and no process is started.
 
@@ -84,18 +85,19 @@ The integration does not install dependencies or create an isolated runtime. For
 
 ## Integration test
 
-CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode against a real `Lattice.Server`. It covers two real-client workflows:
+CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode against a real `Lattice.Server`. It covers three real-client workflows:
 
 - `Write Pong in Python.` verifies the assistant tool call, explicit save confirmation, file creation, matching tool result, and final Lattice response.
-- `Run a Hello World program in Python.` verifies separate save/run confirmations, syntax and import preflight, bounded Python execution, captured output and exit status, the structured process report, and Lattice's final response.
+- `Run a Hello World program in Python.` verifies separate save/run confirmations, Python syntax and import preflight, bounded execution, captured output and exit status, the structured process report, and Lattice's final response.
+- `Run a Hello World program in JavaScript.` verifies the same save/run loop using the JavaScript artifact, Node syntax/module checks, Node execution, and the returned process report.
 
-Before approving the run case, the RPC test client reads the saved file and approves execution only when it matches the expected one-line `print("Hello, world!")` program. The test client supplies the confirmations; this is not a human TUI interaction. The production runner still uses the user's permissions and is not sandboxed. The test proves the tested Hello World acceptance case, not that arbitrary generated applications behave correctly.
+Before approving either run case, the RPC test client reads the saved file and approves execution only when it matches the expected one-line Hello World program for that language. The test client supplies the confirmations; this is not a human TUI interaction. The production runner still uses the user's permissions and is not sandboxed. These tests prove the specific Hello World acceptance cases, not that arbitrary generated applications behave correctly.
 
 ## Current limits
 
-- Supported phrases are currently bounded to `write/create/generate/build/make {subject} in python` or `run {subject} in python`.
-- Only the embedded Python generation path is advertised by these tools; JavaScript and other languages are not intercepted.
+- Supported phrases are currently bounded to `write/create/generate/build/make {subject} in python|javascript` or `run {subject} in python|javascript`.
+- The embedded sequence-generation route supplies both Python and JavaScript artifacts. Other languages are not advertised by these tools.
 - The underlying Lattice runtime must have enough structured knowledge to generate the requested program.
 - Files are saved in the workspace root only. Custom paths, editing existing files, dependency installation, automated test discovery, and repair loops are not implemented by this integration.
-- The AST check verifies Python syntax only; import inspection is best-effort static analysis and does not prove that every dependency is available at runtime. The process-outcome classifier evaluates process evidence only; none of these checks can see application windows, interact with a GUI, verify requested behavior, install dependencies, or repair generated code.
-- CI verifies a live Pi RPC generation/save round trip against Lattice.Server. The complete generate/save/run/observe sequence and interactive TUI behavior remain unverified. Do not treat the RPC smoke test as evidence that generated programs are sandboxed or behaviorally correct.
+- Python syntax checks use the AST; JavaScript uses `node --check`. Module inspection is best-effort static analysis and does not prove that every dependency is available at runtime. The process-outcome classifier evaluates process evidence only; none of these checks can see application windows, interact with a GUI, verify requested behavior, install dependencies, or repair generated code.
+- CI verifies live Pi RPC generation/save and Python/JavaScript generate/save/run/observe round trips. Interactive TUI behavior and general application-behavior verification remain unverified. Do not treat these tests as evidence that generated programs are sandboxed or that arbitrary applications are correct.
