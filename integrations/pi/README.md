@@ -84,9 +84,12 @@ The integration does not install dependencies or create an isolated runtime. For
 
 ## Integration test
 
-CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode. The test starts a real `Lattice.Server`, loads this actual extension into Pi, submits `Write Pong in Python.`, answers the extension's save-confirmation request through Pi's RPC UI protocol, and verifies the function call, matching tool result, final Lattice response, and saved source file.
+CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode against a real `Lattice.Server`. It covers two real-client workflows:
 
-This exercises a real Pi process and the OpenAI-compatible streaming/tool-call path; the confirmation is approved by the test client, not by a person. It verifies generation and saving only. The full save-and-run flow and an interactive TUI session are not covered by this test.
+- `Write Pong in Python.` verifies the assistant tool call, explicit save confirmation, file creation, matching tool result, and final Lattice response.
+- `Run a Hello World program in Python.` verifies separate save/run confirmations, syntax and import preflight, bounded Python execution, captured output and exit status, the structured process report, and Lattice's final response.
+
+Before approving the run case, the RPC test client reads the saved file and approves execution only when it matches the expected one-line `print("Hello, world!")` program. The test client supplies the confirmations; this is not a human TUI interaction. The production runner still uses the user's permissions and is not sandboxed. The test proves the tested Hello World acceptance case, not that arbitrary generated applications behave correctly.
 
 ## Current limits
 
