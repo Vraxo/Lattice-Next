@@ -139,10 +139,6 @@ public sealed class ManifestToolIntentRecognizerTests
             calculation.Intent!.FormatResponse(new ToolObservation("calculator", "36")));
     }
 
-    [Theory]
-    [InlineData("36", "36")]
-    [InlineData("-12.5", "-12.5")]
-    [InlineData("0.001", "0.001")]
     [Fact]
     public void Selects_more_specific_stdout_acceptance_responses_than_process_outcomes()
     {
@@ -330,6 +326,10 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.StartsWith("Default result:", malformed, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("36", "36")]
+    [InlineData("-12.5", "-12.5")]
+    [InlineData("0.001", "0.001")]
     public void Parses_numeric_tool_results_as_sourced_evidence(
         string content,
         string expectedValue)
