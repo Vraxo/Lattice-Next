@@ -891,6 +891,122 @@ test(
 
 
 test(
+  "real Pi RPC mode reports a failed explicit stdout acceptance criterion",
+  { timeout: 180_000 },
+  async () => {
+    let workspace = "";
+    const host = await startPiRpcHost(
+      RUN_TOOL,
+      async (request) => {
+        if (request.title === SAVE_CONFIRMATION) {
+          return true;
+        }
+
+        if (request.title === RUN_CONFIRMATION) {
+          const savedFiles = (await readdir(workspace)).filter((name) => name.endsWith(".py"));
+          assert.equal(savedFiles.length, 1);
+
+          const source = await readFile(join(workspace, savedFiles[0]), "utf8");
+          assert.match(
+            source,
+            /^\s*print\(["']Hello, world!["']\)\s*$/,
+            "Refusing to execute anything other than the expected harmless Hello World program.",
+          );
+          assert.match(request.message, /stdout to equal/);
+          assert.match(request.message, /not sandboxed/i);
+          return true;
+        }
+
+        return false;
+      },
+    );
+
+    workspace = host.workspace;
+    const { piRpc } = host;
+
+    try {
+      const settled = piRpc.waitForRecord(
+        (record) => record.type === "agent_settled",
+        PI_RUN_TIMEOUT_MS,
+      );
+      await piRpc.command("prompt", {
+        message: 'Run a Hello World program in Python and verify stdout equals "Goodbye!".',
+      });
+      await settled;
+
+      if (piRpc.protocolError !== null) {
+        throw piRpc.protocolError;
+      }
+
+      const messageResponse = await piRpc.command("get_messages");
+      const messages = messageResponse.data?.messages;
+      assert.ok(Array.isArray(messages));
+
+      const assistantToolMessage = messages.find(
+        (message) =>
+          message.role === "assistant" &&
+          Array.isArray(message.content) &&
+          message.content.some((part) => part.type === "toolCall" && part.name === RUN_TOOL),
+      );
+      assert.ok(assistantToolMessage, "Pi did not receive the run tool call.");
+
+      const toolCall = assistantToolMessage.content.find(
+        (part) => part.type === "toolCall" && part.name === RUN_TOOL,
+      );
+      assert.equal(toolCall.arguments.expectedOutput, '"Goodbye!"');
+
+      const toolResult = messages.find(
+        (message) =>
+          message.role === "toolResult" && message.toolCallId === toolCall.id,
+      );
+      assert.ok(toolResult, "Pi did not record the run result.");
+      assert.equal(toolResult.isError, true, "A failed acceptance check must be reported as a failed tool result.");
+
+      const reportText = getPiMessageText(toolResult);
+      const report = JSON.parse(reportText);
+      assert.equal(report.status, "exited");
+      assert.equal(report.exitCode, 0);
+      assert.equal(report.stdout, "Hello, world!\n");
+      assert.equal(report.acceptanceAssessment, "failed");
+      assert.equal(report.acceptanceCheck.criterion, "stdout-equals");
+      assert.equal(report.acceptanceCheck.expectedOutput, "Goodbye!");
+      assert.equal(report.acceptanceCheck.actualOutput, "Hello, world!\n");
+      assert.equal(report.acceptanceCheck.passed, false);
+      assert.equal(report.goalAssessment, "unverified");
+
+      assert.deepEqual(
+        piRpc.confirmations.map((request) => request.title),
+        [SAVE_CONFIRMATION, RUN_CONFIRMATION],
+      );
+
+      const toolMessageIndex = messages.indexOf(toolResult);
+      const finalAssistantMessage = messages
+        .slice(toolMessageIndex + 1)
+        .findLast((message) => message.role === "assistant");
+      assert.ok(finalAssistantMessage, "Lattice did not receive the failed acceptance result.");
+      const finalText = getPiMessageText(finalAssistantMessage);
+      assert.match(finalText, /Execution report:/i);
+      assert.match(finalText, /acceptanceAssessment.*failed/);
+
+      console.log(
+        "Pi RPC acceptance-failure round trip passed: the safe Hello World program ran, " +
+        "the mismatched stdout criterion was marked failed, and the result returned to Lattice.",
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        message +
+        "\n\nPi stderr:\n" + piRpc.stderr +
+        "\n\nLattice.Server output:\n" + host.getServerOutput(),
+        { cause: error },
+      );
+    } finally {
+      await host.cleanup();
+    }
+  },
+);
+
+test(
   "real Pi RPC mode completes the Lattice JavaScript generate-save-run-observe round trip",
   { timeout: 180_000 },
   async () => {
