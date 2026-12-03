@@ -19,7 +19,7 @@ const PYTHON_IMPORT_CHECK_SCRIPT = [
   "        if importlib.util.find_spec(name) is None: unresolved.append(name)",
   "    except (ImportError, ModuleNotFoundError, ValueError): unresolved.append(name)",
   "print(json.dumps({'imports': sorted(names), 'unresolvedImports': unresolved}))",
-].join('; ');
+].join("\n");
 
 export function getProgramInterpreter(language) {
   if (language.trim().toLowerCase() !== "python") {
