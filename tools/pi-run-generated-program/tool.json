@@ -33,6 +33,14 @@
         "language": "python"
       },
       "response": "Execution report: {result}"
+    },
+    {
+      "pattern": "run {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "Execution report: {result}"
     }
   ],
   "observationBindings": [
