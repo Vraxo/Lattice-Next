@@ -561,7 +561,7 @@ public sealed class OpenAiChatCompletionTests
             new
             {
                 model = "lattice-next",
-                messages = new[] { new { role = "user", content = "Run Pong in Python." } },
+                messages = new[] { new { role = "user", content = "Run Pong in Python and verify stdout equals \"pong window closed\"." } },
                 tools = advertisedTools
             });
         firstResponse.EnsureSuccessStatusCode();
@@ -581,6 +581,7 @@ public sealed class OpenAiChatCompletionTests
             toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
         Assert.Equal("Pong", arguments.RootElement.GetProperty("subject").GetString());
         Assert.Equal("python", arguments.RootElement.GetProperty("language").GetString());
+        Assert.Equal("\"pong window closed\"", arguments.RootElement.GetProperty("expectedOutput").GetString());
 
         var executionReport = JsonSerializer.Serialize(new
         {
@@ -593,6 +594,7 @@ public sealed class OpenAiChatCompletionTests
             signal = (string?)null,
             error = string.Empty,
             stdout = "pong window closed",
+            acceptanceAssessment = "passed",
             stderr = string.Empty,
             stdoutTruncated = false,
             stderrTruncated = false,
@@ -626,7 +628,7 @@ public sealed class OpenAiChatCompletionTests
         var finalContent = followUpChoice.GetProperty("message").GetProperty("content").GetString();
 
         Assert.Equal("stop", followUpChoice.GetProperty("finish_reason").GetString());
-        Assert.Contains("Program execution succeeded.", finalContent, StringComparison.Ordinal);
+        Assert.Contains("The explicitly requested stdout criterion passed.", finalContent, StringComparison.Ordinal);
         Assert.Contains("does not verify broader application behavior", finalContent, StringComparison.Ordinal);
         Assert.Contains("Execution report:", finalContent, StringComparison.Ordinal);
         Assert.Contains("\"exitCode\":0", finalContent, StringComparison.Ordinal);
@@ -685,6 +687,58 @@ public sealed class OpenAiChatCompletionTests
             StringComparison.Ordinal);
         Assert.Contains("\"exitCode\":7", failedContent, StringComparison.Ordinal);
         Assert.False(failedChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
+
+        var failedAcceptanceReport = JsonSerializer.Serialize(new
+        {
+            status = "exited",
+            fileName = "pong.py",
+            language = "python",
+            interpreter = "python",
+            exitCode = 0,
+            exitCodeText = "0",
+            acceptanceAssessment = "failed",
+            signal = (string?)null,
+            error = string.Empty,
+            stdout = "unexpected output",
+            stderr = string.Empty,
+            stdoutTruncated = false,
+            stderrTruncated = false,
+            durationMs = 92
+        });
+
+        using var failedAcceptanceResponse = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "Run Pong in Python and verify stdout equals \"pong window closed\"." },
+                    firstMessage.Clone(),
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = callId,
+                        name = "lattice_run_generated_program",
+                        content = failedAcceptanceReport
+                    }
+                },
+                tools = advertisedTools
+            });
+        failedAcceptanceResponse.EnsureSuccessStatusCode();
+
+        using var failedAcceptanceDocument = JsonDocument.Parse(
+            await failedAcceptanceResponse.Content.ReadAsStringAsync());
+        var failedAcceptanceChoice = failedAcceptanceDocument.RootElement.GetProperty("choices")[0];
+        var failedAcceptanceContent = failedAcceptanceChoice.GetProperty("message").GetProperty("content").GetString();
+
+        Assert.Equal("stop", failedAcceptanceChoice.GetProperty("finish_reason").GetString());
+        Assert.Contains(
+            "The process ran, but its stdout did not match the explicitly requested value.",
+            failedAcceptanceContent,
+            StringComparison.Ordinal);
+        Assert.Contains("\"acceptanceAssessment\":\"failed\"", failedAcceptanceContent, StringComparison.Ordinal);
+        Assert.False(failedAcceptanceChoice.GetProperty("message").TryGetProperty("tool_calls", out _));
     }
 
     [Fact]
