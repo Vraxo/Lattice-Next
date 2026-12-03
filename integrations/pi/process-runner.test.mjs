@@ -6,6 +6,7 @@ import test from "node:test";
 
 import {
   checkGeneratedProgramSyntax,
+  inspectGeneratedProgramImports,
   evaluateProgramTaskOutcome,
   getProgramInterpreter,
   runGeneratedProgram,
@@ -286,6 +287,16 @@ const outcomeCases = [
     expected: ["unknown", "unverified", "inspect-process-report"],
   },
   {
+    name: "failed import inspection",
+    report: { status: "failed", importStatus: "failed" },
+    expected: ["preflight-failed", "unverified", "inspect-preflight-report"],
+  },
+  {
+    name: "invalid import inspection report",
+    report: { status: "invalid-report", importStatus: "invalid-report" },
+    expected: ["preflight-failed", "unverified", "inspect-preflight-report"],
+  },
+  {
     name: "unknown process status",
     report: { status: "unexpected" },
     expected: ["unknown", "unverified", "inspect-process-report"],
@@ -373,4 +384,21 @@ test("honors cancellation before starting the Python syntax checker", async () =
       assert.equal(report.exitCodeText, "unavailable");
     },
   );
+});
+
+test("reports unresolved imports without importing generated modules", async () => {
+  await withProgram("import json\nimport definitely_missing_lattice_test_package\n", async ({ workspace, targetPath, fileName }) => {
+    const report = await inspectGeneratedProgramImports(targetPath, workspace, "python", fileName);
+    assert.equal(report.status, "checked", report.stderr || report.error);
+    assert.ok(report.imports.includes("json"));
+    assert.ok(report.unresolvedImports.includes("definitely_missing_lattice_test_package"));
+  });
+});
+
+test("does not execute generated code during import inspection", async () => {
+  await withProgram("from pathlib import Path\nPath('import-check-should-not-run').write_text('executed')\n", async ({ workspace, targetPath, fileName }) => {
+    const report = await inspectGeneratedProgramImports(targetPath, workspace, "python", fileName);
+    assert.equal(report.status, "checked", report.stderr || report.error);
+    await assert.rejects(access(join(workspace, "import-check-should-not-run")));
+  });
 });

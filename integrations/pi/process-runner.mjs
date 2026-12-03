@@ -5,6 +5,13 @@ const DEFAULT_OUTPUT_LIMIT_BYTES = 2_048;
 const DEFAULT_SYNTAX_TIMEOUT_MS = 10_000;
 const PYTHON_SYNTAX_CHECK_SCRIPT =
   "import ast, pathlib, sys; ast.parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'), filename=sys.argv[1])";
+const PYTHON_IMPORT_CHECK_SCRIPT =
+  "import ast, importlib.util, json, pathlib, sys; " +
+  "tree = ast.parse(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'), filename=sys.argv[1]); " +
+  "names = ({alias.name.split('.')[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names} | " +
+  "{node.module.split('.')[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module}) - {'__future__'}; " +
+  "unresolved = sorted(name for name in names if importlib.util.find_spec(name) is None); " +
+  "print(json.dumps({'imports': sorted(names), 'unresolvedImports': unresolved}))";
 
 export function getProgramInterpreter(language) {
   if (language.trim().toLowerCase() !== "python") {
@@ -73,6 +80,15 @@ export function evaluateProgramTaskOutcome(report) {
         outcomeExplanation: "Execution exceeded the captured output limit and was terminated; the available output is incomplete.",
       };
 
+    case "failed":
+    case "invalid-report":
+      return {
+        processOutcome: "preflight-failed",
+        goalAssessment: "unverified",
+        nextAction: "inspect-preflight-report",
+        outcomeExplanation: "The import inspection did not produce a usable result, so execution was not approved.",
+      };
+
     case "exited":
       if (Number.isInteger(report.exitCode) && report.exitCode === 0) {
         return {
@@ -108,6 +124,75 @@ function getProgramEnvironment() {
   return Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !sensitiveName.test(name)),
   );
+}
+
+
+export function inspectGeneratedProgramImports(targetPath, workspace, language, fileName, signal) {
+  const interpreter = getProgramInterpreter(language);
+  return new Promise((resolveResult) => {
+    const startedAt = Date.now();
+    let child, timeout, settled = false, terminationReason = null;
+    const stdoutChunks = [], stderrChunks = [];
+    let stdoutBytes = 0, stderrBytes = 0;
+    const finish = (status, exitCode, childSignal, error = "") => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", onAbort);
+      const stdout = decodeWithinByteLimit(stdoutChunks, DEFAULT_OUTPUT_LIMIT_BYTES);
+      const stderr = decodeWithinByteLimit(stderrChunks, DEFAULT_OUTPUT_LIMIT_BYTES);
+      let imports = [], unresolvedImports = [];
+      if (status === "checked" && exitCode === 0) {
+        try {
+          const result = JSON.parse(stdout);
+          imports = Array.isArray(result.imports) ? result.imports : [];
+          unresolvedImports = Array.isArray(result.unresolvedImports) ? result.unresolvedImports : [];
+        } catch { status = "invalid-report"; }
+      }
+      resolveResult({ status, fileName, language, interpreter, exitCode,
+        exitCodeText: exitCode === null ? "unavailable" : String(exitCode),
+        signal: childSignal, error, imports, unresolvedImports, stderr,
+        stderrTruncated: stderrBytes > DEFAULT_OUTPUT_LIMIT_BYTES,
+        durationMs: Date.now() - startedAt });
+    };
+    const terminate = (reason) => {
+      if (terminationReason !== null || settled) return;
+      terminationReason = reason;
+      terminateProcessTree(child);
+    };
+    const onAbort = () => terminate("cancelled");
+    if (signal?.aborted) { finish("cancelled", null, null); return; }
+    try {
+      child = spawn(interpreter, ["-I", "-c", PYTHON_IMPORT_CHECK_SCRIPT, targetPath], {
+        cwd: workspace, shell: false, windowsHide: true,
+        detached: process.platform !== "win32",
+        stdio: ["ignore", "pipe", "pipe"], env: getProgramEnvironment(),
+      });
+    } catch (error) {
+      finish("spawn-error", null, null, error instanceof Error ? error.message : "The import checker could not start.");
+      return;
+    }
+    timeout = setTimeout(() => terminate("timed-out"), DEFAULT_SYNTAX_TIMEOUT_MS);
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const append = (chunks, currentBytes, chunk) => {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      const remaining = Math.max(0, DEFAULT_OUTPUT_LIMIT_BYTES - currentBytes);
+      if (remaining > 0) chunks.push(buffer.subarray(0, remaining));
+      return currentBytes + buffer.length;
+    };
+    child.stdout?.on("data", (chunk) => {
+      stdoutBytes = append(stdoutChunks, stdoutBytes, chunk);
+      if (stdoutBytes > DEFAULT_OUTPUT_LIMIT_BYTES) terminate("output-limit");
+    });
+    child.stderr?.on("data", (chunk) => {
+      stderrBytes = append(stderrChunks, stderrBytes, chunk);
+      if (stderrBytes > DEFAULT_OUTPUT_LIMIT_BYTES) terminate("output-limit");
+    });
+    child.once("error", (error) => finish("spawn-error", null, null, error.message));
+    child.once("close", (exitCode, childSignal) =>
+      finish(terminationReason ?? (exitCode === 0 ? "checked" : "failed"), exitCode, childSignal));
+    if (signal?.aborted) onAbort();
+  });
 }
 
 export function checkGeneratedProgramSyntax(
