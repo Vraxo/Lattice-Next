@@ -881,3 +881,152 @@ test(
     }
   },
 );
+
+
+test(
+  "real Pi RPC mode completes the Lattice JavaScript generate-save-run-observe round trip",
+  { timeout: 180_000 },
+  async () => {
+    let workspace = "";
+    const host = await startPiRpcHost(
+      RUN_TOOL,
+      async (request) => {
+        if (request.title === SAVE_CONFIRMATION) {
+          assert.match(request.message, /Existing files are never overwritten/);
+          return true;
+        }
+
+        if (request.title === RUN_CONFIRMATION) {
+          const savedFiles = (await readdir(workspace)).filter((name) => name.endsWith(".js"));
+          assert.equal(savedFiles.length, 1, "The run confirmation arrived before one JavaScript file was saved.");
+
+          const source = await readFile(join(workspace, savedFiles[0]), "utf8");
+          assert.match(
+            source,
+            /^\s*console\.log\(["']Hello, world!["']\);?\s*$/,
+            "Refusing to execute source that is not the expected harmless JavaScript Hello World program.",
+          );
+          assert.match(request.message, /javascript syntax check passed/i);
+          assert.match(request.message, /not sandboxed/i);
+          assert.match(request.message, /No dependencies will be installed/i);
+          return true;
+        }
+
+        return false;
+      },
+    );
+
+    workspace = host.workspace;
+    const { piRpc } = host;
+
+    try {
+      const settled = piRpc.waitForRecord(
+        (record) => record.type === "agent_settled",
+        PI_RUN_TIMEOUT_MS,
+      );
+      await piRpc.command("prompt", {
+        message: "Run a Hello World program in JavaScript.",
+      });
+      await settled;
+
+      if (piRpc.protocolError !== null) {
+        throw piRpc.protocolError;
+      }
+
+      const messageResponse = await piRpc.command("get_messages");
+      const messages = messageResponse.data?.messages;
+      assert.ok(Array.isArray(messages), "Pi did not return its session messages.");
+
+      const assistantToolMessage = messages.find(
+        (message) =>
+          message.role === "assistant" &&
+          Array.isArray(message.content) &&
+          message.content.some(
+            (part) => part.type === "toolCall" && part.name === RUN_TOOL,
+          ),
+      );
+      assert.ok(
+        assistantToolMessage,
+        "Pi did not receive the Lattice JavaScript run function call.\n" +
+        "Messages: " + JSON.stringify(messages) + "\n" +
+        "Pi stderr: " + piRpc.stderr,
+      );
+
+      const toolCall = assistantToolMessage.content.find(
+        (part) => part.type === "toolCall" && part.name === RUN_TOOL,
+      );
+      assert.match(toolCall.arguments.subject, /hello world/i);
+      assert.equal(toolCall.arguments.language, "javascript");
+
+      const toolResult = messages.find(
+        (message) =>
+          message.role === "toolResult" && message.toolCallId === toolCall.id,
+      );
+      assert.ok(toolResult, "Pi did not record the result for the JavaScript run call.");
+      assert.equal(toolResult.isError, false);
+
+      const reportText = getPiMessageText(toolResult);
+      let report;
+      try {
+        report = JSON.parse(reportText);
+      } catch (error) {
+        throw new Error(
+          "The JavaScript run tool did not return a structured process report: " + reportText,
+          { cause: error },
+        );
+      }
+
+      assert.equal(report.language, "javascript");
+      assert.equal(report.interpreter, "node");
+      assert.equal(report.status, "exited");
+      assert.equal(report.exitCode, 0);
+      assert.equal(report.stdout, "Hello, world!\n");
+      assert.equal(report.stderr, "");
+      assert.equal(report.syntaxStatus, "passed");
+      assert.equal(report.importStatus, "checked");
+      assert.deepEqual(report.imports, []);
+      assert.deepEqual(report.unresolvedImports, []);
+      assert.equal(report.processOutcome, "process-succeeded");
+      assert.equal(report.goalAssessment, "unverified");
+      assert.equal(report.nextAction, "verify-application-behavior");
+
+      assert.deepEqual(
+        piRpc.confirmations.map((request) => request.title),
+        [SAVE_CONFIRMATION, RUN_CONFIRMATION],
+        "JavaScript saving and execution must have separate confirmations in the correct order.",
+      );
+
+      const savedFiles = (await readdir(workspace)).filter((name) => name.endsWith(".js"));
+      assert.equal(savedFiles.length, 1);
+      const savedSource = await readFile(join(workspace, savedFiles[0]), "utf8");
+      assert.match(savedSource, /^\s*console\.log\(["']Hello, world!["']\);?\s*$/);
+
+      const toolMessageIndex = messages.indexOf(toolResult);
+      const finalAssistantMessage = messages
+        .slice(toolMessageIndex + 1)
+        .findLast((message) => message.role === "assistant");
+      assert.ok(finalAssistantMessage, "Pi did not receive Lattice's final JavaScript run response.");
+
+      const finalText = getPiMessageText(finalAssistantMessage);
+      assert.match(finalText, /Execution report:/i);
+      assert.match(finalText, /Hello, world!/);
+      assert.match(finalText, /process-succeeded/);
+
+      console.log(
+        "Pi RPC JavaScript run round trip passed: " + savedFiles[0] +
+        " was inspected before approval, executed with Node after separate confirmation, " +
+        "and its structured process result returned to Lattice.",
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        message +
+        "\n\nPi stderr:\n" + piRpc.stderr +
+        "\n\nLattice.Server output:\n" + host.getServerOutput(),
+        { cause: error },
+      );
+    } finally {
+      await host.cleanup();
+    }
+  },
+);

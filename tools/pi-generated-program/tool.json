@@ -65,6 +65,46 @@
         "language": "python"
       },
       "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "write {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "create {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "generate {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "build {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "The client reported: {result}."
+    },
+    {
+      "pattern": "make {subject:text} in javascript",
+      "arguments": {
+        "subject": "$subject",
+        "language": "javascript"
+      },
+      "response": "The client reported: {result}."
     }
   ]
 }
