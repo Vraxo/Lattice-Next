@@ -12,9 +12,9 @@ import {
   runGeneratedProgram,
 } from "./process-runner.mjs";
 
-async function withProgram(source, action) {
+async function withProgram(source, action, language = "python") {
   const workspace = await mkdtemp(join(tmpdir(), "lattice-pi-runner-"));
-  const fileName = "generated.py";
+  const fileName = language === "javascript" ? "generated.js" : "generated.py";
   const targetPath = join(workspace, fileName);
 
   try {
@@ -201,10 +201,76 @@ test("removes API-key environment variables before starting generated code", asy
   }
 });
 
-test("rejects languages that have no active generation route", () => {
-  assert.throws(
-    () => getProgramInterpreter("javascript"),
-    /Python programs only/,
+test("selects the matching interpreter for Python and JavaScript", () => {
+  assert.equal(getProgramInterpreter("python"), "python");
+  assert.equal(getProgramInterpreter("javascript"), "node");
+  assert.throws(() => getProgramInterpreter("ruby"), /Python and JavaScript programs only/);
+});
+
+test("runs JavaScript and captures exit code, stdout, and stderr", async () => {
+  await withProgram(
+    "process.stdout.write('hello'); process.stderr.write('warning');\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await runGeneratedProgram(targetPath, workspace, "javascript", fileName);
+      assert.equal(report.status, "exited");
+      assert.equal(report.exitCode, 0);
+      assert.equal(report.stdout, "hello");
+      assert.equal(report.stderr, "warning");
+      assert.equal(report.interpreter, "node");
+      assert.equal(report.language, "javascript");
+    },
+    "javascript",
+  );
+});
+
+test("checks JavaScript syntax without executing generated source", async () => {
+  await withProgram(
+    "const fs = require('node:fs'); fs.writeFileSync('js-syntax-check-should-not-run', 'executed');\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await checkGeneratedProgramSyntax(targetPath, workspace, "javascript", fileName);
+      assert.equal(report.status, "passed");
+      assert.equal(report.exitCode, 0);
+      await assert.rejects(access(join(workspace, "js-syntax-check-should-not-run")));
+    },
+    "javascript",
+  );
+});
+
+test("rejects invalid JavaScript syntax before execution", async () => {
+  await withProgram(
+    "function broken( {\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await checkGeneratedProgramSyntax(targetPath, workspace, "javascript", fileName);
+      assert.equal(report.status, "failed");
+      assert.notEqual(report.exitCode, 0);
+      assert.ok(report.stderr.length > 0);
+    },
+    "javascript",
+  );
+});
+
+test("inspects JavaScript module references without importing generated modules", async () => {
+  await withProgram(
+    "const fs = require('node:fs'); require('definitely_missing_lattice_test_js_package');\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await inspectGeneratedProgramImports(targetPath, workspace, "javascript", fileName);
+      assert.equal(report.status, "checked", report.stderr || report.error);
+      assert.ok(report.imports.includes("node:fs"));
+      assert.ok(report.unresolvedImports.includes("definitely_missing_lattice_test_js_package"));
+    },
+    "javascript",
+  );
+});
+
+test("does not execute JavaScript while inspecting module references", async () => {
+  await withProgram(
+    "const fs = require('node:fs'); fs.writeFileSync('js-import-check-should-not-run', 'executed');\n",
+    async ({ workspace, targetPath, fileName }) => {
+      const report = await inspectGeneratedProgramImports(targetPath, workspace, "javascript", fileName);
+      assert.equal(report.status, "checked", report.stderr || report.error);
+      await assert.rejects(access(join(workspace, "js-import-check-should-not-run")));
+    },
+    "javascript",
   );
 });
 
