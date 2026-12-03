@@ -12,13 +12,13 @@ const PYTHON_IMPORT_CHECK_SCRIPT =
   "{node.module.split('.')[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module}) - {'__future__'}; " +
   "unresolved = sorted(name for name in names if importlib.util.find_spec(name) is None); " +
   "print(json.dumps({'imports': sorted(names), 'unresolvedImports': unresolved}))";
+const JAVASCRIPT_IMPORT_CHECK_SCRIPT = "const fs = require(\"node:fs\");\nconst path = require(\"node:path\");\nconst { createRequire, builtinModules } = require(\"node:module\");\nconst targetPath = path.resolve(process.argv[1]);\nconst source = fs.readFileSync(targetPath, \"utf8\");\nconst patterns = [\n  /\\bimport\\s+(?:[^'\";]*?\\s+from\\s*)?[\"']([^\"']+)[\"']/g,\n  /\\bexport\\s+[^'\";]*?\\s+from\\s*[\"']([^\"']+)[\"']/g,\n  /\\brequire\\s*\\(\\s*[\"']([^\"']+)[\"']\\s*\\)/g,\n];\nconst imports = new Set();\nfor (const pattern of patterns) {\n  for (const match of source.matchAll(pattern)) imports.add(match[1]);\n}\nconst builtins = new Set(builtinModules.flatMap((name) => [name, \"node:\" + name]));\nconst resolveFromProgram = createRequire(targetPath);\nconst unresolvedImports = [...imports].filter((specifier) => {\n  if (builtins.has(specifier)) return false;\n  try {\n    resolveFromProgram.resolve(specifier);\n    return false;\n  } catch {\n    return true;\n  }\n}).sort();\nprocess.stdout.write(JSON.stringify({\n  imports: [...imports].sort(),\n  unresolvedImports,\n}));";
 
 export function getProgramInterpreter(language) {
-  if (language.trim().toLowerCase() !== "python") {
-    throw new Error("This integration currently runs Python programs only.");
-  }
-
-  return "python";
+  const normalized = language.trim().toLowerCase();
+  if (normalized === "python") return "python";
+  if (normalized === "javascript") return "node";
+  throw new Error("This integration currently runs Python and JavaScript programs only.");
 }
 
 export function evaluateProgramTaskOutcome(report) {
@@ -53,7 +53,7 @@ export function evaluateProgramTaskOutcome(report) {
         processOutcome: "not-started",
         goalAssessment: "unverified",
         nextAction: "repair-syntax",
-        outcomeExplanation: "Python could not parse the saved source, so the generated program was not executed.",
+        outcomeExplanation: "The selected interpreter could not parse the saved source, so the generated program was not executed.",
       };
 
     case "spawn-error":
@@ -61,7 +61,7 @@ export function evaluateProgramTaskOutcome(report) {
         processOutcome: "launch-failed",
         goalAssessment: "unverified",
         nextAction: "inspect-launch-error",
-        outcomeExplanation: "Python could not be started. Inspect the launch error before deciding whether to retry.",
+        outcomeExplanation: "The selected interpreter could not be started. Inspect the launch error before deciding whether to retry.",
       };
 
     case "timed-out":
@@ -163,7 +163,10 @@ export function inspectGeneratedProgramImports(targetPath, workspace, language, 
     const onAbort = () => terminate("cancelled");
     if (signal?.aborted) { finish("cancelled", null, null); return; }
     try {
-      child = spawn(interpreter, ["-I", "-c", PYTHON_IMPORT_CHECK_SCRIPT, targetPath], {
+      const checkerArguments = language.trim().toLowerCase() === "python"
+        ? ["-I", "-c", PYTHON_IMPORT_CHECK_SCRIPT, targetPath]
+        : ["-e", JAVASCRIPT_IMPORT_CHECK_SCRIPT, targetPath];
+      child = spawn(interpreter, checkerArguments, {
         cwd: workspace, shell: false, windowsHide: true,
         detached: process.platform !== "win32",
         stdio: ["ignore", "pipe", "pipe"], env: getProgramEnvironment(),
@@ -249,9 +252,12 @@ export function checkGeneratedProgramSyntax(
     }
 
     try {
+      const checkerArguments = language.trim().toLowerCase() === "python"
+        ? ["-I", "-c", PYTHON_SYNTAX_CHECK_SCRIPT, targetPath]
+        : ["--check", targetPath];
       child = spawn(
         interpreter,
-        ["-I", "-c", PYTHON_SYNTAX_CHECK_SCRIPT, targetPath],
+        checkerArguments,
         {
           cwd: workspace,
           shell: false,
@@ -457,7 +463,9 @@ export function runGeneratedProgram(
         stdio: ["ignore", "pipe", "pipe"],
         env: {
           ...getProgramEnvironment(),
-          PYGAME_HIDE_SUPPORT_PROMPT: "1",
+          ...(language.trim().toLowerCase() === "python"
+            ? { PYGAME_HIDE_SUPPORT_PROMPT: "1" }
+            : {}),
         },
       });
     } catch (error) {
