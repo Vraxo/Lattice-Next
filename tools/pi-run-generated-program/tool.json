@@ -126,6 +126,34 @@
       "attribute": "syntax-duration-milliseconds",
       "type": "number",
       "freshnessSeconds": 300
+    },
+    {
+      "property": "importStatus",
+      "subject": "generated-program-run",
+      "attribute": "import-status",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "imports",
+      "subject": "generated-program-run",
+      "attribute": "imports",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "unresolvedImports",
+      "subject": "generated-program-run",
+      "attribute": "unresolved-imports",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "importDurationMs",
+      "subject": "generated-program-run",
+      "attribute": "import-duration-milliseconds",
+      "type": "number",
+      "freshnessSeconds": 300
     }
   ]
 }
