@@ -215,6 +215,14 @@ public sealed class StdioToolProviderTests
         """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {unknown}."}""")]
     [InlineData(
         """{"pattern":"do {value:number}","arguments":{},"response":"Result {result}."}""")]
+    [InlineData(
+        """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {result}.","responseCases":[{"when":{},"response":"Success: {result}"}]}""")]
+    [InlineData(
+        """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {result}.","responseCases":[{"when":{"status":7},"response":"Success: {result}"}]}""")]
+    [InlineData(
+        """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {result}.","responseCases":[{"when":{"status":"ok"},"response":"Success: {unknown}"}]}""")]
+    [InlineData(
+        """{"pattern":"do {value:number}","arguments":{"value":"$value"},"response":"Result {result}.","responseCases":[{"when":{"status":"ok"},"response":"One: {result}"},{"when":{"status":"ok"},"response":"Two: {result}"}]}""")]
     public void Rejects_invalid_manifest_intent_declarations(string intent)
     {
         var root = CreateTemporaryDirectory();
