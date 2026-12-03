@@ -45,7 +45,7 @@
             "status": "exited",
             "exitCodeText": "0"
           },
-          "response": "Program execution completed with exit code 0. This does not verify broader application behavior. Execution report: {result}"
+          "response": "Program execution succeeded. This does not verify broader application behavior. Execution report: {result}"
         },
         {
           "when": {
@@ -132,7 +132,7 @@
             "status": "exited",
             "exitCodeText": "0"
           },
-          "response": "Program execution completed with exit code 0. This does not verify broader application behavior. Execution report: {result}"
+          "response": "Program execution succeeded. This does not verify broader application behavior. Execution report: {result}"
         },
         {
           "when": {
@@ -220,7 +220,7 @@
             "status": "exited",
             "exitCodeText": "0"
           },
-          "response": "Program execution completed with exit code 0. This does not verify broader application behavior. Execution report: {result}"
+          "response": "Program execution succeeded. This does not verify broader application behavior. Execution report: {result}"
         },
         {
           "when": {
@@ -308,7 +308,7 @@
             "status": "exited",
             "exitCodeText": "0"
           },
-          "response": "Program execution completed with exit code 0. This does not verify broader application behavior. Execution report: {result}"
+          "response": "Program execution succeeded. This does not verify broader application behavior. Execution report: {result}"
         },
         {
           "when": {
