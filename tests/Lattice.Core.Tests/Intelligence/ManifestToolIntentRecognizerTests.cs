@@ -143,6 +143,150 @@ public sealed class ManifestToolIntentRecognizerTests
     [InlineData("36", "36")]
     [InlineData("-12.5", "-12.5")]
     [InlineData("0.001", "0.001")]
+    [Fact]
+    public void Selects_more_specific_stdout_acceptance_responses_than_process_outcomes()
+    {
+        var definition = new ToolIntentDefinition(
+            "run {subject:text} in python",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "subject",
+                new ToolIntentBinding("subject", null)),
+            "Default execution report: {result}")
+        {
+            ResponseCases = ImmutableArray.Create(
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty
+                        .Add("status", "exited")
+                        .Add("exitCodeText", "0"),
+                    "The process exited normally; behavior is unverified. {result}"),
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty
+                        .Add("status", "exited")
+                        .Add("exitCodeText", "0")
+                        .Add("acceptanceAssessment", "passed"),
+                    "The requested stdout criterion passed. {result}"),
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty
+                        .Add("status", "exited")
+                        .Add("exitCodeText", "0")
+                        .Add("acceptanceAssessment", "failed"),
+                    "The process ran, but stdout did not match. {result}"))
+        };
+        var descriptor = new ToolDescriptor(
+            "program-runner",
+            "Program runner",
+            "Runs a generated program.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("subject", "Program subject.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(definition));
+        var resolver = new ToolIntentResolver(
+        [
+            new ManifestToolIntentRecognizer(descriptor, definition)
+        ]);
+        var resolution = resolver.Resolve("Run Pong in Python.");
+        Assert.True(resolution.IsResolved);
+
+        var processOnly = resolution.Intent!.FormatResponse(new ToolObservation(
+            "program-runner",
+            """{"status":"exited","exitCodeText":"0"}"""));
+        Assert.StartsWith("The process exited normally;", processOnly, StringComparison.Ordinal);
+
+        var passed = resolution.Intent.FormatResponse(new ToolObservation(
+            "program-runner",
+            """{"status":"exited","exitCodeText":"0","acceptanceAssessment":"passed"}"""));
+        Assert.StartsWith("The requested stdout criterion passed.", passed, StringComparison.Ordinal);
+
+        var failed = resolution.Intent.FormatResponse(new ToolObservation(
+            "program-runner",
+            """{"status":"exited","exitCodeText":"0","acceptanceAssessment":"failed"}"""));
+        Assert.StartsWith("The process ran, but stdout did not match.", failed, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Matches_numeric_and_boolean_response_case_values_as_exact_scalar_text()
+    {
+        var definition = new ToolIntentDefinition(
+            "inspect {subject:text}",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "subject",
+                new ToolIntentBinding("subject", null)),
+            "Default result: {result}")
+        {
+            ResponseCases = ImmutableArray.Create(
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty
+                        .Add("attempts", "2")
+                        .Add("verified", "true"),
+                    "The result was verified after two attempts: {result}"))
+        };
+        var descriptor = new ToolDescriptor(
+            "inspector",
+            "Inspector",
+            "Returns structured inspection results.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("subject", "Inspection subject.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(definition));
+        var resolver = new ToolIntentResolver(
+        [
+            new ManifestToolIntentRecognizer(descriptor, definition)
+        ]);
+        var resolution = resolver.Resolve("Inspect the generated program.");
+        Assert.True(resolution.IsResolved);
+
+        var response = resolution.Intent!.FormatResponse(new ToolObservation(
+            "inspector",
+            """{"attempts":2,"verified":true}"""));
+        Assert.StartsWith(
+            "The result was verified after two attempts:",
+            response,
+            StringComparison.Ordinal);
+
+        var numericMismatch = resolution.Intent.FormatResponse(new ToolObservation(
+            "inspector",
+            """{"attempts":2.0,"verified":true}"""));
+        Assert.StartsWith("Default result:", numericMismatch, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Uses_the_default_response_for_duplicate_or_oversized_observation_json()
+    {
+        var definition = new ToolIntentDefinition(
+            "inspect {subject:text}",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "subject",
+                new ToolIntentBinding("subject", null)),
+            "Default result: {result}")
+        {
+            ResponseCases = ImmutableArray.Create(
+                new ToolIntentResponseCase(
+                    ImmutableDictionary<string, string>.Empty.Add("status", "exited"),
+                    "Success response: {result}"))
+        };
+        var descriptor = new ToolDescriptor(
+            "inspector",
+            "Inspector",
+            "Returns structured inspection results.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("subject", "Inspection subject.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(definition));
+        var resolver = new ToolIntentResolver(
+        [
+            new ManifestToolIntentRecognizer(descriptor, definition)
+        ]);
+        var resolution = resolver.Resolve("Inspect the generated program.");
+        Assert.True(resolution.IsResolved);
+
+        var duplicate = resolution.Intent!.FormatResponse(new ToolObservation(
+            "inspector",
+            """{"status":"exited","status":"unknown"}"""));
+        Assert.StartsWith("Default result:", duplicate, StringComparison.Ordinal);
+
+        var oversized = resolution.Intent.FormatResponse(new ToolObservation(
+            "inspector",
+            JsonSerializer.Serialize(new { status = "exited", output = new string('x', 16_384) })));
+        Assert.StartsWith("Default result:", oversized, StringComparison.Ordinal);
+    }
+
     public void Parses_numeric_tool_results_as_sourced_evidence(
         string content,
         string expectedValue)
