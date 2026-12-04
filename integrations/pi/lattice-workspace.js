@@ -15,9 +15,10 @@ const DEFAULT_SERVER_URL = "http://127.0.0.1:5000";
 const MAX_SOURCE_BYTES = 1024 * 1024;
 const SAFE_FILE_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/;
 
-const MAX_PI_WORKSPACE_OUTPUT_CHARS = 48_000;
-const MAX_PI_WORKSPACE_CONTENT_CHARS = 256_000;
-const MAX_PI_WORKSPACE_EDIT_CHARS = 64_000;
+const MAX_PI_WORKSPACE_OUTPUT_BYTES = 24 * 1024;
+const MAX_PI_WORKSPACE_ARGUMENT_BYTES = 7 * 1024;
+const MAX_PI_WORKSPACE_CONTENT_CHARS = 16_000;
+const MAX_PI_WORKSPACE_EDIT_CHARS = 8_000;
 const PI_WORKSPACE_OPERATIONS = new Set(["read", "write", "edit", "grep", "find", "list"]);
 
 function getServerConfiguration() {
@@ -296,7 +297,27 @@ function buildPiWorkspaceCall(params) {
   }
 }
 
-function normalizePiWorkspaceResult(toolName, operation, result) {
+function truncateUtf8(value, maximumBytes) {
+  const bytes = new TextEncoder().encode(value);
+
+  if (bytes.byteLength <= maximumBytes) {
+    return { text: value, truncated: false };
+  }
+
+  let end = maximumBytes;
+  while (end > 0 && (bytes[end] & 0xc0) === 0x80) {
+    end--;
+  }
+
+  return {
+    text: new TextDecoder().decode(bytes.slice(0, end)),
+    truncated: true,
+  };
+}
+
+function normalizePiWorkspaceResult(toolName, operation, outcome) {
+  // executeTool returns AgentToolCallOutcome; the actual Pi tool result is nested in .result.
+  const result = outcome?.result ?? outcome;
   const parts = Array.isArray(result?.content) ? result.content : [];
   const textParts = [];
   let imageCount = 0;
@@ -309,12 +330,12 @@ function normalizePiWorkspaceResult(toolName, operation, result) {
     }
   }
 
-  let output = textParts.join("\n");
-  const truncated = output.length > MAX_PI_WORKSPACE_OUTPUT_CHARS;
+  const rawOutput = textParts.join("\n");
+  const boundedOutput = truncateUtf8(rawOutput, MAX_PI_WORKSPACE_OUTPUT_BYTES);
+  let output = boundedOutput.text;
 
-  if (truncated) {
-    output = output.slice(0, MAX_PI_WORKSPACE_OUTPUT_CHARS) +
-      "\n[Pi output truncated before returning it to Lattice.]";
+  if (boundedOutput.truncated) {
+    output += "\n[Pi output truncated before returning it to Lattice.]";
   }
 
   if (imageCount > 0) {
@@ -322,19 +343,20 @@ function normalizePiWorkspaceResult(toolName, operation, result) {
       "[Pi returned " + imageCount + " image result(s); image bytes are not forwarded to Lattice.]";
   }
 
+  const isError = outcome?.isError === true || result?.isError === true;
   const report = {
     tool: toolName,
     operation,
-    status: result?.isError === true ? "failed" : "completed",
+    status: isError ? "failed" : "completed",
     output,
-    truncated,
+    truncated: boundedOutput.truncated,
     imageCount,
   };
 
   return {
     content: [{ type: "text", text: JSON.stringify(report) }],
     details: report,
-    isError: result?.isError === true,
+    isError,
   };
 }
 
@@ -371,22 +393,22 @@ function registerPiWorkspaceTool(pi) {
         }
 
         const { toolName, arguments: toolArguments } = buildPiWorkspaceCall(params);
-        const tools = typeof pi.getAllTools === "function" ? pi.getAllTools() : [];
-        const nativeToolAvailable = tools.some(tool => tool?.name === toolName);
+        const argumentBytes = new TextEncoder().encode(JSON.stringify(toolArguments)).byteLength;
 
-        if (!nativeToolAvailable) {
-          throw new Error("Pi's native '" + toolName + "' tool is not installed in this session.");
-        }
-
-        const activeTools = typeof pi.getActiveTools === "function" ? pi.getActiveTools() : [];
-        if (Array.isArray(activeTools) && !activeTools.includes(toolName)) {
+        if (argumentBytes > MAX_PI_WORKSPACE_ARGUMENT_BYTES) {
           throw new Error(
-            "Pi's native '" + toolName + "' tool is not active. Enable it in Pi's tool settings and retry.",
+            "This workspace request exceeds Pi's 8 KiB nested-call limit. Reduce the path, pattern, or text size.",
           );
         }
 
-        const result = await ctx.executeTool(toolName, toolArguments, { signal });
-        return normalizePiWorkspaceResult(toolName, params.operation, result);
+        if (!Array.isArray(ctx?.tools) || !ctx.tools.some(tool => tool?.name === toolName)) {
+          throw new Error(
+            "Pi's native '" + toolName + "' tool is not available to this extension. Enable it with Pi's --tools option or tool settings.",
+          );
+        }
+
+        const outcome = await ctx.executeTool(toolName, toolArguments, { signal });
+        return normalizePiWorkspaceResult(toolName, params.operation, outcome);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Pi's workspace tool could not complete the request.";
         return errorResult(message, { operation: params?.operation ?? "unknown" });
