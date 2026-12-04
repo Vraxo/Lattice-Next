@@ -85,6 +85,15 @@
         "timeoutSeconds": 120
       },
       "response": "Pi's PowerShell result: {result}"
+    },
+    {
+      "pattern": "run shell command with timeout {timeoutSeconds:number} seconds {command:text}",
+      "arguments": {
+        "shell": "bash",
+        "timeoutSeconds": "$timeoutSeconds",
+        "command": "$command"
+      },
+      "response": "Pi's shell result: {result}"
     }
   ]
 }
