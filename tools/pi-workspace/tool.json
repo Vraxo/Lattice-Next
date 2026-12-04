@@ -1,0 +1,167 @@
+{
+  "protocolVersion": 1,
+  "id": "lattice_pi_workspace",
+  "name": "Pi Workspace Tools",
+  "description": "Use Pi's native read, write, edit, grep, find, and ls tools in the current workspace. Requests are executed by Pi on the client; Lattice never accesses the workspace directly.",
+  "command": "python",
+  "arguments": [
+    "main.py"
+  ],
+  "inputs": [
+    {
+      "name": "operation",
+      "description": "The Pi file operation: read, write, edit, grep, find, or list.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "path",
+      "description": "A file or directory path relative to the Pi workspace, unless explicitly absolute.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "pattern",
+      "description": "A glob or search pattern.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "content",
+      "description": "Complete single-line content to write to a file.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "oldText",
+      "description": "Exact existing text to replace in a file.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "newText",
+      "description": "Replacement text.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "glob",
+      "description": "Optional glob filter for content search.",
+      "type": "string",
+      "required": false
+    }
+  ],
+  "permissions": [
+    "read",
+    "write"
+  ],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "read file {path:text}",
+      "arguments": {
+        "operation": "read",
+        "path": "$path"
+      },
+      "response": "Pi's read tool returned: {result}"
+    },
+    {
+      "pattern": "show file {path:text}",
+      "arguments": {
+        "operation": "read",
+        "path": "$path"
+      },
+      "response": "Pi's read tool returned: {result}"
+    },
+    {
+      "pattern": "list files in {path:text}",
+      "arguments": {
+        "operation": "list",
+        "path": "$path"
+      },
+      "response": "Pi's directory listing returned: {result}"
+    },
+    {
+      "pattern": "list directory {path:text}",
+      "arguments": {
+        "operation": "list",
+        "path": "$path"
+      },
+      "response": "Pi's directory listing returned: {result}"
+    },
+    {
+      "pattern": "write file {path:text} with content {content:text}",
+      "arguments": {
+        "operation": "write",
+        "path": "$path",
+        "content": "$content"
+      },
+      "response": "Pi's write tool returned: {result}"
+    },
+    {
+      "pattern": "create file {path:text} with content {content:text}",
+      "arguments": {
+        "operation": "write",
+        "path": "$path",
+        "content": "$content"
+      },
+      "response": "Pi's write tool returned: {result}"
+    },
+    {
+      "pattern": "edit file {path:text} replacing {oldText:text} with {newText:text}",
+      "arguments": {
+        "operation": "edit",
+        "path": "$path",
+        "oldText": "$oldText",
+        "newText": "$newText"
+      },
+      "response": "Pi's edit tool returned: {result}"
+    },
+    {
+      "pattern": "replace {oldText:text} with {newText:text} in {path:text}",
+      "arguments": {
+        "operation": "edit",
+        "path": "$path",
+        "oldText": "$oldText",
+        "newText": "$newText"
+      },
+      "response": "Pi's edit tool returned: {result}"
+    },
+    {
+      "pattern": "find files matching {pattern:text} in {path:text}",
+      "arguments": {
+        "operation": "find",
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "Pi's find tool returned: {result}"
+    },
+    {
+      "pattern": "search for {pattern:text} in {path:text}",
+      "arguments": {
+        "operation": "grep",
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "Pi's grep tool returned: {result}"
+    },
+    {
+      "pattern": "search code for {pattern:text} in {path:text}",
+      "arguments": {
+        "operation": "grep",
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "Pi's grep tool returned: {result}"
+    },
+    {
+      "pattern": "search files for {pattern:text} in {path:text}",
+      "arguments": {
+        "operation": "grep",
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "Pi's grep tool returned: {result}"
+    }
+  ]
+}
