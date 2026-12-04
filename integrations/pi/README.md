@@ -53,7 +53,7 @@ The same extension also registers `lattice_pi_workspace`. This client-only tool 
 - Create or replace a file with `write file notes.txt with content Hello from Lattice`.
 - Apply one exact replacement with `edit file README.md replacing old text with new text`.
 
-The extension calls `ctx.executeTool()` for the matching native Pi tool and checks that the tool is installed and active in the current session. Pi remains responsible for native parameter validation and execution. Results are returned to Lattice as bounded text (48,000 characters maximum); image payloads are not forwarded. Writes and edits use the ordinary Pi tools and their existing behavior.
+The extension calls `ctx.executeTool()` for the matching native Pi tool and checks that the tool is installed and active in the current session. Pi remains responsible for native parameter validation and execution. Results are returned to Lattice as bounded text (24 KiB maximum); image payloads are not forwarded. Writes and edits use the ordinary Pi tools and their existing behavior.
 
 This is a constrained set of manifest-declared phrases, not yet a general autonomous coding loop. It does not expose Bash or PowerShell, execute arbitrary commands, install dependencies, or verify whole-application behavior. For shell work, use Pi directly until a separate execution-permission and confirmation bridge is implemented.
 
