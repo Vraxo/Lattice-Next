@@ -603,6 +603,17 @@ test(
       assert.match(confirmations[1].message, /exit 7/);
       assert.ok(confirmations.every(request => request.method === "confirm"));
 
+      if (process.platform !== "win32") {
+        const powershell = await submitShellRequest(
+          "run PowerShell command Write-Output should_not_run",
+          "powershell",
+        );
+        assert.equal(powershell.toolCall.arguments.command, "Write-Output should_not_run");
+        assert.equal(powershell.toolResult.isError, true);
+        assert.match(getPiMessageText(powershell.toolResult), /powershell.*not available/i);
+        assert.equal(confirmations.length, 2, "An unavailable shell must fail without prompting or falling back.");
+      }
+
       console.log(
         "Pi RPC shell bridge passed: approved " + shell +
           " commands returned stdout and exit status; non-zero exit was returned as a failed tool result.",
