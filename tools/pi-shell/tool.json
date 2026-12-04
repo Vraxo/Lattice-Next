@@ -36,7 +36,8 @@
       "pattern": "run command {command:text}",
       "arguments": {
         "shell": "bash",
-        "command": "$command"
+        "command": "$command",
+        "timeoutSeconds": 120
       },
       "response": "Pi's shell result: {result}"
     },
@@ -44,7 +45,8 @@
       "pattern": "execute command {command:text}",
       "arguments": {
         "shell": "bash",
-        "command": "$command"
+        "command": "$command",
+        "timeoutSeconds": 120
       },
       "response": "Pi's shell result: {result}"
     },
@@ -52,7 +54,8 @@
       "pattern": "run bash command {command:text}",
       "arguments": {
         "shell": "bash",
-        "command": "$command"
+        "command": "$command",
+        "timeoutSeconds": 120
       },
       "response": "Pi's Bash result: {result}"
     },
@@ -60,7 +63,8 @@
       "pattern": "execute bash command {command:text}",
       "arguments": {
         "shell": "bash",
-        "command": "$command"
+        "command": "$command",
+        "timeoutSeconds": 120
       },
       "response": "Pi's Bash result: {result}"
     },
@@ -68,7 +72,8 @@
       "pattern": "run PowerShell command {command:text}",
       "arguments": {
         "shell": "powershell",
-        "command": "$command"
+        "command": "$command",
+        "timeoutSeconds": 120
       },
       "response": "Pi's PowerShell result: {result}"
     },
@@ -76,7 +81,8 @@
       "pattern": "execute PowerShell command {command:text}",
       "arguments": {
         "shell": "powershell",
-        "command": "$command"
+        "command": "$command",
+        "timeoutSeconds": 120
       },
       "response": "Pi's PowerShell result: {result}"
     }
