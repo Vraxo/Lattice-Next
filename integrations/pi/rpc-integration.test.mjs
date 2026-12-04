@@ -522,9 +522,7 @@ test(
         assert.match(request.message, new RegExp("Shell: " + shell));
         assert.match(request.message, /Working directory:/);
         assert.match(request.message, /Timeout: 120 seconds/);
-        assert.match(request.message, new RegExp(nativeCommand.replace(/[.*+?^${}()|[\]\\]/g, "\\test(
-  "real Pi RPC mode delegates Lattice workspace requests to native Pi file tools",
-")));
+        assert.ok(request.message.includes(nativeCommand));
         assert.match(request.message, /not sandboxed/i);
         return true;
       },
@@ -601,9 +599,7 @@ test(
       assert.equal(failureReport.exitCode, 7);
 
       assert.equal(confirmations.length, 2, "Every command must request a fresh confirmation.");
-      assert.match(confirmations[0].message, new RegExp(nativeCommand.replace(/[.*+?^${}()|[\]\\]/g, "\\test(
-  "real Pi RPC mode delegates Lattice workspace requests to native Pi file tools",
-")));
+      assert.ok(confirmations[0].message.includes(nativeCommand));
       assert.match(confirmations[1].message, /exit 7/);
       assert.ok(confirmations.every(request => request.method === "confirm"));
 
