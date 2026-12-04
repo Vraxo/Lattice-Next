@@ -469,10 +469,10 @@ function registerPiShellTool(pi) {
     parameters: Type.Object({
       shell: Type.String({ description: "The Pi native shell tool: bash or powershell." }),
       command: Type.String({ maxLength: MAX_PI_SHELL_COMMAND_CHARS }),
-      timeoutSeconds: Type.Optional(Type.Integer({
+      timeoutSeconds: Type.Optional(Type.Number({
         minimum: 1,
         maximum: MAX_PI_SHELL_TIMEOUT_SECONDS,
-        description: "Maximum command duration in seconds. Defaults to 120; maximum 300.",
+        description: "Maximum whole-number command duration in seconds. Defaults to 120; maximum 300.",
       })),
     }),
     annotations: {
