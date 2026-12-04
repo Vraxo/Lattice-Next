@@ -1,0 +1,93 @@
+{
+  "protocolVersion": 1,
+  "id": "lattice_pi_shell",
+  "name": "Pi Shell Execution",
+  "description": "Run a user-approved command through Pi's native bash or PowerShell tool in the current workspace. Every invocation requires a one-time confirmation in Pi.",
+  "command": "python",
+  "arguments": [
+    "main.py"
+  ],
+  "inputs": [
+    {
+      "name": "shell",
+      "description": "The Pi native shell tool: bash or powershell.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "command",
+      "description": "The exact command to execute in the current workspace.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "timeoutSeconds",
+      "description": "Maximum command duration in seconds. Defaults to 120; maximum 300.",
+      "type": "number",
+      "required": false
+    }
+  ],
+  "permissions": [
+    "write"
+  ],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "run command {command:text}",
+      "arguments": {
+        "shell": "bash",
+        "command": "$command"
+      },
+      "response": "Pi's shell result: {result}"
+    },
+    {
+      "pattern": "execute command {command:text}",
+      "arguments": {
+        "shell": "bash",
+        "command": "$command"
+      },
+      "response": "Pi's shell result: {result}"
+    },
+    {
+      "pattern": "run bash command {command:text}",
+      "arguments": {
+        "shell": "bash",
+        "command": "$command"
+      },
+      "response": "Pi's Bash result: {result}"
+    },
+    {
+      "pattern": "execute bash command {command:text}",
+      "arguments": {
+        "shell": "bash",
+        "command": "$command"
+      },
+      "response": "Pi's Bash result: {result}"
+    },
+    {
+      "pattern": "run PowerShell command {command:text}",
+      "arguments": {
+        "shell": "powershell",
+        "command": "$command"
+      },
+      "response": "Pi's PowerShell result: {result}"
+    },
+    {
+      "pattern": "execute PowerShell command {command:text}",
+      "arguments": {
+        "shell": "powershell",
+        "command": "$command"
+      },
+      "response": "Pi's PowerShell result: {result}"
+    },
+    {
+      "pattern": "run command {command:text} with timeout {timeoutSeconds:number} seconds",
+      "arguments": {
+        "shell": "bash",
+        "command": "$command",
+        "timeoutSeconds": "$timeoutSeconds"
+      },
+      "response": "Pi's shell result: {result}"
+    }
+  ]
+}
