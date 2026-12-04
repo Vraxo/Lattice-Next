@@ -15,6 +15,11 @@ const DEFAULT_SERVER_URL = "http://127.0.0.1:5000";
 const MAX_SOURCE_BYTES = 1024 * 1024;
 const SAFE_FILE_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/;
 
+const MAX_PI_WORKSPACE_OUTPUT_CHARS = 48_000;
+const MAX_PI_WORKSPACE_CONTENT_CHARS = 256_000;
+const MAX_PI_WORKSPACE_EDIT_CHARS = 64_000;
+const PI_WORKSPACE_OPERATIONS = new Set(["read", "write", "edit", "grep", "find", "list"]);
+
 function getServerConfiguration() {
   const rawUrl = process.env.LATTICE_SERVER_URL?.trim() || DEFAULT_SERVER_URL;
   const url = new URL(rawUrl);
@@ -215,6 +220,179 @@ function errorResult(message, details = {}) {
     details: { status: "error", ...details },
     isError: true,
   };
+}
+
+
+function requiredWorkspaceText(value, name, maximumLength = 4096) {
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > maximumLength) {
+    throw new Error("The Pi workspace " + name + " argument is missing or exceeds its size limit.");
+  }
+
+  return value;
+}
+
+function buildPiWorkspaceCall(params) {
+  const operation = requiredWorkspaceText(params.operation, "operation", 32);
+
+  if (!PI_WORKSPACE_OPERATIONS.has(operation)) {
+    throw new Error("Unsupported Pi workspace operation: " + operation);
+  }
+
+  const path = params.path === undefined
+    ? undefined
+    : requiredWorkspaceText(params.path, "path");
+  const pattern = params.pattern === undefined
+    ? undefined
+    : requiredWorkspaceText(params.pattern, "pattern", 8192);
+
+  switch (operation) {
+    case "read":
+      return { toolName: "read", arguments: { path: requiredWorkspaceText(path, "path") } };
+    case "write":
+      return {
+        toolName: "write",
+        arguments: {
+          path: requiredWorkspaceText(path, "path"),
+          content: requiredWorkspaceText(params.content, "content", MAX_PI_WORKSPACE_CONTENT_CHARS),
+        },
+      };
+    case "edit":
+      return {
+        toolName: "edit",
+        arguments: {
+          path: requiredWorkspaceText(path, "path"),
+          edits: [{
+            oldText: requiredWorkspaceText(params.oldText, "oldText", MAX_PI_WORKSPACE_EDIT_CHARS),
+            newText: requiredWorkspaceText(params.newText, "newText", MAX_PI_WORKSPACE_EDIT_CHARS),
+          }],
+        },
+      };
+    case "grep":
+      return {
+        toolName: "grep",
+        arguments: {
+          pattern: requiredWorkspaceText(pattern, "pattern", 8192),
+          path: requiredWorkspaceText(path, "path"),
+          ...(params.glob === undefined
+            ? {}
+            : { glob: requiredWorkspaceText(params.glob, "glob", 1024) }),
+        },
+      };
+    case "find":
+      return {
+        toolName: "find",
+        arguments: {
+          pattern: requiredWorkspaceText(pattern, "pattern", 1024),
+          path: requiredWorkspaceText(path, "path"),
+        },
+      };
+    case "list":
+      return {
+        toolName: "ls",
+        arguments: { path: requiredWorkspaceText(path, "path") },
+      };
+    default:
+      throw new Error("Unsupported Pi workspace operation.");
+  }
+}
+
+function normalizePiWorkspaceResult(toolName, operation, result) {
+  const parts = Array.isArray(result?.content) ? result.content : [];
+  const textParts = [];
+  let imageCount = 0;
+
+  for (const part of parts) {
+    if (part?.type === "text" && typeof part.text === "string") {
+      textParts.push(part.text);
+    } else if (part?.type === "image") {
+      imageCount++;
+    }
+  }
+
+  let output = textParts.join("\n");
+  const truncated = output.length > MAX_PI_WORKSPACE_OUTPUT_CHARS;
+
+  if (truncated) {
+    output = output.slice(0, MAX_PI_WORKSPACE_OUTPUT_CHARS) +
+      "\n[Pi output truncated before returning it to Lattice.]";
+  }
+
+  if (imageCount > 0) {
+    output += (output.length > 0 ? "\n" : "") +
+      "[Pi returned " + imageCount + " image result(s); image bytes are not forwarded to Lattice.]";
+  }
+
+  const report = {
+    tool: toolName,
+    operation,
+    status: result?.isError === true ? "failed" : "completed",
+    output,
+    truncated,
+    imageCount,
+  };
+
+  return {
+    content: [{ type: "text", text: JSON.stringify(report) }],
+    details: report,
+    isError: result?.isError === true,
+  };
+}
+
+function registerPiWorkspaceTool(pi) {
+  pi.registerTool({
+    name: "lattice_pi_workspace",
+    label: "Lattice Pi Workspace",
+    description:
+      "Route a bounded file-workspace request through Pi's native read, write, edit, grep, find, or ls tool. Pi validates and executes the nested native tool call in the current workspace; Lattice never accesses local files directly.",
+    promptSnippet: "Use Pi's native workspace tools for explicit file and project inspection or editing requests.",
+    promptGuidelines: [
+      "Use lattice_pi_workspace only when the user explicitly asks to read, list, search, create, write, replace, or edit workspace files.",
+      "lattice_pi_workspace delegates to Pi's configured native file tool and returns its actual result. It does not execute shell commands.",
+      "For an edit, provide the exact existing text and its replacement. For a write, provide the complete content.",
+    ],
+    parameters: Type.Object({
+      operation: Type.String({ description: "One of: read, write, edit, grep, find, list." }),
+      path: Type.Optional(Type.String({ maxLength: 4096 })),
+      pattern: Type.Optional(Type.String({ maxLength: 8192 })),
+      content: Type.Optional(Type.String({ maxLength: MAX_PI_WORKSPACE_CONTENT_CHARS })),
+      oldText: Type.Optional(Type.String({ maxLength: MAX_PI_WORKSPACE_EDIT_CHARS })),
+      newText: Type.Optional(Type.String({ maxLength: MAX_PI_WORKSPACE_EDIT_CHARS })),
+      glob: Type.Optional(Type.String({ maxLength: 1024 })),
+    }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+      try {
+        if (typeof ctx?.executeTool !== "function") {
+          throw new Error("This Pi version does not expose nested tool execution to extensions.");
+        }
+
+        const { toolName, arguments: toolArguments } = buildPiWorkspaceCall(params);
+        const tools = typeof pi.getAllTools === "function" ? pi.getAllTools() : [];
+        const nativeToolAvailable = tools.some(tool => tool?.name === toolName);
+
+        if (!nativeToolAvailable) {
+          throw new Error("Pi's native '" + toolName + "' tool is not installed in this session.");
+        }
+
+        const activeTools = typeof pi.getActiveTools === "function" ? pi.getActiveTools() : [];
+        if (Array.isArray(activeTools) && !activeTools.includes(toolName)) {
+          throw new Error(
+            "Pi's native '" + toolName + "' tool is not active. Enable it in Pi's tool settings and retry.",
+          );
+        }
+
+        const result = await ctx.executeTool(toolName, toolArguments, { signal });
+        return normalizePiWorkspaceResult(toolName, params.operation, result);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Pi's workspace tool could not complete the request.";
+        return errorResult(message, { operation: params?.operation ?? "unknown" });
+      }
+    },
+  });
 }
 
 export default function latticeWorkspaceExtension(pi) {
@@ -435,4 +613,6 @@ export default function latticeWorkspaceExtension(pi) {
       }
     },
   });
+
+  registerPiWorkspaceTool(pi);
 }
