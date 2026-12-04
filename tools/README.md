@@ -29,6 +29,12 @@ tools/
     tool.json
     main.py
     test_main.py
+  pi-workspace/
+    tool.json
+    main.py
+  pi-shell/
+    tool.json
+    main.py
   example-tool/
     tool.json
     main.py
@@ -46,6 +52,8 @@ The calculator and unit converter are ordinary external tools, not C# implementa
 - `web-page-fetch`: bounded extraction of public HTML/plain-text pages with URL, retrieval time, DNS/IP, redirect, content-type, and size checks.
 
 To use these bundled examples, install Python 3 and make its `python` command available on `PATH`. The calculator, unit converter, and page fetcher have no pip dependencies. Install the web-search dependency once from the repository root with `python -m pip install -r tools/web-search/requirements.txt`. Web search uses public search pages and may be rate-limited or temporarily unavailable; it does not require an API key or a separate search server.
+
+The `pi-shell` manifest exposes a separate client-only command capability. The Pi extension delegates to Pi's native `bash` or `powershell` tool; it does not spawn processes itself. Every command requires a fresh confirmation that shows the exact command, workspace directory, and timeout. Timeouts default to 120 seconds and are capped at 300 seconds; use `Run shell command with timeout 240 seconds dotnet test` to set a different whole-second timeout within that range. Returned output is capped at 20 KiB. Non-zero exit codes are returned as failed tool results. The command inherits the user's OS permissions and network access and is not sandboxed. If the requested shell is not callable in the current Pi session, the bridge fails closed without falling back to another shell.
 
 The `pi-workspace` manifest is another client-only capability. The Pi extension exposes Lattice's bounded workspace operations through Pi's native `read`, `write`, `edit`, `grep`, `find`, and `ls` tools. The extension calls these with Pi's nested-tool API, so Pi performs the original argument validation and tool execution; Lattice never reads or writes local paths on the server. Supported natural-language forms are declared in the manifest (for example, `read file README.md`, `search for TODO in src`, and `edit file README.md replacing old text with new text`). The current intent grammar is deliberately narrow; it is not a general-purpose autonomous coding planner. File writes and edits use Pi's ordinary tool permissions and current workspace. Shell commands are not exposed by this bridge. Write/edit phrase captures are currently single-line. Serialized nested arguments are capped at 7 KiB and returned text at 24 KiB; image bytes are not forwarded.
 

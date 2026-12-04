@@ -31,6 +31,23 @@ internal static class BundledToolTestSupport
             executionTimeout: TimeSpan.FromSeconds(10));
     }
 
+    public static IReadOnlyList<ITool> DiscoverAllTools()
+    {
+        var toolsDirectory = Path.Combine(FindRepositoryRoot(), "tools");
+        var discovered = StdioToolProvider.TryDiscover(
+            toolsDirectory,
+            out var tools,
+            out var error,
+            includeClientOnly: true);
+
+        if (!discovered)
+        {
+            throw new InvalidOperationException(error ?? "All bundled tools could not be discovered.");
+        }
+
+        return tools;
+    }
+
     private static string FindRepositoryRoot()
     {
         var startingDirectories = new[]

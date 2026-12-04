@@ -20,6 +20,12 @@ const MAX_PI_WORKSPACE_ARGUMENT_BYTES = 7 * 1024;
 const MAX_PI_WORKSPACE_CONTENT_CHARS = 16_000;
 const MAX_PI_WORKSPACE_EDIT_CHARS = 8_000;
 const PI_WORKSPACE_OPERATIONS = new Set(["read", "write", "edit", "grep", "find", "list"]);
+const PI_SHELLS = new Set(["bash", "powershell"]);
+const MAX_PI_SHELL_COMMAND_CHARS = 4096;
+const MAX_PI_SHELL_ARGUMENT_BYTES = 7 * 1024;
+const MAX_PI_SHELL_OUTPUT_BYTES = 20 * 1024;
+const DEFAULT_PI_SHELL_TIMEOUT_SECONDS = 120;
+const MAX_PI_SHELL_TIMEOUT_SECONDS = 300;
 
 function getServerConfiguration() {
   const rawUrl = process.env.LATTICE_SERVER_URL?.trim() || DEFAULT_SERVER_URL;
@@ -360,6 +366,181 @@ function normalizePiWorkspaceResult(toolName, operation, outcome) {
   };
 }
 
+
+function buildPiShellCall(params) {
+  const shell = requiredWorkspaceText(params.shell, "shell", 32).toLowerCase();
+  if (!PI_SHELLS.has(shell)) {
+    throw new Error("Unsupported shell. Choose bash or powershell.");
+  }
+
+  if (typeof params.command !== "string" ||
+      params.command.trim().length === 0 ||
+      params.command.length > MAX_PI_SHELL_COMMAND_CHARS) {
+    throw new Error("The shell command is empty or exceeds the 4,096-character limit.");
+  }
+
+  const timeoutSeconds = params.timeoutSeconds === undefined
+    ? DEFAULT_PI_SHELL_TIMEOUT_SECONDS
+    : params.timeoutSeconds;
+
+  if (!Number.isInteger(timeoutSeconds) ||
+      timeoutSeconds < 1 ||
+      timeoutSeconds > MAX_PI_SHELL_TIMEOUT_SECONDS) {
+    throw new Error("Shell timeout must be a whole number between 1 and 300 seconds.");
+  }
+
+  const toolName = shell;
+  const argumentsValue = {
+    command: params.command,
+    timeout: timeoutSeconds,
+  };
+
+  const argumentBytes = new TextEncoder().encode(JSON.stringify(argumentsValue)).byteLength;
+  if (argumentBytes > MAX_PI_SHELL_ARGUMENT_BYTES) {
+    throw new Error("This shell request exceeds Pi's 8 KiB nested-call limit.");
+  }
+
+  return { shell, toolName, arguments: argumentsValue, timeoutSeconds };
+}
+
+function normalizePiShellResult(shell, outcome) {
+  const result = outcome?.result ?? outcome;
+  const structured = result?.structuredContent ?? result?.structured_content ?? null;
+  const parts = Array.isArray(result?.content) ? result.content : [];
+  const textParts = parts
+    .filter(part => part?.type === "text" && typeof part.text === "string")
+    .map(part => part.text);
+
+  const structuredOutput = typeof structured?.output === "string"
+    ? structured.output
+    : null;
+  const rawOutput = structuredOutput ?? textParts.join("\n");
+  const boundedOutput = truncateUtf8(rawOutput, MAX_PI_SHELL_OUTPUT_BYTES);
+  const output = boundedOutput.truncated
+    ? boundedOutput.text + "\n[Pi shell output truncated before returning it to Lattice.]"
+    : boundedOutput.text;
+
+  const exitCode = Number.isInteger(structured?.exit_code)
+    ? structured.exit_code
+    : Number.isInteger(structured?.exitCode)
+      ? structured.exitCode
+      : null;
+  const durationSeconds = typeof structured?.wall_time_seconds === "number"
+    ? structured.wall_time_seconds
+    : typeof structured?.wallTimeSeconds === "number"
+      ? structured.wallTimeSeconds
+      : null;
+  const isError =
+    outcome?.isError === true ||
+    result?.isError === true ||
+    (exitCode !== null && exitCode !== 0);
+
+  const report = {
+    shell,
+    status: isError ? "failed" : "completed",
+    exitCode,
+    durationSeconds,
+    output,
+    truncated: boundedOutput.truncated || structured?.truncated === true,
+    fullOutputAvailable: Boolean(structured?.full_output_path ?? structured?.fullOutputPath),
+  };
+
+  return {
+    content: [{ type: "text", text: JSON.stringify(report) }],
+    details: report,
+    isError,
+  };
+}
+
+function registerPiShellTool(pi) {
+  pi.registerTool({
+    name: "lattice_pi_shell",
+    label: "Lattice Pi Shell",
+    description:
+      "Run one explicitly approved command through Pi's native bash or PowerShell tool in the current workspace. Every command requires a one-time confirmation showing the exact command, working directory, and timeout. Commands run with the current OS account and are not sandboxed.",
+    promptSnippet: "Run a shell command through Pi only after showing the exact command and getting one-time user approval.",
+    promptGuidelines: [
+      "Use lattice_pi_shell only when the user explicitly asks to run a command, build, test, or inspect command output.",
+      "Every command is shown verbatim with its working directory and timeout and requires a fresh user confirmation. Never retry a declined command without a new user request.",
+      "Use bash by default. Use PowerShell only when the user requests it or when the platform-specific command requires it. Never silently switch shells.",
+      "Commands run with the current user's operating-system permissions, can read or modify accessible files and use the network, and are not sandboxed.",
+      "The default timeout is 120 seconds; the maximum is 300 seconds. Inspect the returned exit code and output before claiming the requested task succeeded.",
+    ],
+    parameters: Type.Object({
+      shell: Type.String({ description: "The Pi native shell tool: bash or powershell." }),
+      command: Type.String({ maxLength: MAX_PI_SHELL_COMMAND_CHARS }),
+      timeoutSeconds: Type.Optional(Type.Number({
+        minimum: 1,
+        maximum: MAX_PI_SHELL_TIMEOUT_SECONDS,
+        description: "Maximum whole-number command duration in seconds. Defaults to 120; maximum 300.",
+      })),
+    }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: true,
+    },
+    async execute(_toolCallId, params, signal, onUpdate, ctx) {
+      try {
+        if (!ctx?.hasUI || typeof ctx.ui?.confirm !== "function") {
+          throw new Error("Shell execution requires interactive Pi approval. Run Pi in TUI or RPC mode and retry.");
+        }
+
+        if (signal?.aborted) {
+          return {
+            content: [{ type: "text", text: "Shell execution was cancelled before approval." }],
+            details: { shell: params.shell, status: "cancelled" },
+          };
+        }
+
+        if (typeof ctx?.executeTool !== "function" || !Array.isArray(ctx?.tools)) {
+          throw new Error("This Pi version does not expose nested tool execution to extensions.");
+        }
+
+        const { shell, toolName, arguments: toolArguments, timeoutSeconds } =
+          buildPiShellCall(params);
+
+        if (!ctx.tools.some(tool => tool?.name === toolName)) {
+          throw new Error(
+            "Pi's native '" + toolName + "' tool is not available in this session. Enable it in Pi's tool settings and retry; no other shell will be used.",
+          );
+        }
+
+        const workingDirectory = resolve(ctx.cwd);
+        const approved = await ctx.ui.confirm(
+          "Run shell command?",
+          "Shell: " + shell +
+            "\nWorking directory: " + workingDirectory +
+            "\nTimeout: " + timeoutSeconds + " seconds" +
+            "\n\nCommand (shown exactly as it will be passed to Pi):\n" + params.command +
+            "\n\nThis command uses your current OS account, can read or modify accessible files, and can access the network. It is not sandboxed. Approve this one execution?",
+        );
+
+        if (!approved || signal?.aborted) {
+          return {
+            content: [{ type: "text", text: "Shell execution was declined; no command was run." }],
+            details: { shell, status: "cancelled", exitCode: null },
+          };
+        }
+
+        const outcome = await ctx.executeTool(
+          toolName,
+          toolArguments,
+          {
+            signal,
+            ...(typeof onUpdate === "function" ? { onUpdate } : {}),
+          },
+        );
+
+        return normalizePiShellResult(shell, outcome);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Pi's shell tool could not complete the request.";
+        return errorResult(message, { shell: params?.shell ?? "unknown" });
+      }
+    },
+  });
+}
+
 function registerPiWorkspaceTool(pi) {
   pi.registerTool({
     name: "lattice_pi_workspace",
@@ -637,4 +818,5 @@ export default function latticeWorkspaceExtension(pi) {
   });
 
   registerPiWorkspaceTool(pi);
+  registerPiShellTool(pi);
 }
