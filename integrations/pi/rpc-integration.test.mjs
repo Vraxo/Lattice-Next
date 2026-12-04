@@ -522,7 +522,11 @@ test(
         assert.match(request.message, new RegExp("Shell: " + shell));
         assert.match(request.message, /Working directory:/);
         assert.match(request.message, /Timeout: 120 seconds/);
-        assert.ok(request.message.includes(nativeCommand), 'Confirmation did not show the exact command. Message: ' + JSON.stringify(request.message));
+        const expectedCommand = confirmations.length === 1 ? nativeCommand : "exit 7";
+        assert.ok(
+          request.message.includes(expectedCommand),
+          "Confirmation did not show the exact command. Message: " + JSON.stringify(request.message),
+        );
         assert.match(request.message, /not sandboxed/i);
         return true;
       },
