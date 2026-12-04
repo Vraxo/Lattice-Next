@@ -7,14 +7,16 @@ namespace Lattice.Core.Tests.Tools;
 public sealed class PiShellToolIntentTests
 {
     [Theory]
-    [InlineData("Run bash command printf Lattice_shell_bridge_ok.", "printf Lattice_shell_bridge_ok", "bash")]
-    [InlineData("Run command dotnet build.", "dotnet build", "bash")]
-    [InlineData("Execute bash command git status --short.", "git status --short", "bash")]
-    [InlineData("Run PowerShell command Get-ChildItem.", "Get-ChildItem", "powershell")]
+    [InlineData("Run bash command printf Lattice_shell_bridge_ok.", "printf Lattice_shell_bridge_ok", "bash"), 120)]
+    [InlineData("Run command dotnet build.", "dotnet build", "bash"), 120)]
+    [InlineData("Execute bash command git status --short.", "git status --short", "bash"), 120)]
+    [InlineData("Run PowerShell command Get-ChildItem.", "Get-ChildItem", "powershell", 120)]
+    [InlineData("Run shell command with timeout 240 seconds dotnet test.", "dotnet test", "bash", 240)]
     public void Resolves_shell_commands_from_the_client_only_manifest(
         string input,
         string expectedCommand,
-        string expectedShell)
+        string expectedShell,
+        int expectedTimeoutSeconds)
     {
         var descriptor = Assert.Single(
             BundledToolTestSupport.DiscoverAllTools(),
@@ -30,6 +32,6 @@ public sealed class PiShellToolIntentTests
         using var arguments = JsonDocument.Parse(resolution.Intent.ArgumentsJson);
         Assert.Equal(expectedShell, arguments.RootElement.GetProperty("shell").GetString());
         Assert.Equal(expectedCommand, arguments.RootElement.GetProperty("command").GetString());
-        Assert.Equal(120, arguments.RootElement.GetProperty("timeoutSeconds").GetInt32());
+        Assert.Equal(expectedTimeoutSeconds, arguments.RootElement.GetProperty("timeoutSeconds").GetInt32());
     }
 }
