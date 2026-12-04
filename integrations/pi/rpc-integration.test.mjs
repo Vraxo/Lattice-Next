@@ -511,16 +511,16 @@ test(
     try {
       await writeFile(
         join(workspace, "README.md"),
-        "# Workspace fixture\\nORIGINAL MARKER\\n",
+        "# Workspace fixture\nORIGINAL MARKER\n",
         "utf8",
       );
 
       async function submitAndGetToolResult(prompt, expectedOperation) {
-        const settledCount = piRpc.records.filter(record => record.type === "agent_settled").length;
+        const recordStart = piRpc.records.length;
         const settled = piRpc.waitForRecord(
           record =>
             record.type === "agent_settled" &&
-            piRpc.records.indexOf(record) >= settledCount,
+            piRpc.records.indexOf(record) >= recordStart,
           PI_RUN_TIMEOUT_MS,
         );
 
@@ -580,6 +580,14 @@ test(
       assert.equal(grep.toolCall.arguments.path, "README.md");
       assert.match(getPiMessageText(grep.toolResult), /REVISED MARKER/);
 
+      const find = await submitAndGetToolResult(
+        "find files matching *.md in .",
+        "find",
+      );
+      assert.equal(find.toolCall.arguments.pattern, "*.md");
+      assert.equal(find.toolCall.arguments.path, ".");
+      assert.match(getPiMessageText(find.toolResult), /README\.md/);
+
       const list = await submitAndGetToolResult("list files in .", "list");
       assert.equal(list.toolCall.arguments.path, ".");
       assert.match(getPiMessageText(list.toolResult), /README\.md/);
@@ -594,7 +602,7 @@ test(
 
       assert.equal(piRpc.confirmations.length, 0);
       console.log(
-        "Pi RPC workspace bridge passed: Lattice invoked Pi read, edit, grep, ls, and write tools.",
+        "Pi RPC workspace bridge passed: Lattice invoked Pi read, edit, grep, find, ls, and write tools.",
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
