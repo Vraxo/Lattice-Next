@@ -570,7 +570,10 @@ test(
       assert.equal(edit.toolCall.arguments.path, "README.md");
       assert.equal(edit.toolCall.arguments.oldText, "ORIGINAL MARKER");
       assert.equal(edit.toolCall.arguments.newText, "REVISED MARKER");
-      assert.match(getPiMessageText(edit.toolResult), /REVISED MARKER/);
+      assert.match(getPiMessageText(edit.toolResult), /Successfully replaced 1 block/);
+
+      const reread = await submitAndGetToolResult("read file README.md", "read");
+      assert.match(getPiMessageText(reread.toolResult), /REVISED MARKER/);
 
       const grep = await submitAndGetToolResult(
         "search for REVISED MARKER in README.md",
