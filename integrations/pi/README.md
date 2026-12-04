@@ -42,6 +42,21 @@ Keep `lattice-workspace.js` and `process-runner.mjs` in the same directory; the 
 
 Pi provides the runtime packages used by the extension; no separate npm installation is required.
 
+## Use Pi's workspace tools from Lattice
+
+The same extension also registers `lattice_pi_workspace`. This client-only tool delegates explicit workspace requests to Pi's own built-in tools:
+
+- Read files with `read file README.md`.
+- List directories with `list files in src`.
+- Search file contents with `search for TODO in src`.
+- Find files by glob with `find files matching **/*.cs in src`.
+- Create or replace a file with `write file notes.txt with content Hello from Lattice`.
+- Apply one exact replacement with `edit file README.md replacing old text with new text`.
+
+The extension calls `ctx.executeTool()` for the matching native Pi tool and checks that it is callable in the current session. Pi remains responsible for native parameter validation and execution. Nested arguments are capped at 7 KiB and returned text at 24 KiB; image payloads are not forwarded. The declarative write/edit phrases currently accept single-line text; multi-line generated Python/JavaScript source uses the existing structured-artifact save tool. Writes and edits use the ordinary Pi tools and their existing behavior.
+
+This is a constrained set of manifest-declared phrases, not yet a general autonomous coding loop. It does not expose Bash or PowerShell, execute arbitrary commands, install dependencies, or verify whole-application behavior. For shell work, use Pi directly until a separate execution-permission and confirmation bridge is implemented.
+
 ## Run
 
 Start Lattice from the repository root so its default `tools` directory includes the client-only save manifest:

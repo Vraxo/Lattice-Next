@@ -128,5 +128,13 @@ jobs:
       - name: Test headless Python runtime
         run: python -m unittest discover -s tests/python -p "test_*.py"
 
+      - name: Install native Pi search tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep fd-find
+          if ! command -v fd >/dev/null 2>&1; then
+            sudo ln -s "$(command -v fdfind)" /usr/local/bin/fd
+          fi
+
       - name: Test live Pi RPC tool round trip
         run: node --test integrations/pi/rpc-integration.test.mjs
