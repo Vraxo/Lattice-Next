@@ -42,6 +42,24 @@ Keep `lattice-workspace.js` and `process-runner.mjs` in the same directory; the 
 
 Pi provides the runtime packages used by the extension; no separate npm installation is required.
 
+## Run approved shell commands through Pi
+
+The extension also registers `lattice_pi_shell` for build, test, and diagnostic commands. It delegates to Pi's native `bash` tool, or to the optional native `powershell` tool when that shell is explicitly requested. It never silently switches shells.
+
+Every invocation requires a fresh Pi confirmation dialog that displays the complete command, the current workspace directory, and the timeout. The command is not started if Pi has no interactive UI or the user declines. The default timeout is 120 seconds; the maximum is 300 seconds. Returned output is capped at 20 KiB, and the result includes the exit code, duration, and truncation status when Pi provides those fields. A non-zero exit is returned as a failed tool result so Lattice can inspect the output instead of treating it as success.
+
+Example requests:
+
+```text
+Run command dotnet build
+Run command dotnet test
+Run bash command git status --short
+Run PowerShell command Get-ChildItem
+Run command npm test with timeout 240 seconds
+```
+
+Commands run with the user's current OS account, can read or modify any accessible files, and can access the network. They are not sandboxed. The confirmation is an explicit per-command approval, not a security sandbox. Pi must have the requested native shell tool enabled; on Windows, Pi's `powershell` tool is optional, while its default Bash shell uses Git Bash.
+
 ## Use Pi's workspace tools from Lattice
 
 The same extension also registers `lattice_pi_workspace`. This client-only tool delegates explicit workspace requests to Pi's own built-in tools:
