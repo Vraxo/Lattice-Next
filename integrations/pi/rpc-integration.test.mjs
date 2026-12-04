@@ -511,8 +511,8 @@ test(
       ? "Write-Output Lattice_shell_bridge_ok"
       : "printf Lattice_shell_bridge_ok";
     const nativePrompt = process.platform === "win32"
-      ? "run PowerShell command " + nativeCommand
-      : "run bash command " + nativeCommand;
+      ? "Run PowerShell command " + nativeCommand + "."
+      : "Run bash command " + nativeCommand + ".";
     const confirmations = [];
     const { workspace, piRpc, cleanup, getServerOutput } = await startPiRpcHost(
       [SHELL_TOOL, shell].join(","),
@@ -588,8 +588,8 @@ test(
 
       const failCommand = "exit 7";
       const failPrompt = shell === "powershell"
-        ? "run PowerShell command " + failCommand
-        : "run bash command " + failCommand;
+        ? "Run PowerShell command " + failCommand + "."
+        : "Run bash command " + failCommand + ".";
       const failed = await submitShellRequest(failPrompt, shell);
       assert.equal(failed.toolCall.arguments.command, failCommand);
       assert.equal(failed.toolResult.isError, true);
@@ -605,7 +605,7 @@ test(
 
       if (process.platform !== "win32") {
         const powershell = await submitShellRequest(
-          "run PowerShell command Write-Output should_not_run",
+          "Run PowerShell command Write-Output should_not_run.",
           "powershell",
         );
         assert.equal(powershell.toolCall.arguments.command, "Write-Output should_not_run");
