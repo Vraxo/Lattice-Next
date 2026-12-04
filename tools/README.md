@@ -29,6 +29,12 @@ tools/
     tool.json
     main.py
     test_main.py
+  pi-workspace/
+    tool.json
+    main.py
+  pi-shell/
+    tool.json
+    main.py
   example-tool/
     tool.json
     main.py
