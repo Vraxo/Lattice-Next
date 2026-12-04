@@ -55,6 +55,7 @@ Run command dotnet build
 Run command dotnet test
 Run bash command git status --short
 Run PowerShell command Get-ChildItem
+Run shell command with timeout 240 seconds dotnet test
 ```
 
 Commands run with the user's current OS account, can read or modify any accessible files, and can access the network. They are not sandboxed. The confirmation is an explicit per-command approval, not a security sandbox. Pi must have the requested native shell tool enabled; on Windows, Pi's `powershell` tool is optional, while its default Bash shell uses Git Bash.
