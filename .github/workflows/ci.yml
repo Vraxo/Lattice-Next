@@ -128,5 +128,10 @@ jobs:
       - name: Test headless Python runtime
         run: python -m unittest discover -s tests/python -p "test_*.py"
 
+      - name: Install ripgrep for Pi native grep tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
+
       - name: Test live Pi RPC tool round trip
         run: node --test integrations/pi/rpc-integration.test.mjs
