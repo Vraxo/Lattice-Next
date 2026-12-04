@@ -19,6 +19,7 @@ const PI_EXECUTABLE = resolve(REPOSITORY_ROOT, "node_modules", ".bin", "pi");
 const PI_EXTENSION = resolve(REPOSITORY_ROOT, "integrations/pi/lattice-workspace.js");
 const SAVE_TOOL = "lattice_save_generated_program";
 const RUN_TOOL = "lattice_run_generated_program";
+const WORKSPACE_TOOL = "lattice_pi_workspace";
 const SAVE_CONFIRMATION = "Save generated program?";
 const RUN_CONFIRMATION = "Run generated program?";
 const SERVER_START_TIMEOUT_MS = 60_000;
@@ -496,6 +497,119 @@ async function startPiRpcHost(toolName, confirmationHandler) {
     );
   }
 }
+
+
+test(
+  "real Pi RPC mode delegates Lattice workspace requests to native Pi file tools",
+  { timeout: 180_000 },
+  async () => {
+    const nativeTools = [WORKSPACE_TOOL, "read", "write", "edit", "grep", "find", "ls"];
+    const { workspace, piRpc, cleanup, getServerOutput } = await startPiRpcHost(
+      nativeTools.join(","),
+    );
+
+    try {
+      await writeFile(
+        join(workspace, "README.md"),
+        "# Workspace fixture\\nORIGINAL MARKER\\n",
+        "utf8",
+      );
+
+      async function submitAndGetToolResult(prompt, expectedOperation) {
+        const settledCount = piRpc.records.filter(record => record.type === "agent_settled").length;
+        const settled = piRpc.waitForRecord(
+          record =>
+            record.type === "agent_settled" &&
+            piRpc.records.indexOf(record) >= settledCount,
+          PI_RUN_TIMEOUT_MS,
+        );
+
+        await piRpc.command("prompt", { message: prompt });
+        await settled;
+
+        const response = await piRpc.command("get_messages");
+        const messages = response.data?.messages;
+        assert.ok(Array.isArray(messages), "Pi did not return workspace tool messages.");
+
+        const assistantToolMessage = messages.findLast(
+          message =>
+            message.role === "assistant" &&
+            Array.isArray(message.content) &&
+            message.content.some(part => part.type === "toolCall" && part.name === WORKSPACE_TOOL),
+        );
+        assert.ok(
+          assistantToolMessage,
+          "Pi did not receive the Lattice workspace function call for: " + prompt +
+            "\\nMessages: " + JSON.stringify(messages) +
+            "\\nPi stderr: " + piRpc.stderr +
+            "\\nLattice.Server output: " + getServerOutput(),
+        );
+
+        const toolCall = assistantToolMessage.content.find(
+          part => part.type === "toolCall" && part.name === WORKSPACE_TOOL,
+        );
+        assert.equal(toolCall.arguments.operation, expectedOperation);
+
+        const toolResult = messages.find(
+          message => message.role === "toolResult" && message.toolCallId === toolCall.id,
+        );
+        assert.ok(toolResult, "Pi did not record the nested native tool result.");
+        assert.equal(toolResult.isError, false, getPiMessageText(toolResult));
+
+        return { toolCall, toolResult, messages };
+      }
+
+      const read = await submitAndGetToolResult("read file README.md", "read");
+      assert.equal(read.toolCall.arguments.path, "README.md");
+      assert.match(getPiMessageText(read.toolResult), /ORIGINAL MARKER/);
+
+      const edit = await submitAndGetToolResult(
+        "edit file README.md replacing ORIGINAL MARKER with REVISED MARKER",
+        "edit",
+      );
+      assert.equal(edit.toolCall.arguments.path, "README.md");
+      assert.equal(edit.toolCall.arguments.oldText, "ORIGINAL MARKER");
+      assert.equal(edit.toolCall.arguments.newText, "REVISED MARKER");
+      assert.match(getPiMessageText(edit.toolResult), /REVISED MARKER/);
+
+      const grep = await submitAndGetToolResult(
+        "search for REVISED MARKER in README.md",
+        "grep",
+      );
+      assert.equal(grep.toolCall.arguments.pattern, "REVISED MARKER");
+      assert.equal(grep.toolCall.arguments.path, "README.md");
+      assert.match(getPiMessageText(grep.toolResult), /REVISED MARKER/);
+
+      const list = await submitAndGetToolResult("list files in .", "list");
+      assert.equal(list.toolCall.arguments.path, ".");
+      assert.match(getPiMessageText(list.toolResult), /README\.md/);
+
+      const write = await submitAndGetToolResult(
+        "write file NOTES.txt with content hello from Lattice",
+        "write",
+      );
+      assert.equal(write.toolCall.arguments.path, "NOTES.txt");
+      assert.equal(write.toolCall.arguments.content, "hello from Lattice");
+      assert.equal(await readFile(join(workspace, "NOTES.txt"), "utf8"), "hello from Lattice");
+
+      assert.equal(piRpc.confirmations.length, 0);
+      console.log(
+        "Pi RPC workspace bridge passed: Lattice invoked Pi read, edit, grep, ls, and write tools.",
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        message +
+          "\\n\\nPi stderr:\\n" + piRpc.stderr +
+          "\\n\\nLattice.Server output:\\n" + getServerOutput(),
+        { cause: error },
+      );
+    } finally {
+      await cleanup();
+    }
+  },
+);
+
 
 function getPiMessageText(message) {
   return Array.isArray(message.content)
