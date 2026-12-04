@@ -516,6 +516,10 @@ test(
       );
 
       async function submitAndGetToolResult(prompt, expectedOperation) {
+        const before = await piRpc.command("get_messages");
+        const previousMessages = before.data?.messages;
+        assert.ok(Array.isArray(previousMessages), "Pi did not return the messages before the workspace request.");
+        const messageStart = previousMessages.length;
         const recordStart = piRpc.records.length;
         const settled = piRpc.waitForRecord(
           record =>
@@ -530,8 +534,9 @@ test(
         const response = await piRpc.command("get_messages");
         const messages = response.data?.messages;
         assert.ok(Array.isArray(messages), "Pi did not return workspace tool messages.");
+        const newMessages = messages.slice(messageStart);
 
-        const assistantToolMessage = messages.findLast(
+        const assistantToolMessage = newMessages.findLast(
           message =>
             message.role === "assistant" &&
             Array.isArray(message.content) &&
@@ -584,15 +589,15 @@ test(
       assert.match(getPiMessageText(grep.toolResult), /REVISED MARKER/);
 
       const find = await submitAndGetToolResult(
-        "find files matching *.md in .",
+        "find files matching *.md in ./",
         "find",
       );
       assert.equal(find.toolCall.arguments.pattern, "*.md");
-      assert.equal(find.toolCall.arguments.path, ".");
+      assert.equal(find.toolCall.arguments.path, "./");
       assert.match(getPiMessageText(find.toolResult), /README\.md/);
 
-      const list = await submitAndGetToolResult("list files in .", "list");
-      assert.equal(list.toolCall.arguments.path, ".");
+      const list = await submitAndGetToolResult("list files in ./", "list");
+      assert.equal(list.toolCall.arguments.path, "./");
       assert.match(getPiMessageText(list.toolResult), /README\.md/);
 
       const write = await submitAndGetToolResult(
