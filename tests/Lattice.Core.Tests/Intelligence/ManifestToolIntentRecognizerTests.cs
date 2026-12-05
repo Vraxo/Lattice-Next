@@ -537,7 +537,13 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.False(ToolObservationReference.TryResolve(
             new ToolObservation(
                 "lattice_pi_workspace",
-                """{"status":"completed","operation":"edit","sourceFile":"src/FailureTarget.cs"}"""),
+                """{"status":"completed","operation":"read","sourceFile":"src/FailureTarget.cs","truncated":true}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation(
+                "lattice_pi_workspace",
+                """{"status":"completed","operation":"edit","sourceFile":"src/FailureTarget.cs","truncated":false}"""),
             "previous.sourceFile",
             out _));
         Assert.False(ToolObservationReference.TryResolve(
@@ -575,7 +581,7 @@ public sealed class ManifestToolIntentRecognizerTests
     }
 
     [Fact]
-    public void Chains_test_execution_diagnostics_and_source_inspection_across_three_tools()
+    public void Chains_test_execution_diagnostics_source_inspection_and_exact_repair_across_four_tools()
     {
         using var commandValue = JsonDocument.Parse("\"dotnet test\"");
         var runDefinition = new ToolIntentDefinition(
