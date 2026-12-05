@@ -50,7 +50,7 @@ public sealed class ToolIntentResolver
             "1");
         var structuredValidationObservation = new Lattice.Core.Tools.ToolObservation(
             "lattice_pi_test_diagnostics",
-            """{"stdout":"validation","stderr":"","output":"validation","status":"diagnosed","exitCode":0,"durationSeconds":1,"sourceFile":"validation.cs"}""");
+            """{"stdout":"validation","stderr":"","output":"validation","status":"diagnosed","exitCode":0,"durationSeconds":1,"sourceFile":"validation.cs","truncated":false}""");
 
         foreach (var segment in segments.Skip(1))
         {
