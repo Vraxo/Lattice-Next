@@ -28,6 +28,7 @@ internal static class StdioToolIntentPatternParser
             slotType switch
             {
                 "number" => inputType == ToolInputType.Number,
+                "boolean" => inputType == ToolInputType.Boolean,
                 "word" or "text" => inputType == ToolInputType.String,
                 _ => false
             };
