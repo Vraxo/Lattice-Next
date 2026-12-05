@@ -29,16 +29,41 @@ function getWorkspaceRelativePath(reportedPath, workspace) {
  * The output is treated only as data: no commands, instructions, or paths outside
  * the current workspace are followed.
  */
-export function diagnoseDotnetTestFailure(output, workspace) {
+export function diagnoseDotnetTestFailure(output, workspace, processStatus, exitCode, truncated) {
   if (
     typeof output !== "string" ||
     typeof workspace !== "string" ||
     workspace.trim().length === 0 ||
+    typeof processStatus !== "string" ||
+    !Number.isSafeInteger(exitCode) ||
+    typeof truncated !== "boolean" ||
     new TextEncoder().encode(output).byteLength > MAX_TEST_OUTPUT_BYTES
   ) {
     return {
       tool: "dotnet-test-diagnostics",
       status: "invalid-output",
+      failureCount: 0,
+      failedTest: null,
+      sourceFile: null,
+      sourceLine: null,
+    };
+  }
+
+  if (processStatus !== "failed" || exitCode === 0) {
+    return {
+      tool: "dotnet-test-diagnostics",
+      status: "not-failed",
+      failureCount: 0,
+      failedTest: null,
+      sourceFile: null,
+      sourceLine: null,
+    };
+  }
+
+  if (truncated) {
+    return {
+      tool: "dotnet-test-diagnostics",
+      status: "output-truncated",
       failureCount: 0,
       failedTest: null,
       sourceFile: null,
