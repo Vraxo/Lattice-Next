@@ -530,7 +530,7 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.True(ToolObservationReference.TryResolve(
             new ToolObservation(
                 "lattice_pi_workspace",
-                """{"status":"completed","operation":"read","sourceFile":"src/FailureTarget.cs"}"""),
+                """{"status":"completed","operation":"read","sourceFile":"src/FailureTarget.cs","truncated":false}"""),
             "previous.sourceFile",
             out var readSourceFile));
         Assert.Equal("src/FailureTarget.cs", readSourceFile);
@@ -681,7 +681,7 @@ public sealed class ManifestToolIntentRecognizerTests
 
         var repairIntent = read.Continue!(new ToolObservation(
             "lattice_pi_workspace",
-            """{"status":"completed","operation":"read","sourceFile":"tests/ParserTests.cs","output":"source"}""",
+            """{"status":"completed","operation":"read","sourceFile":"tests/ParserTests.cs","output":"source","truncated":false}""",
             "call_workspace_read",
             "lattice_pi_workspace"));
         Assert.NotNull(repairIntent);
