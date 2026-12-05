@@ -563,6 +563,9 @@ function registerPiTestDiagnosticsTool(pi) {
     ],
     parameters: Type.Object({
       output: Type.String({ maxLength: MAX_PI_SHELL_OUTPUT_BYTES }),
+      status: Type.String({ maxLength: 32 }),
+      exitCode: Type.Number(),
+      truncated: Type.Boolean(),
     }),
     annotations: {
       readOnlyHint: true,
@@ -583,7 +586,7 @@ function registerPiTestDiagnosticsTool(pi) {
         }
 
         const workspacePath = await realpath(resolve(ctx.cwd));
-        const report = diagnoseDotnetTestFailure(params.output, workspacePath);
+        const report = diagnoseDotnetTestFailure(params.output, workspacePath, params.status, params.exitCode, params.truncated);
 
         if (report.status === "diagnosed" && report.sourceFile !== null) {
           try {
