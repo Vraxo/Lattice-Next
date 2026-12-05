@@ -217,5 +217,26 @@ Make one failed test result useful for the next safe inspection step. The workfl
 
 **Section exit:** A single unambiguous failing test can guide a read-only source inspection through the generic cross-tool chain. No correction is applied or reported as successful by this section.
 
+**Result:** Implemented and merged in [PR #705](https://github.com/Vraxo/Lattice-Next/pull/705), merge commit `f9583c8`. CI #2983 verified the Release build, full .NET/Python suites, and live Pi RPC failure → diagnose → native read workflow. This section remains inspection-only; it does not invent or apply a fix.
+
+---
+
+## 11. Apply an explicit repair proposal and verify its .NET test target
+
+### Goal
+
+Carry one exact, source-grounded patch proposal through Pi's native edit permission path, verify the changed source by reading it back, then rerun one named .NET project or solution with a separate shell approval.
+
+- [x] Accept one bounded canonical base64url token encoding a JSON object with exact `oldText`, `newText`, `testTarget`, and `reason` fields; keep the proposal within LCE's intent grammar.
+- [x] Require the previous result to be a completed, non-truncated native workspace read of the source file.
+- [x] Re-read the current source, require the exact old text to occur once, and reject stale or ambiguous proposals before editing.
+- [x] Delegate the replacement to Pi's native `edit` tool and verify the exact replacement by reading the file again.
+- [x] Restrict the test target to an existing in-workspace `.csproj` or `.slnx` file.
+- [x] Run only `dotnet test --project "<target.csproj>" --configuration Release --verbosity quiet` (or `--solution "<target.slnx>"`) through Pi native bash after the same one-time shell confirmation flow; require the workspace Microsoft.Testing.Platform `global.json`.
+- [x] Report verification only when the approved run exits zero, output is complete, and the result includes passed-test evidence.
+- [x] Verify the complete path in live Pi RPC and Release CI before merging: CI #3001 passed the Release build, full .NET/Python suites, diagnostics parser tests, and live Pi RPC failing-test → diagnosis → source-read → exact native edit → separately approved passing test rerun.
+
+**Boundary:** The proposal is supplied explicitly by the user or a capable connected Pi code model. Lattice does not infer a patch from failure output or invent code changes. A passing named test target is evidence for that test run only, not for unrelated application behavior.
+
 **Result:** Implementation and CI verification pending.
 

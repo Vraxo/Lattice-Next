@@ -25,6 +25,28 @@ test("diagnoses one failed test and returns its workspace-relative source locati
   );
 });
 
+test("parses native Microsoft Testing Platform stack trace locations", () => {
+  const output = [
+    "failed Sample.Tests.MathHelperTests.Add_returns_sum (20ms)",
+    "  Xunit.MicrosoftTestingPlatform.XunitException: System.InvalidOperationException : not implemented",
+    "    at Sample.MathHelper.Add(Int32 left, Int32 right) in /workspace/project/src/MathHelper.cs:7",
+    "    at Sample.Tests.MathHelperTests.Add_returns_sum() in /workspace/project/Tests.cs:11",
+  ].join("\n");
+
+  const result = diagnoseDotnetTestFailure(
+    output,
+    WORKSPACE,
+    FAILED_EXIT.status,
+    FAILED_EXIT.exitCode,
+    FAILED_EXIT.truncated,
+  );
+
+  assert.equal(result.status, "diagnosed");
+  assert.equal(result.failedTest, "Sample.Tests.MathHelperTests.Add_returns_sum");
+  assert.equal(result.sourceFile, "src/MathHelper.cs");
+  assert.equal(result.sourceLine, 7);
+});
+
 test("does not return source paths outside the workspace", () => {
   const output = [
     "failed Sample.Tests.ParserTests.Rejects_unknown_selector (2ms)",

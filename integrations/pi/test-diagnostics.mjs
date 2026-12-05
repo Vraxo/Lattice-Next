@@ -3,7 +3,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 const MAX_TEST_OUTPUT_BYTES = 20 * 1024;
 const ANSI_ESCAPE_SEQUENCE = /\u001b\[[0-?]*[ -/]*[@-~]/g;
 const FAILED_TEST_LINE = /^\s*failed\s+(.+?)\s*\(\s*\d+(?:\.\d+)?\s*(?:ms|s)\s*\)\s*$/i;
-const STACK_TRACE_LOCATION = /^\s*at\s+.+?\s+in\s+(?<path>.+?):line\s+(?<line>\d+)\s*$/i;
+const STACK_TRACE_LOCATION = /^\s*at\s+.+?\s+in\s+(?<path>.+?):(?:line\s+)?(?<line>\d+)\s*$/i;
 
 function getWorkspaceRelativePath(reportedPath, workspace) {
   const workspacePath = resolve(workspace);

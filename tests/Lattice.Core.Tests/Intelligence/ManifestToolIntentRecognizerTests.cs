@@ -527,6 +527,31 @@ public sealed class ManifestToolIntentRecognizerTests
             "previous.sourceFile",
             out var sourceFile));
         Assert.Equal("tests/ParserTests.cs", sourceFile);
+        Assert.True(ToolObservationReference.TryResolve(
+            new ToolObservation(
+                "lattice_pi_workspace",
+                """{"status":"completed","operation":"read","sourceFile":"src/FailureTarget.cs","truncated":false}"""),
+            "previous.sourceFile",
+            out var readSourceFile));
+        Assert.Equal("src/FailureTarget.cs", readSourceFile);
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation(
+                "lattice_pi_workspace",
+                """{"status":"completed","operation":"read","sourceFile":"src/FailureTarget.cs","truncated":true}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation(
+                "lattice_pi_workspace",
+                """{"status":"completed","operation":"edit","sourceFile":"src/FailureTarget.cs","truncated":false}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation(
+                "lattice_pi_workspace",
+                """{"status":"failed","operation":"read","sourceFile":"src/FailureTarget.cs"}"""),
+            "previous.sourceFile",
+            out _));
 
         Assert.True(ToolObservationReference.TryResolve(
             new ToolObservation("lattice_pi_shell", """{"truncated":false}"""),
@@ -556,7 +581,7 @@ public sealed class ManifestToolIntentRecognizerTests
     }
 
     [Fact]
-    public void Chains_test_execution_diagnostics_and_source_inspection_across_three_tools()
+    public void Chains_test_execution_diagnostics_source_inspection_and_exact_repair_across_four_tools()
     {
         using var commandValue = JsonDocument.Parse("\"dotnet test\"");
         var runDefinition = new ToolIntentDefinition(
@@ -606,9 +631,24 @@ public sealed class ManifestToolIntentRecognizerTests
                 "path", "Workspace-relative source path.", ToolInputType.String)),
             Intents: ImmutableArray.Create(readDefinition));
 
-        var resolver = CreateResolver([runner, diagnostics, workspace]);
+        var repairDefinition = new ToolIntentDefinition(
+            "apply repair proposal {proposal:text}",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty
+                .Add("path", new ToolIntentBinding("previous.sourceFile", null))
+                .Add("proposal", new ToolIntentBinding("proposal", null)),
+            "Repair result: {result}");
+        var repair = new ToolDescriptor(
+            "lattice_pi_apply_repair_proposal",
+            "Pi Exact Repair Proposal",
+            "Applies one exact proposal after source inspection.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("path", "Inspected source path.", ToolInputType.String),
+                new ToolInputDescriptor("proposal", "Exact patch proposal JSON.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(repairDefinition));
+
+        var resolver = CreateResolver([runner, diagnostics, workspace, repair]);
         var resolution = resolver.Resolve(
-            "Run dotnet tests, then diagnose test failure now, then read diagnosed source file now");
+            "Run dotnet tests, then diagnose test failure now, then read diagnosed source file now, then apply repair proposal eyJwcm9wb3NhbCI6ImV4YWN0IHBhdGNoIEpTT04ifQ");
 
         Assert.True(resolution.IsResolved);
         Assert.Equal("lattice_pi_shell", resolution.Intent!.ToolId);
@@ -644,6 +684,24 @@ public sealed class ManifestToolIntentRecognizerTests
         var argumentSource = Assert.Single(read.ArgumentSources);
         Assert.Equal("previous.sourceFile", argumentSource.Reference);
         Assert.Equal("call_test_diagnose", argumentSource.ToolCallId);
+
+        var repairIntent = read.Continue!(new ToolObservation(
+            "lattice_pi_workspace",
+            """{"status":"completed","operation":"read","sourceFile":"tests/ParserTests.cs","output":"source","truncated":false}""",
+            "call_workspace_read",
+            "lattice_pi_workspace"));
+        Assert.NotNull(repairIntent);
+        Assert.Equal("lattice_pi_apply_repair_proposal", repairIntent!.ToolId);
+        using var repairArguments = JsonDocument.Parse(repairIntent.ArgumentsJson);
+        Assert.Equal(
+            "tests/ParserTests.cs",
+            repairArguments.RootElement.GetProperty("path").GetString());
+        Assert.Equal(
+            "eyJwcm9wb3NhbCI6ImV4YWN0IHBhdGNoIEpTT04ifQ",
+            repairArguments.RootElement.GetProperty("proposal").GetString());
+        var repairArgumentSource = Assert.Single(repairIntent.ArgumentSources);
+        Assert.Equal("previous.sourceFile", repairArgumentSource.Reference);
+        Assert.Equal("call_workspace_read", repairArgumentSource.ToolCallId);
     }
 
     [Fact]

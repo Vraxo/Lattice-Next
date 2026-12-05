@@ -9,7 +9,7 @@ import {
   runGeneratedProgram,
 } from "./process-runner.mjs";
 import { diagnoseDotnetTestFailure } from "./test-diagnostics.mjs";
-import { open, realpath, unlink } from "node:fs/promises";
+import { open, realpath, stat, unlink } from "node:fs/promises";
 import { basename, dirname, relative, resolve, sep } from "node:path";
 
 const DEFAULT_SERVER_URL = "http://127.0.0.1:5000";
@@ -322,7 +322,7 @@ function truncateUtf8(value, maximumBytes) {
   };
 }
 
-function normalizePiWorkspaceResult(toolName, operation, outcome) {
+function normalizePiWorkspaceResult(toolName, operation, outcome, sourcePath) {
   // executeTool returns AgentToolCallOutcome; the actual Pi tool result is nested in .result.
   const result = outcome?.result ?? outcome;
   const parts = Array.isArray(result?.content) ? result.content : [];
@@ -358,6 +358,7 @@ function normalizePiWorkspaceResult(toolName, operation, outcome) {
     output,
     truncated: boundedOutput.truncated,
     imageCount,
+    ...(operation === "read" && typeof sourcePath === "string" ? { sourceFile: sourcePath } : {}),
   };
 
   return {
@@ -458,6 +459,65 @@ function normalizePiShellResult(shell, outcome) {
   };
 }
 
+async function executeApprovedPiShell(params, signal, onUpdate, ctx) {
+  try {
+    if (!ctx?.hasUI || typeof ctx.ui?.confirm !== "function") {
+      throw new Error("Shell execution requires interactive Pi approval. Run Pi in TUI or RPC mode and retry.");
+    }
+
+    if (signal?.aborted) {
+      return {
+        content: [{ type: "text", text: "Shell execution was cancelled before approval." }],
+        details: { shell: params.shell, status: "cancelled" },
+      };
+    }
+
+    if (typeof ctx?.executeTool !== "function" || !Array.isArray(ctx?.tools)) {
+      throw new Error("This Pi version does not expose nested tool execution to extensions.");
+    }
+
+    const { shell, toolName, arguments: toolArguments, timeoutSeconds } =
+      buildPiShellCall(params);
+
+    if (!ctx.tools.some(tool => tool?.name === toolName)) {
+      throw new Error(
+        "Pi's native '" + toolName + "' tool is not available in this session. Enable it in Pi's tool settings and retry; no other shell will be used.",
+      );
+    }
+
+    const workingDirectory = resolve(ctx.cwd);
+    const approved = await ctx.ui.confirm(
+      "Run shell command?",
+      "Shell: " + shell +
+        "\nWorking directory: " + workingDirectory +
+        "\nTimeout: " + timeoutSeconds + " seconds" +
+        "\n\nCommand (shown exactly as it will be passed to Pi):\n" + params.command +
+        "\n\nThis command uses your current OS account, can read or modify accessible files, and can access the network. It is not sandboxed. Approve this one execution?",
+    );
+
+    if (!approved || signal?.aborted) {
+      return {
+        content: [{ type: "text", text: "Shell execution was declined; no command was run." }],
+        details: { shell, status: "cancelled", exitCode: null },
+      };
+    }
+
+    const outcome = await ctx.executeTool(
+      toolName,
+      toolArguments,
+      {
+        signal,
+        ...(typeof onUpdate === "function" ? { onUpdate } : {}),
+      },
+    );
+
+    return normalizePiShellResult(shell, outcome);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Pi's shell tool could not complete the request.";
+    return errorResult(message, { shell: params?.shell ?? "unknown" });
+  }
+}
+
 function registerPiShellTool(pi) {
   pi.registerTool({
     name: "lattice_pi_shell",
@@ -487,62 +547,7 @@ function registerPiShellTool(pi) {
       openWorldHint: true,
     },
     async execute(_toolCallId, params, signal, onUpdate, ctx) {
-      try {
-        if (!ctx?.hasUI || typeof ctx.ui?.confirm !== "function") {
-          throw new Error("Shell execution requires interactive Pi approval. Run Pi in TUI or RPC mode and retry.");
-        }
-
-        if (signal?.aborted) {
-          return {
-            content: [{ type: "text", text: "Shell execution was cancelled before approval." }],
-            details: { shell: params.shell, status: "cancelled" },
-          };
-        }
-
-        if (typeof ctx?.executeTool !== "function" || !Array.isArray(ctx?.tools)) {
-          throw new Error("This Pi version does not expose nested tool execution to extensions.");
-        }
-
-        const { shell, toolName, arguments: toolArguments, timeoutSeconds } =
-          buildPiShellCall(params);
-
-        if (!ctx.tools.some(tool => tool?.name === toolName)) {
-          throw new Error(
-            "Pi's native '" + toolName + "' tool is not available in this session. Enable it in Pi's tool settings and retry; no other shell will be used.",
-          );
-        }
-
-        const workingDirectory = resolve(ctx.cwd);
-        const approved = await ctx.ui.confirm(
-          "Run shell command?",
-          "Shell: " + shell +
-            "\nWorking directory: " + workingDirectory +
-            "\nTimeout: " + timeoutSeconds + " seconds" +
-            "\n\nCommand (shown exactly as it will be passed to Pi):\n" + params.command +
-            "\n\nThis command uses your current OS account, can read or modify accessible files, and can access the network. It is not sandboxed. Approve this one execution?",
-        );
-
-        if (!approved || signal?.aborted) {
-          return {
-            content: [{ type: "text", text: "Shell execution was declined; no command was run." }],
-            details: { shell, status: "cancelled", exitCode: null },
-          };
-        }
-
-        const outcome = await ctx.executeTool(
-          toolName,
-          toolArguments,
-          {
-            signal,
-            ...(typeof onUpdate === "function" ? { onUpdate } : {}),
-          },
-        );
-
-        return normalizePiShellResult(shell, outcome);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Pi's shell tool could not complete the request.";
-        return errorResult(message, { shell: params?.shell ?? "unknown" });
-      }
+      return executeApprovedPiShell(params, signal, onUpdate, ctx);
     },
   });
 }
@@ -624,6 +629,363 @@ function registerPiTestDiagnosticsTool(pi) {
   });
 }
 
+
+function countOccurrences(value, search) {
+  if (search.length === 0) return 0;
+  let count = 0;
+  let position = 0;
+
+  while ((position = value.indexOf(search, position)) >= 0) {
+    count++;
+    position++;
+  }
+
+  return count;
+}
+
+function isSafeWorkspaceRelativePath(value) {
+  if (
+    typeof value !== "string" ||
+    value.trim().length === 0 ||
+    value.length > 4096 ||
+    value.startsWith("/") ||
+    value.startsWith("\\\\") ||
+    value.includes(":") ||
+    value.includes("\\") ||
+    /[\u0000-\u001f]/.test(value) ||
+    value.split(/[\\/]/).some(segment => segment === "" || segment === "." || segment === "..")
+  ) {
+    return false;
+  }
+
+  return /^[A-Za-z0-9_.\\/-]+$/.test(value);
+}
+
+function parseRepairProposal(value) {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > 6000 ||
+    !/^[A-Za-z0-9_-]+$/.test(value)
+  ) {
+    throw new Error("The repair proposal must be one bounded base64url token.");
+  }
+
+  let proposalJson;
+  try {
+    proposalJson = Buffer.from(value, "base64url").toString("utf8");
+    if (Buffer.from(proposalJson, "utf8").toString("base64url") !== value) {
+      throw new Error("The proposal token is not canonical base64url.");
+    }
+  } catch {
+    throw new Error("The repair proposal is not valid base64url.");
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(proposalJson);
+  } catch {
+    throw new Error("The decoded repair proposal must be one JSON object with oldText, newText, testTarget, and reason.");
+  }
+
+  if (
+    parsed === null ||
+    typeof parsed !== "object" ||
+    Array.isArray(parsed) ||
+    Object.keys(parsed).length !== 4 ||
+    !["oldText", "newText", "testTarget", "reason"].every(key =>
+      Object.prototype.hasOwnProperty.call(parsed, key))
+  ) {
+    throw new Error("The repair proposal must contain exactly oldText, newText, testTarget, and reason.");
+  }
+
+  if (
+    typeof parsed.oldText !== "string" ||
+    parsed.oldText.length === 0 ||
+    parsed.oldText.length > MAX_PI_WORKSPACE_EDIT_CHARS ||
+    typeof parsed.newText !== "string" ||
+    parsed.newText.length === 0 ||
+    parsed.newText.length > MAX_PI_WORKSPACE_EDIT_CHARS ||
+    parsed.oldText === parsed.newText ||
+    typeof parsed.reason !== "string" ||
+    parsed.reason.trim().length === 0 ||
+    parsed.reason.length > 500 ||
+    typeof parsed.testTarget !== "string" ||
+    !isSafeWorkspaceRelativePath(parsed.testTarget) ||
+    !/\.(?:csproj|slnx)$/i.test(parsed.testTarget)
+  ) {
+    throw new Error("The repair proposal contains an invalid patch, reason, or .NET test target.");
+  }
+
+  return parsed;
+}
+
+function getPiNestedText(outcome) {
+  const result = outcome?.result ?? outcome;
+  const parts = Array.isArray(result?.content) ? result.content : [];
+  return {
+    result,
+    isError: outcome?.isError === true || result?.isError === true,
+    text: parts
+      .filter(part => part?.type === "text" && typeof part.text === "string")
+      .map(part => part.text)
+      .join("\n"),
+  };
+}
+
+function getNestedWorkspaceRead(outcome) {
+  const nested = getPiNestedText(outcome);
+  if (nested.isError || nested.text.length === 0) {
+    throw new Error("Pi's native read tool did not return a usable source file.");
+  }
+
+  if (new TextEncoder().encode(nested.text).byteLength > MAX_PI_WORKSPACE_OUTPUT_BYTES) {
+    throw new Error("The source file exceeds Pi's bounded workspace read limit.");
+  }
+
+  return nested.text;
+}
+
+async function registerPiRepairProposalTool(pi) {
+  pi.registerTool({
+    name: "lattice_pi_apply_repair_proposal",
+    label: "Apply Exact Repair Proposal and Verify",
+    description:
+      "Apply one exact, source-grounded text replacement through Pi's native edit tool, verify the edited file through Pi's native read tool, then rerun the named .NET project or solution through Pi's separately approved native shell. The proposal is supplied explicitly; this tool does not invent code changes.",
+    promptSnippet: "Apply an explicit exact patch proposal to the diagnosed source file, then rerun its named .NET test target after a separate shell approval.",
+    promptGuidelines: [
+      "Use this tool only when an exact oldText/newText patch proposal and a specific .csproj or .slnx test target have been supplied.",
+      "The proposal must be grounded in the source file just read and in the preceding failure evidence. Do not invent a patch merely because a test failed.",
+      "The tool refuses stale or ambiguous oldText: it must occur exactly once in the current source file.",
+      "Edits are delegated to Pi's native edit tool. The tool rereads the file and verifies the replacement before asking to rerun tests.",
+      "The named .NET test target uses the same one-time confirmation flow as lattice_pi_shell before invoking Pi's native bash tool.",
+      "Report verification only when the approved dotnet test command exits with code zero and its output is complete. A successful test does not prove unrelated application behavior.",
+    ],
+    parameters: Type.Object({
+      path: Type.String({ maxLength: 4096 }),
+      proposal: Type.String({ maxLength: 6000 }),
+    }),
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: true,
+    },
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+      const report = {
+        tool: "pi-repair-proposal",
+        status: "not-applied",
+        sourceFile: null,
+        testTarget: null,
+        editAttempted: false,
+        editApplied: false,
+        testStatus: "not-run",
+        exitCode: null,
+        truncated: false,
+        output: "",
+        reason: "",
+      };
+
+      try {
+        if (signal?.aborted) {
+          report.status = "cancelled";
+          report.reason = "The repair was cancelled before it started.";
+          return { content: [{ type: "text", text: JSON.stringify(report) }], details: report };
+        }
+
+        if (!ctx?.hasUI || typeof ctx.ui?.confirm !== "function") {
+          throw new Error("Repair verification requires interactive Pi approval for the test rerun.");
+        }
+
+        if (typeof ctx?.executeTool !== "function" || !Array.isArray(ctx?.tools)) {
+          throw new Error("This Pi version does not expose nested tool execution to extensions.");
+        }
+
+        if (!isSafeWorkspaceRelativePath(params.path)) {
+          throw new Error("The source path must be a safe workspace-relative path.");
+        }
+
+        const proposal = parseRepairProposal(params.proposal);
+        report.sourceFile = params.path;
+        report.testTarget = proposal.testTarget;
+        report.reason = proposal.reason;
+
+        const workspacePath = await realpath(resolve(ctx.cwd));
+        const sourceRealPath = await realpath(resolve(workspacePath, params.path));
+        const sourceRelativePath = relative(workspacePath, sourceRealPath);
+        if (
+          sourceRelativePath.length === 0 ||
+          sourceRelativePath === ".." ||
+          sourceRelativePath.startsWith(".." + sep) ||
+          !(await stat(sourceRealPath)).isFile()
+        ) {
+          throw new Error("The diagnosed source file does not resolve to a file inside the current workspace.");
+        }
+
+        const testRealPath = await realpath(resolve(workspacePath, proposal.testTarget));
+        const testRelativePath = relative(workspacePath, testRealPath);
+        if (
+          testRelativePath.length === 0 ||
+          testRelativePath === ".." ||
+          testRelativePath.startsWith(".." + sep) ||
+          !(await stat(testRealPath)).isFile()
+        ) {
+          throw new Error("The .NET test target does not resolve to a file inside the current workspace.");
+        }
+
+        for (const nativeTool of ["read", "edit", "bash"]) {
+          if (!ctx.tools.some(tool => tool?.name === nativeTool)) {
+            throw new Error("Pi's '" + nativeTool + "' tool is not available; no edit or test was attempted.");
+          }
+        }
+
+        const canonicalSourcePath = sourceRelativePath.split(sep).join("/");
+        const canonicalTestTarget = testRelativePath.split(sep).join("/");
+        const readArguments = { path: canonicalSourcePath };
+
+        const beforeRead = await ctx.executeTool("read", readArguments, { signal });
+        const beforeText = getNestedWorkspaceRead(beforeRead);
+        if (countOccurrences(beforeText, proposal.oldText) !== 1) {
+          report.status = "stale-source";
+          report.reason = "The exact oldText must occur once in the current file; no edit was made.";
+          return {
+            content: [{ type: "text", text: JSON.stringify(report) }],
+            details: report,
+            isError: true,
+          };
+        }
+
+        const editArguments = {
+          path: canonicalSourcePath,
+          edits: [{ oldText: proposal.oldText, newText: proposal.newText }],
+        };
+        if (
+          new TextEncoder().encode(JSON.stringify(editArguments)).byteLength >
+          MAX_PI_WORKSPACE_ARGUMENT_BYTES
+        ) {
+          throw new Error("The exact patch exceeds Pi's bounded native edit argument limit.");
+        }
+
+        const editOutcome = await ctx.executeTool("edit", editArguments, { signal });
+        report.editAttempted = true;
+        const editResult = getPiNestedText(editOutcome);
+        if (editResult.isError) {
+          report.status = "edit-failed";
+          report.reason = "Pi's native edit tool rejected the exact patch.";
+          report.output = truncateUtf8(editResult.text, MAX_PI_WORKSPACE_OUTPUT_BYTES).text;
+          return {
+            content: [{ type: "text", text: JSON.stringify(report) }],
+            details: report,
+            isError: true,
+          };
+        }
+
+        report.status = "edit-awaiting-verification";
+
+        const afterRead = await ctx.executeTool("read", readArguments, { signal });
+        const afterText = getNestedWorkspaceRead(afterRead);
+        if (
+          countOccurrences(afterText, proposal.newText) !== 1 ||
+          countOccurrences(afterText, proposal.oldText) !== 0
+        ) {
+          report.status = "edit-unverified";
+          report.reason = "The native read-back did not prove the exact replacement was applied.";
+          report.output = truncateUtf8(afterText, MAX_PI_WORKSPACE_OUTPUT_BYTES).text;
+          return {
+            content: [{ type: "text", text: JSON.stringify(report) }],
+            details: report,
+            isError: true,
+          };
+        }
+
+        report.editApplied = true;
+        report.status = "edited-test-not-run";
+
+        const targetOption = canonicalTestTarget.toLowerCase().endsWith(".slnx")
+          ? "--solution"
+          : "--project";
+        const command = "dotnet test " + targetOption +
+          ' "' + canonicalTestTarget + '" --configuration Release --verbosity quiet';
+        const shellOutcome = await executeApprovedPiShell(
+          { shell: "bash", command, timeoutSeconds: DEFAULT_PI_SHELL_TIMEOUT_SECONDS },
+          signal,
+          undefined,
+          ctx,
+        );
+        const shellResult = getPiNestedText(shellOutcome);
+        let shellReport = shellResult.result?.details ?? null;
+
+        if (shellReport === null && shellResult.text.length > 0) {
+          try {
+            shellReport = JSON.parse(shellResult.text);
+          } catch {
+            shellReport = null;
+          }
+        }
+
+        if (shellReport === null || typeof shellReport !== "object") {
+          report.status = "verification-unavailable";
+          report.testStatus = "unavailable";
+          report.reason = "Pi did not return a structured result for the approved test rerun.";
+          report.output = truncateUtf8(shellResult.text, MAX_PI_SHELL_OUTPUT_BYTES).text;
+          return {
+            content: [{ type: "text", text: JSON.stringify(report) }],
+            details: report,
+            isError: true,
+          };
+        }
+
+        report.testStatus = shellReport.status ?? "unavailable";
+        report.exitCode = Number.isInteger(shellReport.exitCode) ? shellReport.exitCode : null;
+        report.truncated = shellReport.truncated === true;
+        report.output = typeof shellReport.stdout === "string"
+          ? truncateUtf8(shellReport.stdout, MAX_PI_SHELL_OUTPUT_BYTES).text
+          : "";
+
+        if (report.testStatus === "cancelled") {
+          report.status = "edited-test-declined";
+          report.reason = "The edit was verified by rereading, but the separate test rerun was declined.";
+        } else if (
+          report.testStatus === "completed" &&
+          report.exitCode === 0 &&
+          !report.truncated &&
+          !shellResult.isError &&
+          /\bpassed\b/i.test(report.output)
+        ) {
+          report.status = "verified";
+          report.reason = "The exact edit was read back successfully and the approved .NET test target passed.";
+        } else if (
+          report.truncated ||
+          report.exitCode === null ||
+          (report.testStatus === "completed" &&
+            report.exitCode === 0 &&
+            !/\bpassed\b/i.test(report.output))
+        ) {
+          report.status = "verification-incomplete";
+          report.reason = "The edit was applied, but the test result was incomplete and cannot verify the repair.";
+        } else {
+          report.status = "verification-failed";
+          report.reason = "The edit was applied, but the approved .NET test target did not pass.";
+        }
+
+        return {
+          content: [{ type: "text", text: JSON.stringify(report) }],
+          details: report,
+          isError: report.status !== "verified" && report.status !== "edited-test-declined",
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "The repair proposal could not be applied.";
+        report.status = "rejected";
+        report.reason = message;
+        return {
+          content: [{ type: "text", text: JSON.stringify(report) }],
+          details: report,
+          isError: true,
+        };
+      }
+    },
+  });
+}
+
 function registerPiWorkspaceTool(pi) {
   pi.registerTool({
     name: "lattice_pi_workspace",
@@ -672,7 +1034,7 @@ function registerPiWorkspaceTool(pi) {
         }
 
         const outcome = await ctx.executeTool(toolName, toolArguments, { signal });
-        return normalizePiWorkspaceResult(toolName, params.operation, outcome);
+        return normalizePiWorkspaceResult(toolName, params.operation, outcome, params.path);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Pi's workspace tool could not complete the request.";
         return errorResult(message, { operation: params?.operation ?? "unknown" });
@@ -903,4 +1265,5 @@ export default function latticeWorkspaceExtension(pi) {
   registerPiWorkspaceTool(pi);
   registerPiShellTool(pi);
   registerPiTestDiagnosticsTool(pi);
+  registerPiRepairProposalTool(pi);
 }

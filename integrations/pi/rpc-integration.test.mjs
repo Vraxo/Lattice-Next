@@ -23,6 +23,7 @@ const RUN_TOOL = "lattice_run_generated_program";
 const WORKSPACE_TOOL = "lattice_pi_workspace";
 const SHELL_TOOL = "lattice_pi_shell";
 const DIAGNOSTICS_TOOL = "lattice_pi_test_diagnostics";
+const REPAIR_TOOL = "lattice_pi_apply_repair_proposal";
 const SAVE_CONFIRMATION = "Save generated program?";
 const RUN_CONFIRMATION = "Run generated program?";
 const SHELL_CONFIRMATION = "Run shell command?";
@@ -457,6 +458,8 @@ async function startPiRpcHost(
     const piEnvironment = {
       ...process.env,
       HOME: homeDirectory,
+      NUGET_PACKAGES:
+        process.env.NUGET_PACKAGES ?? join(process.env.HOME ?? tmpdir(), ".nuget", "packages"),
       LATTICE_SERVER_URL: serverUrl,
     };
     delete piEnvironment.LATTICE_SERVER_API_KEY;
@@ -1601,6 +1604,8 @@ test(
       assert.equal(workspaceResult.isError, false);
       const workspaceReport = JSON.parse(getPiMessageText(workspaceResult));
       assert.equal(workspaceReport.status, "completed");
+      assert.equal(workspaceReport.sourceFile, "src/FailureTarget.cs");
+      assert.equal(workspaceReport.truncated, false);
       assert.match(workspaceReport.output, /source-inspection-confirmed/);
 
       assert.equal(confirmations.length, 1, "Only the shell command should require a fresh execution approval.");
@@ -1609,6 +1614,282 @@ test(
       console.log(
         "Pi RPC evidence-guided inspection passed: a failed approved test command produced one " +
         "workspace-bounded source location, which was read through Pi's native file tool.",
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        message +
+          "\n\nPi stderr:\n" + (host?.piRpc?.stderr ?? "") +
+          "\n\nLattice.Server output:\n" + (host?.getServerOutput?.() ?? ""),
+        { cause: error },
+      );
+    } finally {
+      if (host !== null) {
+        await host.cleanup();
+      }
+      await rm(toolsDirectory, { recursive: true, force: true });
+    }
+  },
+);
+
+
+test(
+  "real Pi RPC mode applies one exact inspected patch and verifies its .NET test target",
+  { timeout: 300_000, skip: process.platform === "win32" },
+  async () => {
+    const toolsDirectory = await mkdtemp(join(tmpdir(), "lattice-pi-repair-tools-"));
+    let host = null;
+
+    try {
+      for (const toolDirectory of [
+        "pi-shell",
+        "pi-workspace",
+        "pi-test-diagnostics",
+        "pi-repair",
+      ]) {
+        const targetDirectory = join(toolsDirectory, toolDirectory);
+        await mkdir(targetDirectory, { recursive: true });
+        await copyFile(
+          join(REPOSITORY_ROOT, "tools", toolDirectory, "tool.json"),
+          join(targetDirectory, "tool.json"),
+        );
+
+        if (toolDirectory === "pi-shell" || toolDirectory === "pi-workspace") {
+          await copyFile(
+            join(REPOSITORY_ROOT, "tools", toolDirectory, "main.py"),
+            join(targetDirectory, "main.py"),
+          );
+        } else {
+          await writeFile(
+            join(targetDirectory, "main.py"),
+            "# Client-only capability; Pi executes its registered extension tool.\n",
+            "utf8",
+          );
+        }
+      }
+
+      const command = 'dotnet test --project "Repair.Tests.csproj" --configuration Release --verbosity quiet';
+      const shellManifestPath = join(toolsDirectory, "pi-shell", "tool.json");
+      const shellManifest = JSON.parse(await readFile(shellManifestPath, "utf8"));
+      shellManifest.intents.unshift({
+        pattern: "run {target:word} tests",
+        arguments: {
+          shell: "bash",
+          command,
+          timeoutSeconds: 120,
+        },
+        response: "Test command result: {result}",
+      });
+      await writeFile(shellManifestPath, JSON.stringify(shellManifest, null, 2) + "\n", "utf8");
+
+      const proposalJson = JSON.stringify({
+        oldText: 'throw new InvalidOperationException("not implemented");',
+        newText: "return left + right;",
+        testTarget: "Repair.Tests.csproj",
+        reason: "The inspected implementation always throws, while the named test requires the sum of its two inputs.",
+      });
+      const proposal = Buffer.from(proposalJson, "utf8").toString("base64url");
+      const confirmations = [];
+      host = await startPiRpcHost(
+        [
+          "bash",
+          "read",
+          "edit",
+          SHELL_TOOL,
+          DIAGNOSTICS_TOOL,
+          WORKSPACE_TOOL,
+          REPAIR_TOOL,
+        ].join(","),
+        async (request) => {
+          assert.equal(request.title, SHELL_CONFIRMATION);
+          confirmations.push(request);
+          assert.match(request.message, /Shell: bash/);
+          assert.match(request.message, /Working directory:/);
+          assert.match(request.message, /Timeout: 120 seconds/);
+          assert.ok(
+            request.message.includes(command),
+            "The confirmation must show the exact test command. Message: " + request.message,
+          );
+          assert.match(request.message, /not sandboxed/i);
+          return true;
+        },
+        toolsDirectory,
+      );
+
+      const { workspace, piRpc, getServerOutput } = host;
+      await mkdir(join(workspace, "src"), { recursive: true });
+      await writeFile(
+        join(workspace, "global.json"),
+        JSON.stringify({ test: { runner: "Microsoft.Testing.Platform" } }, null, 2),
+        "utf8",
+      );
+      await writeFile(
+        join(workspace, "Repair.Tests.csproj"),
+        [
+          '<Project Sdk="Microsoft.NET.Sdk">',
+          "  <PropertyGroup>",
+          "    <OutputType>Exe</OutputType>",
+          "    <TargetFramework>net11.0</TargetFramework>",
+          "    <ImplicitUsings>enable</ImplicitUsings>",
+          "    <Nullable>enable</Nullable>",
+          "    <IsTestProject>true</IsTestProject>",
+          "    <IsPackable>false</IsPackable>",
+          "  </PropertyGroup>",
+          "  <ItemGroup>",
+          '    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.2" />',
+          "  </ItemGroup>",
+          "</Project>",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      await writeFile(
+        join(workspace, "Tests.cs"),
+        [
+          "using Sample;",
+          "using Xunit;",
+          "",
+          "namespace Sample.Tests;",
+          "",
+          "public sealed class MathHelperTests",
+          "{",
+          "    [Fact]",
+          "    public void Add_returns_sum()",
+          "    {",
+          "        Assert.Equal(5, MathHelper.Add(2, 3));",
+          "    }",
+          "}",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      await writeFile(
+        join(workspace, "src", "MathHelper.cs"),
+        [
+          "namespace Sample;",
+          "",
+          "public static class MathHelper",
+          "{",
+          "    public static int Add(int left, int right)",
+          "    {",
+          '        throw new InvalidOperationException("not implemented");',
+          "    }",
+          "}",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+
+      async function submitPrompt(message) {
+        const before = await piRpc.command("get_messages");
+        const previousMessages = before.data?.messages;
+        assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the repair prompt.");
+        const messageStart = previousMessages.length;
+        const recordStart = piRpc.records.length;
+        const settled = piRpc.waitForRecord(
+          (record) =>
+            record.type === "agent_settled" &&
+            piRpc.records.indexOf(record) >= recordStart,
+          PI_RUN_TIMEOUT_MS,
+        );
+
+        await piRpc.command("prompt", { message });
+        await settled;
+
+        if (piRpc.protocolError !== null) {
+          throw piRpc.protocolError;
+        }
+
+        const response = await piRpc.command("get_messages");
+        const messages = response.data?.messages;
+        assert.ok(Array.isArray(messages), "Pi did not return messages after the repair prompt.");
+        return messages.slice(messageStart);
+      }
+
+      const inspectionMessages = await submitPrompt(
+        "Run failing tests, then diagnose test failure now, then read diagnosed source file now.",
+      );
+      const inspectionToolCalls = inspectionMessages
+        .filter((message) => message.role === "assistant" && Array.isArray(message.content))
+        .flatMap((message) => message.content.filter((part) => part.type === "toolCall"));
+
+      assert.deepEqual(
+        inspectionToolCalls.map((call) => call.name),
+        [SHELL_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL],
+        "The first turn should run, diagnose, and read the failing source before any repair proposal is applied. Messages: " +
+          JSON.stringify(inspectionMessages),
+      );
+
+      const findResult = (call, messages) => {
+        const result = messages.find(
+          (message) => message.role === "toolResult" && message.toolCallId === call.id,
+        );
+        assert.ok(result, "Pi did not record the result for " + call.name + ".");
+        return result;
+      };
+
+      const shellCall = inspectionToolCalls[0];
+      assert.equal(shellCall.arguments.command, command);
+      const shellResult = findResult(shellCall, inspectionMessages);
+      assert.equal(shellResult.isError, true);
+      const initialReport = JSON.parse(getPiMessageText(shellResult));
+      assert.equal(initialReport.status, "failed");
+      assert.ok(initialReport.exitCode !== 0);
+      assert.match(initialReport.stdout, /MathHelperTests.Add_returns_sum/);
+
+      const diagnosticsResult = findResult(inspectionToolCalls[1], inspectionMessages);
+      const diagnosticsReport = JSON.parse(getPiMessageText(diagnosticsResult));
+      assert.equal(diagnosticsReport.status, "diagnosed");
+      assert.equal(diagnosticsReport.sourceFile, "src/MathHelper.cs");
+
+      const workspaceResult = findResult(inspectionToolCalls[2], inspectionMessages);
+      const workspaceReport = JSON.parse(getPiMessageText(workspaceResult));
+      assert.equal(workspaceReport.status, "completed");
+      assert.equal(workspaceReport.operation, "read");
+      assert.equal(workspaceReport.sourceFile, "src/MathHelper.cs");
+      assert.match(workspaceReport.output, /not implemented/);
+
+      const repairMessages = await submitPrompt("Apply repair proposal " + proposal);
+      const repairCalls = repairMessages
+        .filter((message) => message.role === "assistant" && Array.isArray(message.content))
+        .flatMap((message) => message.content.filter((part) => part.type === "toolCall"));
+
+      assert.deepEqual(
+        repairCalls.map((call) => call.name),
+        [REPAIR_TOOL],
+        "The follow-up turn should resolve the explicit proposal against the preceding completed source read. Messages: " +
+          JSON.stringify(repairMessages),
+      );
+
+      const repairCall = repairCalls[0];
+      assert.equal(repairCall.arguments.path, "src/MathHelper.cs");
+      assert.equal(repairCall.arguments.proposal, proposal);
+      const repairResult = findResult(repairCall, repairMessages);
+      assert.equal(repairResult.isError, false, getPiMessageText(repairResult));
+      const repairReport = JSON.parse(getPiMessageText(repairResult));
+      assert.equal(repairReport.status, "verified");
+      assert.equal(repairReport.sourceFile, "src/MathHelper.cs");
+      assert.equal(repairReport.testTarget, "Repair.Tests.csproj");
+      assert.equal(repairReport.editApplied, true);
+      assert.equal(repairReport.testStatus, "completed");
+      assert.equal(repairReport.exitCode, 0);
+      assert.equal(repairReport.truncated, false);
+      assert.match(repairReport.output, /passed/i);
+
+      const revisedSource = await readFile(join(workspace, "src", "MathHelper.cs"), "utf8");
+      assert.ok(revisedSource.includes("return left + right;"));
+      assert.doesNotMatch(revisedSource, /not implemented/);
+
+      assert.equal(
+        confirmations.length,
+        2,
+        "The initial test and the post-edit verification test must each require a fresh approval.",
+      );
+      assert.ok(confirmations.every(item => item.message.includes(command)));
+
+      console.log(
+        "Pi RPC verified an exact inspected repair: one failing .NET test, one native edit, " +
+        "a successful read-back, and a separately approved passing test rerun.",
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
