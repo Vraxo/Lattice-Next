@@ -98,6 +98,13 @@
   ],
   "observationBindings": [
     {
+      "property": "stdout",
+      "subject": "pi-shell-command",
+      "attribute": "standard-output",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
       "property": "shell",
       "subject": "pi-shell-command",
       "attribute": "shell",

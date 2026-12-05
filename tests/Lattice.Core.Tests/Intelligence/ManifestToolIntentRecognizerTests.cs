@@ -446,6 +446,84 @@ public sealed class ManifestToolIntentRecognizerTests
     }
 
     [Fact]
+    public void Continues_across_tools_using_a_typed_string_field_from_the_previous_result()
+    {
+        using var commandValue = JsonDocument.Parse("\"dotnet test\"");
+        var sourceDefinition = new ToolIntentDefinition(
+            "run the {target:word} suite",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "command",
+                new ToolIntentBinding(null, commandValue.RootElement.Clone())),
+            "Ran: {result}");
+        var source = new ToolDescriptor(
+            "process-runner",
+            "Process runner",
+            "Runs a command.",
+            ImmutableArray.Create(new ToolInputDescriptor(
+                "command", "Command to run.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(sourceDefinition));
+
+        var nextDefinition = new ToolIntentDefinition(
+            "summarize {request:text}",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "request",
+                new ToolIntentBinding("previous.stdout", null)),
+            "Summary: {result}");
+        var next = new ToolDescriptor(
+            "summarizer",
+            "Summarizer",
+            "Summarizes supplied output.",
+            ImmutableArray.Create(new ToolInputDescriptor(
+                "request", "Text to summarize.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(nextDefinition));
+
+        var resolver = CreateResolver([source, next]);
+        var resolution = resolver.Resolve("Run the test suite, then summarize the test output.");
+
+        Assert.True(resolution.IsResolved);
+        Assert.Equal("process-runner", resolution.Intent!.ToolId);
+
+        var continuation = resolution.Intent.Continue!(new ToolObservation(
+            "process-runner",
+            """{"stdout":"3 tests passed","stderr":"","exitCode":0,"status":"completed"}""",
+            "call_test_1",
+            "run_process"));
+
+        Assert.NotNull(continuation);
+        Assert.Equal("summarizer", continuation!.ToolId);
+        var argumentSource = Assert.Single(continuation.ArgumentSources);
+        Assert.Equal("request", argumentSource.ArgumentName);
+        Assert.Equal("previous.stdout", argumentSource.Reference);
+        Assert.Equal("process-runner", argumentSource.ToolId);
+        Assert.Equal("call_test_1", argumentSource.ToolCallId);
+        Assert.Equal("run_process", argumentSource.FunctionName);
+        using var arguments = JsonDocument.Parse(continuation.ArgumentsJson);
+        Assert.Equal("3 tests passed", arguments.RootElement.GetProperty("request").GetString());
+    }
+
+    [Fact]
+    public void Does_not_resolve_typed_previous_references_from_missing_or_unapproved_fields()
+    {
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("process-runner", """{"stdout":"ok"}"""),
+            "previous.environment",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("process-runner", """{"stdout":7}"""),
+            "previous.stdout",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("process-runner", """{"exitCode":7}"""),
+            "previous.stdout",
+            out _));
+        Assert.True(ToolObservationReference.TryResolve(
+            new ToolObservation("process-runner", """{"exitCode":7}"""),
+            "previous.exitCode",
+            out var exitCode));
+        Assert.Equal(7m, exitCode);
+    }
+
+    [Fact]
     public void Rejects_cross_tool_chains_with_a_step_that_does_not_consume_the_previous_result()
     {
         var resolution = CreateResolver().Resolve(

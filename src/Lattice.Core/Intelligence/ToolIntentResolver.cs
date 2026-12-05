@@ -26,7 +26,7 @@ public sealed class ToolIntentResolver
 
         var direct = ResolveSingle(input, latestObservation);
 
-        if (direct.Status != ToolIntentResolutionStatus.NotRecognized)
+        if (direct.IsResolved)
         {
             return direct;
         }
@@ -45,19 +45,28 @@ public sealed class ToolIntentResolver
             return direct;
         }
 
-        var validationObservation = new Lattice.Core.Tools.ToolObservation(
+        var numericValidationObservation = new Lattice.Core.Tools.ToolObservation(
             "chain-validation",
-            "0");
+            "1");
+        var structuredValidationObservation = new Lattice.Core.Tools.ToolObservation(
+            "chain-validation",
+            """{"stdout":"validation","stderr":"","output":"validation","status":"completed","exitCode":0,"durationSeconds":1}""");
 
         foreach (var segment in segments.Skip(1))
         {
-            var withoutPrevious = ResolveSingle(segment);
-            var withPrevious = ResolveSingle(segment, validationObservation);
+            var withNumericPrevious = ResolveSingle(segment, numericValidationObservation);
+            var withStructuredPrevious = ResolveSingle(segment, structuredValidationObservation);
 
-            // A continuation must consume the previous numeric observation. Requiring
-            // failure without it prevents unrelated commands from being chained together.
-            if (withoutPrevious.Status != ToolIntentResolutionStatus.NotRecognized ||
-                !withPrevious.IsResolved)
+            // A continuation must bind at least one argument to an explicitly supported previous-result
+            // reference. Checking the resulting bindings is more reliable than requiring the same phrase to
+            // become unrecognized without a placeholder observation.
+            var consumesPrevious =
+                (withNumericPrevious.IsResolved &&
+                 withNumericPrevious.Intent is { ArgumentSources.Length: > 0 }) ||
+                (withStructuredPrevious.IsResolved &&
+                 withStructuredPrevious.Intent is { ArgumentSources.Length: > 0 });
+
+            if (!consumesPrevious)
             {
                 return direct;
             }
