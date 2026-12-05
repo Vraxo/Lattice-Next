@@ -45,19 +45,24 @@ public sealed class ToolIntentResolver
             return direct;
         }
 
-        var validationObservation = new Lattice.Core.Tools.ToolObservation(
+        var numericValidationObservation = new Lattice.Core.Tools.ToolObservation(
             "chain-validation",
-            """{"stdout":"","stderr":"","output":"","status":"completed","exitCode":0,"durationSeconds":0}""");
+            "1");
+        var structuredValidationObservation = new Lattice.Core.Tools.ToolObservation(
+            "chain-validation",
+            """{"stdout":"validation","stderr":"","output":"validation","status":"completed","exitCode":0,"durationSeconds":1}""");
 
         foreach (var segment in segments.Skip(1))
         {
             var withoutPrevious = ResolveSingle(segment);
-            var withPrevious = ResolveSingle(segment, validationObservation);
+            var withNumericPrevious = ResolveSingle(segment, numericValidationObservation);
+            var withStructuredPrevious = ResolveSingle(segment, structuredValidationObservation);
 
-            // A continuation must consume an explicitly supported field from the previous observation. Requiring
-            // failure without it prevents unrelated commands from being chained together.
+            // A continuation must consume an explicitly supported field from the previous observation. Legacy
+            // numeric references consume scalar results; typed references consume structured result fields.
+            // Requiring failure without either form prevents unrelated commands from being chained together.
             if (withoutPrevious.Status != ToolIntentResolutionStatus.NotRecognized ||
-                !withPrevious.IsResolved)
+                (!withNumericPrevious.IsResolved && !withStructuredPrevious.IsResolved))
             {
                 return direct;
             }
