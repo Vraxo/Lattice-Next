@@ -648,12 +648,13 @@ function isSafeWorkspaceRelativePath(value) {
     value.startsWith("\\\\") ||
     value.includes(":") ||
     value.includes("\\0") ||
+    /[\\u0000-\\u001f]/.test(value) ||
     value.split(/[\\/]/).some(segment => segment === "" || segment === "." || segment === "..")
   ) {
     return false;
   }
 
-  return /^[A-Za-z0-9_.\\/-]+$/.test(value);
+  return /^[A-Za-z0-9_.\\/\\\\-]+$/.test(value);
 }
 
 function parseRepairProposal(value) {
@@ -723,18 +724,7 @@ function getNestedWorkspaceRead(outcome) {
     throw new Error("The source file exceeds Pi's bounded workspace read limit.");
   }
 
-  let report;
-  try {
-    report = JSON.parse(nested.text);
-  } catch {
-    throw new Error("Pi's native read tool returned an invalid source result.");
-  }
-
-  if (report.status !== "completed" || report.truncated === true) {
-    throw new Error("Pi's native read result was incomplete or unsuccessful.");
-  }
-
-  return report.output;
+  return nested.text;
 }
 
 async function registerPiRepairProposalTool(pi) {
