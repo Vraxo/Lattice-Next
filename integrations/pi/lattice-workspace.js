@@ -444,6 +444,7 @@ function normalizePiShellResult(shell, outcome) {
     exitCodeText: exitCode === null ? "unavailable" : String(exitCode),
     durationSeconds,
     durationSecondsText: durationSeconds === null ? "unavailable" : String(durationSeconds),
+    stdout: boundedOutput.text,
     output,
     truncated,
     fullOutputAvailable,
