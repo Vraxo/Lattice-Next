@@ -46,7 +46,7 @@ Pi provides the runtime packages used by the extension; no separate npm installa
 
 The extension also registers `lattice_pi_shell` for build, test, and diagnostic commands. It delegates to Pi's native `bash` tool, or to the optional native `powershell` tool when that shell is explicitly requested. It never silently switches shells.
 
-Every invocation requires a fresh Pi confirmation dialog that displays the complete command, the current workspace directory, and the timeout. The command is not started if Pi has no interactive UI or the user declines. The default timeout is 120 seconds; the maximum is 300 seconds. Returned output is capped at 20 KiB, and the result includes the exit code, duration, and truncation status when Pi provides those fields. A non-zero exit is returned as a failed tool result so Lattice can inspect the output instead of treating it as success.
+Every invocation requires a fresh Pi confirmation dialog that displays the complete command, the current workspace directory, and the timeout. The command is not started if Pi has no interactive UI or the user declines. The default timeout is 120 seconds; the maximum is 300 seconds. Returned output is capped at 20 KiB, and the result includes the exit code, duration, and truncation status when Pi provides those fields. A non-zero exit is returned as a failed tool result so Lattice can inspect the output instead of treating it as success. The shell manifest also projects the shell, completion status, exit-code text, duration text, truncation flag, and full-output availability as explicitly typed, short-lived observations with the originating tool/call provenance. Raw command output remains in the report rather than being promoted to a semantic fact.
 
 Example requests:
 
