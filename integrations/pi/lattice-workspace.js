@@ -743,7 +743,7 @@ async function registerPiRepairProposalTool(pi) {
       "The proposal must be grounded in the source file just read and in the preceding failure evidence. Do not invent a patch merely because a test failed.",
       "The tool refuses stale or ambiguous oldText: it must occur exactly once in the current source file.",
       "Edits are delegated to Pi's native edit tool. The tool rereads the file and verifies the replacement before asking to rerun tests.",
-      "The named .NET test target is executed only through lattice_pi_shell, which requests a separate one-time approval showing the exact command, workspace, and timeout.",
+      "The named .NET test target uses the same one-time confirmation flow as lattice_pi_shell before invoking Pi's native bash tool.",
       "Report verification only when the approved dotnet test command exits with code zero and its output is complete. A successful test does not prove unrelated application behavior.",
     ],
     parameters: Type.Object({
