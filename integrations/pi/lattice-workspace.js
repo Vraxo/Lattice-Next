@@ -761,6 +761,7 @@ async function registerPiRepairProposalTool(pi) {
         status: "not-applied",
         sourceFile: null,
         testTarget: null,
+        editAttempted: false,
         editApplied: false,
         testStatus: "not-run",
         exitCode: null,
@@ -850,6 +851,7 @@ async function registerPiRepairProposalTool(pi) {
         }
 
         const editOutcome = await ctx.executeTool("edit", editArguments, { signal });
+        report.editAttempted = true;
         const editResult = getPiNestedText(editOutcome);
         if (editResult.isError) {
           report.status = "edit-failed";
@@ -862,7 +864,6 @@ async function registerPiRepairProposalTool(pi) {
           };
         }
 
-        report.editApplied = true;
         report.status = "edit-awaiting-verification";
 
         const afterRead = await ctx.executeTool("read", readArguments, { signal });
@@ -881,6 +882,7 @@ async function registerPiRepairProposalTool(pi) {
           };
         }
 
+        report.editApplied = true;
         report.status = "edited-test-not-run";
 
         const command = 'dotnet test "' + canonicalTestTarget + '" --configuration Release --verbosity quiet';
