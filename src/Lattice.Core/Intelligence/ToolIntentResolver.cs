@@ -51,11 +51,15 @@ public sealed class ToolIntentResolver
         var structuredValidationObservation = new Lattice.Core.Tools.ToolObservation(
             "lattice_pi_test_diagnostics",
             """{"stdout":"validation","stderr":"","output":"validation","status":"diagnosed","exitCode":0,"durationSeconds":1,"sourceFile":"validation.cs","truncated":false}""");
+        var workspaceReadValidationObservation = new Lattice.Core.Tools.ToolObservation(
+            "lattice_pi_workspace",
+            """{"tool":"read","operation":"read","status":"completed","output":"validation","sourceFile":"validation.cs","truncated":false,"imageCount":0}""");
 
         foreach (var segment in segments.Skip(1))
         {
             var withNumericPrevious = ResolveSingle(segment, numericValidationObservation);
             var withStructuredPrevious = ResolveSingle(segment, structuredValidationObservation);
+            var withWorkspaceReadPrevious = ResolveSingle(segment, workspaceReadValidationObservation);
 
             // A continuation must bind at least one argument to an explicitly supported previous-result
             // reference. Checking the resulting bindings is more reliable than requiring the same phrase to
@@ -64,7 +68,9 @@ public sealed class ToolIntentResolver
                 (withNumericPrevious.IsResolved &&
                  withNumericPrevious.Intent is { ArgumentSources.Length: > 0 }) ||
                 (withStructuredPrevious.IsResolved &&
-                 withStructuredPrevious.Intent is { ArgumentSources.Length: > 0 });
+                 withStructuredPrevious.Intent is { ArgumentSources.Length: > 0 }) ||
+                (withWorkspaceReadPrevious.IsResolved &&
+                 withWorkspaceReadPrevious.Intent is { ArgumentSources.Length: > 0 });
 
             if (!consumesPrevious)
             {
