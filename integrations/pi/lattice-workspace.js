@@ -459,6 +459,65 @@ function normalizePiShellResult(shell, outcome) {
   };
 }
 
+async function executeApprovedPiShell(params, signal, onUpdate, ctx) {
+  try {
+    if (!ctx?.hasUI || typeof ctx.ui?.confirm !== "function") {
+      throw new Error("Shell execution requires interactive Pi approval. Run Pi in TUI or RPC mode and retry.");
+    }
+
+    if (signal?.aborted) {
+      return {
+        content: [{ type: "text", text: "Shell execution was cancelled before approval." }],
+        details: { shell: params.shell, status: "cancelled" },
+      };
+    }
+
+    if (typeof ctx?.executeTool !== "function" || !Array.isArray(ctx?.tools)) {
+      throw new Error("This Pi version does not expose nested tool execution to extensions.");
+    }
+
+    const { shell, toolName, arguments: toolArguments, timeoutSeconds } =
+      buildPiShellCall(params);
+
+    if (!ctx.tools.some(tool => tool?.name === toolName)) {
+      throw new Error(
+        "Pi's native '" + toolName + "' tool is not available in this session. Enable it in Pi's tool settings and retry; no other shell will be used.",
+      );
+    }
+
+    const workingDirectory = resolve(ctx.cwd);
+    const approved = await ctx.ui.confirm(
+      "Run shell command?",
+      "Shell: " + shell +
+        "\nWorking directory: " + workingDirectory +
+        "\nTimeout: " + timeoutSeconds + " seconds" +
+        "\n\nCommand (shown exactly as it will be passed to Pi):\n" + params.command +
+        "\n\nThis command uses your current OS account, can read or modify accessible files, and can access the network. It is not sandboxed. Approve this one execution?",
+    );
+
+    if (!approved || signal?.aborted) {
+      return {
+        content: [{ type: "text", text: "Shell execution was declined; no command was run." }],
+        details: { shell, status: "cancelled", exitCode: null },
+      };
+    }
+
+    const outcome = await ctx.executeTool(
+      toolName,
+      toolArguments,
+      {
+        signal,
+        ...(typeof onUpdate === "function" ? { onUpdate } : {}),
+      },
+    );
+
+    return normalizePiShellResult(shell, outcome);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Pi's shell tool could not complete the request.";
+    return errorResult(message, { shell: params?.shell ?? "unknown" });
+  }
+}
+
 function registerPiShellTool(pi) {
   pi.registerTool({
     name: "lattice_pi_shell",
@@ -488,62 +547,7 @@ function registerPiShellTool(pi) {
       openWorldHint: true,
     },
     async execute(_toolCallId, params, signal, onUpdate, ctx) {
-      try {
-        if (!ctx?.hasUI || typeof ctx.ui?.confirm !== "function") {
-          throw new Error("Shell execution requires interactive Pi approval. Run Pi in TUI or RPC mode and retry.");
-        }
-
-        if (signal?.aborted) {
-          return {
-            content: [{ type: "text", text: "Shell execution was cancelled before approval." }],
-            details: { shell: params.shell, status: "cancelled" },
-          };
-        }
-
-        if (typeof ctx?.executeTool !== "function" || !Array.isArray(ctx?.tools)) {
-          throw new Error("This Pi version does not expose nested tool execution to extensions.");
-        }
-
-        const { shell, toolName, arguments: toolArguments, timeoutSeconds } =
-          buildPiShellCall(params);
-
-        if (!ctx.tools.some(tool => tool?.name === toolName)) {
-          throw new Error(
-            "Pi's native '" + toolName + "' tool is not available in this session. Enable it in Pi's tool settings and retry; no other shell will be used.",
-          );
-        }
-
-        const workingDirectory = resolve(ctx.cwd);
-        const approved = await ctx.ui.confirm(
-          "Run shell command?",
-          "Shell: " + shell +
-            "\nWorking directory: " + workingDirectory +
-            "\nTimeout: " + timeoutSeconds + " seconds" +
-            "\n\nCommand (shown exactly as it will be passed to Pi):\n" + params.command +
-            "\n\nThis command uses your current OS account, can read or modify accessible files, and can access the network. It is not sandboxed. Approve this one execution?",
-        );
-
-        if (!approved || signal?.aborted) {
-          return {
-            content: [{ type: "text", text: "Shell execution was declined; no command was run." }],
-            details: { shell, status: "cancelled", exitCode: null },
-          };
-        }
-
-        const outcome = await ctx.executeTool(
-          toolName,
-          toolArguments,
-          {
-            signal,
-            ...(typeof onUpdate === "function" ? { onUpdate } : {}),
-          },
-        );
-
-        return normalizePiShellResult(shell, outcome);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Pi's shell tool could not complete the request.";
-        return errorResult(message, { shell: params?.shell ?? "unknown" });
-      }
+      return executeApprovedPiShell(params, signal, onUpdate, ctx);
     },
   });
 }
@@ -812,7 +816,7 @@ async function registerPiRepairProposalTool(pi) {
           throw new Error("The .NET test target does not resolve to a file inside the current workspace.");
         }
 
-        for (const nativeTool of ["read", "edit", "lattice_pi_shell"]) {
+        for (const nativeTool of ["read", "edit", "bash"]) {
           if (!ctx.tools.some(tool => tool?.name === nativeTool)) {
             throw new Error("Pi's '" + nativeTool + "' tool is not available; no edit or test was attempted.");
           }
@@ -880,10 +884,11 @@ async function registerPiRepairProposalTool(pi) {
         report.status = "edited-test-not-run";
 
         const command = 'dotnet test "' + canonicalTestTarget + '" --configuration Release';
-        const shellOutcome = await ctx.executeTool(
-          "lattice_pi_shell",
+        const shellOutcome = await executeApprovedPiShell(
           { shell: "bash", command, timeoutSeconds: DEFAULT_PI_SHELL_TIMEOUT_SECONDS },
-          { signal },
+          signal,
+          undefined,
+          ctx,
         );
         const shellResult = getPiNestedText(shellOutcome);
         let shellReport = shellResult.result?.details ?? null;
