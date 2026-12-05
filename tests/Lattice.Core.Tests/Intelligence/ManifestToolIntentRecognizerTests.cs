@@ -450,7 +450,7 @@ public sealed class ManifestToolIntentRecognizerTests
     {
         using var commandValue = JsonDocument.Parse("\"dotnet test\"");
         var sourceDefinition = new ToolIntentDefinition(
-            "run the test suite",
+            "run the {target:word} suite",
             ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
                 "command",
                 new ToolIntentBinding(null, commandValue.RootElement.Clone())),
