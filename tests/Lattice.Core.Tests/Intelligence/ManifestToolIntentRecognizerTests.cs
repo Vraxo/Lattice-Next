@@ -521,6 +521,129 @@ public sealed class ManifestToolIntentRecognizerTests
             "previous.exitCode",
             out var exitCode));
         Assert.Equal(7m, exitCode);
+
+        Assert.True(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":"tests/ParserTests.cs"}"""),
+            "previous.sourceFile",
+            out var sourceFile));
+        Assert.Equal("tests/ParserTests.cs", sourceFile);
+
+        Assert.True(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_shell", """{"truncated":false}"""),
+            "previous.truncated",
+            out var truncated));
+        Assert.Equal(false, truncated);
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":42}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("untrusted-tool", """{"status":"diagnosed","sourceFile":"../outside.cs"}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":"../outside.cs"}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":"C:\\outside.cs"}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_test_diagnostics", """{"sourceFile":"tests/ParserTests.cs"}"""),
+            "previous.sourceFile",
+            out _));
+    }
+
+    [Fact]
+    public void Chains_test_execution_diagnostics_and_source_inspection_across_three_tools()
+    {
+        using var commandValue = JsonDocument.Parse("\"dotnet test\"");
+        var runDefinition = new ToolIntentDefinition(
+            "run {target:word} tests",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "command",
+                new ToolIntentBinding(null, commandValue.RootElement.Clone())),
+            "Test command: {result}");
+        var runner = new ToolDescriptor(
+            "lattice_pi_shell",
+            "Pi Shell",
+            "Runs a user-approved command.",
+            ImmutableArray.Create(new ToolInputDescriptor(
+                "command", "Command to run.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(runDefinition));
+
+        var diagnoseDefinition = new ToolIntentDefinition(
+            "diagnose test failure {hint:word}",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty
+                .Add("output", new ToolIntentBinding("previous.stdout", null))
+                .Add("status", new ToolIntentBinding("previous.status", null))
+                .Add("exitCode", new ToolIntentBinding("previous.exitCode", null))
+                .Add("truncated", new ToolIntentBinding("previous.truncated", null)),
+            "Diagnostics: {result}");
+        var diagnostics = new ToolDescriptor(
+            "lattice_pi_test_diagnostics",
+            "Pi Test Diagnostics",
+            "Parses a failing test report.",
+            ImmutableArray.Create(
+                new ToolInputDescriptor("output", "Test output.", ToolInputType.String),
+                new ToolInputDescriptor("status", "Process status.", ToolInputType.String),
+                new ToolInputDescriptor("exitCode", "Process exit code.", ToolInputType.Number),
+                new ToolInputDescriptor("truncated", "Whether process output was truncated.", ToolInputType.Boolean)),
+            Intents: ImmutableArray.Create(diagnoseDefinition));
+
+        var readDefinition = new ToolIntentDefinition(
+            "read diagnosed source file {hint:word}",
+            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
+                "path",
+                new ToolIntentBinding("previous.sourceFile", null)),
+            "Source: {result}");
+        var workspace = new ToolDescriptor(
+            "lattice_pi_workspace",
+            "Pi Workspace",
+            "Reads a source file.",
+            ImmutableArray.Create(new ToolInputDescriptor(
+                "path", "Workspace-relative source path.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(readDefinition));
+
+        var resolver = CreateResolver([runner, diagnostics, workspace]);
+        var resolution = resolver.Resolve(
+            "Run dotnet tests, then diagnose test failure now, then read diagnosed source file now");
+
+        Assert.True(resolution.IsResolved);
+        Assert.Equal("lattice_pi_shell", resolution.Intent!.ToolId);
+
+        var diagnose = resolution.Intent.Continue!(new ToolObservation(
+            "lattice_pi_shell",
+            """{"stdout":"failed Sample.Tests.ParserTests.Rejects_unknown_selector (1ms)","status":"failed","exitCode":1,"truncated":false}""",
+            "call_test_run",
+            "lattice_pi_shell"));
+        Assert.NotNull(diagnose);
+        Assert.Equal("lattice_pi_test_diagnostics", diagnose!.ToolId);
+        using (var arguments = JsonDocument.Parse(diagnose.ArgumentsJson))
+        {
+            Assert.Contains(
+                "failed Sample.Tests.ParserTests.Rejects_unknown_selector",
+                arguments.RootElement.GetProperty("output").GetString());
+            Assert.Equal("failed", arguments.RootElement.GetProperty("status").GetString());
+            Assert.Equal(1, arguments.RootElement.GetProperty("exitCode").GetInt32());
+            Assert.False(arguments.RootElement.GetProperty("truncated").GetBoolean());
+        }
+
+        var read = diagnose.Continue!(new ToolObservation(
+            "lattice_pi_test_diagnostics",
+            """{"status":"diagnosed","sourceFile":"tests/ParserTests.cs","sourceLine":42}""",
+            "call_test_diagnose",
+            "lattice_pi_test_diagnostics"));
+        Assert.NotNull(read);
+        Assert.Equal("lattice_pi_workspace", read!.ToolId);
+        using var readArguments = JsonDocument.Parse(read.ArgumentsJson);
+        Assert.Equal(
+            "tests/ParserTests.cs",
+            readArguments.RootElement.GetProperty("path").GetString());
+        var argumentSource = Assert.Single(read.ArgumentSources);
+        Assert.Equal("previous.sourceFile", argumentSource.Reference);
+        Assert.Equal("call_test_diagnose", argumentSource.ToolCallId);
     }
 
     [Fact]

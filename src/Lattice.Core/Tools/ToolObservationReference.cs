@@ -17,6 +17,8 @@ public static class ToolObservationReference
             ["status"] = "text",
             ["exitCode"] = "number",
             ["durationSeconds"] = "number",
+            ["sourceFile"] = "text",
+            ["truncated"] = "boolean",
         };
 
     public static bool TryGetType(string reference, out string type)
@@ -62,10 +64,27 @@ public static class ToolObservationReference
         }
 
         if (observation is null ||
+            (reference == "previous.sourceFile" &&
+             !string.Equals(observation.ToolId, "lattice_pi_test_diagnostics", StringComparison.Ordinal)) ||
             !TryGetType(reference, out var expectedType) ||
             !ToolObservationEvidenceParser.TryCreateStructured(observation, out var structured))
         {
             return false;
+        }
+
+        if (reference == "previous.sourceFile")
+        {
+            var statuses = structured.Properties
+                .Where(property => string.Equals(property.Name, "status", StringComparison.Ordinal))
+                .Take(2)
+                .ToArray();
+
+            if (statuses.Length != 1 ||
+                statuses[0].Kind != JsonValueKind.String ||
+                !string.Equals(statuses[0].TextValue, "diagnosed", StringComparison.Ordinal))
+            {
+                return false;
+            }
         }
 
         var propertyName = reference["previous.".Length..];
@@ -85,13 +104,43 @@ public static class ToolObservationReference
         {
             case "text" when property.Kind == JsonValueKind.String:
             case "word" when property.Kind == JsonValueKind.String:
+                if (property.TextValue is null ||
+                    (reference == "previous.sourceFile" &&
+                     !IsSafeWorkspaceRelativePath(property.TextValue)))
+                {
+                    return false;
+                }
+
                 value = property.TextValue;
-                return value is not null;
+                return true;
             case "number" when property.Kind == JsonValueKind.Number:
                 value = property.NumericValue;
                 return property.NumericValue.HasValue;
+            case "boolean" when property.Kind is JsonValueKind.True or JsonValueKind.False:
+                value = property.BooleanValue;
+                return property.BooleanValue.HasValue;
             default:
                 return false;
         }
+    }
+
+    private static bool IsSafeWorkspaceRelativePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) ||
+            path.Length > 4096 ||
+            path.StartsWith("/", StringComparison.Ordinal) ||
+            path.StartsWith("\\", StringComparison.Ordinal) ||
+            path.Contains(':') ||
+            path.Any(char.IsControl))
+        {
+            return false;
+        }
+
+        var segments = path.Split(
+            new[] { '/', '\\' },
+            StringSplitOptions.RemoveEmptyEntries);
+
+        return segments.Length > 0 &&
+            segments.All(segment => segment != "." && segment != "..");
     }
 }

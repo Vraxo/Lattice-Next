@@ -116,14 +116,21 @@ The result reports syntax and module-inspection status, discovered and unresolve
 
 The integration does not install dependencies or create an isolated runtime. For example, a generated Pygame program requires Pygame to be installed in the selected Python environment. Running generated code can read or modify any files available to your user account and can access the network; the confirmation is an explicit execution gate, not a sandbox.
 
+## Evidence-guided test inspection
+
+After a test command returns output, Lattice passes the immediately preceding `stdout`, `status`, `exitCode`, and `truncated` observations to `lattice_pi_test_diagnostics`. The tool proceeds only when the process failed with a non-zero exit code and its output was not truncated. The Pi extension parses one failing .NET test record and its stack trace, then returns a source path only when the path resolves to an existing file inside the current workspace. Multiple failures, missing locations, oversized output, and paths outside the workspace (including symlink escapes) do not produce a readable path. The next manifest step can pass that exact `sourceFile` to Pi's native `read` tool. Log contents are treated as data, never as commands or instructions.
+
+This is an inspection-only first step, not an autonomous repair loop. It does not edit files, rerun tests, install dependencies, or claim that a failure is fixed. Any future correction must use Pi's ordinary native edit/write permission flow, and a repair must be verified by a later test result.
+
 ## Integration test
 
-CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode against a real `Lattice.Server`. It covers four real-client workflows:
+CI installs the pinned Pi CLI package and runs `integrations/pi/rpc-integration.test.mjs` in RPC mode against a real `Lattice.Server`. It covers five real-client workflows:
 
 - `Write Pong in Python.` verifies the assistant tool call, explicit save confirmation, file creation, matching tool result, and final Lattice response.
 - `Run a Hello World program in Python and verify stdout equals "Hello, world!"` verifies separate save/run confirmations, Python syntax and module preflight, bounded execution, the explicitly requested stdout check, the structured process report, and Lattice's final response.
 - `Run a Hello World program in JavaScript.` verifies the same save/run loop using the JavaScript artifact, Node syntax/module checks, Node execution, and the returned process report.
 - `Run a Hello World program in Python and verify stdout equals "Goodbye!".` verifies that a normal process exit can still fail an explicit output criterion, and that the failed tool result returns through Pi to Lattice.
+- A simulated failing .NET test report passes through an approved shell call, the read-only diagnostics tool, and Pi's native workspace read; the test verifies the exact source file is selected from the current workspace and read without an edit.
 
 Before approving either run case, the RPC test client reads the saved file and approves execution only when it matches the expected one-line Hello World program for that language. The test client supplies the confirmations; this is not a human TUI interaction. The production runner still uses the user's permissions and is not sandboxed. The Python cases prove both sides of the explicit stdout check: a match passes, while a mismatch produces a failed tool result even though the interpreter exits normally. The overall application goal remains unverified in either case. These tests prove the specific Hello World cases, not that arbitrary generated applications behave correctly.
 
@@ -132,6 +139,6 @@ Before approving either run case, the RPC test client reads the saved file and a
 - Supported phrases are currently bounded to `write/create/generate/build/make {subject} in python|javascript` or `run {subject} in python|javascript`.
 - The embedded sequence-generation route supplies both Python and JavaScript artifacts. Other languages are not advertised by these tools.
 - The underlying Lattice runtime must have enough structured knowledge to generate the requested program.
-- Files are saved in the workspace root only. Custom paths, editing existing files, dependency installation, automated test discovery, and repair loops are not implemented by this integration.
-- Python syntax checks use the AST; JavaScript uses `node --check`. Module inspection is best-effort static analysis and does not prove that every dependency is available at runtime. The process-outcome classifier evaluates process evidence only; none of these checks can see application windows, interact with a GUI, verify requested behavior, install dependencies, or repair generated code.
+- Files are saved in the workspace root only. Custom paths, editing existing files, dependency installation, automated test discovery, and autonomous repair are not implemented by this integration.
+- Python syntax checks use the AST; JavaScript uses `node --check`. Module inspection is best-effort static analysis and does not prove that every dependency is available at runtime. The process-outcome classifier evaluates process evidence only; none of these checks can see application windows, interact with a GUI, verify requested behavior, install dependencies, or repair generated code. The new .NET diagnostics bridge locates one source file for one failing test and reads it; it does not propose or apply a fix or rerun tests.
 - CI verifies live Pi RPC generation/save and Python/JavaScript generate/save/run/observe round trips. Interactive TUI behavior and general application-behavior verification remain unverified. Do not treat these tests as evidence that generated programs are sandboxed or that arbitrary applications are correct.

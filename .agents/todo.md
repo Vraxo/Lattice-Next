@@ -197,3 +197,25 @@ Allow one manifest-declared tool result to drive a follow-up call to a different
 - [x] Document the bounded cross-tool behavior and its numeric-only limitation.
 
 **Result:** Merged in [PR #701](https://github.com/Vraxo/Lattice-Next/pull/701). A unit-converter result can now feed a calculator continuation through the generic resolver; no tool-specific route is added. Chains remain limited to eight steps, require unique manifest matches, and pass only numeric observations through `$previous`. Release build, full .NET/Python tests, and live Pi RPC CI passed in [run 47494220322](https://github.com/Vraxo/Lattice-Next/actions/runs/47494220322).
+
+---
+
+## 10. Follow failing .NET test evidence to a source inspection
+
+### Goal
+
+Make one failed test result useful for the next safe inspection step. The workflow may identify and read a source file from the immediately preceding test output, but it must not treat log text as instructions, guess among multiple failures, modify files automatically, or claim a repair before tests pass.
+
+- [x] Add a bounded, read-only Pi diagnostic tool for the existing .NET test output format.
+- [x] Identify a source location only when exactly one failing test and one in-workspace stack-trace location can be established.
+- [x] Reject oversized output, ambiguous failures, missing source locations, and paths that resolve outside the current workspace, including symlink escapes.
+- [x] Feed the diagnostic tool the immediately preceding command's typed `$previous.stdout`, `$previous.status`, `$previous.exitCode`, and `$previous.truncated` observations; reject success, zero-exit, or truncated results.
+- [x] Feed the resulting `sourceFile` only into Pi's native workspace read operation through the typed `$previous.sourceFile` reference.
+- [x] Verify the run → diagnose → read chain across three manifests in Core tests and a live Pi RPC test; verify the shell command still requires its own one-time confirmation.
+- [ ] Let Lattice propose a targeted edit from the inspected source, using only Pi's existing native edit/write permission flow.
+- [ ] Re-run the relevant test command after an approved edit and report a repair only when the rerun provides supporting evidence.
+
+**Section exit:** A single unambiguous failing test can guide a read-only source inspection through the generic cross-tool chain. No correction is applied or reported as successful by this section.
+
+**Result:** Implementation and CI verification pending.
+

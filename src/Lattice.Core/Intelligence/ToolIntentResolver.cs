@@ -49,8 +49,8 @@ public sealed class ToolIntentResolver
             "chain-validation",
             "1");
         var structuredValidationObservation = new Lattice.Core.Tools.ToolObservation(
-            "chain-validation",
-            """{"stdout":"validation","stderr":"","output":"validation","status":"completed","exitCode":0,"durationSeconds":1}""");
+            "lattice_pi_test_diagnostics",
+            """{"stdout":"validation","stderr":"","output":"validation","status":"diagnosed","exitCode":0,"durationSeconds":1,"sourceFile":"validation.cs","truncated":false}""");
 
         foreach (var segment in segments.Skip(1))
         {
