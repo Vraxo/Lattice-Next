@@ -2,7 +2,7 @@
   "protocolVersion": 1,
   "id": "lattice_pi_test_diagnostics",
   "name": "Pi Test Failure Diagnostics",
-  "description": "Parse one failing .NET test report and locate its source file inside the current Pi workspace. This tool inspects bounded output only; it does not execute commands or change files.",
+  "description": "Parse bounded .NET test output only when the immediately preceding process failed with a non-zero exit and complete output. Locate one source file inside the current Pi workspace; never execute commands or change files.",
   "command": "python",
   "arguments": [
     "main.py"
@@ -28,7 +28,7 @@
     },
     {
       "name": "truncated",
-      "description": "Whether the immediately preceding command output was truncated.",
+      "description": "Whether the immediately preceding command output was truncated; truncated output is not diagnosed.",
       "type": "boolean",
       "required": true
     }
