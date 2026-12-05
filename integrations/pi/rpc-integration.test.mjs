@@ -591,6 +591,7 @@ test(
       assert.equal(typeof successReport.durationSecondsText, "string");
       assert.notEqual(successReport.durationSecondsText, "");
       assert.match(successReport.output, /Lattice_shell_bridge_ok/);
+      assert.match(successReport.stdout, /Lattice_shell_bridge_ok/);
       assert.equal(successReport.truncated, false);
       assert.equal(successReport.fullOutputAvailable, false);
 
