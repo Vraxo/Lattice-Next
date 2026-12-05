@@ -18,6 +18,7 @@ public static class ToolObservationReference
             ["exitCode"] = "number",
             ["durationSeconds"] = "number",
             ["sourceFile"] = "text",
+            ["truncated"] = "boolean",
         };
 
     public static bool TryGetType(string reference, out string type)
@@ -115,6 +116,9 @@ public static class ToolObservationReference
             case "number" when property.Kind == JsonValueKind.Number:
                 value = property.NumericValue;
                 return property.NumericValue.HasValue;
+            case "boolean" when property.Kind is JsonValueKind.True or JsonValueKind.False:
+                value = property.BooleanValue;
+                return property.BooleanValue.HasValue;
             default:
                 return false;
         }
