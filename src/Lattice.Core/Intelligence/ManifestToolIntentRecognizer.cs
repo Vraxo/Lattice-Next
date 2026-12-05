@@ -66,7 +66,7 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
                 .ToArray();
 
             if (matches.Length != 1 ||
-                !matches[0].Definition.Arguments.Values.Any(binding => binding.Reference == "previous"))
+                !matches[0].Definition.Arguments.Values.Any(binding => (binding.Reference == "previous" || binding.Reference.StartsWith("previous.", StringComparison.Ordinal)))
             {
                 return false;
             }
@@ -127,9 +127,10 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
                 continue;
             }
 
-            if (binding.Reference == "previous")
+            if (binding.Reference == "previous" ||
+                binding.Reference.StartsWith("previous.", StringComparison.Ordinal))
             {
-                if (!TryGetPreviousNumber(previous, out var previousValue))
+                if (!ToolObservationReference.TryResolve(previous, binding.Reference, out var previousValue))
                 {
                     return false;
                 }
@@ -460,20 +461,6 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
         return result is not null;
     }
 
-    private static bool TryGetPreviousNumber(
-        ToolObservation? observation,
-        out decimal value)
-    {
-        value = 0;
-
-        if (!ToolObservationEvidenceParser.TryCreateNumeric(observation, out var evidence))
-        {
-            return false;
-        }
-
-        value = evidence.NumericValue;
-        return true;
-    }
 
     private static string FormatResponse(
         ToolIntentDefinition definition,
