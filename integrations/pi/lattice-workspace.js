@@ -934,7 +934,13 @@ async function registerPiRepairProposalTool(pi) {
         ) {
           report.status = "verified";
           report.reason = "The exact edit was read back successfully and the approved .NET test target passed.";
-        } else if (report.truncated || report.exitCode === null) {
+        } else if (
+          report.truncated ||
+          report.exitCode === null ||
+          (report.testStatus === "completed" &&
+            report.exitCode === 0 &&
+            !/\\bpassed\\b/i.test(report.output))
+        ) {
           report.status = "verification-incomplete";
           report.reason = "The edit was applied, but the test result was incomplete and cannot verify the repair.";
         } else {
