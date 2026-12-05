@@ -66,7 +66,9 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
                 .ToArray();
 
             if (matches.Length != 1 ||
-                !matches[0].Definition.Arguments.Values.Any(binding => (binding.Reference == "previous" || binding.Reference.StartsWith("previous.", StringComparison.Ordinal)))
+                !matches[0].Definition.Arguments.Values.Any(binding =>
+                    binding.Reference is { } reference &&
+                    (reference == "previous" || reference.StartsWith("previous.", StringComparison.Ordinal))))
             {
                 return false;
             }
