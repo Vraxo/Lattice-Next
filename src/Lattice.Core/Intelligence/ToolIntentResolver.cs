@@ -24,18 +24,16 @@ public sealed class ToolIntentResolver
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var direct = ResolveSingle(input, latestObservation);
-
-        if (direct.Status != ToolIntentResolutionStatus.NotRecognized)
-        {
-            return direct;
-        }
-
         var segments = ChainSeparator.Split(input.Trim());
 
-        if (segments.Length <= 1 || segments.Length > MaximumChainLength)
+        if (segments.Length <= 1)
         {
-            return direct;
+            return ResolveSingle(input, latestObservation);
+        }
+
+        if (segments.Length > MaximumChainLength)
+        {
+            return new ToolIntentResolution(ToolIntentResolutionStatus.NotRecognized, null);
         }
 
         var first = ResolveSingle(segments[0], latestObservation);
