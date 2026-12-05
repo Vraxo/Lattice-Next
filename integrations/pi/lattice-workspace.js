@@ -647,8 +647,7 @@ function isSafeWorkspaceRelativePath(value) {
     value.startsWith("/") ||
     value.startsWith("\\\\") ||
     value.includes(":") ||
-    value.includes("\\0") ||
-    /[\\u0000-\\u001f]/.test(value) ||
+    /[\u0000-\u001f]/.test(value) ||
     value.split(/[\\/]/).some(segment => segment === "" || segment === "." || segment === "..")
   ) {
     return false;
@@ -693,7 +692,7 @@ function parseRepairProposal(value) {
     parsed.reason.length > 500 ||
     typeof parsed.testTarget !== "string" ||
     !isSafeWorkspaceRelativePath(parsed.testTarget) ||
-    !/\\.(?:csproj|slnx)$/i.test(parsed.testTarget)
+    !/\.(?:csproj|slnx)$/i.test(parsed.testTarget)
   ) {
     throw new Error("The repair proposal contains an invalid patch, reason, or .NET test target.");
   }
