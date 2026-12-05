@@ -1668,7 +1668,7 @@ test(
         }
       }
 
-      const command = 'dotnet test "Repair.Tests.csproj" --configuration Release --verbosity quiet';
+      const command = 'dotnet test --project "Repair.Tests.csproj" --configuration Release --verbosity quiet';
       const shellManifestPath = join(toolsDirectory, "pi-shell", "tool.json");
       const shellManifest = JSON.parse(await readFile(shellManifestPath, "utf8"));
       shellManifest.intents.unshift({
@@ -1718,6 +1718,11 @@ test(
       const { workspace, piRpc, getServerOutput } = host;
       await mkdir(join(workspace, "src"), { recursive: true });
       await writeFile(
+        join(workspace, "global.json"),
+        JSON.stringify({ test: { runner: "Microsoft.Testing.Platform" } }, null, 2) + "\\n",
+        "utf8",
+      );
+      await writeFile(
         join(workspace, "Repair.Tests.csproj"),
         [
           '<Project Sdk="Microsoft.NET.Sdk">',
@@ -1727,7 +1732,6 @@ test(
           "    <ImplicitUsings>enable</ImplicitUsings>",
           "    <Nullable>enable</Nullable>",
           "    <IsTestProject>true</IsTestProject>",
-          "    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>",
           "    <IsPackable>false</IsPackable>",
           "  </PropertyGroup>",
           "  <ItemGroup>",
