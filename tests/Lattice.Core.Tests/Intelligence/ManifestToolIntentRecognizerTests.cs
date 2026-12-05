@@ -448,11 +448,12 @@ public sealed class ManifestToolIntentRecognizerTests
     [Fact]
     public void Continues_across_tools_using_a_typed_string_field_from_the_previous_result()
     {
+        using var commandValue = JsonDocument.Parse("\"dotnet test\"");
         var sourceDefinition = new ToolIntentDefinition(
-            "run {command:text}",
+            "run the test suite",
             ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
                 "command",
-                new ToolIntentBinding("command", null)),
+                new ToolIntentBinding(null, commandValue.RootElement.Clone())),
             "Ran: {result}");
         var source = new ToolDescriptor(
             "process-runner",
@@ -477,7 +478,7 @@ public sealed class ManifestToolIntentRecognizerTests
             Intents: ImmutableArray.Create(nextDefinition));
 
         var resolver = CreateResolver([source, next]);
-        var resolution = resolver.Resolve("Run dotnet test, then summarize the test output.");
+        var resolution = resolver.Resolve("Run the test suite, then summarize the test output.");
 
         Assert.True(resolution.IsResolved);
         Assert.Equal("process-runner", resolution.Intent!.ToolId);
