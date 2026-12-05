@@ -9,8 +9,8 @@ import {
   runGeneratedProgram,
 } from "./process-runner.mjs";
 import { diagnoseDotnetTestFailure } from "./test-diagnostics.mjs";
-import { open, unlink } from "node:fs/promises";
-import { basename, dirname, resolve } from "node:path";
+import { open, realpath, unlink } from "node:fs/promises";
+import { basename, dirname, relative, resolve, sep } from "node:path";
 
 const DEFAULT_SERVER_URL = "http://127.0.0.1:5000";
 const MAX_SOURCE_BYTES = 1024 * 1024;
@@ -582,7 +582,30 @@ function registerPiTestDiagnosticsTool(pi) {
           throw new Error("Pi did not provide a current workspace directory.");
         }
 
-        const report = diagnoseDotnetTestFailure(params.output, resolve(ctx.cwd));
+        const workspacePath = await realpath(resolve(ctx.cwd));
+        const report = diagnoseDotnetTestFailure(params.output, workspacePath);
+
+        if (report.status === "diagnosed" && report.sourceFile !== null) {
+          try {
+            const sourcePath = await realpath(resolve(workspacePath, report.sourceFile));
+            const sourceRelativePath = relative(workspacePath, sourcePath);
+
+            if (
+              sourceRelativePath.length === 0 ||
+              sourceRelativePath === ".." ||
+              sourceRelativePath.startsWith(".." + sep)
+            ) {
+              throw new Error("The resolved source path is outside the workspace.");
+            }
+
+            report.sourceFile = sourceRelativePath.split(sep).join("/");
+          } catch {
+            report.status = "source-not-found";
+            report.sourceFile = null;
+            report.sourceLine = null;
+          }
+        }
+
         return {
           content: [{ type: "text", text: JSON.stringify(report) }],
           details: report,
