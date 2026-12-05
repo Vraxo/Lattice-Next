@@ -301,8 +301,8 @@ internal static class StdioToolManifestParser
                         {
                             var reference = text[1..];
     
-                            var referenceType = reference == "previous"
-                                ? "number"
+                            var referenceType = ToolObservationReference.TryGetType(reference, out var previousType)
+                                ? previousType
                                 : slots.TryGetValue(reference, out var slotType)
                                     ? slotType
                                     : null;
