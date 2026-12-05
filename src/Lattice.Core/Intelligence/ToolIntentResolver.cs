@@ -54,15 +54,19 @@ public sealed class ToolIntentResolver
 
         foreach (var segment in segments.Skip(1))
         {
-            var withoutPrevious = ResolveSingle(segment);
             var withNumericPrevious = ResolveSingle(segment, numericValidationObservation);
             var withStructuredPrevious = ResolveSingle(segment, structuredValidationObservation);
 
-            // A continuation must consume an explicitly supported field from the previous observation. Legacy
-            // numeric references consume scalar results; typed references consume structured result fields.
-            // Requiring failure without either form prevents unrelated commands from being chained together.
-            if (withoutPrevious.Status != ToolIntentResolutionStatus.NotRecognized ||
-                (!withNumericPrevious.IsResolved && !withStructuredPrevious.IsResolved))
+            // A continuation must bind at least one argument to an explicitly supported previous-result
+            // reference. Checking the resulting bindings is more reliable than requiring the same phrase to
+            // become unrecognized without a placeholder observation.
+            var consumesPrevious =
+                (withNumericPrevious.IsResolved &&
+                 withNumericPrevious.Intent is { ArgumentSources.Length: > 0 }) ||
+                (withStructuredPrevious.IsResolved &&
+                 withStructuredPrevious.Intent is { ArgumentSources.Length: > 0 });
+
+            if (!consumesPrevious)
             {
                 return direct;
             }
