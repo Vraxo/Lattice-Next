@@ -7,7 +7,7 @@ public sealed class ToolIntentResolver
     private const int MaximumChainLength = 8;
 
     private static readonly Regex ChainSeparator = new(
-        @"\\s*,?\\s+then\\s+",
+        @"\s*,?\s+then\s+",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private readonly IReadOnlyList<IToolIntentRecognizer> recognizers;
