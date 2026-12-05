@@ -65,7 +65,8 @@ public static class ToolObservationReference
 
         if (observation is null ||
             (reference == "previous.sourceFile" &&
-             !string.Equals(observation.ToolId, "lattice_pi_test_diagnostics", StringComparison.Ordinal)) ||
+             !string.Equals(observation.ToolId, "lattice_pi_test_diagnostics", StringComparison.Ordinal) &&
+             !string.Equals(observation.ToolId, "lattice_pi_workspace", StringComparison.Ordinal)) ||
             !TryGetType(reference, out var expectedType) ||
             !ToolObservationEvidenceParser.TryCreateStructured(observation, out var structured))
         {
