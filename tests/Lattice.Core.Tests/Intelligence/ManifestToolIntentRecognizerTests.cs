@@ -491,12 +491,12 @@ public sealed class ManifestToolIntentRecognizerTests
 
         Assert.NotNull(continuation);
         Assert.Equal("summarizer", continuation!.ToolId);
-        var source = Assert.Single(continuation.ArgumentSources);
-        Assert.Equal("request", source.ArgumentName);
-        Assert.Equal("previous.stdout", source.Reference);
-        Assert.Equal("process-runner", source.ToolId);
-        Assert.Equal("call_test_1", source.ToolCallId);
-        Assert.Equal("run_process", source.FunctionName);
+        var argumentSource = Assert.Single(continuation.ArgumentSources);
+        Assert.Equal("request", argumentSource.ArgumentName);
+        Assert.Equal("previous.stdout", argumentSource.Reference);
+        Assert.Equal("process-runner", argumentSource.ToolId);
+        Assert.Equal("call_test_1", argumentSource.ToolCallId);
+        Assert.Equal("run_process", argumentSource.FunctionName);
         using var arguments = JsonDocument.Parse(continuation.ArgumentsJson);
         Assert.Equal("3 tests passed", arguments.RootElement.GetProperty("request").GetString());
     }
