@@ -24,23 +24,25 @@ public sealed class ToolIntentResolver
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var segments = ChainSeparator.Split(input.Trim());
+        var direct = ResolveSingle(input, latestObservation);
 
-        if (segments.Length <= 1)
+        if (direct.IsResolved)
         {
-            return ResolveSingle(input, latestObservation);
+            return direct;
         }
 
-        if (segments.Length > MaximumChainLength)
+        var segments = ChainSeparator.Split(input.Trim());
+
+        if (segments.Length <= 1 || segments.Length > MaximumChainLength)
         {
-            return new ToolIntentResolution(ToolIntentResolutionStatus.NotRecognized, null);
+            return direct;
         }
 
         var first = ResolveSingle(segments[0], latestObservation);
 
         if (!first.IsResolved || first.Intent is null)
         {
-            return new ToolIntentResolution(ToolIntentResolutionStatus.NotRecognized, null);
+            return direct;
         }
 
         var numericValidationObservation = new Lattice.Core.Tools.ToolObservation(
@@ -62,7 +64,7 @@ public sealed class ToolIntentResolver
             if (withoutPrevious.Status != ToolIntentResolutionStatus.NotRecognized ||
                 (!withNumericPrevious.IsResolved && !withStructuredPrevious.IsResolved))
             {
-                return new ToolIntentResolution(ToolIntentResolutionStatus.NotRecognized, null);
+                return direct;
             }
         }
 
