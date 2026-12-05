@@ -35,6 +35,9 @@ tools/
   pi-test-diagnostics/
     tool.json
     main.py
+  pi-repair/
+    tool.json
+    main.py
   pi-shell/
     tool.json
     main.py
