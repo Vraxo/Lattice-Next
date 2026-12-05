@@ -67,6 +67,78 @@ public sealed class ToolObservationSemanticBindingTests
     }
 
     [Fact]
+    public void Binds_shell_diagnostics_without_losing_call_provenance_when_output_is_large()
+    {
+        var descriptor = new ToolDescriptor(
+            "lattice_pi_shell",
+            "Pi Shell",
+            "Runs an approved shell command.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "status",
+                    "pi-shell-command",
+                    "execution-status",
+                    ToolObservationValueType.String),
+                new ToolObservationBinding(
+                    "exitCodeText",
+                    "pi-shell-command",
+                    "exit-code",
+                    ToolObservationValueType.String),
+                new ToolObservationBinding(
+                    "truncated",
+                    "pi-shell-command",
+                    "output-truncated",
+                    ToolObservationValueType.Boolean)
+            ]);
+        var observation = new ToolObservation(
+            "lattice_pi_shell",
+            JsonSerializer.Serialize(new
+            {
+                shell = "bash",
+                status = "failed",
+                exitCode = 7,
+                exitCodeText = "7",
+                durationSeconds = 0.12,
+                durationSecondsText = "0.12",
+                output = new string('x', 4_096),
+                truncated = false,
+                fullOutputAvailable = false
+            }),
+            "call_shell_7",
+            "lattice_pi_shell");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            observation,
+            descriptor,
+            out var evidence));
+
+        Assert.Collection(
+            evidence,
+            status =>
+            {
+                Assert.Equal("execution-status", status.AttributeName);
+                Assert.Equal("failed", status.Value);
+                Assert.Equal("lattice_pi_shell", status.ToolId);
+                Assert.Equal("call_shell_7", status.ToolCallId);
+                Assert.Equal("call_shell_7", status.Source.SourceId);
+            },
+            exitCode =>
+            {
+                Assert.Equal("exit-code", exitCode.AttributeName);
+                Assert.Equal("7", exitCode.Value);
+                Assert.Equal("call_shell_7", exitCode.ToolCallId);
+            },
+            truncated =>
+            {
+                Assert.Equal("output-truncated", truncated.AttributeName);
+                Assert.Equal(false, truncated.Value);
+                Assert.Equal("call_shell_7", truncated.ToolCallId);
+            });
+    }
+
+    [Fact]
     public void Rejects_a_bound_property_with_the_wrong_json_type()
     {
         var descriptor = CreateDescriptor(ToolObservationValueType.Number);
