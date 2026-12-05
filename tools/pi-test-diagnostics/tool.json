@@ -13,6 +13,24 @@
       "description": "The standard output from the immediately preceding test command.",
       "type": "string",
       "required": true
+    },
+    {
+      "name": "status",
+      "description": "The immediately preceding process status; diagnostics only proceeds for failed commands.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "exitCode",
+      "description": "The immediately preceding process exit code; diagnostics only proceeds for a non-zero code.",
+      "type": "number",
+      "required": true
+    },
+    {
+      "name": "truncated",
+      "description": "Whether the immediately preceding command output was truncated.",
+      "type": "boolean",
+      "required": true
     }
   ],
   "permissions": [],
@@ -21,7 +39,10 @@
     {
       "pattern": "diagnose test failure {hint:word}",
       "arguments": {
-        "output": "$previous.stdout"
+        "output": "$previous.stdout",
+        "status": "$previous.status",
+        "exitCode": "$previous.exitCode",
+        "truncated": "$previous.truncated"
       },
       "response": "Test failure diagnostics: {result}",
       "responseCases": [
