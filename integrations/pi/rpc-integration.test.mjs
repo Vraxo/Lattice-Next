@@ -653,7 +653,7 @@ test(
         "utf8",
       );
 
-      async function submitAndGetToolResult(prompt, expectedOperation) {
+      async function submitAndGetToolResult(prompt, expectedOperation, expectedFailure = false) {
         const before = await piRpc.command("get_messages");
         const previousMessages = before.data?.messages;
         assert.ok(Array.isArray(previousMessages), "Pi did not return the messages before the workspace request.");
@@ -697,7 +697,7 @@ test(
           message => message.role === "toolResult" && message.toolCallId === toolCall.id,
         );
         assert.ok(toolResult, "Pi did not record the nested native tool result.");
-        assert.equal(toolResult.isError, false, getPiMessageText(toolResult));
+        assert.equal(toolResult.isError, expectedFailure, getPiMessageText(toolResult));
 
         return { toolCall, toolResult, messages };
       }
@@ -745,6 +745,16 @@ test(
       assert.equal(write.toolCall.arguments.path, "NOTES.txt");
       assert.equal(write.toolCall.arguments.content, "hello from Lattice");
       assert.equal(await readFile(join(workspace, "NOTES.txt"), "utf8"), "hello from Lattice");
+
+      const missingRead = await submitAndGetToolResult(
+        "read file missing.txt",
+        "read",
+        true,
+      );
+      assert.match(getPiMessageText(missingRead.toolResult), /"status":"failed"/);
+      const finalAssistant = missingRead.messages.findLast(message => message.role === "assistant");
+      assert.ok(finalAssistant, "Lattice did not return a final response for the failed workspace operation.");
+      assert.match(getPiMessageText(finalAssistant), /workspace operation failed/i);
 
       assert.equal(piRpc.confirmations.length, 0);
       console.log(
