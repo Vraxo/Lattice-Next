@@ -14,7 +14,7 @@ public static class ToolObservationReference
             ["stdout"] = "text",
             ["stderr"] = "text",
             ["output"] = "text",
-            ["status"] = "word",
+            ["status"] = "text",
             ["exitCode"] = "number",
             ["durationSeconds"] = "number",
         };
