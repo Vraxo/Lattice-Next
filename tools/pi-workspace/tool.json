@@ -63,7 +63,21 @@
         "operation": "read",
         "path": "$path"
       },
-      "response": "Pi's read tool returned: {result}"
+      "response": "Pi's read tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "show file {path:text}",
@@ -71,7 +85,21 @@
         "operation": "read",
         "path": "$path"
       },
-      "response": "Pi's read tool returned: {result}"
+      "response": "Pi's read tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "list files in {path:text}",
@@ -79,7 +107,21 @@
         "operation": "list",
         "path": "$path"
       },
-      "response": "Pi's directory listing returned: {result}"
+      "response": "Pi's directory listing returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "list directory {path:text}",
@@ -87,7 +129,21 @@
         "operation": "list",
         "path": "$path"
       },
-      "response": "Pi's directory listing returned: {result}"
+      "response": "Pi's directory listing returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "write file {path:text} with content {content:text}",
@@ -96,7 +152,21 @@
         "path": "$path",
         "content": "$content"
       },
-      "response": "Pi's write tool returned: {result}"
+      "response": "Pi's write tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "create file {path:text} with content {content:text}",
@@ -105,7 +175,21 @@
         "path": "$path",
         "content": "$content"
       },
-      "response": "Pi's write tool returned: {result}"
+      "response": "Pi's write tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "edit file {path:text} replacing {oldText:text} with {newText:text}",
@@ -115,7 +199,21 @@
         "oldText": "$oldText",
         "newText": "$newText"
       },
-      "response": "Pi's edit tool returned: {result}"
+      "response": "Pi's edit tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "replace {oldText:text} with {newText:text} in {path:text}",
@@ -125,7 +223,21 @@
         "oldText": "$oldText",
         "newText": "$newText"
       },
-      "response": "Pi's edit tool returned: {result}"
+      "response": "Pi's edit tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "find files matching {pattern:text} in {path:text}",
@@ -134,7 +246,21 @@
         "pattern": "$pattern",
         "path": "$path"
       },
-      "response": "Pi's find tool returned: {result}"
+      "response": "Pi's find tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "search for {pattern:text} in {path:text}",
@@ -143,7 +269,21 @@
         "pattern": "$pattern",
         "path": "$path"
       },
-      "response": "Pi's grep tool returned: {result}"
+      "response": "Pi's grep tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "search code for {pattern:text} in {path:text}",
@@ -152,7 +292,21 @@
         "pattern": "$pattern",
         "path": "$path"
       },
-      "response": "Pi's grep tool returned: {result}"
+      "response": "Pi's grep tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     },
     {
       "pattern": "search files for {pattern:text} in {path:text}",
@@ -161,7 +315,21 @@
         "pattern": "$pattern",
         "path": "$path"
       },
-      "response": "Pi's grep tool returned: {result}"
+      "response": "Pi's grep tool returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi's native workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
     }
   ]
 }
