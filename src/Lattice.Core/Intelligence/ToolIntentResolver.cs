@@ -47,14 +47,14 @@ public sealed class ToolIntentResolver
 
         var validationObservation = new Lattice.Core.Tools.ToolObservation(
             "chain-validation",
-            "0");
+            """{"stdout":"","stderr":"","output":"","status":"completed","exitCode":0,"durationSeconds":0}""");
 
         foreach (var segment in segments.Skip(1))
         {
             var withoutPrevious = ResolveSingle(segment);
             var withPrevious = ResolveSingle(segment, validationObservation);
 
-            // A continuation must consume the previous numeric observation. Requiring
+            // A continuation must consume an explicitly supported field from the previous observation. Requiring
             // failure without it prevents unrelated commands from being chained together.
             if (withoutPrevious.Status != ToolIntentResolutionStatus.NotRecognized ||
                 !withPrevious.IsResolved)
