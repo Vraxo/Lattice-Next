@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import {
   mkdtemp,
   mkdir,
+  copyFile,
   readFile,
   readdir,
   rm,
@@ -341,7 +342,11 @@ class PiRpcProcess {
 
 
 
-async function startPiRpcHost(toolName, confirmationHandler) {
+async function startPiRpcHost(
+  toolName,
+  confirmationHandler,
+  toolsDirectory = join(REPOSITORY_ROOT, "tools"),
+) {
   const temporaryRoot = await mkdtemp(join(tmpdir(), "lattice-pi-run-rpc-"));
   const homeDirectory = join(temporaryRoot, "home");
   const workspace = join(temporaryRoot, "workspace");
@@ -397,7 +402,7 @@ async function startPiRpcHost(toolName, confirmationHandler) {
   let cleaned = false;
   const serverEnvironment = { ...process.env, ASPNETCORE_URLS: serverUrl };
   delete serverEnvironment.LATTICE_SERVER_API_KEY;
-  serverEnvironment.LATTICE_TOOLS_DIR = join(REPOSITORY_ROOT, "tools");
+  serverEnvironment.LATTICE_TOOLS_DIR = toolsDirectory;
 
   const server = spawn(
     "dotnet",
@@ -1440,6 +1445,177 @@ test(
       );
     } finally {
       await host.cleanup();
+    }
+  },
+);
+
+
+test(
+  "real Pi RPC mode follows failing test evidence to a workspace source read",
+  { timeout: 180_000, skip: process.platform === "win32" },
+  async () => {
+    const toolsDirectory = await mkdtemp(join(tmpdir(), "lattice-pi-diagnostics-tools-"));
+    let host = null;
+
+    try {
+      for (const toolDirectory of ["pi-shell", "pi-workspace", "pi-test-diagnostics"]) {
+        const targetDirectory = join(toolsDirectory, toolDirectory);
+        await mkdir(targetDirectory, { recursive: true });
+        await copyFile(
+          join(REPOSITORY_ROOT, "tools", toolDirectory, "tool.json"),
+          join(targetDirectory, "tool.json"),
+        );
+      }
+
+      await writeFile(
+        join(toolsDirectory, "pi-test-diagnostics", "main.py"),
+        "# Client-only capability; Pi executes its registered extension tool.\n",
+        "utf8",
+      );
+
+      const shellManifestPath = join(toolsDirectory, "pi-shell", "tool.json");
+      const shellManifest = JSON.parse(await readFile(shellManifestPath, "utf8"));
+      const command = [
+        "printf '%s\\n'",
+        "'failed Sample.Tests.RepairTests.Detects_invalid_state (1ms)'",
+        "'   at Sample.Tests.RepairTests.Detects_invalid_state() in src/FailureTarget.cs:line 5'",
+        "exit 1",
+      ].join(" ; ");
+      shellManifest.intents.unshift({
+        pattern: "run {target:word} tests",
+        arguments: {
+          shell: "bash",
+          command,
+          timeoutSeconds: 120,
+        },
+        response: "Test command result: {result}",
+      });
+      await writeFile(shellManifestPath, JSON.stringify(shellManifest, null, 2) + "\n", "utf8");
+
+      const confirmations = [];
+      host = await startPiRpcHost(
+        ["bash", "read", SHELL_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL].join(","),
+        async (request) => {
+          assert.equal(request.title, SHELL_CONFIRMATION);
+          confirmations.push(request);
+          assert.match(request.message, /Shell: bash/);
+          assert.match(request.message, /Working directory:/);
+          assert.match(request.message, /Timeout: 120 seconds/);
+          assert.ok(request.message.includes(command), "Approval did not show the exact test command.");
+          assert.match(request.message, /not sandboxed/i);
+          return true;
+        },
+        toolsDirectory,
+      );
+
+      const { workspace, piRpc, getServerOutput } = host;
+      await mkdir(join(workspace, "src"), { recursive: true });
+      await writeFile(
+        join(workspace, "src", "FailureTarget.cs"),
+        [
+          "namespace Sample;",
+          "",
+          "public static class FailureTarget",
+          "{",
+          '    public const string EvidenceMarker = "source-inspection-confirmed";',
+          "}",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+
+      const before = await piRpc.command("get_messages");
+      const previousMessages = before.data?.messages;
+      assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the diagnostic workflow.");
+      const messageStart = previousMessages.length;
+      const recordStart = piRpc.records.length;
+      const settled = piRpc.waitForRecord(
+        (record) =>
+          record.type === "agent_settled" &&
+          piRpc.records.indexOf(record) >= recordStart,
+        PI_RUN_TIMEOUT_MS,
+      );
+
+      await piRpc.command("prompt", {
+        message:
+          "Run failing tests, then diagnose test failure now, then read diagnosed source file now.",
+      });
+      await settled;
+
+      if (piRpc.protocolError !== null) {
+        throw piRpc.protocolError;
+      }
+
+      const response = await piRpc.command("get_messages");
+      const messages = response.data?.messages;
+      assert.ok(Array.isArray(messages), "Pi did not return the evidence-guided workflow messages.");
+      const newMessages = messages.slice(messageStart);
+      const toolCalls = newMessages
+        .filter((message) => message.role === "assistant" && Array.isArray(message.content))
+        .flatMap((message) => message.content.filter((part) => part.type === "toolCall"));
+
+      assert.deepEqual(
+        toolCalls.map((call) => call.name),
+        [SHELL_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL],
+        "The failure evidence should drive exactly the approved test, diagnostic, and source-read steps.",
+      );
+
+      const findResult = (call) => {
+        const result = newMessages.find(
+          (message) => message.role === "toolResult" && message.toolCallId === call.id,
+        );
+        assert.ok(result, "Pi did not record the result for " + call.name + ".");
+        return result;
+      };
+
+      const shellCall = toolCalls[0];
+      assert.equal(shellCall.arguments.command, command);
+      const shellResult = findResult(shellCall);
+      assert.equal(shellResult.isError, true);
+      const shellReport = JSON.parse(getPiMessageText(shellResult));
+      assert.equal(shellReport.status, "failed");
+      assert.equal(shellReport.exitCode, 1);
+      assert.match(shellReport.stdout, /Detects_invalid_state/);
+
+      const diagnosticsCall = toolCalls[1];
+      const diagnosticsResult = findResult(diagnosticsCall);
+      assert.equal(diagnosticsResult.isError, false);
+      const diagnosticsReport = JSON.parse(getPiMessageText(diagnosticsResult));
+      assert.equal(diagnosticsReport.status, "diagnosed");
+      assert.equal(diagnosticsReport.failedTest, "Sample.Tests.RepairTests.Detects_invalid_state");
+      assert.equal(diagnosticsReport.sourceFile, "src/FailureTarget.cs");
+      assert.equal(diagnosticsReport.sourceLine, 5);
+      assert.equal(diagnosticsCall.arguments.output, shellReport.stdout);
+
+      const workspaceCall = toolCalls[2];
+      assert.equal(workspaceCall.arguments.operation, "read");
+      assert.equal(workspaceCall.arguments.path, "src/FailureTarget.cs");
+      const workspaceResult = findResult(workspaceCall);
+      assert.equal(workspaceResult.isError, false);
+      const workspaceReport = JSON.parse(getPiMessageText(workspaceResult));
+      assert.equal(workspaceReport.status, "completed");
+      assert.match(workspaceReport.output, /source-inspection-confirmed/);
+
+      assert.equal(confirmations.length, 1, "Only the shell command should require a fresh execution approval.");
+      assert.equal(confirmations[0].title, SHELL_CONFIRMATION);
+
+      console.log(
+        "Pi RPC evidence-guided inspection passed: a failed approved test command produced one " +
+        "workspace-bounded source location, which was read through Pi's native file tool.",
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        message +
+          "\n\nPi stderr:\n" + (host?.piRpc?.stderr ?? "") +
+          "\n\nLattice.Server output:\n" + (host?.getServerOutput?.() ?? ""),
+        { cause: error },
+      );
+    } finally {
+      if (host !== null) {
+        await host.cleanup();
+      }
+      await rm(toolsDirectory, { recursive: true, force: true });
     }
   },
 );
