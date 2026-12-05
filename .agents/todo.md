@@ -209,7 +209,7 @@ Make one failed test result useful for the next safe inspection step. The workfl
 - [x] Add a bounded, read-only Pi diagnostic tool for the existing .NET test output format.
 - [x] Identify a source location only when exactly one failing test and one in-workspace stack-trace location can be established.
 - [x] Reject oversized output, ambiguous failures, missing source locations, and paths that resolve outside the current workspace, including symlink escapes.
-- [x] Feed the diagnostic tool only the immediately preceding command's typed `$previous.stdout` observation.
+- [x] Feed the diagnostic tool the immediately preceding command's typed `$previous.stdout`, `$previous.status`, `$previous.exitCode`, and `$previous.truncated` observations; reject success, zero-exit, or truncated results.
 - [x] Feed the resulting `sourceFile` only into Pi's native workspace read operation through the typed `$previous.sourceFile` reference.
 - [x] Verify the run → diagnose → read chain across three manifests in Core tests and a live Pi RPC test; verify the shell command still requires its own one-time confirmation.
 - [ ] Let Lattice propose a targeted edit from the inspected source, using only Pi's existing native edit/write permission flow.
