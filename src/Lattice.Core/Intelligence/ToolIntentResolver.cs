@@ -40,7 +40,7 @@ public sealed class ToolIntentResolver
 
         if (!first.IsResolved || first.Intent is null)
         {
-            return direct;
+            return new ToolIntentResolution(ToolIntentResolutionStatus.NotRecognized, null);
         }
 
         var numericValidationObservation = new Lattice.Core.Tools.ToolObservation(
@@ -62,7 +62,7 @@ public sealed class ToolIntentResolver
             if (withoutPrevious.Status != ToolIntentResolutionStatus.NotRecognized ||
                 (!withNumericPrevious.IsResolved && !withStructuredPrevious.IsResolved))
             {
-                return direct;
+                return new ToolIntentResolution(ToolIntentResolutionStatus.NotRecognized, null);
             }
         }
 
