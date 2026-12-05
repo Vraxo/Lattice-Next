@@ -662,15 +662,30 @@ function isSafeWorkspaceRelativePath(value) {
 }
 
 function parseRepairProposal(value) {
-  if (typeof value !== "string" || value.length > 6000) {
-    throw new Error("The repair proposal is missing or exceeds the 6,000-character limit.");
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > 6000 ||
+    !/^[A-Za-z0-9_-]+$/.test(value)
+  ) {
+    throw new Error("The repair proposal must be one bounded base64url token.");
+  }
+
+  let proposalJson;
+  try {
+    proposalJson = Buffer.from(value, "base64url").toString("utf8");
+    if (Buffer.from(proposalJson, "utf8").toString("base64url") !== value) {
+      throw new Error("The proposal token is not canonical base64url.");
+    }
+  } catch {
+    throw new Error("The repair proposal is not valid base64url.");
   }
 
   let parsed;
   try {
-    parsed = JSON.parse(value);
+    parsed = JSON.parse(proposalJson);
   } catch {
-    throw new Error("The repair proposal must be one JSON object with oldText, newText, testTarget, and reason.");
+    throw new Error("The decoded repair proposal must be one JSON object with oldText, newText, testTarget, and reason.");
   }
 
   if (
