@@ -647,13 +647,14 @@ function isSafeWorkspaceRelativePath(value) {
     value.startsWith("/") ||
     value.startsWith("\\\\") ||
     value.includes(":") ||
+    value.includes("\\") ||
     /[\u0000-\u001f]/.test(value) ||
     value.split(/[\\/]/).some(segment => segment === "" || segment === "." || segment === "..")
   ) {
     return false;
   }
 
-  return /^[A-Za-z0-9_.\\/\\\\-]+$/.test(value);
+  return /^[A-Za-z0-9_.\\/-]+$/.test(value);
 }
 
 function parseRepairProposal(value) {
