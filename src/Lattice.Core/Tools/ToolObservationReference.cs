@@ -79,9 +79,24 @@ public static class ToolObservationReference
                 .Take(2)
                 .ToArray();
 
-            if (statuses.Length != 1 ||
-                statuses[0].Kind != JsonValueKind.String ||
-                !string.Equals(statuses[0].TextValue, "diagnosed", StringComparison.Ordinal))
+            if (statuses.Length != 1 || statuses[0].Kind != JsonValueKind.String)
+            {
+                return false;
+            }
+
+            var isDiagnosticResult =
+                string.Equals(observation.ToolId, "lattice_pi_test_diagnostics", StringComparison.Ordinal) &&
+                string.Equals(statuses[0].TextValue, "diagnosed", StringComparison.Ordinal);
+
+            var isWorkspaceReadResult =
+                string.Equals(observation.ToolId, "lattice_pi_workspace", StringComparison.Ordinal) &&
+                string.Equals(statuses[0].TextValue, "completed", StringComparison.Ordinal) &&
+                structured.Properties.Any(property =>
+                    string.Equals(property.Name, "operation", StringComparison.Ordinal) &&
+                    property.Kind == JsonValueKind.String &&
+                    string.Equals(property.TextValue, "read", StringComparison.Ordinal));
+
+            if (!isDiagnosticResult && !isWorkspaceReadResult)
             {
                 return false;
             }
