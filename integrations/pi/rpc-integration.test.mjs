@@ -22,6 +22,7 @@ const SAVE_TOOL = "lattice_save_generated_program";
 const RUN_TOOL = "lattice_run_generated_program";
 const WORKSPACE_TOOL = "lattice_pi_workspace";
 const SHELL_TOOL = "lattice_pi_shell";
+const DIAGNOSTICS_TOOL = "lattice_pi_test_diagnostics";
 const SAVE_CONFIRMATION = "Save generated program?";
 const RUN_CONFIRMATION = "Run generated program?";
 const SHELL_CONFIRMATION = "Run shell command?";
@@ -1465,6 +1466,12 @@ test(
           join(REPOSITORY_ROOT, "tools", toolDirectory, "tool.json"),
           join(targetDirectory, "tool.json"),
         );
+        if (toolDirectory !== "pi-test-diagnostics") {
+          await copyFile(
+            join(REPOSITORY_ROOT, "tools", toolDirectory, "main.py"),
+            join(targetDirectory, "main.py"),
+          );
+        }
       }
 
       await writeFile(
