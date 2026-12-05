@@ -1,0 +1,80 @@
+{
+  "protocolVersion": 1,
+  "id": "lattice_pi_apply_repair_proposal",
+  "name": "Pi Exact Repair Proposal",
+  "description": "Apply one exact, inspected source replacement through Pi's native edit tool, verify it by rereading, then rerun one named .NET test target through the separately approved Pi shell. The patch proposal must be supplied explicitly; this tool does not invent code changes.",
+  "command": "python",
+  "arguments": [
+    "main.py"
+  ],
+  "inputs": [
+    {
+      "name": "path",
+      "description": "The source file returned by the immediately preceding completed Pi workspace read.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "proposal",
+      "description": "One JSON object containing exact oldText, newText, testTarget, and reason fields.",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "permissions": [],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "apply repair proposal {proposal:text}",
+      "arguments": {
+        "path": "$previous.sourceFile",
+        "proposal": "$proposal"
+      },
+      "response": "Exact repair workflow result: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "verified"
+          },
+          "response": "The exact proposed edit was read back successfully and the explicitly approved .NET test target passed. This verifies only that target's test run, not broader application behavior. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "verification-failed"
+          },
+          "response": "The edit was applied and read back, but the .NET test target still failed. Do not report the repair as successful. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "verification-incomplete"
+          },
+          "response": "The edit was applied, but the test result was incomplete and cannot verify it. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "edited-test-declined"
+          },
+          "response": "The exact edit was applied and read back, but the separate test rerun was declined. The repair remains unverified. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "stale-source"
+          },
+          "response": "The source no longer matches the exact patch proposal. No edit was made. Inspect the current file and produce a fresh proposal. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "edit-unverified"
+          },
+          "response": "Pi's native edit was invoked, but the subsequent read did not prove the exact replacement. No test rerun was attempted. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "edit-failed"
+          },
+          "response": "Pi's native edit tool rejected the proposal. No test rerun was attempted. Result: {result}"
+        }
+      ]
+    }
+  ]
+}
