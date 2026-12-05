@@ -23,6 +23,7 @@ const RUN_TOOL = "lattice_run_generated_program";
 const WORKSPACE_TOOL = "lattice_pi_workspace";
 const SHELL_TOOL = "lattice_pi_shell";
 const DIAGNOSTICS_TOOL = "lattice_pi_test_diagnostics";
+const REPAIR_TOOL = "lattice_pi_apply_repair_proposal";
 const SAVE_CONFIRMATION = "Save generated program?";
 const RUN_CONFIRMATION = "Run generated program?";
 const SHELL_CONFIRMATION = "Run shell command?";
@@ -1601,6 +1602,8 @@ test(
       assert.equal(workspaceResult.isError, false);
       const workspaceReport = JSON.parse(getPiMessageText(workspaceResult));
       assert.equal(workspaceReport.status, "completed");
+      assert.equal(workspaceReport.sourceFile, "src/FailureTarget.cs");
+      assert.equal(workspaceReport.truncated, false);
       assert.match(workspaceReport.output, /source-inspection-confirmed/);
 
       assert.equal(confirmations.length, 1, "Only the shell command should require a fresh execution approval.");
