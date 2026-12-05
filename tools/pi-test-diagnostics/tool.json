@@ -69,6 +69,24 @@
             "status": "no-failures"
           },
           "response": "The supplied output contains no recognized failing .NET test. Do not infer a failure. Evidence: {result}"
+        },
+        {
+          "when": {
+            "status": "not-failed"
+          },
+          "response": "The preceding process did not report a non-zero failure. No source was selected; do not infer a test failure. Evidence: {result}"
+        },
+        {
+          "when": {
+            "status": "output-truncated"
+          },
+          "response": "The test output was truncated, so no source was selected. Narrow the output or test run before diagnosing. Evidence: {result}"
+        },
+        {
+          "when": {
+            "status": "invalid-output"
+          },
+          "response": "The diagnostic input was invalid or oversized. No source was selected. Evidence: {result}"
         }
       ]
     }
