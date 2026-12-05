@@ -17,6 +17,7 @@ public static class ToolObservationReference
             ["status"] = "text",
             ["exitCode"] = "number",
             ["durationSeconds"] = "number",
+            ["sourceFile"] = "text",
         };
 
     public static bool TryGetType(string reference, out string type)
