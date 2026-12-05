@@ -25,7 +25,7 @@
   "clientOnly": true,
   "intents": [
     {
-      "pattern": "apply repair proposal {proposal:word}",
+      "pattern": "apply repair proposal {proposal:text}",
       "arguments": {
         "path": "$previous.sourceFile",
         "proposal": "$proposal"
