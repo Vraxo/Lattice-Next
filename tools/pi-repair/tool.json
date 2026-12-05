@@ -30,7 +30,7 @@
         "path": "$previous.sourceFile",
         "proposal": "$proposal"
       },
-      "response": "Exact repair workflow result: {result}",
+      "response": "Exact repair proposal result: {result}",
       "responseCases": [
         {
           "when": {
@@ -73,6 +73,12 @@
             "status": "edit-failed"
           },
           "response": "Pi's native edit tool rejected the proposal. No test rerun was attempted. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "rejected"
+          },
+          "response": "The repair proposal was rejected before editing. Check that the supplied base64url token encodes exactly oldText, newText, testTarget, and reason, with an in-workspace source and test target. Result: {result}"
         }
       ]
     }
