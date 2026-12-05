@@ -39,10 +39,10 @@ public sealed record ToolObservationStructuredEvidence(
 public static class ToolObservationEvidenceParser
 {
     private const int MaximumNumericContentLength = 128;
-    private const int MaximumStructuredContentLength = 16_384;
+    private const int MaximumStructuredContentLength = 24_576;
     private const int MaximumStructuredProperties = 32;
     private const int MaximumPropertyNameLength = 128;
-    private const int MaximumTextValueLength = 2_048;
+    private const int MaximumTextValueLength = 20_480;
 
 
     public static bool TryCreateBound(

@@ -95,5 +95,49 @@
       },
       "response": "Pi's shell result: {result}"
     }
+  ],
+  "observationBindings": [
+    {
+      "property": "shell",
+      "subject": "pi-shell-command",
+      "attribute": "shell",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "status",
+      "subject": "pi-shell-command",
+      "attribute": "execution-status",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "exitCodeText",
+      "subject": "pi-shell-command",
+      "attribute": "exit-code",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "durationSecondsText",
+      "subject": "pi-shell-command",
+      "attribute": "duration-seconds",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "truncated",
+      "subject": "pi-shell-command",
+      "attribute": "output-truncated",
+      "type": "boolean",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "fullOutputAvailable",
+      "subject": "pi-shell-command",
+      "attribute": "full-output-available",
+      "type": "boolean",
+      "freshnessSeconds": 300
+    }
   ]
 }

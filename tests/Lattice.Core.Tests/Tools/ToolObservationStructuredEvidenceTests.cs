@@ -77,12 +77,38 @@ public sealed class ToolObservationStructuredEvidenceTests
     public void Rejects_structured_results_that_exceed_the_size_limit()
     {
         var content = """{"value":"x"}""";
-        content = content.Insert(content.Length - 1, new string('x', 16_384));
+        content = content.Insert(content.Length - 1, new string('x', 24_576));
         var observation = new ToolObservation("community-tool", content);
 
         Assert.False(ToolObservationEvidenceParser.TryCreateStructured(
             observation,
             out _));
+    }
+
+    [Fact]
+    public void Accepts_bounded_process_output_alongside_typed_diagnostic_fields()
+    {
+        var output = new string('x', 4_096);
+        var observation = new ToolObservation(
+            "lattice_pi_shell",
+            JsonSerializer.Serialize(new
+            {
+                shell = "bash",
+                status = "completed",
+                exitCodeText = "0",
+                durationSecondsText = "0.12",
+                truncated = false,
+                fullOutputAvailable = false,
+                output
+            }),
+            "call_shell_1",
+            "lattice_pi_shell");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateStructured(
+            observation,
+            out var evidence));
+        Assert.Equal("call_shell_1", evidence.ToolCallId);
+        Assert.Equal(output, evidence.Properties.Single(property => property.Name == "output").TextValue);
     }
 
     [Fact]

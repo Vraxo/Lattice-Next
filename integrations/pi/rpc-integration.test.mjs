@@ -587,8 +587,12 @@ test(
       assert.equal(successReport.shell, shell);
       assert.equal(successReport.status, "completed");
       assert.equal(successReport.exitCode, 0);
+      assert.equal(successReport.exitCodeText, "0");
+      assert.equal(typeof successReport.durationSecondsText, "string");
+      assert.notEqual(successReport.durationSecondsText, "");
       assert.match(successReport.output, /Lattice_shell_bridge_ok/);
       assert.equal(successReport.truncated, false);
+      assert.equal(successReport.fullOutputAvailable, false);
 
       const failCommand = "exit 7";
       const failPrompt = shell === "powershell"
@@ -601,6 +605,8 @@ test(
       assert.equal(failureReport.shell, shell);
       assert.equal(failureReport.status, "failed");
       assert.equal(failureReport.exitCode, 7);
+      assert.equal(failureReport.exitCodeText, "7");
+      assert.equal(typeof failureReport.durationSecondsText, "string");
 
       assert.equal(confirmations.length, 2, "Every command must request a fresh confirmation.");
       assert.ok(confirmations[0].message.includes(nativeCommand));

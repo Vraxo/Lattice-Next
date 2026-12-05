@@ -435,14 +435,18 @@ function normalizePiShellResult(shell, outcome) {
     result?.isError === true ||
     (exitCode !== null && exitCode !== 0);
 
+  const truncated = boundedOutput.truncated || structured?.truncated === true;
+  const fullOutputAvailable = Boolean(structured?.full_output_path ?? structured?.fullOutputPath);
   const report = {
     shell,
     status: isError ? "failed" : "completed",
     exitCode,
+    exitCodeText: exitCode === null ? "unavailable" : String(exitCode),
     durationSeconds,
+    durationSecondsText: durationSeconds === null ? "unavailable" : String(durationSeconds),
     output,
-    truncated: boundedOutput.truncated || structured?.truncated === true,
-    fullOutputAvailable: Boolean(structured?.full_output_path ?? structured?.fullOutputPath),
+    truncated,
+    fullOutputAvailable,
   };
 
   return {
