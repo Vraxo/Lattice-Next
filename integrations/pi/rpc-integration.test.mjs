@@ -1682,12 +1682,13 @@ test(
       });
       await writeFile(shellManifestPath, JSON.stringify(shellManifest, null, 2) + "\n", "utf8");
 
-      const proposal = JSON.stringify({
+      const proposalJson = JSON.stringify({
         oldText: 'throw new InvalidOperationException("not implemented");',
         newText: "return left + right;",
         testTarget: "Repair.Tests.csproj",
         reason: "The inspected implementation always throws, while the named test requires the sum of its two inputs.",
       });
+      const proposal = Buffer.from(proposalJson, "utf8").toString("base64url");
       const confirmations = [];
       host = await startPiRpcHost(
         [
