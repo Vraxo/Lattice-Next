@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 
 namespace Lattice.Core.Tools;
@@ -18,8 +17,6 @@ public static class ToolObservationReference
             ["status"] = "word",
             ["exitCode"] = "number",
             ["durationSeconds"] = "number",
-            ["truncated"] = "word",
-            ["fullOutputAvailable"] = "word"
         };
 
     public static bool TryGetType(string reference, out string type)
@@ -37,7 +34,13 @@ public static class ToolObservationReference
             return false;
         }
 
-        return Types.TryGetValue(reference["previous.".Length..], out type!);
+        if (!Types.TryGetValue(reference["previous.".Length..], out var resolvedType))
+        {
+            return false;
+        }
+
+        type = resolvedType;
+        return true;
     }
 
     public static bool TryResolve(
