@@ -322,7 +322,7 @@ function truncateUtf8(value, maximumBytes) {
   };
 }
 
-function normalizePiWorkspaceResult(toolName, operation, outcome) {
+function normalizePiWorkspaceResult(toolName, operation, outcome, sourcePath) {
   // executeTool returns AgentToolCallOutcome; the actual Pi tool result is nested in .result.
   const result = outcome?.result ?? outcome;
   const parts = Array.isArray(result?.content) ? result.content : [];
@@ -358,6 +358,7 @@ function normalizePiWorkspaceResult(toolName, operation, outcome) {
     output,
     truncated: boundedOutput.truncated,
     imageCount,
+    ...(operation === "read" && typeof sourcePath === "string" ? { sourceFile: sourcePath } : {}),
   };
 
   return {
@@ -672,7 +673,7 @@ function registerPiWorkspaceTool(pi) {
         }
 
         const outcome = await ctx.executeTool(toolName, toolArguments, { signal });
-        return normalizePiWorkspaceResult(toolName, params.operation, outcome);
+        return normalizePiWorkspaceResult(toolName, params.operation, outcome, params.path);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Pi's workspace tool could not complete the request.";
         return errorResult(message, { operation: params?.operation ?? "unknown" });
