@@ -633,7 +633,7 @@ function countOccurrences(value, search) {
 
   while ((position = value.indexOf(search, position)) >= 0) {
     count++;
-    position += search.length;
+    position++;
   }
 
   return count;
@@ -923,7 +923,7 @@ async function registerPiRepairProposalTool(pi) {
           report.exitCode === 0 &&
           !report.truncated &&
           !shellResult.isError &&
-          /\\bpassed\\b/i.test(report.output)
+          /\bpassed\b/i.test(report.output)
         ) {
           report.status = "verified";
           report.reason = "The exact edit was read back successfully and the approved .NET test target passed.";
