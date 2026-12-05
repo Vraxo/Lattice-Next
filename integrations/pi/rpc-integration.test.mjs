@@ -1859,6 +1859,7 @@ test(
       assert.equal(repairCall.arguments.path, "src/MathHelper.cs");
       assert.equal(repairCall.arguments.proposal, proposal);
       const repairResult = findResult(repairCall, repairMessages);
+      assert.equal(repairResult.isError, false, getPiMessageText(repairResult));
       const repairReport = JSON.parse(getPiMessageText(repairResult));
       assert.equal(repairReport.status, "verified");
       assert.equal(repairReport.sourceFile, "src/MathHelper.cs");
