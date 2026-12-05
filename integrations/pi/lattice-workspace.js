@@ -714,7 +714,7 @@ function getPiNestedText(outcome) {
     text: parts
       .filter(part => part?.type === "text" && typeof part.text === "string")
       .map(part => part.text)
-      .join("\\n"),
+      .join("\n"),
   };
 }
 
