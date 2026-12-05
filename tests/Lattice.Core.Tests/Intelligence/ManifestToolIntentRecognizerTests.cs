@@ -531,6 +531,10 @@ public sealed class ManifestToolIntentRecognizerTests
             new ToolObservation("pi-test-diagnostics", """{"sourceFile":42}"""),
             "previous.sourceFile",
             out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("untrusted-tool", """{"sourceFile":"../outside.cs"}"""),
+            "previous.sourceFile",
+            out _));
     }
 
     [Fact]
