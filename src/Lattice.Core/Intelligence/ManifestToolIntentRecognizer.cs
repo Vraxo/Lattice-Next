@@ -97,11 +97,25 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
             continuation = observation => CreateIntent(next, observation, later);
         }
 
+        var argumentSources = matched.Definition.Arguments
+            .Where(pair => pair.Value.Reference is { } reference &&
+                (reference == "previous" || reference.StartsWith("previous.", StringComparison.Ordinal)))
+            .Select(pair => new ToolIntentArgumentSource(
+                pair.Key,
+                pair.Value.Reference!,
+                previous!.ToolId,
+                previous.ToolCallId,
+                previous.FunctionName))
+            .ToImmutableArray();
+
         return new ToolIntent(
             descriptor.Id,
             JsonSerializer.Serialize(arguments),
             observation => FormatResponse(matched.Definition, arguments, observation),
-            continuation);
+            continuation)
+        {
+            ArgumentSources = argumentSources
+        };
     }
 
     private static bool TryBuildArguments(
