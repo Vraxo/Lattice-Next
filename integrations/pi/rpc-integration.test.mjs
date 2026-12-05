@@ -1877,7 +1877,7 @@ test(
       assert.match(repairReport.output, /passed/i);
 
       const revisedSource = await readFile(join(workspace, "src", "MathHelper.cs"), "utf8");
-      assert.match(revisedSource, /return left + right;/);
+      assert.ok(revisedSource.includes("return left + right;"));
       assert.doesNotMatch(revisedSource, /not implemented/);
 
       assert.equal(
