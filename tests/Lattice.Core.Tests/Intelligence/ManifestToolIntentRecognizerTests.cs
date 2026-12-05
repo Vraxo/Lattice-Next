@@ -423,6 +423,39 @@ public sealed class ManifestToolIntentRecognizerTests
     }
 
     [Fact]
+    public void Continues_a_manifest_chain_across_different_tools_using_the_previous_numeric_result()
+    {
+        var resolution = CreateResolver().Resolve(
+            "Convert 2 hours to minutes, then multiply that by 3.");
+
+        Assert.True(resolution.IsResolved);
+        var conversion = resolution.Intent!;
+        Assert.Equal("unit-converter", conversion.ToolId);
+
+        using (var arguments = JsonDocument.Parse(conversion.ArgumentsJson))
+        {
+            Assert.Equal(2m, arguments.RootElement.GetProperty("value").GetDecimal());
+            Assert.Equal("hours", arguments.RootElement.GetProperty("from").GetString());
+            Assert.Equal("minutes", arguments.RootElement.GetProperty("to").GetString());
+        }
+
+        var multiplication = Assert.IsType<ToolIntent>(
+            conversion.Continue!(new ToolObservation("unit-converter", "120")));
+        AssertInvocation(multiplication, 120m, "multiply", 3m);
+        Assert.Null(multiplication.Continue);
+    }
+
+    [Fact]
+    public void Rejects_cross_tool_chains_with_a_step_that_does_not_consume_the_previous_result()
+    {
+        var resolution = CreateResolver().Resolve(
+            "Convert 2 hours to minutes, then convert 3 meters to centimeters.");
+
+        Assert.Equal(ToolIntentResolutionStatus.NotRecognized, resolution.Status);
+        Assert.Null(resolution.Intent);
+    }
+
+    [Fact]
     public void Rejects_chains_longer_than_the_supported_limit()
     {
         var resolution = CreateResolver().Resolve(
