@@ -1719,7 +1719,7 @@ test(
       await mkdir(join(workspace, "src"), { recursive: true });
       await writeFile(
         join(workspace, "global.json"),
-        JSON.stringify({ test: { runner: "Microsoft.Testing.Platform" } }, null, 2) + "\\n",
+        JSON.stringify({ test: { runner: "Microsoft.Testing.Platform" } }, null, 2),
         "utf8",
       );
       await writeFile(
