@@ -1666,7 +1666,7 @@ test(
         }
       }
 
-      const command = 'dotnet test "Repair.Tests.csproj" --configuration Release';
+      const command = 'dotnet test "Repair.Tests.csproj" --configuration Release --verbosity quiet';
       const shellManifestPath = join(toolsDirectory, "pi-shell", "tool.json");
       const shellManifest = JSON.parse(await readFile(shellManifestPath, "utf8"));
       shellManifest.intents.unshift({
@@ -1720,6 +1720,7 @@ test(
         [
           '<Project Sdk="Microsoft.NET.Sdk">',
           "  <PropertyGroup>",
+          "    <OutputType>Exe</OutputType>",
           "    <TargetFramework>net11.0</TargetFramework>",
           "    <ImplicitUsings>enable</ImplicitUsings>",
           "    <Nullable>enable</Nullable>",
