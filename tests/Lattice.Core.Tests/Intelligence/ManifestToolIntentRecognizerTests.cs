@@ -515,6 +515,11 @@ public sealed class ManifestToolIntentRecognizerTests
             new ToolObservation("process-runner", """{"exitCode":7}"""),
             "previous.stdout",
             out _));
+        Assert.True(ToolObservationReference.TryResolve(
+            new ToolObservation("process-runner", """{"exitCode":7}"""),
+            "previous.exitCode",
+            out var exitCode));
+        Assert.Equal(7m, exitCode);
     }
 
     [Fact]
