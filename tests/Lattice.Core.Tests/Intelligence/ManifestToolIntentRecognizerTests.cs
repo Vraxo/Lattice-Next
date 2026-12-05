@@ -523,16 +523,16 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.Equal(7m, exitCode);
 
         Assert.True(ToolObservationReference.TryResolve(
-            new ToolObservation("pi-test-diagnostics", """{"sourceFile":"tests/ParserTests.cs"}"""),
+            new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":"tests/ParserTests.cs"}"""),
             "previous.sourceFile",
             out var sourceFile));
         Assert.Equal("tests/ParserTests.cs", sourceFile);
         Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation("pi-test-diagnostics", """{"sourceFile":42}"""),
+            new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":42}"""),
             "previous.sourceFile",
             out _));
         Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation("untrusted-tool", """{"sourceFile":"../outside.cs"}"""),
+            new ToolObservation("untrusted-tool", """{"status":"diagnosed","sourceFile":"../outside.cs"}"""),
             "previous.sourceFile",
             out _));
         Assert.False(ToolObservationReference.TryResolve(
@@ -541,6 +541,10 @@ public sealed class ManifestToolIntentRecognizerTests
             out _));
         Assert.False(ToolObservationReference.TryResolve(
             new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":"C:\\outside.cs"}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_test_diagnostics", """{"sourceFile":"tests/ParserTests.cs"}"""),
             "previous.sourceFile",
             out _));
     }
