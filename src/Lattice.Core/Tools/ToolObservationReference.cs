@@ -88,13 +88,40 @@ public static class ToolObservationReference
         {
             case "text" when property.Kind == JsonValueKind.String:
             case "word" when property.Kind == JsonValueKind.String:
+                if (property.TextValue is null ||
+                    (reference == "previous.sourceFile" &&
+                     !IsSafeWorkspaceRelativePath(property.TextValue)))
+                {
+                    return false;
+                }
+
                 value = property.TextValue;
-                return value is not null;
+                return true;
             case "number" when property.Kind == JsonValueKind.Number:
                 value = property.NumericValue;
                 return property.NumericValue.HasValue;
             default:
                 return false;
         }
+    }
+
+    private static bool IsSafeWorkspaceRelativePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) ||
+            path.Length > 4096 ||
+            path.StartsWith("/", StringComparison.Ordinal) ||
+            path.StartsWith("\\", StringComparison.Ordinal) ||
+            path.Contains(':') ||
+            path.Any(char.IsControl))
+        {
+            return false;
+        }
+
+        var segments = path.Split(
+            new[] { '/', '\\' },
+            StringSplitOptions.RemoveEmptyEntries);
+
+        return segments.Length > 0 &&
+            segments.All(segment => segment != "." && segment != "..");
     }
 }
