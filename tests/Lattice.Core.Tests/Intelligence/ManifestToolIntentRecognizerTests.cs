@@ -648,7 +648,7 @@ public sealed class ManifestToolIntentRecognizerTests
 
         var resolver = CreateResolver([runner, diagnostics, workspace, repair]);
         var resolution = resolver.Resolve(
-            "Run dotnet tests, then diagnose test failure now, then read diagnosed source file now, then apply repair proposal exact patch JSON");
+            "Run dotnet tests, then diagnose test failure now, then read diagnosed source file now, then apply repair proposal eyJwcm9wb3NhbCI6ImV4YWN0IHBhdGNoIEpTT04ifQ");
 
         Assert.True(resolution.IsResolved);
         Assert.Equal("lattice_pi_shell", resolution.Intent!.ToolId);
@@ -697,7 +697,7 @@ public sealed class ManifestToolIntentRecognizerTests
             "tests/ParserTests.cs",
             repairArguments.RootElement.GetProperty("path").GetString());
         Assert.Equal(
-            "exact patch JSON",
+            "eyJwcm9wb3NhbCI6ImV4YWN0IHBhdGNoIEpTT04ifQ",
             repairArguments.RootElement.GetProperty("proposal").GetString());
         var repairArgumentSource = Assert.Single(repairIntent.ArgumentSources);
         Assert.Equal("previous.sourceFile", repairArgumentSource.Reference);
