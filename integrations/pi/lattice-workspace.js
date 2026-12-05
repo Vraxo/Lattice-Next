@@ -858,6 +858,9 @@ async function registerPiRepairProposalTool(pi) {
           };
         }
 
+        report.editApplied = true;
+        report.status = "edit-awaiting-verification";
+
         const afterRead = await ctx.executeTool("read", readArguments, { signal });
         const afterText = getNestedWorkspaceRead(afterRead);
         if (
@@ -874,7 +877,6 @@ async function registerPiRepairProposalTool(pi) {
           };
         }
 
-        report.editApplied = true;
         report.status = "edited-test-not-run";
 
         const command = 'dotnet test "' + canonicalTestTarget + '" --configuration Release';
@@ -920,7 +922,8 @@ async function registerPiRepairProposalTool(pi) {
           report.testStatus === "completed" &&
           report.exitCode === 0 &&
           !report.truncated &&
-          !shellResult.isError
+          !shellResult.isError &&
+          /\\bpassed\\b/i.test(report.output)
         ) {
           report.status = "verified";
           report.reason = "The exact edit was read back successfully and the approved .NET test target passed.";
