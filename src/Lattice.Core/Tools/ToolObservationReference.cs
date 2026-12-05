@@ -71,6 +71,21 @@ public static class ToolObservationReference
             return false;
         }
 
+        if (reference == "previous.sourceFile")
+        {
+            var statuses = structured.Properties
+                .Where(property => string.Equals(property.Name, "status", StringComparison.Ordinal))
+                .Take(2)
+                .ToArray();
+
+            if (statuses.Length != 1 ||
+                statuses[0].Kind != JsonValueKind.String ||
+                !string.Equals(statuses[0].TextValue, "diagnosed", StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
         var propertyName = reference["previous.".Length..];
         var matches = structured.Properties
             .Where(property => string.Equals(property.Name, propertyName, StringComparison.Ordinal))
