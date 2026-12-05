@@ -939,7 +939,7 @@ async function registerPiRepairProposalTool(pi) {
           report.exitCode === null ||
           (report.testStatus === "completed" &&
             report.exitCode === 0 &&
-            !/\\bpassed\\b/i.test(report.output))
+            !/\bpassed\b/i.test(report.output))
         ) {
           report.status = "verification-incomplete";
           report.reason = "The edit was applied, but the test result was incomplete and cannot verify the repair.";
