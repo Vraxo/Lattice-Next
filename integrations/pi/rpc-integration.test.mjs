@@ -1727,6 +1727,7 @@ test(
           "    <ImplicitUsings>enable</ImplicitUsings>",
           "    <Nullable>enable</Nullable>",
           "    <IsTestProject>true</IsTestProject>",
+          "    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>",
           "    <IsPackable>false</IsPackable>",
           "  </PropertyGroup>",
           "  <ItemGroup>",
