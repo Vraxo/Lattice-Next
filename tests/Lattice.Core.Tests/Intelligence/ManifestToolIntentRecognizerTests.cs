@@ -535,6 +535,14 @@ public sealed class ManifestToolIntentRecognizerTests
             new ToolObservation("untrusted-tool", """{"sourceFile":"../outside.cs"}"""),
             "previous.sourceFile",
             out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":"../outside.cs"}"""),
+            "previous.sourceFile",
+            out _));
+        Assert.False(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":"C:\\outside.cs"}"""),
+            "previous.sourceFile",
+            out _));
     }
 
     [Fact]
