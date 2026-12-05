@@ -2,7 +2,7 @@
   "protocolVersion": 1,
   "id": "lattice_pi_apply_repair_proposal",
   "name": "Pi Exact Repair Proposal",
-  "description": "Apply one exact, inspected source replacement through Pi's native edit tool, verify it by rereading, then rerun one named .NET test target through the separately approved Pi shell. The patch proposal must be supplied explicitly; this tool does not invent code changes.",
+  "description": "Apply one exact, inspected source replacement through Pi's native edit tool, verify it by rereading, then rerun one named .NET test target through the separately approved Pi shell. The explicit patch proposal is passed as one base64url token; this tool does not invent code changes.",
   "command": "python",
   "arguments": [
     "main.py"
@@ -16,7 +16,7 @@
     },
     {
       "name": "proposal",
-      "description": "One JSON object containing exact oldText, newText, testTarget, and reason fields.",
+      "description": "A canonical unpadded base64url token encoding one JSON object containing exact oldText, newText, testTarget, and reason fields.",
       "type": "string",
       "required": true
     }
@@ -25,7 +25,7 @@
   "clientOnly": true,
   "intents": [
     {
-      "pattern": "apply repair proposal {proposal:text}",
+      "pattern": "apply repair proposal {proposal:word}",
       "arguments": {
         "path": "$previous.sourceFile",
         "proposal": "$proposal"
