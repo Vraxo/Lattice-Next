@@ -95,7 +95,10 @@ public static class ToolObservationReference
                 structured.Properties.Any(property =>
                     string.Equals(property.Name, "operation", StringComparison.Ordinal) &&
                     property.Kind == JsonValueKind.String &&
-                    string.Equals(property.TextValue, "read", StringComparison.Ordinal));
+                    string.Equals(property.TextValue, "read", StringComparison.Ordinal)) &&
+                structured.Properties.Any(property =>
+                    string.Equals(property.Name, "truncated", StringComparison.Ordinal) &&
+                    property.Kind == JsonValueKind.False);
 
             if (!isDiagnosticResult && !isWorkspaceReadResult)
             {
