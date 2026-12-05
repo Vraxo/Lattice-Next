@@ -58,6 +58,28 @@
   "clientOnly": true,
   "intents": [
     {
+      "pattern": "read diagnosed source file {hint:word}",
+      "arguments": {
+        "operation": "read",
+        "path": "$previous.sourceFile"
+      },
+      "response": "Pi's native read tool inspected the diagnosed source file: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "Pi's native workspace read completed. Inspect the source alongside the reported failing test and line before proposing a correction. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "Pi could not read the diagnosed source file. Do not guess or modify another file. Result: {result}"
+        }
+      ]
+    },
+    {
       "pattern": "read file {path:text}",
       "arguments": {
         "operation": "read",
