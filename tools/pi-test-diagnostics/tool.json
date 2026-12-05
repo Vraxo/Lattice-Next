@@ -1,0 +1,55 @@
+{
+  "protocolVersion": 1,
+  "id": "lattice_pi_test_diagnostics",
+  "name": "Pi Test Failure Diagnostics",
+  "description": "Parse one failing .NET test report and locate its source file inside the current Pi workspace. This tool inspects bounded output only; it does not execute commands or change files.",
+  "command": "python",
+  "arguments": [
+    "main.py"
+  ],
+  "inputs": [
+    {
+      "name": "output",
+      "description": "The standard output from the immediately preceding test command.",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "permissions": [],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "diagnose test failure {hint:word}",
+      "arguments": {
+        "output": "$previous.stdout"
+      },
+      "response": "Test failure diagnostics: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "diagnosed"
+          },
+          "response": "One failing test and an in-workspace source location were identified. Read that source before proposing a correction. Evidence: {result}"
+        },
+        {
+          "when": {
+            "status": "ambiguous"
+          },
+          "response": "Multiple tests failed, so no single source file was selected. Narrow the test run before inspecting or changing files. Evidence: {result}"
+        },
+        {
+          "when": {
+            "status": "source-not-found"
+          },
+          "response": "A test failure was found, but no source location inside this workspace could be established. Do not guess a file. Evidence: {result}"
+        },
+        {
+          "when": {
+            "status": "no-failures"
+          },
+          "response": "The supplied output contains no recognized failing .NET test. Do not infer a failure. Evidence: {result}"
+        }
+      ]
+    }
+  ]
+}
