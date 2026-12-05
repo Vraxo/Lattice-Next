@@ -527,6 +527,12 @@ public sealed class ManifestToolIntentRecognizerTests
             "previous.sourceFile",
             out var sourceFile));
         Assert.Equal("tests/ParserTests.cs", sourceFile);
+
+        Assert.True(ToolObservationReference.TryResolve(
+            new ToolObservation("lattice_pi_shell", """{"truncated":false}"""),
+            "previous.truncated",
+            out var truncated));
+        Assert.Equal(false, truncated);
         Assert.False(ToolObservationReference.TryResolve(
             new ToolObservation("lattice_pi_test_diagnostics", """{"status":"diagnosed","sourceFile":42}"""),
             "previous.sourceFile",
@@ -569,16 +575,21 @@ public sealed class ManifestToolIntentRecognizerTests
 
         var diagnoseDefinition = new ToolIntentDefinition(
             "diagnose test failure {hint:word}",
-            ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
-                "output",
-                new ToolIntentBinding("previous.stdout", null)),
+            ImmutableDictionary<string, ToolIntentBinding>.Empty
+                .Add("output", new ToolIntentBinding("previous.stdout", null))
+                .Add("status", new ToolIntentBinding("previous.status", null))
+                .Add("exitCode", new ToolIntentBinding("previous.exitCode", null))
+                .Add("truncated", new ToolIntentBinding("previous.truncated", null)),
             "Diagnostics: {result}");
         var diagnostics = new ToolDescriptor(
             "lattice_pi_test_diagnostics",
             "Pi Test Diagnostics",
             "Parses a failing test report.",
-            ImmutableArray.Create(new ToolInputDescriptor(
-                "output", "Test output.", ToolInputType.String)),
+            ImmutableArray.Create(
+                new ToolInputDescriptor("output", "Test output.", ToolInputType.String),
+                new ToolInputDescriptor("status", "Process status.", ToolInputType.String),
+                new ToolInputDescriptor("exitCode", "Process exit code.", ToolInputType.Number),
+                new ToolInputDescriptor("truncated", "Whether process output was truncated.", ToolInputType.Boolean)),
             Intents: ImmutableArray.Create(diagnoseDefinition));
 
         var readDefinition = new ToolIntentDefinition(
@@ -604,7 +615,7 @@ public sealed class ManifestToolIntentRecognizerTests
 
         var diagnose = resolution.Intent.Continue!(new ToolObservation(
             "lattice_pi_shell",
-            """{"stdout":"failed Sample.Tests.ParserTests.Rejects_unknown_selector (1ms)","status":"failed","exitCode":1}""",
+            """{"stdout":"failed Sample.Tests.ParserTests.Rejects_unknown_selector (1ms)","status":"failed","exitCode":1,"truncated":false}""",
             "call_test_run",
             "lattice_pi_shell"));
         Assert.NotNull(diagnose);
@@ -614,6 +625,9 @@ public sealed class ManifestToolIntentRecognizerTests
             Assert.Contains(
                 "failed Sample.Tests.ParserTests.Rejects_unknown_selector",
                 arguments.RootElement.GetProperty("output").GetString());
+            Assert.Equal("failed", arguments.RootElement.GetProperty("status").GetString());
+            Assert.Equal(1, arguments.RootElement.GetProperty("exitCode").GetInt32());
+            Assert.False(arguments.RootElement.GetProperty("truncated").GetBoolean());
         }
 
         var read = diagnose.Continue!(new ToolObservation(
