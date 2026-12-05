@@ -458,6 +458,8 @@ async function startPiRpcHost(
     const piEnvironment = {
       ...process.env,
       HOME: homeDirectory,
+      NUGET_PACKAGES:
+        process.env.NUGET_PACKAGES ?? join(process.env.HOME ?? tmpdir(), ".nuget", "packages"),
       LATTICE_SERVER_URL: serverUrl,
     };
     delete piEnvironment.LATTICE_SERVER_API_KEY;
