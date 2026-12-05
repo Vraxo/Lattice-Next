@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import {
-  mkdtemp,
-  mkdir,
   copyFile,
+  mkdir,
+  mkdtemp,
   readFile,
   readdir,
   rm,
@@ -1483,9 +1483,9 @@ test(
       const shellManifestPath = join(toolsDirectory, "pi-shell", "tool.json");
       const shellManifest = JSON.parse(await readFile(shellManifestPath, "utf8"));
       const command = [
-        "printf '%s\\n'",
-        "'failed Sample.Tests.RepairTests.Detects_invalid_state (1ms)'",
-        "'   at Sample.Tests.RepairTests.Detects_invalid_state() in src/FailureTarget.cs:line 5'",
+        "printf '%s\\n' " +
+          "'failed Sample.Tests.RepairTests.Detects_invalid_state (1ms)' " +
+          "'   at Sample.Tests.RepairTests.Detects_invalid_state() in src/FailureTarget.cs:line 5'",
         "exit 1",
       ].join(" ; ");
       shellManifest.intents.unshift({
