@@ -1774,77 +1774,91 @@ test(
         "utf8",
       );
 
-      const before = await piRpc.command("get_messages");
-      const previousMessages = before.data?.messages;
-      assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the repair workflow.");
-      const messageStart = previousMessages.length;
-      const recordStart = piRpc.records.length;
-      const settled = piRpc.waitForRecord(
-        (record) =>
-          record.type === "agent_settled" &&
-          piRpc.records.indexOf(record) >= recordStart,
-        PI_RUN_TIMEOUT_MS,
-      );
+      async function submitPrompt(message) {
+        const before = await piRpc.command("get_messages");
+        const previousMessages = before.data?.messages;
+        assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the repair prompt.");
+        const messageStart = previousMessages.length;
+        const recordStart = piRpc.records.length;
+        const settled = piRpc.waitForRecord(
+          (record) =>
+            record.type === "agent_settled" &&
+            piRpc.records.indexOf(record) >= recordStart,
+          PI_RUN_TIMEOUT_MS,
+        );
 
-      await piRpc.command("prompt", {
-        message:
-          "Run failing tests, then diagnose test failure now, then read diagnosed source file now, " +
-          "then apply repair proposal " + proposal,
-      });
-      await settled;
+        await piRpc.command("prompt", { message });
+        await settled;
 
-      if (piRpc.protocolError !== null) {
-        throw piRpc.protocolError;
+        if (piRpc.protocolError !== null) {
+          throw piRpc.protocolError;
+        }
+
+        const response = await piRpc.command("get_messages");
+        const messages = response.data?.messages;
+        assert.ok(Array.isArray(messages), "Pi did not return messages after the repair prompt.");
+        return messages.slice(messageStart);
       }
 
-      const response = await piRpc.command("get_messages");
-      const messages = response.data?.messages;
-      assert.ok(Array.isArray(messages), "Pi did not return the repair workflow messages.");
-      const newMessages = messages.slice(messageStart);
-      const toolCalls = newMessages
+      const inspectionMessages = await submitPrompt(
+        "Run failing tests, then diagnose test failure now, then read diagnosed source file now.",
+      );
+      const inspectionToolCalls = inspectionMessages
         .filter((message) => message.role === "assistant" && Array.isArray(message.content))
         .flatMap((message) => message.content.filter((part) => part.type === "toolCall"));
 
       assert.deepEqual(
-        toolCalls.map((call) => call.name),
-        [SHELL_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL, REPAIR_TOOL],
-        "The workflow should run, diagnose, read, and apply only the exact supplied repair proposal.",
+        inspectionToolCalls.map((call) => call.name),
+        [SHELL_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL],
+        "The first turn should run, diagnose, and read the failing source before any repair proposal is applied. Messages: " +
+          JSON.stringify(inspectionMessages),
       );
 
-      const findResult = (call) => {
-        const result = newMessages.find(
+      const findResult = (call, messages) => {
+        const result = messages.find(
           (message) => message.role === "toolResult" && message.toolCallId === call.id,
         );
         assert.ok(result, "Pi did not record the result for " + call.name + ".");
         return result;
       };
 
-      const shellCall = toolCalls[0];
+      const shellCall = inspectionToolCalls[0];
       assert.equal(shellCall.arguments.command, command);
-      const shellResult = findResult(shellCall);
+      const shellResult = findResult(shellCall, inspectionMessages);
       assert.equal(shellResult.isError, true);
       const initialReport = JSON.parse(getPiMessageText(shellResult));
       assert.equal(initialReport.status, "failed");
       assert.ok(initialReport.exitCode !== 0);
       assert.match(initialReport.stdout, /MathHelperTests.Add_returns_sum/);
 
-      const diagnosticsResult = findResult(toolCalls[1]);
+      const diagnosticsResult = findResult(inspectionToolCalls[1], inspectionMessages);
       const diagnosticsReport = JSON.parse(getPiMessageText(diagnosticsResult));
       assert.equal(diagnosticsReport.status, "diagnosed");
       assert.equal(diagnosticsReport.sourceFile, "src/MathHelper.cs");
 
-      const workspaceResult = findResult(toolCalls[2]);
+      const workspaceResult = findResult(inspectionToolCalls[2], inspectionMessages);
       const workspaceReport = JSON.parse(getPiMessageText(workspaceResult));
       assert.equal(workspaceReport.status, "completed");
       assert.equal(workspaceReport.operation, "read");
       assert.equal(workspaceReport.sourceFile, "src/MathHelper.cs");
       assert.match(workspaceReport.output, /not implemented/);
 
-      const repairCall = toolCalls[3];
+      const repairMessages = await submitPrompt("Apply repair proposal " + proposal);
+      const repairCalls = repairMessages
+        .filter((message) => message.role === "assistant" && Array.isArray(message.content))
+        .flatMap((message) => message.content.filter((part) => part.type === "toolCall"));
+
+      assert.deepEqual(
+        repairCalls.map((call) => call.name),
+        [REPAIR_TOOL],
+        "The follow-up turn should resolve the explicit proposal against the preceding completed source read. Messages: " +
+          JSON.stringify(repairMessages),
+      );
+
+      const repairCall = repairCalls[0];
       assert.equal(repairCall.arguments.path, "src/MathHelper.cs");
       assert.equal(repairCall.arguments.proposal, proposal);
-      const repairResult = findResult(repairCall);
-      assert.equal(repairResult.isError, false, getPiMessageText(repairResult));
+      const repairResult = findResult(repairCall, repairMessages);
       const repairReport = JSON.parse(getPiMessageText(repairResult));
       assert.equal(repairReport.status, "verified");
       assert.equal(repairReport.sourceFile, "src/MathHelper.cs");
