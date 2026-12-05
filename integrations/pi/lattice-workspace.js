@@ -883,7 +883,7 @@ async function registerPiRepairProposalTool(pi) {
 
         report.status = "edited-test-not-run";
 
-        const command = 'dotnet test "' + canonicalTestTarget + '" --configuration Release';
+        const command = 'dotnet test "' + canonicalTestTarget + '" --configuration Release --verbosity quiet';
         const shellOutcome = await executeApprovedPiShell(
           { shell: "bash", command, timeoutSeconds: DEFAULT_PI_SHELL_TIMEOUT_SECONDS },
           signal,
