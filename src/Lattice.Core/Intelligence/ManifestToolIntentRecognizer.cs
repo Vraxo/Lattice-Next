@@ -104,8 +104,8 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
                 pair.Key,
                 pair.Value.Reference!,
                 previous!.ToolId,
-                previous.ToolCallId,
-                previous.FunctionName))
+                previous!.ToolCallId,
+                previous!.FunctionName))
             .ToImmutableArray();
 
         return new ToolIntent(
