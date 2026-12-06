@@ -44,20 +44,20 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Check Pi extension syntax
+      - name: Check host adapter syntax
         run: |
           node --input-type=module --check < integrations/pi/lattice-workspace.js
           node --check integrations/pi/process-runner.mjs
           node --check integrations/pi/process-runner.test.mjs
-          node --check integrations/pi/test-diagnostics.mjs
-          node --check integrations/pi/test-diagnostics.test.mjs
+          node --check integrations/shared/test-diagnostics.mjs
+          node --check integrations/shared/test-diagnostics.test.mjs
           node --check integrations/pi/rpc-integration.test.mjs
 
       - name: Test Pi process runner
         run: node --test integrations/pi/process-runner.test.mjs
 
-      - name: Test Pi failure diagnostics
-        run: node --test integrations/pi/test-diagnostics.test.mjs
+      - name: Test shared failure diagnostics
+        run: node --test integrations/shared/test-diagnostics.test.mjs
 
       - name: Build solution
         run: dotnet build Lattice.slnx --configuration Release
