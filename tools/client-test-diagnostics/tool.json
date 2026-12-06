@@ -50,7 +50,7 @@
           "when": {
             "status": "diagnosed"
           },
-          "response": "One failing test and an in-workspace workspace location were identified. Read that source before proposing a correction. Evidence: {result}"
+          "response": "One failing test and one workspace-relative source path were identified. Read that file before proposing an edit. Evidence: {result}"
         },
         {
           "when": {
@@ -62,7 +62,7 @@
           "when": {
             "status": "source-not-found"
           },
-          "response": "A test failure was found, but no workspace location inside this workspace could be established. Do not guess a file. Evidence: {result}"
+          "response": "A test failure was found, but no source path inside the current workspace could be established. Do not guess a file. Evidence: {result}"
         },
         {
           "when": {
