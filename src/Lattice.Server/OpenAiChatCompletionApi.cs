@@ -381,15 +381,15 @@ internal static class OpenAiChatCompletionApi
             tools,
             priorConversationContext.LatestToolObservation);
 
-        if (clauses.Length == 0)
+        if (clauses.Count == 0)
         {
             error = "The user request associated with the tool-call history is empty.";
             return null;
         }
 
-        var pendingIntents = new List<PendingOpenAiToolIntent>(clauses.Length);
+        var pendingIntents = new List<PendingOpenAiToolIntent>(clauses.Count);
 
-        for (var index = 0; index < clauses.Length; index++)
+        for (var index = 0; index < clauses.Count; index++)
         {
             var resolution = tools.Resolve(
                 clauses[index],
@@ -830,12 +830,12 @@ internal static class OpenAiChatCompletionApi
         // other natural-language phrasing remain a single intent and are never guessed apart.
         var clauses = SplitExplicitRequests(input, tools, latestObservation);
 
-        if (clauses.Length == 0)
+        if (clauses.Count == 0)
         {
             return null;
         }
 
-        var calls = new List<OpenAiFunctionToolCall>(clauses.Length);
+        var calls = new List<OpenAiFunctionToolCall>(clauses.Count);
 
         foreach (var clause in clauses)
         {
