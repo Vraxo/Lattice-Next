@@ -26,7 +26,7 @@ def main() -> int:
             "an implementation with its own workspace and approval context."
         ),
     }
-    sys.stdout.write(json.dumps(response, separators=(",", ":")) + "\\n")
+    sys.stdout.write(json.dumps(response, separators=(",", ":")) + "\n")
     return 0
 
 
