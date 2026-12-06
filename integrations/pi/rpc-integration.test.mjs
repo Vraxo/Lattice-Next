@@ -1613,10 +1613,14 @@ test(
       const oldText = 'throw new InvalidOperationException("not implemented");';
       const newText = "return left + right;";
       const edited = await submitPrompt(
-        "Edit previous file now replacing " + oldText + " with " + newText,
+        "Edit previous file now replacing " + oldText + " with " + newText + ".",
       );
-      assert.deepEqual(edited.toolCalls.map(call => call.name), [WORKSPACE_TOOL],
-        "A model-proposed change should use the ordinary generic workspace edit function.");
+      assert.deepEqual(
+        edited.toolCalls.map(call => call.name),
+        [WORKSPACE_TOOL],
+        "A model-proposed change should use the ordinary generic workspace edit function. Messages: " +
+          JSON.stringify(edited.messages),
+      );
       const editCall = edited.toolCalls[0];
       assert.equal(editCall.arguments.operation, "edit");
       assert.equal(editCall.arguments.path, "src/MathHelper.cs");
