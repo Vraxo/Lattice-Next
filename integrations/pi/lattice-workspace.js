@@ -464,43 +464,36 @@ function normalizePiShellResult(outcome, workingDirectory) {
 async function executeApprovedPiShell(params, signal, onUpdate, ctx) {
   try {
     if (!ctx?.hasUI || typeof ctx.ui?.confirm !== "function") {
-      throw new Error("Shell execution requires interactive Pi approval. Run Pi in TUI or RPC mode and retry.");
+      throw new Error("Process execution requires interactive host approval. Run the client in an interactive or RPC mode and retry.");
     }
 
     if (signal?.aborted) {
       return {
-        content: [{ type: "text", text: "Shell execution was cancelled before approval." }],
-        details: { shell: params.shell, status: "cancelled" },
+        content: [{ type: "text", text: "Process execution was cancelled before approval." }],
+        details: { status: "cancelled", exitCode: null },
       };
     }
 
     if (typeof ctx?.executeTool !== "function" || !Array.isArray(ctx?.tools)) {
-      throw new Error("This Pi version does not expose nested tool execution to extensions.");
+      throw new Error("This host adapter does not expose nested process execution.");
     }
 
     const { shell, toolName, arguments: toolArguments, timeoutSeconds } =
-      buildPiShellCall(params);
-
-    if (!ctx.tools.some(tool => tool?.name === toolName)) {
-      throw new Error(
-        "Pi's native '" + toolName + "' tool is not available in this session. Enable it in Pi's tool settings and retry; no other shell will be used.",
-      );
-    }
-
+      buildPiShellCall(params, ctx);
     const workingDirectory = resolve(ctx.cwd);
     const approved = await ctx.ui.confirm(
-      "Run shell command?",
-      "Shell: " + shell +
-        "\nWorking directory: " + workingDirectory +
-        "\nTimeout: " + timeoutSeconds + " seconds" +
-        "\n\nCommand (shown exactly as it will be passed to Pi):\n" + params.command +
-        "\n\nThis command uses your current OS account, can read or modify accessible files, and can access the network. It is not sandboxed. Approve this one execution?",
+      "Run process command?",
+      "Command runner: " + shell +
+        "\\nWorking directory: " + workingDirectory +
+        "\\nTimeout: " + timeoutSeconds + " seconds" +
+        "\\n\\nCommand (shown exactly as it will be passed to the host):\\n" + params.command +
+        "\\n\\nThis command uses your current OS account, can read or modify accessible files, and can access the network. It is not sandboxed. Approve this one execution?",
     );
 
     if (!approved || signal?.aborted) {
       return {
-        content: [{ type: "text", text: "Shell execution was declined; no command was run." }],
-        details: { shell, status: "cancelled", exitCode: null },
+        content: [{ type: "text", text: "Process execution was declined; no command was run." }],
+        details: { status: "cancelled", exitCode: null },
       };
     }
 
@@ -513,29 +506,27 @@ async function executeApprovedPiShell(params, signal, onUpdate, ctx) {
       },
     );
 
-    return normalizePiShellResult(shell, outcome);
+    return normalizePiShellResult(outcome, workingDirectory);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Pi's shell tool could not complete the request.";
-    return errorResult(message, { shell: params?.shell ?? "unknown" });
+    const message = error instanceof Error ? error.message : "The process request could not be completed.";
+    return errorResult(message, { tool: "process" });
   }
 }
 
-function registerPiShellTool(pi) {
+function registerPiProcessTool(pi) {
   pi.registerTool({
-    name: "lattice_pi_shell",
-    label: "Lattice Pi Shell",
+    name: "lattice_process",
+    label: "Process Execution",
     description:
-      "Run one explicitly approved command through Pi's native bash or PowerShell tool in the current workspace. Every command requires a one-time confirmation showing the exact command, working directory, and timeout. Commands run with the current OS account and are not sandboxed.",
-    promptSnippet: "Run a shell command through Pi only after showing the exact command and getting one-time user approval.",
+      "Run one command in the current workspace through the connected host's native process runner. Every execution requires a one-time confirmation showing the exact command, working directory, and timeout. Commands run with the current OS account and are not sandboxed.",
+    promptSnippet: "Run a process command only after showing the exact command and getting one-time user approval.",
     promptGuidelines: [
-      "Use lattice_pi_shell only when the user explicitly asks to run a command, build, test, or inspect command output.",
+      "Use lattice_process only when the user explicitly asks to run a command, build, test, or inspect command output.",
       "Every command is shown verbatim with its working directory and timeout and requires a fresh user confirmation. Never retry a declined command without a new user request.",
-      "Use bash by default. Use PowerShell only when the user requests it or when the platform-specific command requires it. Never silently switch shells.",
       "Commands run with the current user's operating-system permissions, can read or modify accessible files and use the network, and are not sandboxed.",
       "The default timeout is 120 seconds; the maximum is 300 seconds. Inspect the returned exit code and output before claiming the requested task succeeded.",
     ],
     parameters: Type.Object({
-      shell: Type.String({ description: "The Pi native shell tool: bash or powershell." }),
       command: Type.String({ maxLength: MAX_PI_SHELL_COMMAND_CHARS }),
       timeoutSeconds: Type.Optional(Type.Number({
         minimum: 1,
