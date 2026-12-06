@@ -8,8 +8,8 @@ import {
   getProgramInterpreter,
   runGeneratedProgram,
 } from "./process-runner.mjs";
-import { diagnoseDotnetTestFailure } from "./test-diagnostics.mjs";
-import { open, realpath, stat, unlink } from "node:fs/promises";
+import { diagnoseDotnetTestFailure } from "../shared/test-diagnostics.mjs";
+import { open, realpath, unlink } from "node:fs/promises";
 import { basename, dirname, relative, resolve, sep } from "node:path";
 
 const DEFAULT_SERVER_URL = "http://127.0.0.1:5000";
@@ -21,7 +21,6 @@ const MAX_PI_WORKSPACE_ARGUMENT_BYTES = 7 * 1024;
 const MAX_PI_WORKSPACE_CONTENT_CHARS = 16_000;
 const MAX_PI_WORKSPACE_EDIT_CHARS = 8_000;
 const PI_WORKSPACE_OPERATIONS = new Set(["read", "write", "edit", "grep", "find", "list"]);
-const PI_SHELLS = new Set(["bash", "powershell"]);
 const MAX_PI_SHELL_COMMAND_CHARS = 4096;
 const MAX_PI_SHELL_ARGUMENT_BYTES = 7 * 1024;
 const MAX_PI_SHELL_OUTPUT_BYTES = 20 * 1024;
@@ -322,7 +321,7 @@ function truncateUtf8(value, maximumBytes) {
   };
 }
 
-function normalizePiWorkspaceResult(toolName, operation, outcome, sourcePath) {
+function normalizePiWorkspaceResult(toolName, operation, outcome, workspacePath) {
   // executeTool returns AgentToolCallOutcome; the actual Pi tool result is nested in .result.
   const result = outcome?.result ?? outcome;
   const parts = Array.isArray(result?.content) ? result.content : [];
@@ -358,7 +357,7 @@ function normalizePiWorkspaceResult(toolName, operation, outcome, sourcePath) {
     output,
     truncated: boundedOutput.truncated,
     imageCount,
-    ...(operation === "read" && typeof sourcePath === "string" ? { sourceFile: sourcePath } : {}),
+    ...(operation === "read" && typeof workspacePath === "string" ? { path: workspacePath } : {}),
   };
 
   return {
@@ -369,16 +368,22 @@ function normalizePiWorkspaceResult(toolName, operation, outcome, sourcePath) {
 }
 
 
-function buildPiShellCall(params) {
-  const shell = requiredWorkspaceText(params.shell, "shell", 32).toLowerCase();
-  if (!PI_SHELLS.has(shell)) {
-    throw new Error("Unsupported shell. Choose bash or powershell.");
+function buildPiShellCall(params, ctx) {
+  const availableTools = new Set(ctx.tools.map(tool => tool?.name).filter(Boolean));
+  const shell = availableTools.has("bash")
+    ? "bash"
+    : availableTools.has("powershell")
+      ? "powershell"
+      : null;
+
+  if (shell === null) {
+    throw new Error("No supported native command runner is available in this host session.");
   }
 
   if (typeof params.command !== "string" ||
       params.command.trim().length === 0 ||
       params.command.length > MAX_PI_SHELL_COMMAND_CHARS) {
-    throw new Error("The shell command is empty or exceeds the 4,096-character limit.");
+    throw new Error("The command is empty or exceeds the 4,096-character limit.");
   }
 
   const timeoutSeconds = params.timeoutSeconds === undefined
@@ -388,10 +393,9 @@ function buildPiShellCall(params) {
   if (!Number.isInteger(timeoutSeconds) ||
       timeoutSeconds < 1 ||
       timeoutSeconds > MAX_PI_SHELL_TIMEOUT_SECONDS) {
-    throw new Error("Shell timeout must be a whole number between 1 and 300 seconds.");
+    throw new Error("Command timeout must be a whole number between 1 and 300 seconds.");
   }
 
-  const toolName = shell;
   const argumentsValue = {
     command: params.command,
     timeout: timeoutSeconds,
@@ -399,13 +403,13 @@ function buildPiShellCall(params) {
 
   const argumentBytes = new TextEncoder().encode(JSON.stringify(argumentsValue)).byteLength;
   if (argumentBytes > MAX_PI_SHELL_ARGUMENT_BYTES) {
-    throw new Error("This shell request exceeds Pi's 8 KiB nested-call limit.");
+    throw new Error("This process request exceeds the host tool argument limit.");
   }
 
-  return { shell, toolName, arguments: argumentsValue, timeoutSeconds };
+  return { shell, toolName: shell, arguments: argumentsValue, timeoutSeconds };
 }
 
-function normalizePiShellResult(shell, outcome) {
+function normalizePiShellResult(outcome, workingDirectory) {
   const result = outcome?.result ?? outcome;
   const structured = result?.structuredContent ?? result?.structured_content ?? null;
   const parts = Array.isArray(result?.content) ? result.content : [];
@@ -419,7 +423,7 @@ function normalizePiShellResult(shell, outcome) {
   const rawOutput = structuredOutput ?? textParts.join("\n");
   const boundedOutput = truncateUtf8(rawOutput, MAX_PI_SHELL_OUTPUT_BYTES);
   const output = boundedOutput.truncated
-    ? boundedOutput.text + "\n[Pi shell output truncated before returning it to Lattice.]"
+    ? boundedOutput.text + "\n[Process output truncated before being returned.]"
     : boundedOutput.text;
 
   const exitCode = Number.isInteger(structured?.exit_code)
@@ -440,16 +444,14 @@ function normalizePiShellResult(shell, outcome) {
   const truncated = boundedOutput.truncated || structured?.truncated === true;
   const fullOutputAvailable = Boolean(structured?.full_output_path ?? structured?.fullOutputPath);
   const report = {
-    shell,
     status: isError ? "failed" : "completed",
     exitCode,
-    exitCodeText: exitCode === null ? "unavailable" : String(exitCode),
     durationSeconds,
-    durationSecondsText: durationSeconds === null ? "unavailable" : String(durationSeconds),
     stdout: boundedOutput.text,
     output,
     truncated,
     fullOutputAvailable,
+    workingDirectory,
   };
 
   return {
