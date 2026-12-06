@@ -77,6 +77,18 @@ The `contextWindow` and `maxTokens` values are conservative Pi catalog metadata;
 
 Restart Pi or open its `/model` picker to reload the model configuration, then select **Lattice Next**. The model is marked as reasoning-capable so Pi displays its collapsible thinking section. This does not enable a reasoning-effort control: the trace is generated deterministically from structured runtime results, not from a language model.
 
+## Client-only tool execution
+
+Tool manifests can set `clientOnly: true`. Local CLI discovery skips those entries; `Lattice.Server` advertises their function schemas in ordinary OpenAI Chat Completions requests but never executes them. The connected client receives a function call and returns the corresponding tool result.
+
+These function contracts are host-neutral:
+
+- `lattice_process` accepts a command and optional timeout. The client chooses its process runner and approval policy.
+- `lattice_workspace` accepts a read, write, edit, search, find, or list operation. The client maps it to its own workspace APIs and permissions.
+- `lattice_test_diagnostics` consumes the previous process result and can return one unambiguous workspace-relative `path` for a failing .NET test.
+
+A client can implement these functions with native APIs, an external tool server, or another agent harness. Lattice Core and the server do not know which implementation is used. The Pi integration described below is an optional adapter for Pi's native tools, not a requirement for using Lattice with another OpenAI tool-calling client.
+
 ## What works in Pi
 
 ### Save supported generated programs
