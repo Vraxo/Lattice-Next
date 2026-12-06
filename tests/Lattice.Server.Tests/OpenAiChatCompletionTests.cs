@@ -744,7 +744,7 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
-    public async Task Pi_run_generated_program_tool_does_not_intercept_unsupported_languages()
+    public async Task Client_run_generated_program_function_does_not_intercept_unsupported_languages()
     {
         using var toolDirectory = new TemporaryClientRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
