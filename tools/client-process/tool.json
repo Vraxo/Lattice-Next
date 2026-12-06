@@ -43,7 +43,7 @@
       "response": "Process execution result: {result}"
     },
     {
-      "pattern": "run command with timeout {timeoutSeconds:number} seconds {command:text}",
+      "pattern": "run timed command for {timeoutSeconds:number} seconds {command:text}",
       "arguments": {
         "timeoutSeconds": "$timeoutSeconds",
         "command": "$command"
