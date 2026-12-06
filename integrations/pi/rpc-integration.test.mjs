@@ -1613,7 +1613,7 @@ test(
       const oldText = 'throw new InvalidOperationException("not implemented");';
       const newText = "return left + right;";
       const edited = await submitPrompt(
-        "Edit previous file now replacing " + oldText + " with " + newText + ".",
+        "Edit file src/MathHelper.cs replacing " + oldText + " with " + newText + ".",
       );
       assert.deepEqual(
         edited.toolCalls.map(call => call.name),
