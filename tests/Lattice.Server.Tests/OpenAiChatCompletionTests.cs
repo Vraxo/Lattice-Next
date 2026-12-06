@@ -185,7 +185,7 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
-    public async Task Chat_completions_offer_the_Pi_generated_program_save_tool_for_supported_code_requests()
+    public async Task Chat_completions_offer_the_client_generated_program_save_function_for_supported_code_requests()
     {
         using var toolDirectory = new TemporaryClientGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
@@ -372,7 +372,7 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
-    public async Task Pi_run_generated_program_tool_advertises_javascript_for_a_supported_generation_request()
+    public async Task Client_run_generated_program_function_advertises_javascript_for_a_supported_generation_request()
     {
         using var toolDirectory = new TemporaryClientRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
