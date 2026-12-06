@@ -341,12 +341,12 @@ function normalizePiWorkspaceResult(toolName, operation, outcome, workspacePath)
   let output = boundedOutput.text;
 
   if (boundedOutput.truncated) {
-    output += "\n[Pi output truncated before returning it to Lattice.]";
+    output += "\n[Workspace output truncated before being returned.]";
   }
 
   if (imageCount > 0) {
     output += (output.length > 0 ? "\n" : "") +
-      "[Pi returned " + imageCount + " image result(s); image bytes are not forwarded to Lattice.]";
+      "[The host returned " + imageCount + " image result(s); image bytes are not forwarded.]";
   }
 
   const isError = outcome?.isError === true || result?.isError === true;
@@ -588,7 +588,7 @@ function registerPiTestDiagnosticsTool(pi) {
 
         if (report.status === "diagnosed" && report.path !== null) {
           try {
-            const sourcePath = await realpath(resolve(workspacePath, report.sourceFile));
+            const sourcePath = await realpath(resolve(workspacePath, report.path));
             const sourceRelativePath = relative(workspacePath, sourcePath);
 
             if (
@@ -599,10 +599,10 @@ function registerPiTestDiagnosticsTool(pi) {
               throw new Error("The resolved source path is outside the workspace.");
             }
 
-            report.sourceFile = sourceRelativePath.split(sep).join("/");
+            report.path = sourceRelativePath.split(sep).join("/");
           } catch {
             report.status = "source-not-found";
-            report.sourceFile = null;
+            report.path = null;
             report.sourceLine = null;
           }
         }
@@ -673,7 +673,7 @@ function registerPiWorkspaceTool(pi) {
         const outcome = await ctx.executeTool(toolName, toolArguments, { signal });
         return normalizePiWorkspaceResult(toolName, params.operation, outcome, params.path);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Pi's workspace tool could not complete the request.";
+        const message = error instanceof Error ? error.message : "The workspace operation could not be completed.";
         return errorResult(message, { operation: params?.operation ?? "unknown" });
       }
     },
