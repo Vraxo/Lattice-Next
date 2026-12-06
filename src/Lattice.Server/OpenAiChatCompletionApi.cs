@@ -879,9 +879,10 @@ internal static class OpenAiChatCompletionApi
                 resolution.Intent.ArgumentsJson,
                 out var functionName))
             {
-                if (requiresTool)
+                if (requiresTool || IsFunctionNameAdvertised(request.Tools, descriptor))
                 {
-                    error = "Every recognized function must be advertised with a compatible parameter schema.";
+                    error =
+                        $"The function '{descriptor.Id}' was advertised, but its parameter schema is incompatible with the resolved arguments.";
                 }
 
                 return null;
@@ -948,6 +949,28 @@ internal static class OpenAiChatCompletionApi
         requiresTool = true;
         forcedFunctionName = name.GetString();
         return true;
+    }
+
+    private static bool IsFunctionNameAdvertised(
+        JsonElement tools,
+        ToolDescriptor descriptor)
+    {
+        if (tools.ValueKind != JsonValueKind.Array)
+        {
+            return false;
+        }
+
+        return tools.EnumerateArray().Any(tool =>
+            tool.ValueKind == JsonValueKind.Object &&
+            tool.TryGetProperty("type", out var type) &&
+            type.ValueKind == JsonValueKind.String &&
+            string.Equals(type.GetString(), "function", StringComparison.OrdinalIgnoreCase) &&
+            tool.TryGetProperty("function", out var function) &&
+            function.ValueKind == JsonValueKind.Object &&
+            function.TryGetProperty("name", out var name) &&
+            name.ValueKind == JsonValueKind.String &&
+            (string.Equals(name.GetString(), descriptor.Id, StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(name.GetString(), descriptor.Name, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static bool TryGetAdvertisedFunctionName(
