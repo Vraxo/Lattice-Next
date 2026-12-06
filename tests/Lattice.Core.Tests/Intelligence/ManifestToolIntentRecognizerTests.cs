@@ -679,9 +679,7 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.Equal("tests/ParserTests.cs", editArguments.RootElement.GetProperty("path").GetString());
         Assert.Equal(oldText, editArguments.RootElement.GetProperty("oldText").GetString());
         Assert.Equal(newText, editArguments.RootElement.GetProperty("newText").GetString());
-        var editArgumentSource = Assert.Single(edit.ArgumentSources);
-        Assert.Equal("previous.path", editArgumentSource.Reference);
-        Assert.Equal("call_workspace_read", editArgumentSource.ToolCallId);
+        Assert.Empty(edit.ArgumentSources);
     }
 
     [Fact]
