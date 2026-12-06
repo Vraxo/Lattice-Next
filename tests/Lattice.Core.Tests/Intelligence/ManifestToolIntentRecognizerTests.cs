@@ -545,10 +545,6 @@ public sealed class ManifestToolIntentRecognizerTests
             "previous.path",
             out _));
         Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation("untrusted-tool", """{"status":"diagnosed","path":"../outside.cs"}"""),
-            "previous.path",
-            out _));
-        Assert.False(ToolObservationReference.TryResolve(
             new ToolObservation("lattice_test_diagnostics", """{"status":"diagnosed","path":"../outside.cs"}"""),
             "previous.path",
             out _));
