@@ -58,30 +58,6 @@
   "clientOnly": true,
   "intents": [
     {
-      "pattern": "edit previous file {hint:word} replacing {oldText:text} with {newText:text}",
-      "arguments": {
-        "operation": "edit",
-        "path": "$previous.path",
-        "oldText": "$oldText",
-        "newText": "$newText"
-      },
-      "response": "The workspace edit operation returned: {result}",
-      "responseCases": [
-        {
-          "when": {
-            "status": "completed"
-          },
-          "response": "The workspace edit completed. Read the file back and verify the exact change before running tests. Result: {result}"
-        },
-        {
-          "when": {
-            "status": "failed"
-          },
-          "response": "The workspace edit failed. No successful change should be assumed. Result: {result}"
-        }
-      ]
-    },
-    {
       "pattern": "read previous file {hint:word}",
       "arguments": {
         "operation": "read",
