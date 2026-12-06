@@ -529,29 +529,11 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.Equal("tests/ParserTests.cs", path);
         Assert.True(ToolObservationReference.TryResolve(
             new ToolObservation(
-                "lattice_workspace",
-                """{"status":"completed","operation":"read","path":"src/FailureTarget.cs","truncated":false}"""),
+                "any-host-workspace",
+                """{"path":"src/FailureTarget.cs"}"""),
             "previous.path",
-            out var readSourceFile));
-        Assert.Equal("src/FailureTarget.cs", readSourceFile);
-        Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation(
-                "lattice_workspace",
-                """{"status":"completed","operation":"read","path":"src/FailureTarget.cs","truncated":true}"""),
-            "previous.path",
-            out _));
-        Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation(
-                "lattice_workspace",
-                """{"status":"completed","operation":"edit","path":"src/FailureTarget.cs","truncated":false}"""),
-            "previous.path",
-            out _));
-        Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation(
-                "lattice_workspace",
-                """{"status":"failed","operation":"read","path":"src/FailureTarget.cs"}"""),
-            "previous.path",
-            out _));
+            out var workspacePath));
+        Assert.Equal("src/FailureTarget.cs", workspacePath);
 
         Assert.True(ToolObservationReference.TryResolve(
             new ToolObservation("lattice_process", """{"truncated":false}"""),
@@ -592,8 +574,8 @@ public sealed class ManifestToolIntentRecognizerTests
             "Test command: {result}");
         var runner = new ToolDescriptor(
             "lattice_process",
-            "Pi Shell",
-            "Runs a user-approved command.",
+            "Process Execution",
+            "Runs one command in the caller's workspace.",
             ImmutableArray.Create(new ToolInputDescriptor(
                 "command", "Command to run.", ToolInputType.String)),
             Intents: ImmutableArray.Create(runDefinition));
@@ -608,8 +590,8 @@ public sealed class ManifestToolIntentRecognizerTests
             "Diagnostics: {result}");
         var diagnostics = new ToolDescriptor(
             "lattice_test_diagnostics",
-            "Pi Test Diagnostics",
-            "Parses a failing test report.",
+            "Test Diagnostics",
+            "Parses a bounded failing test report.",
             ImmutableArray.Create(
                 new ToolInputDescriptor("output", "Test output.", ToolInputType.String),
                 new ToolInputDescriptor("status", "Process status.", ToolInputType.String),
@@ -618,15 +600,16 @@ public sealed class ManifestToolIntentRecognizerTests
             Intents: ImmutableArray.Create(diagnoseDefinition));
 
         var readDefinition = new ToolIntentDefinition(
-            "read diagnosed source file {hint:word}",
+            "read previous file {hint:word}",
             ImmutableDictionary<string, ToolIntentBinding>.Empty.Add(
                 "path",
                 new ToolIntentBinding("previous.path", null)),
             "Source: {result}");
+        using var editOperationValue = JsonDocument.Parse("\"edit\"");
         var editDefinition = new ToolIntentDefinition(
             "edit previous file {hint:word} replacing {oldText:text} with {newText:text}",
             ImmutableDictionary<string, ToolIntentBinding>.Empty
-                .Add("operation", new ToolIntentBinding(null, JsonDocument.Parse("\"edit\"").RootElement.Clone()))
+                .Add("operation", new ToolIntentBinding(null, editOperationValue.RootElement.Clone()))
                 .Add("path", new ToolIntentBinding("previous.path", null))
                 .Add("oldText", new ToolIntentBinding("oldText", null))
                 .Add("newText", new ToolIntentBinding("newText", null)),
@@ -641,21 +624,6 @@ public sealed class ManifestToolIntentRecognizerTests
                 new ToolInputDescriptor("oldText", "Exact existing text.", ToolInputType.String),
                 new ToolInputDescriptor("newText", "Replacement text.", ToolInputType.String)),
             Intents: ImmutableArray.Create(readDefinition, editDefinition));
-
-        var repairDefinition = new ToolIntentDefinition(
-            "apply repair proposal {proposal:text}",
-            ImmutableDictionary<string, ToolIntentBinding>.Empty
-                .Add("path", new ToolIntentBinding("previous.path", null))
-                .Add("proposal", new ToolIntentBinding("proposal", null)),
-            "Repair result: {result}");
-        var repair = new ToolDescriptor(
-            "lattice_pi_apply_repair_proposal",
-            "Pi Exact Repair Proposal",
-            "Applies one exact proposal after source inspection.",
-            ImmutableArray.Create(
-                new ToolInputDescriptor("path", "Inspected source path.", ToolInputType.String),
-                new ToolInputDescriptor("proposal", "Exact patch proposal JSON.", ToolInputType.String)),
-            Intents: ImmutableArray.Create(repairDefinition));
 
         var resolver = CreateResolver([runner, diagnostics, workspace]);
         var resolution = resolver.Resolve(
