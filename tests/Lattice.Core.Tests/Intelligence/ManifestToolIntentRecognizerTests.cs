@@ -502,7 +502,7 @@ public sealed class ManifestToolIntentRecognizerTests
     }
 
     [Fact]
-    public void Does_not_resolve_typed_previous_references_from_missing_or_unapproved_fields()
+    public void Resolves_typed_previous_references_without_host_or_status_assumptions()
     {
         Assert.False(ToolObservationReference.TryResolve(
             new ToolObservation("process-runner", """{"stdout":"ok"}"""),
@@ -552,10 +552,11 @@ public sealed class ManifestToolIntentRecognizerTests
             new ToolObservation("lattice_test_diagnostics", """{"status":"diagnosed","path":"C:\\outside.cs"}"""),
             "previous.path",
             out _));
-        Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation("lattice_test_diagnostics", """{"path":"tests/ParserTests.cs"}"""),
+        Assert.True(ToolObservationReference.TryResolve(
+            new ToolObservation("any-client-tool", """{"path":"tests/ParserTests.cs"}"""),
             "previous.path",
-            out _));
+            out var pathWithoutStatus));
+        Assert.Equal("tests/ParserTests.cs", pathWithoutStatus);
     }
 
     [Fact]
