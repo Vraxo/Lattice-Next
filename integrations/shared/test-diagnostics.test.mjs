@@ -19,7 +19,7 @@ test("diagnoses one failed test and returns its workspace-relative source locati
       status: "diagnosed",
       failureCount: 1,
       failedTest: "Sample.Tests.ParserTests.Rejects_unknown_selector",
-      sourceFile: "tests/ParserTests.cs",
+      path: "tests/ParserTests.cs",
       sourceLine: 42,
     },
   );
@@ -43,7 +43,7 @@ test("parses native Microsoft Testing Platform stack trace locations", () => {
 
   assert.equal(result.status, "diagnosed");
   assert.equal(result.failedTest, "Sample.Tests.MathHelperTests.Add_returns_sum");
-  assert.equal(result.sourceFile, "src/MathHelper.cs");
+  assert.equal(result.path, "src/MathHelper.cs");
   assert.equal(result.sourceLine, 7);
 });
 
@@ -62,7 +62,7 @@ test("does not return source paths outside the workspace", () => {
   );
 
   assert.equal(result.status, "source-not-found");
-  assert.equal(result.sourceFile, null);
+  assert.equal(result.path, null);
   assert.equal(result.sourceLine, null);
 });
 
@@ -84,7 +84,7 @@ test("does not select one failure when multiple tests failed", () => {
 
   assert.equal(result.status, "ambiguous");
   assert.equal(result.failureCount, 2);
-  assert.equal(result.sourceFile, null);
+  assert.equal(result.path, null);
 });
 
 test("ignores output without a failed-test record", () => {
@@ -109,7 +109,7 @@ test("does not inspect output from a successful process", () => {
   const result = diagnoseDotnetTestFailure(output, WORKSPACE, "completed", 0, false);
 
   assert.equal(result.status, "not-failed");
-  assert.equal(result.sourceFile, null);
+  assert.equal(result.path, null);
 });
 
 test("does not diagnose truncated failure output", () => {
@@ -121,7 +121,7 @@ test("does not diagnose truncated failure output", () => {
   const result = diagnoseDotnetTestFailure(output, WORKSPACE, "failed", 1, true);
 
   assert.equal(result.status, "output-truncated");
-  assert.equal(result.sourceFile, null);
+  assert.equal(result.path, null);
 });
 
 test("rejects oversized or invalid diagnostic input", () => {
@@ -159,6 +159,6 @@ test("normalizes workspace-relative paths", () => {
     FAILED_EXIT.truncated,
   );
 
-  assert.equal(result.sourceFile, "tests/ParserTests.cs");
+  assert.equal(result.path, "tests/ParserTests.cs");
   assert.equal(result.sourceLine, 42);
 });

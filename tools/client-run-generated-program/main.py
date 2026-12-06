@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fail-closed placeholder for the Pi-only generated-program client capability.
+"""Fail-closed placeholder for a client-only generated-program runner.
 
-Lattice.Server loads this manifest to advertise the function to compatible clients.
-The server never executes this script. Only the matching Pi extension can save files,
-because it has the user's interactive approval context and workspace mutation queue.
+Lattice.Server advertises this function to tool-calling clients but never executes
+this placeholder. The connected client supplies the implementation and owns all
+workspace, process, and approval behavior.
 """
 
 import json
@@ -22,8 +22,8 @@ def main() -> int:
         "requestId": request.get("requestId"),
         "success": False,
         "error": (
-            "This capability is client-only. Load "
-            "integrations/pi/lattice-workspace.js in Pi to execute it."
+            "This capability is client-only. The connected client must provide "
+            "an implementation with its own workspace, process, and approval context."
         ),
     }
     sys.stdout.write(json.dumps(response, separators=(",", ":")) + "\n")

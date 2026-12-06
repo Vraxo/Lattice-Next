@@ -17,7 +17,7 @@ public static class ToolObservationReference
             ["status"] = "text",
             ["exitCode"] = "number",
             ["durationSeconds"] = "number",
-            ["sourceFile"] = "text",
+            ["path"] = "text",
             ["truncated"] = "boolean",
         };
 
@@ -64,46 +64,10 @@ public static class ToolObservationReference
         }
 
         if (observation is null ||
-            (reference == "previous.sourceFile" &&
-             !string.Equals(observation.ToolId, "lattice_pi_test_diagnostics", StringComparison.Ordinal) &&
-             !string.Equals(observation.ToolId, "lattice_pi_workspace", StringComparison.Ordinal)) ||
             !TryGetType(reference, out var expectedType) ||
             !ToolObservationEvidenceParser.TryCreateStructured(observation, out var structured))
         {
             return false;
-        }
-
-        if (reference == "previous.sourceFile")
-        {
-            var statuses = structured.Properties
-                .Where(property => string.Equals(property.Name, "status", StringComparison.Ordinal))
-                .Take(2)
-                .ToArray();
-
-            if (statuses.Length != 1 || statuses[0].Kind != JsonValueKind.String)
-            {
-                return false;
-            }
-
-            var isDiagnosticResult =
-                string.Equals(observation.ToolId, "lattice_pi_test_diagnostics", StringComparison.Ordinal) &&
-                string.Equals(statuses[0].TextValue, "diagnosed", StringComparison.Ordinal);
-
-            var isWorkspaceReadResult =
-                string.Equals(observation.ToolId, "lattice_pi_workspace", StringComparison.Ordinal) &&
-                string.Equals(statuses[0].TextValue, "completed", StringComparison.Ordinal) &&
-                structured.Properties.Any(property =>
-                    string.Equals(property.Name, "operation", StringComparison.Ordinal) &&
-                    property.Kind == JsonValueKind.String &&
-                    string.Equals(property.TextValue, "read", StringComparison.Ordinal)) &&
-                structured.Properties.Any(property =>
-                    string.Equals(property.Name, "truncated", StringComparison.Ordinal) &&
-                    property.Kind == JsonValueKind.False);
-
-            if (!isDiagnosticResult && !isWorkspaceReadResult)
-            {
-                return false;
-            }
         }
 
         var propertyName = reference["previous.".Length..];
@@ -124,8 +88,8 @@ public static class ToolObservationReference
             case "text" when property.Kind == JsonValueKind.String:
             case "word" when property.Kind == JsonValueKind.String:
                 if (property.TextValue is null ||
-                    (reference == "previous.sourceFile" &&
-                     !IsSafeWorkspaceRelativePath(property.TextValue)))
+                    (reference == "previous.path" &&
+                     !IsSafeRelativePath(property.TextValue)))
                 {
                     return false;
                 }
@@ -143,7 +107,7 @@ public static class ToolObservationReference
         }
     }
 
-    private static bool IsSafeWorkspaceRelativePath(string path)
+    private static bool IsSafeRelativePath(string path)
     {
         if (string.IsNullOrWhiteSpace(path) ||
             path.Length > 4096 ||

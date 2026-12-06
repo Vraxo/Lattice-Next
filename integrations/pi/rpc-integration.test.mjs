@@ -20,13 +20,12 @@ const PI_EXECUTABLE = resolve(REPOSITORY_ROOT, "node_modules", ".bin", "pi");
 const PI_EXTENSION = resolve(REPOSITORY_ROOT, "integrations/pi/lattice-workspace.js");
 const SAVE_TOOL = "lattice_save_generated_program";
 const RUN_TOOL = "lattice_run_generated_program";
-const WORKSPACE_TOOL = "lattice_pi_workspace";
-const SHELL_TOOL = "lattice_pi_shell";
-const DIAGNOSTICS_TOOL = "lattice_pi_test_diagnostics";
-const REPAIR_TOOL = "lattice_pi_apply_repair_proposal";
+const WORKSPACE_TOOL = "lattice_workspace";
+const PROCESS_TOOL = "lattice_process";
+const DIAGNOSTICS_TOOL = "lattice_test_diagnostics";
 const SAVE_CONFIRMATION = "Save generated program?";
 const RUN_CONFIRMATION = "Run generated program?";
-const SHELL_CONFIRMATION = "Run shell command?";
+const PROCESS_CONFIRMATION = "Run process command?";
 const SERVER_START_TIMEOUT_MS = 60_000;
 const PI_RUN_TIMEOUT_MS = 150_000;
 
@@ -512,23 +511,20 @@ async function startPiRpcHost(
 
 
 test(
-  "real Pi RPC mode runs explicitly approved commands through Pi native shell tools",
+  "real Pi RPC mode maps the generic process capability to the host native runner",
   { timeout: 180_000 },
   async () => {
-    const shell = process.platform === "win32" ? "powershell" : "bash";
+    const runner = process.platform === "win32" ? "powershell" : "bash";
     const nativeCommand = process.platform === "win32"
-      ? "Write-Output Lattice_shell_bridge_ok"
-      : "printf Lattice_shell_bridge_ok";
-    const nativePrompt = process.platform === "win32"
-      ? "Run PowerShell command " + nativeCommand + "."
-      : "Run bash command " + nativeCommand + ".";
+      ? "Write-Output Lattice_process_bridge_ok"
+      : "printf Lattice_process_bridge_ok";
     const confirmations = [];
-    const { workspace, piRpc, cleanup, getServerOutput } = await startPiRpcHost(
-      [SHELL_TOOL, shell].join(","),
+    const { piRpc, cleanup, getServerOutput } = await startPiRpcHost(
+      [PROCESS_TOOL, runner].join(","),
       async (request) => {
-        assert.equal(request.title, SHELL_CONFIRMATION);
+        assert.equal(request.title, PROCESS_CONFIRMATION);
         confirmations.push(request);
-        assert.match(request.message, new RegExp("Shell: " + shell));
+        assert.match(request.message, new RegExp("Command runner: " + runner));
         assert.match(request.message, /Working directory:/);
         assert.match(request.message, /Timeout: 120 seconds/);
         const expectedCommand = confirmations.length === 1 ? nativeCommand : "exit 7";
@@ -542,10 +538,10 @@ test(
     );
 
     try {
-      async function submitShellRequest(prompt, expectedShell) {
+      async function submitProcessRequest(command) {
         const before = await piRpc.command("get_messages");
         const previousMessages = before.data?.messages;
-        assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the shell request.");
+        assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the process request.");
         const messageStart = previousMessages.length;
         const recordStart = piRpc.records.length;
         const settled = piRpc.waitForRecord(
@@ -555,88 +551,62 @@ test(
           PI_RUN_TIMEOUT_MS,
         );
 
-        await piRpc.command("prompt", { message: prompt });
+        await piRpc.command("prompt", { message: "Run command " + command });
         await settled;
 
         const response = await piRpc.command("get_messages");
         const messages = response.data?.messages;
-        assert.ok(Array.isArray(messages), "Pi did not return shell tool messages.");
+        assert.ok(Array.isArray(messages), "Pi did not return process tool messages.");
         const newMessages = messages.slice(messageStart);
-        const assistantToolMessage = newMessages.findLast(
-          message =>
-            message.role === "assistant" &&
-            Array.isArray(message.content) &&
-            message.content.some(part => part.type === "toolCall" && part.name === SHELL_TOOL),
-        );
+        const toolCall = newMessages
+          .filter(message => message.role === "assistant" && Array.isArray(message.content))
+          .flatMap(message => message.content)
+          .find(part => part.type === "toolCall" && part.name === PROCESS_TOOL);
         assert.ok(
-          assistantToolMessage,
-          "Pi did not receive the Lattice shell function call for: " + prompt +
-            "\\nMessages: " + JSON.stringify(newMessages) +
+          toolCall,
+          "The model did not call the generic process capability. Messages: " +
+            JSON.stringify(newMessages) +
             "\\nPi stderr: " + piRpc.stderr +
             "\\nLattice.Server output: " + getServerOutput(),
         );
+        assert.equal(toolCall.arguments.command, command);
+        assert.equal(toolCall.arguments.timeoutSeconds, 120);
+        assert.equal(Object.hasOwn(toolCall.arguments, "shell"), false);
 
-        const toolCall = assistantToolMessage.content.find(
-          part => part.type === "toolCall" && part.name === SHELL_TOOL,
-        );
-        assert.equal(toolCall.arguments.shell, expectedShell);
-        const toolResult = messages.find(
+        const toolResult = newMessages.find(
           message => message.role === "toolResult" && message.toolCallId === toolCall.id,
         );
-        assert.ok(toolResult, "Pi did not record the nested shell tool result.");
+        assert.ok(toolResult, "Pi did not record the generic process result.");
         return { toolCall, toolResult };
       }
 
-      const success = await submitShellRequest(nativePrompt, shell);
-      assert.equal(success.toolCall.arguments.command, nativeCommand);
-      assert.equal(success.toolCall.arguments.timeoutSeconds, 120);
+      const success = await submitProcessRequest(nativeCommand);
       assert.equal(success.toolResult.isError, false, getPiMessageText(success.toolResult));
-
       const successReport = JSON.parse(getPiMessageText(success.toolResult));
-      assert.equal(successReport.shell, shell);
       assert.equal(successReport.status, "completed");
       assert.equal(successReport.exitCode, 0);
-      assert.equal(successReport.exitCodeText, "0");
-      assert.equal(typeof successReport.durationSecondsText, "string");
-      assert.notEqual(successReport.durationSecondsText, "");
-      assert.match(successReport.output, /Lattice_shell_bridge_ok/);
-      assert.match(successReport.stdout, /Lattice_shell_bridge_ok/);
+      assert.equal(typeof successReport.durationSeconds, "number");
+      assert.equal(typeof successReport.workingDirectory, "string");
+      assert.notEqual(successReport.workingDirectory, "");
+      assert.match(successReport.output, /Lattice_process_bridge_ok/);
+      assert.match(successReport.stdout, /Lattice_process_bridge_ok/);
       assert.equal(successReport.truncated, false);
       assert.equal(successReport.fullOutputAvailable, false);
 
-      const failCommand = "exit 7";
-      const failPrompt = shell === "powershell"
-        ? "Run PowerShell command " + failCommand + "."
-        : "Run bash command " + failCommand + ".";
-      const failed = await submitShellRequest(failPrompt, shell);
-      assert.equal(failed.toolCall.arguments.command, failCommand);
+      const failed = await submitProcessRequest("exit 7");
       assert.equal(failed.toolResult.isError, true);
       const failureReport = JSON.parse(getPiMessageText(failed.toolResult));
-      assert.equal(failureReport.shell, shell);
       assert.equal(failureReport.status, "failed");
       assert.equal(failureReport.exitCode, 7);
-      assert.equal(failureReport.exitCodeText, "7");
-      assert.equal(typeof failureReport.durationSecondsText, "string");
+      assert.equal(typeof failureReport.durationSeconds, "number");
 
       assert.equal(confirmations.length, 2, "Every command must request a fresh confirmation.");
       assert.ok(confirmations[0].message.includes(nativeCommand));
       assert.match(confirmations[1].message, /exit 7/);
       assert.ok(confirmations.every(request => request.method === "confirm"));
 
-      if (process.platform !== "win32") {
-        const powershell = await submitShellRequest(
-          "Run PowerShell command Write-Output should_not_run.",
-          "powershell",
-        );
-        assert.equal(powershell.toolCall.arguments.command, "Write-Output should_not_run");
-        assert.equal(powershell.toolResult.isError, true);
-        assert.match(getPiMessageText(powershell.toolResult), /powershell.*not available/i);
-        assert.equal(confirmations.length, 2, "An unavailable shell must fail without prompting or falling back.");
-      }
-
       console.log(
-        "Pi RPC shell bridge passed: approved " + shell +
-          " commands returned stdout and exit status; non-zero exit was returned as a failed tool result.",
+        "Pi RPC host adapter mapped lattice_process to its native process tool; Lattice exposed only command and timeout, and both outcomes returned through the generic result contract.",
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -651,7 +621,6 @@ test(
     }
   },
 );
-
 
 test(
   "real Pi RPC mode delegates Lattice workspace requests to native Pi file tools",
@@ -1455,197 +1424,17 @@ test(
 
 
 test(
-  "real Pi RPC mode follows failing test evidence to a workspace source read",
-  { timeout: 180_000, skip: process.platform === "win32" },
-  async () => {
-    const toolsDirectory = await mkdtemp(join(tmpdir(), "lattice-pi-diagnostics-tools-"));
-    let host = null;
-
-    try {
-      for (const toolDirectory of ["pi-shell", "pi-workspace", "pi-test-diagnostics"]) {
-        const targetDirectory = join(toolsDirectory, toolDirectory);
-        await mkdir(targetDirectory, { recursive: true });
-        await copyFile(
-          join(REPOSITORY_ROOT, "tools", toolDirectory, "tool.json"),
-          join(targetDirectory, "tool.json"),
-        );
-        if (toolDirectory !== "pi-test-diagnostics") {
-          await copyFile(
-            join(REPOSITORY_ROOT, "tools", toolDirectory, "main.py"),
-            join(targetDirectory, "main.py"),
-          );
-        }
-      }
-
-      await writeFile(
-        join(toolsDirectory, "pi-test-diagnostics", "main.py"),
-        "# Client-only capability; Pi executes its registered extension tool.\n",
-        "utf8",
-      );
-
-      const shellManifestPath = join(toolsDirectory, "pi-shell", "tool.json");
-      const shellManifest = JSON.parse(await readFile(shellManifestPath, "utf8"));
-      const command = [
-        "printf '%s\\n' " +
-          "'failed Sample.Tests.RepairTests.Detects_invalid_state (1ms)' " +
-          "'   at Sample.Tests.RepairTests.Detects_invalid_state() in src/FailureTarget.cs:line 5'",
-        "exit 1",
-      ].join(" ; ");
-      shellManifest.intents.unshift({
-        pattern: "run {target:word} tests",
-        arguments: {
-          shell: "bash",
-          command,
-          timeoutSeconds: 120,
-        },
-        response: "Test command result: {result}",
-      });
-      await writeFile(shellManifestPath, JSON.stringify(shellManifest, null, 2) + "\n", "utf8");
-
-      const confirmations = [];
-      host = await startPiRpcHost(
-        ["bash", "read", SHELL_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL].join(","),
-        async (request) => {
-          assert.equal(request.title, SHELL_CONFIRMATION);
-          confirmations.push(request);
-          assert.match(request.message, /Shell: bash/);
-          assert.match(request.message, /Working directory:/);
-          assert.match(request.message, /Timeout: 120 seconds/);
-          assert.ok(request.message.includes(command), "Approval did not show the exact test command.");
-          assert.match(request.message, /not sandboxed/i);
-          return true;
-        },
-        toolsDirectory,
-      );
-
-      const { workspace, piRpc, getServerOutput } = host;
-      await mkdir(join(workspace, "src"), { recursive: true });
-      await writeFile(
-        join(workspace, "src", "FailureTarget.cs"),
-        [
-          "namespace Sample;",
-          "",
-          "public static class FailureTarget",
-          "{",
-          '    public const string EvidenceMarker = "source-inspection-confirmed";',
-          "}",
-          "",
-        ].join("\n"),
-        "utf8",
-      );
-
-      const before = await piRpc.command("get_messages");
-      const previousMessages = before.data?.messages;
-      assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the diagnostic workflow.");
-      const messageStart = previousMessages.length;
-      const recordStart = piRpc.records.length;
-      const settled = piRpc.waitForRecord(
-        (record) =>
-          record.type === "agent_settled" &&
-          piRpc.records.indexOf(record) >= recordStart,
-        PI_RUN_TIMEOUT_MS,
-      );
-
-      await piRpc.command("prompt", {
-        message:
-          "Run failing tests, then diagnose test failure now, then read diagnosed source file now.",
-      });
-      await settled;
-
-      if (piRpc.protocolError !== null) {
-        throw piRpc.protocolError;
-      }
-
-      const response = await piRpc.command("get_messages");
-      const messages = response.data?.messages;
-      assert.ok(Array.isArray(messages), "Pi did not return the evidence-guided workflow messages.");
-      const newMessages = messages.slice(messageStart);
-      const toolCalls = newMessages
-        .filter((message) => message.role === "assistant" && Array.isArray(message.content))
-        .flatMap((message) => message.content.filter((part) => part.type === "toolCall"));
-
-      assert.deepEqual(
-        toolCalls.map((call) => call.name),
-        [SHELL_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL],
-        "The failure evidence should drive exactly the approved test, diagnostic, and source-read steps.",
-      );
-
-      const findResult = (call) => {
-        const result = newMessages.find(
-          (message) => message.role === "toolResult" && message.toolCallId === call.id,
-        );
-        assert.ok(result, "Pi did not record the result for " + call.name + ".");
-        return result;
-      };
-
-      const shellCall = toolCalls[0];
-      assert.equal(shellCall.arguments.command, command);
-      const shellResult = findResult(shellCall);
-      assert.equal(shellResult.isError, true);
-      const shellReport = JSON.parse(getPiMessageText(shellResult));
-      assert.equal(shellReport.status, "failed");
-      assert.equal(shellReport.exitCode, 1);
-      assert.match(shellReport.stdout, /Detects_invalid_state/);
-
-      const diagnosticsCall = toolCalls[1];
-      const diagnosticsResult = findResult(diagnosticsCall);
-      assert.equal(diagnosticsResult.isError, false);
-      const diagnosticsReport = JSON.parse(getPiMessageText(diagnosticsResult));
-      assert.equal(diagnosticsReport.status, "diagnosed");
-      assert.equal(diagnosticsReport.failedTest, "Sample.Tests.RepairTests.Detects_invalid_state");
-      assert.equal(diagnosticsReport.sourceFile, "src/FailureTarget.cs");
-      assert.equal(diagnosticsReport.sourceLine, 5);
-      assert.equal(diagnosticsCall.arguments.output, shellReport.stdout);
-
-      const workspaceCall = toolCalls[2];
-      assert.equal(workspaceCall.arguments.operation, "read");
-      assert.equal(workspaceCall.arguments.path, "src/FailureTarget.cs");
-      const workspaceResult = findResult(workspaceCall);
-      assert.equal(workspaceResult.isError, false);
-      const workspaceReport = JSON.parse(getPiMessageText(workspaceResult));
-      assert.equal(workspaceReport.status, "completed");
-      assert.equal(workspaceReport.sourceFile, "src/FailureTarget.cs");
-      assert.equal(workspaceReport.truncated, false);
-      assert.match(workspaceReport.output, /source-inspection-confirmed/);
-
-      assert.equal(confirmations.length, 1, "Only the shell command should require a fresh execution approval.");
-      assert.equal(confirmations[0].title, SHELL_CONFIRMATION);
-
-      console.log(
-        "Pi RPC evidence-guided inspection passed: a failed approved test command produced one " +
-        "workspace-bounded source location, which was read through Pi's native file tool.",
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new Error(
-        message +
-          "\n\nPi stderr:\n" + (host?.piRpc?.stderr ?? "") +
-          "\n\nLattice.Server output:\n" + (host?.getServerOutput?.() ?? ""),
-        { cause: error },
-      );
-    } finally {
-      if (host !== null) {
-        await host.cleanup();
-      }
-      await rm(toolsDirectory, { recursive: true, force: true });
-    }
-  },
-);
-
-
-test(
-  "real Pi RPC mode applies one exact inspected patch and verifies its .NET test target",
+  "real Pi RPC mode composes generic process, diagnostics, and workspace capabilities",
   { timeout: 300_000, skip: process.platform === "win32" },
   async () => {
-    const toolsDirectory = await mkdtemp(join(tmpdir(), "lattice-pi-repair-tools-"));
+    const toolsDirectory = await mkdtemp(join(tmpdir(), "lattice-host-neutral-tools-"));
     let host = null;
 
     try {
       for (const toolDirectory of [
-        "pi-shell",
-        "pi-workspace",
-        "pi-test-diagnostics",
-        "pi-repair",
+        "client-process",
+        "client-workspace",
+        "client-test-diagnostics",
       ]) {
         const targetDirectory = join(toolsDirectory, toolDirectory);
         await mkdir(targetDirectory, { recursive: true });
@@ -1653,62 +1442,27 @@ test(
           join(REPOSITORY_ROOT, "tools", toolDirectory, "tool.json"),
           join(targetDirectory, "tool.json"),
         );
-
-        if (toolDirectory === "pi-shell" || toolDirectory === "pi-workspace") {
-          await copyFile(
-            join(REPOSITORY_ROOT, "tools", toolDirectory, "main.py"),
-            join(targetDirectory, "main.py"),
-          );
-        } else {
-          await writeFile(
-            join(targetDirectory, "main.py"),
-            "# Client-only capability; Pi executes its registered extension tool.\n",
-            "utf8",
-          );
-        }
+        await writeFile(
+          join(targetDirectory, "main.py"),
+          "# Client-only capability; the connected host executes this function.\\n",
+          "utf8",
+        );
       }
 
-      const command = 'dotnet test --project "Repair.Tests.csproj" --configuration Release --verbosity quiet';
-      const shellManifestPath = join(toolsDirectory, "pi-shell", "tool.json");
-      const shellManifest = JSON.parse(await readFile(shellManifestPath, "utf8"));
-      shellManifest.intents.unshift({
-        pattern: "run {target:word} tests",
-        arguments: {
-          shell: "bash",
-          command,
-          timeoutSeconds: 120,
-        },
-        response: "Test command result: {result}",
-      });
-      await writeFile(shellManifestPath, JSON.stringify(shellManifest, null, 2) + "\n", "utf8");
-
-      const proposalJson = JSON.stringify({
-        oldText: 'throw new InvalidOperationException("not implemented");',
-        newText: "return left + right;",
-        testTarget: "Repair.Tests.csproj",
-        reason: "The inspected implementation always throws, while the named test requires the sum of its two inputs.",
-      });
-      const proposal = Buffer.from(proposalJson, "utf8").toString("base64url");
+      const command =
+        'dotnet test --project "Repair.Tests.csproj" --configuration Release --verbosity quiet';
       const confirmations = [];
       host = await startPiRpcHost(
-        [
-          "bash",
-          "read",
-          "edit",
-          SHELL_TOOL,
-          DIAGNOSTICS_TOOL,
-          WORKSPACE_TOOL,
-          REPAIR_TOOL,
-        ].join(","),
+        ["bash", "read", "edit", PROCESS_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL].join(","),
         async (request) => {
-          assert.equal(request.title, SHELL_CONFIRMATION);
+          assert.equal(request.title, PROCESS_CONFIRMATION);
           confirmations.push(request);
-          assert.match(request.message, /Shell: bash/);
+          assert.match(request.message, /Command runner: bash/);
           assert.match(request.message, /Working directory:/);
           assert.match(request.message, /Timeout: 120 seconds/);
           assert.ok(
             request.message.includes(command),
-            "The confirmation must show the exact test command. Message: " + request.message,
+            "Confirmation did not show the exact test command. Message: " + request.message,
           );
           assert.match(request.message, /not sandboxed/i);
           return true;
@@ -1783,11 +1537,11 @@ test(
       async function submitPrompt(message) {
         const before = await piRpc.command("get_messages");
         const previousMessages = before.data?.messages;
-        assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the repair prompt.");
+        assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the prompt.");
         const messageStart = previousMessages.length;
         const recordStart = piRpc.records.length;
         const settled = piRpc.waitForRecord(
-          (record) =>
+          record =>
             record.type === "agent_settled" &&
             piRpc.records.indexOf(record) >= recordStart,
           PI_RUN_TIMEOUT_MS,
@@ -1802,101 +1556,118 @@ test(
 
         const response = await piRpc.command("get_messages");
         const messages = response.data?.messages;
-        assert.ok(Array.isArray(messages), "Pi did not return messages after the repair prompt.");
-        return messages.slice(messageStart);
+        assert.ok(Array.isArray(messages), "Pi did not return messages after the prompt.");
+        const newMessages = messages.slice(messageStart);
+        const toolCalls = newMessages
+          .filter(message => message.role === "assistant" && Array.isArray(message.content))
+          .flatMap(message => message.content.filter(part => part.type === "toolCall"));
+        return { messages: newMessages, toolCalls };
       }
 
-      const inspectionMessages = await submitPrompt(
-        "Run failing tests, then diagnose test failure now, then read diagnosed source file now.",
-      );
-      const inspectionToolCalls = inspectionMessages
-        .filter((message) => message.role === "assistant" && Array.isArray(message.content))
-        .flatMap((message) => message.content.filter((part) => part.type === "toolCall"));
-
-      assert.deepEqual(
-        inspectionToolCalls.map((call) => call.name),
-        [SHELL_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL],
-        "The first turn should run, diagnose, and read the failing source before any repair proposal is applied. Messages: " +
-          JSON.stringify(inspectionMessages),
-      );
-
-      const findResult = (call, messages) => {
+      const getResult = (call, messages) => {
         const result = messages.find(
-          (message) => message.role === "toolResult" && message.toolCallId === call.id,
+          message => message.role === "toolResult" && message.toolCallId === call.id,
         );
         assert.ok(result, "Pi did not record the result for " + call.name + ".");
         return result;
       };
 
-      const shellCall = inspectionToolCalls[0];
-      assert.equal(shellCall.arguments.command, command);
-      const shellResult = findResult(shellCall, inspectionMessages);
-      assert.equal(shellResult.isError, true);
-      const initialReport = JSON.parse(getPiMessageText(shellResult));
+      const initialRun = await submitPrompt("Run command " + command);
+      assert.deepEqual(initialRun.toolCalls.map(call => call.name), [PROCESS_TOOL],
+        "The model should use only the generic process capability for the initial test run.");
+      const initialCall = initialRun.toolCalls[0];
+      assert.deepEqual(initialCall.arguments, { command, timeoutSeconds: 120 });
+      const initialResult = getResult(initialCall, initialRun.messages);
+      assert.equal(initialResult.isError, true);
+      const initialReport = JSON.parse(getPiMessageText(initialResult));
       assert.equal(initialReport.status, "failed");
       assert.ok(initialReport.exitCode !== 0);
       assert.match(initialReport.stdout, /MathHelperTests.Add_returns_sum/);
 
-      const diagnosticsResult = findResult(inspectionToolCalls[1], inspectionMessages);
-      const diagnosticsReport = JSON.parse(getPiMessageText(diagnosticsResult));
-      assert.equal(diagnosticsReport.status, "diagnosed");
-      assert.equal(diagnosticsReport.sourceFile, "src/MathHelper.cs");
+      const diagnosed = await submitPrompt("Diagnose test failure now");
+      assert.deepEqual(diagnosed.toolCalls.map(call => call.name), [DIAGNOSTICS_TOOL],
+        "The diagnostics function should consume only the previous process observation.");
+      const diagnosticCall = diagnosed.toolCalls[0];
+      assert.equal(diagnosticCall.arguments.output, initialReport.stdout);
+      assert.equal(diagnosticCall.arguments.status, "failed");
+      assert.notEqual(diagnosticCall.arguments.exitCode, 0);
+      assert.equal(diagnosticCall.arguments.truncated, false);
+      const diagnosticResult = getResult(diagnosticCall, diagnosed.messages);
+      const diagnosticReport = JSON.parse(getPiMessageText(diagnosticResult));
+      assert.equal(diagnosticReport.status, "diagnosed");
+      assert.equal(diagnosticReport.path, "src/MathHelper.cs");
+      assert.equal(diagnosticReport.sourceLine, 7);
 
-      const workspaceResult = findResult(inspectionToolCalls[2], inspectionMessages);
-      const workspaceReport = JSON.parse(getPiMessageText(workspaceResult));
-      assert.equal(workspaceReport.status, "completed");
-      assert.equal(workspaceReport.operation, "read");
-      assert.equal(workspaceReport.sourceFile, "src/MathHelper.cs");
-      assert.match(workspaceReport.output, /not implemented/);
+      const inspected = await submitPrompt("Read previous file now");
+      assert.deepEqual(inspected.toolCalls.map(call => call.name), [WORKSPACE_TOOL],
+        "The workspace read should consume the generic previous path field.");
+      const readCall = inspected.toolCalls[0];
+      assert.equal(readCall.arguments.operation, "read");
+      assert.equal(readCall.arguments.path, "src/MathHelper.cs");
+      const readResult = getResult(readCall, inspected.messages);
+      const readReport = JSON.parse(getPiMessageText(readResult));
+      assert.equal(readReport.status, "completed");
+      assert.equal(readReport.path, "src/MathHelper.cs");
+      assert.match(readReport.output, /not implemented/);
 
-      const repairMessages = await submitPrompt("Apply repair proposal " + proposal);
-      const repairCalls = repairMessages
-        .filter((message) => message.role === "assistant" && Array.isArray(message.content))
-        .flatMap((message) => message.content.filter((part) => part.type === "toolCall"));
-
-      assert.deepEqual(
-        repairCalls.map((call) => call.name),
-        [REPAIR_TOOL],
-        "The follow-up turn should resolve the explicit proposal against the preceding completed source read. Messages: " +
-          JSON.stringify(repairMessages),
+      const oldText = 'throw new InvalidOperationException("not implemented");';
+      const newText = "return left + right;";
+      const edited = await submitPrompt(
+        "Edit file src/MathHelper.cs replacing " + oldText + " with " + newText + ".",
       );
+      assert.deepEqual(
+        edited.toolCalls.map(call => call.name),
+        [WORKSPACE_TOOL],
+        "A model-proposed change should use the ordinary generic workspace edit function. Messages: " +
+          JSON.stringify(edited.messages),
+      );
+      const editCall = edited.toolCalls[0];
+      assert.equal(editCall.arguments.operation, "edit");
+      assert.equal(editCall.arguments.path, "src/MathHelper.cs");
+      assert.equal(editCall.arguments.oldText, oldText);
+      assert.equal(editCall.arguments.newText, newText);
+      const editResult = getResult(editCall, edited.messages);
+      assert.equal(editResult.isError, false, getPiMessageText(editResult));
 
-      const repairCall = repairCalls[0];
-      assert.equal(repairCall.arguments.path, "src/MathHelper.cs");
-      assert.equal(repairCall.arguments.proposal, proposal);
-      const repairResult = findResult(repairCall, repairMessages);
-      assert.equal(repairResult.isError, false, getPiMessageText(repairResult));
-      const repairReport = JSON.parse(getPiMessageText(repairResult));
-      assert.equal(repairReport.status, "verified");
-      assert.equal(repairReport.sourceFile, "src/MathHelper.cs");
-      assert.equal(repairReport.testTarget, "Repair.Tests.csproj");
-      assert.equal(repairReport.editApplied, true);
-      assert.equal(repairReport.testStatus, "completed");
-      assert.equal(repairReport.exitCode, 0);
-      assert.equal(repairReport.truncated, false);
-      assert.match(repairReport.output, /passed/i);
+      const reread = await submitPrompt("Read file src/MathHelper.cs");
+      assert.deepEqual(reread.toolCalls.map(call => call.name), [WORKSPACE_TOOL]);
+      const rereadCall = reread.toolCalls[0];
+      assert.equal(rereadCall.arguments.operation, "read");
+      const rereadResult = getResult(rereadCall, reread.messages);
+      const rereadReport = JSON.parse(getPiMessageText(rereadResult));
+      assert.equal(rereadReport.status, "completed");
+      assert.ok(rereadReport.output.includes(newText));
+      assert.doesNotMatch(rereadReport.output, /not implemented/);
+
+      const verified = await submitPrompt("Run command " + command);
+      assert.deepEqual(verified.toolCalls.map(call => call.name), [PROCESS_TOOL],
+        "Test verification should be a separate ordinary process call.");
+      const verificationCall = verified.toolCalls[0];
+      assert.deepEqual(verificationCall.arguments, { command, timeoutSeconds: 120 });
+      const verificationResult = getResult(verificationCall, verified.messages);
+      assert.equal(verificationResult.isError, false, getPiMessageText(verificationResult));
+      const verificationReport = JSON.parse(getPiMessageText(verificationResult));
+      assert.equal(verificationReport.status, "completed");
+      assert.equal(verificationReport.exitCode, 0);
+      assert.equal(verificationReport.truncated, false);
+      assert.match(verificationReport.stdout, /passed/i);
 
       const revisedSource = await readFile(join(workspace, "src", "MathHelper.cs"), "utf8");
-      assert.ok(revisedSource.includes("return left + right;"));
+      assert.ok(revisedSource.includes(newText));
       assert.doesNotMatch(revisedSource, /not implemented/);
-
-      assert.equal(
-        confirmations.length,
-        2,
-        "The initial test and the post-edit verification test must each require a fresh approval.",
-      );
-      assert.ok(confirmations.every(item => item.message.includes(command)));
+      assert.equal(confirmations.length, 2, "Only the initial and verification process calls need process approval.");
+      assert.ok(confirmations.every(request => request.method === "confirm"));
+      assert.ok(confirmations.every(request => request.message.includes(command)));
 
       console.log(
-        "Pi RPC verified an exact inspected repair: one failing .NET test, one native edit, " +
-        "a successful read-back, and a separately approved passing test rerun.",
+        "Pi acted only as a host adapter: generic process → diagnostics → workspace read → workspace edit → reread → process calls completed the failing-test repair workflow.",
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(
         message +
-          "\n\nPi stderr:\n" + (host?.piRpc?.stderr ?? "") +
-          "\n\nLattice.Server output:\n" + (host?.getServerOutput?.() ?? ""),
+          "\\n\\nPi stderr:\\n" + (host?.piRpc?.stderr ?? "") +
+          "\\n\\nLattice.Server output:\\n" + (host?.getServerOutput?.() ?? ""),
         { cause: error },
       );
     } finally {

@@ -2,7 +2,7 @@
   "protocolVersion": 1,
   "id": "lattice_save_generated_program",
   "name": "lattice_save_generated_program",
-  "description": "Generate a supported program with Lattice and save the exact generated source as a new file in the current Pi workspace. This capability is executed by a connected client and must ask before writing.",
+  "description": "Generate a supported program with Lattice and save the exact generated source as a new file in the connected client's workspace. The client must ask before writing.",
   "command": "python",
   "arguments": [
     "main.py"

@@ -376,19 +376,20 @@ internal static class OpenAiChatCompletionApi
             return null;
         }
 
-        var clauses = latestUserInput.Split(
-            [';', '\r', '\n'],
-            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var clauses = SplitExplicitRequests(
+            latestUserInput,
+            tools,
+            priorConversationContext.LatestToolObservation);
 
-        if (clauses.Length == 0)
+        if (clauses.Count == 0)
         {
             error = "The user request associated with the tool-call history is empty.";
             return null;
         }
 
-        var pendingIntents = new List<PendingOpenAiToolIntent>(clauses.Length);
+        var pendingIntents = new List<PendingOpenAiToolIntent>(clauses.Count);
 
-        for (var index = 0; index < clauses.Length; index++)
+        for (var index = 0; index < clauses.Count; index++)
         {
             var resolution = tools.Resolve(
                 clauses[index],
@@ -827,15 +828,14 @@ internal static class OpenAiChatCompletionApi
 
         // Only explicit separators establish independent requests. Conjunctions and
         // other natural-language phrasing remain a single intent and are never guessed apart.
-        var clauses = input
-            .Split([';', '\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var clauses = SplitExplicitRequests(input, tools, latestObservation);
 
-        if (clauses.Length == 0)
+        if (clauses.Count == 0)
         {
             return null;
         }
 
-        var calls = new List<OpenAiFunctionToolCall>(clauses.Length);
+        var calls = new List<OpenAiFunctionToolCall>(clauses.Count);
 
         foreach (var clause in clauses)
         {
@@ -879,9 +879,10 @@ internal static class OpenAiChatCompletionApi
                 resolution.Intent.ArgumentsJson,
                 out var functionName))
             {
-                if (requiresTool)
+                if (requiresTool || IsFunctionNameAdvertised(request.Tools, descriptor))
                 {
-                    error = "Every recognized function must be advertised with a compatible parameter schema.";
+                    error =
+                        $"The function '{descriptor.Id}' was advertised, but its parameter schema is incompatible with the resolved arguments.";
                 }
 
                 return null;
@@ -894,6 +895,46 @@ internal static class OpenAiChatCompletionApi
         }
 
         return calls;
+    }
+
+    private static IReadOnlyList<string> SplitExplicitRequests(
+        string input,
+        LatticeServerToolRegistry tools,
+        ToolObservation? latestObservation)
+    {
+        return Split(input);
+
+        List<string> Split(string value)
+        {
+            var candidate = value.Trim();
+
+            for (var index = 0; index < value.Length; index++)
+            {
+                if (value[index] != ';' && value[index] != '\r' && value[index] != '\n')
+                {
+                    continue;
+                }
+
+                var left = value[..index].Trim();
+                var right = value[(index + 1)..].Trim();
+
+                // A separator is explicit when the text before it is already a complete
+                // manifest request. The remaining text is kept as another clause even if
+                // it is unrecognized, so the caller can reject the whole request rather
+                // than partially emitting calls. Punctuation-only tails are not clauses.
+                if (left.Length == 0 ||
+                    right.Length == 0 ||
+                    !right.Any(char.IsLetterOrDigit) ||
+                    !tools.Resolve(left, latestObservation).IsResolved)
+                {
+                    continue;
+                }
+
+                return [left, .. Split(right)];
+            }
+
+            return [candidate];
+        }
     }
 
     private static bool TryGetToolChoice(
@@ -948,6 +989,28 @@ internal static class OpenAiChatCompletionApi
         requiresTool = true;
         forcedFunctionName = name.GetString();
         return true;
+    }
+
+    private static bool IsFunctionNameAdvertised(
+        JsonElement tools,
+        ToolDescriptor descriptor)
+    {
+        if (tools.ValueKind != JsonValueKind.Array)
+        {
+            return false;
+        }
+
+        return tools.EnumerateArray().Any(tool =>
+            tool.ValueKind == JsonValueKind.Object &&
+            tool.TryGetProperty("type", out var type) &&
+            type.ValueKind == JsonValueKind.String &&
+            string.Equals(type.GetString(), "function", StringComparison.OrdinalIgnoreCase) &&
+            tool.TryGetProperty("function", out var function) &&
+            function.ValueKind == JsonValueKind.Object &&
+            function.TryGetProperty("name", out var name) &&
+            name.ValueKind == JsonValueKind.String &&
+            (string.Equals(name.GetString(), descriptor.Id, StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(name.GetString(), descriptor.Name, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static bool TryGetAdvertisedFunctionName(

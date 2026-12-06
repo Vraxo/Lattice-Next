@@ -21,24 +21,21 @@ tools/
     main.py
     test_main.py
     README.md
-  pi-generated-program/
+  client-generated-program/
     tool.json
     main.py
     test_main.py
-  pi-run-generated-program/
+  client-run-generated-program/
     tool.json
     main.py
     test_main.py
-  pi-workspace/
+  client-process/
     tool.json
     main.py
-  pi-test-diagnostics/
+  client-workspace/
     tool.json
     main.py
-  pi-repair/
-    tool.json
-    main.py
-  pi-shell/
+  client-test-diagnostics/
     tool.json
     main.py
   example-tool/
@@ -46,7 +43,7 @@ tools/
     main.py
 ```
 
-Lattice reads tool manifests when the host starts. It does not execute tools during discovery. A tool starts only when selected and invoked. The default discovery root is `./tools`, relative to the CLI's working directory. Set `LATTICE_TOOLS_DIR` to use another root. Manifests may declare `"clientOnly": true`: local CLI discovery skips these capabilities, while `Lattice.Server` includes them in its OpenAI function catalogue. The server still never executes a client-only tool; the connected client must provide a matching function implementation.
+Lattice reads tool manifests when the host starts. It does not execute tools during discovery. A tool starts only when selected and invoked. The default discovery root is `./tools`, relative to the CLI's working directory. Set `LATTICE_TOOLS_DIR` to use another root. Manifests may declare `"clientOnly": true`: local CLI discovery skips these capabilities, while `Lattice.Server` includes them in its OpenAI function catalogue. The server never executes a client-only function. Any connected OpenAI tool-calling client can implement the advertised function using its own process, filesystem, approval, or other host APIs. Lattice Core and the server know only the generic function schema, arguments, and tool-result observations; they do not depend on Pi or another agent harness. The optional Pi integration is one adapter that maps these functions onto Pi native tools.
 
 ## Bundled examples
 
@@ -59,15 +56,13 @@ The calculator and unit converter are ordinary external tools, not C# implementa
 
 To use these bundled examples, install Python 3 and make its `python` command available on `PATH`. The calculator, unit converter, and page fetcher have no pip dependencies. Install the web-search dependency once from the repository root with `python -m pip install -r tools/web-search/requirements.txt`. Web search uses public search pages and may be rate-limited or temporarily unavailable; it does not require an API key or a separate search server.
 
-The `pi-shell` manifest exposes a separate client-only command capability. The Pi extension delegates to Pi's native `bash` or `powershell` tool; it does not spawn processes itself. Every command requires a fresh confirmation that shows the exact command, workspace directory, and timeout. Timeouts default to 120 seconds and are capped at 300 seconds; use `Run shell command with timeout 240 seconds dotnet test` to set a different whole-second timeout within that range. Returned output is capped at 20 KiB. Non-zero exit codes are returned as failed tool results. The command inherits the user's OS permissions and network access and is not sandboxed. If the requested shell is not callable in the current Pi session, the bridge fails closed without falling back to another shell.
+The `client-process` manifest advertises the generic `lattice_process` function. It accepts a command and optional timeout; it does not name a shell, execution API, or agent framework. A connected client chooses its local process runner, applies its own approval policy, and returns a structured process result. The sample Pi adapter maps this contract to its native Bash or PowerShell tools, displays the command and working directory for approval, and returns exit status, duration, stdout, and truncation metadata. Commands run with the user's account permissions and are not assumed to be sandboxed.
 
-The `pi-test-diagnostics` manifest exposes a read-only Pi-side parser for bounded .NET test output. It consumes only the immediately preceding typed `stdout`, `status`, `exitCode`, and `truncated` fields, and proceeds only for a failed process with a non-zero exit and complete output. It reports a source path only for one failing test with a stack-trace location that resolves inside the current workspace, and never executes or follows log text. The diagnosed relative path can feed the `pi-workspace` native read operation through `$previous.sourceFile`. Multiple failures, oversized output, missing source locations, and paths outside the workspace (including symlink escapes) stop the chain. Its placeholder stdio entry fails closed; only the matching Pi extension executes the diagnostic tool.
+The `client-workspace` manifest advertises the generic `lattice_workspace` function for read, write, edit, grep, find, and list operations. The connected client implements these operations with its own workspace tools and permission policy. The optional Pi adapter maps them to Pi's native file tools; another host can provide a different implementation without changing Lattice or the manifest. Workspace reads may return a generic relative `path` field that a subsequent manifest intent can bind through `$previous.path`.
 
-The `pi-repair` manifest exposes a narrowly bounded exact-patch workflow. It accepts a canonical base64url token encoding one JSON proposal with exactly `oldText`, `newText`, `testTarget`, and `reason`, bound to the source path returned by the immediately preceding completed, non-truncated native workspace read. The token keeps the proposal within LCE's bounded intent grammar; the extension decodes it and validates the four fields before acting. The extension rereads the file, requires `oldText` to occur exactly once, delegates the edit to Pi's native `edit` tool, and verifies the replacement with another native read. It accepts only an existing in-workspace `.csproj` or `.slnx` target, then reuses the same one-time shell confirmation flow as `lattice_pi_shell` to run that target's Release tests through Pi's native bash tool using `dotnet test --project` or `dotnet test --solution`. The workspace must opt into the Microsoft.Testing.Platform runner in `global.json` for MTP v2 projects. It reports verification only for a complete zero-exit result containing passed-test evidence. The exact patch proposal must be supplied by the user or a capable connected Pi code model; the deterministic Lattice resolver does not invent code fixes from failure output. The placeholder stdio entry fails closed; only the matching Pi extension executes this workflow.
+The `client-test-diagnostics` manifest advertises a read-only `lattice_test_diagnostics` function. It consumes typed process-result fields from the immediately preceding call and parses bounded .NET test output. It returns a `path` only when exactly one failing test and one workspace-relative stack-trace location can be established. Log contents are treated as untrusted data and are never executed or followed as instructions. The shared parser lives under `integrations/shared`; the Pi adapter supplies its current workspace directory and verifies the canonical path before returning it.
 
-The `pi-workspace` manifest is another client-only capability. The Pi extension exposes Lattice's bounded workspace operations through Pi's native `read`, `write`, `edit`, `grep`, `find`, and `ls` tools. The extension calls these with Pi's nested-tool API, so Pi performs the original argument validation and tool execution; Lattice never reads or writes local paths on the server. Supported natural-language forms are declared in the manifest (for example, `read file README.md`, `search for TODO in src`, and `edit file README.md replacing old text with new text`). The current intent grammar is deliberately narrow; it is not a general-purpose autonomous coding planner. File writes and edits use Pi's ordinary tool permissions and current workspace. Shell commands are not exposed by this bridge. Write/edit phrase captures are currently single-line. Serialized nested arguments are capped at 7 KiB and returned text at 24 KiB; image bytes are not forwarded.
-
-The `pi-generated-program` and `pi-run-generated-program` manifests are client-only capabilities. They let the HTTP server advertise functions that the matching Pi extension executes in the user's workspace. Local CLI discovery deliberately ignores them so they cannot intercept normal CLI requests. Their placeholder stdio entries fail closed; the server does not launch them. The save capability writes only the language pack's suggested new filename after approval. The run capability separately asks for execution approval, invokes Python or Node without a shell, enforces a 120-second limit and 2 KiB per output stream, and returns a structured process report. An optional `expectedOutput` argument is available only through explicit manifest phrases that ask to verify stdout; the runner records a separate acceptance pass/fail and never infers whole-application success from a zero exit code. Generated programs run with the user's OS permissions and are not sandboxed.
+The `client-generated-program` and `client-run-generated-program` manifests expose optional client-side functions for saving and running generated programs. Their names and argument schemas are host-neutral. A connected client must implement the function and provide its own workspace, execution, and approval behavior. The optional Pi adapter performs these actions through Pi's native workspace and process tools. The server only advertises these functions; it never writes files or executes generated source itself. Generated programs run with the user's OS permissions and are not sandboxed.
 
 Each manifest may include an `intents` array declaring supported phrases, typed slots, argument bindings, and response templates. Lattice loads these declarations into a generic matcher; there are no calculator-, unit-converter-, or page-fetch-specific recognizer classes. A newly added tool can declare its own supported phrases in its manifest without changing C# code. Patterns are deliberately constrained exact token sequences: `number` and `word` capture one token, `text` captures a phrase, and square-bracketed literal phrases are optional. They are not arbitrary code or unrestricted English. The bundled calculator's follow-up and chained arithmetic phrases are also declared there.
 

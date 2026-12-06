@@ -1,8 +1,8 @@
 {
   "protocolVersion": 1,
-  "id": "lattice_pi_test_diagnostics",
-  "name": "Pi Test Failure Diagnostics",
-  "description": "Parse bounded .NET test output only when the immediately preceding process failed with a non-zero exit and complete output. Locate one source file inside the current Pi workspace; never execute commands or change files.",
+  "id": "lattice_test_diagnostics",
+  "name": "Test Failure Diagnostics",
+  "description": "Parse bounded .NET test output only when the immediately preceding process failed with a non-zero exit and complete output. Return one workspace-relative path only when one failing test and one unambiguous in-workspace source location can be identified.",
   "command": "python",
   "arguments": [
     "main.py"
@@ -50,19 +50,19 @@
           "when": {
             "status": "diagnosed"
           },
-          "response": "One failing test and an in-workspace source location were identified. Read that source before proposing a correction. Evidence: {result}"
+          "response": "One failing test and one workspace-relative source path were identified. Read that file before proposing an edit. Evidence: {result}"
         },
         {
           "when": {
             "status": "ambiguous"
           },
-          "response": "Multiple tests failed, so no single source file was selected. Narrow the test run before inspecting or changing files. Evidence: {result}"
+          "response": "Multiple tests failed, so no single workspace path was selected. Narrow the test run before inspecting or changing files. Evidence: {result}"
         },
         {
           "when": {
             "status": "source-not-found"
           },
-          "response": "A test failure was found, but no source location inside this workspace could be established. Do not guess a file. Evidence: {result}"
+          "response": "A test failure was found, but no source path inside the current workspace could be established. Do not guess a file. Evidence: {result}"
         },
         {
           "when": {
@@ -74,19 +74,19 @@
           "when": {
             "status": "not-failed"
           },
-          "response": "The preceding process did not report a non-zero failure. No source was selected; do not infer a test failure. Evidence: {result}"
+          "response": "The preceding process did not report a non-zero failure. No path was selected; do not infer a test failure. Evidence: {result}"
         },
         {
           "when": {
             "status": "output-truncated"
           },
-          "response": "The test output was truncated, so no source was selected. Narrow the output or test run before diagnosing. Evidence: {result}"
+          "response": "The test output was truncated, so no path was selected. Narrow the output or test run before diagnosing. Evidence: {result}"
         },
         {
           "when": {
             "status": "invalid-output"
           },
-          "response": "The diagnostic input was invalid or oversized. No source was selected. Evidence: {result}"
+          "response": "The diagnostic input was invalid or oversized. No path was selected. Evidence: {result}"
         }
       ]
     }

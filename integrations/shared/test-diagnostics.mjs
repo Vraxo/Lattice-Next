@@ -44,7 +44,7 @@ export function diagnoseDotnetTestFailure(output, workspace, processStatus, exit
       status: "invalid-output",
       failureCount: 0,
       failedTest: null,
-      sourceFile: null,
+      path: null,
       sourceLine: null,
     };
   }
@@ -55,7 +55,7 @@ export function diagnoseDotnetTestFailure(output, workspace, processStatus, exit
       status: "not-failed",
       failureCount: 0,
       failedTest: null,
-      sourceFile: null,
+      path: null,
       sourceLine: null,
     };
   }
@@ -66,7 +66,7 @@ export function diagnoseDotnetTestFailure(output, workspace, processStatus, exit
       status: "output-truncated",
       failureCount: 0,
       failedTest: null,
-      sourceFile: null,
+      path: null,
       sourceLine: null,
     };
   }
@@ -87,7 +87,7 @@ export function diagnoseDotnetTestFailure(output, workspace, processStatus, exit
       status: "no-failures",
       failureCount: 0,
       failedTest: null,
-      sourceFile: null,
+      path: null,
       sourceLine: null,
     };
   }
@@ -98,7 +98,7 @@ export function diagnoseDotnetTestFailure(output, workspace, processStatus, exit
       status: "ambiguous",
       failureCount: failures.length,
       failedTest: null,
-      sourceFile: null,
+      path: null,
       sourceLine: null,
     };
   }
@@ -115,16 +115,16 @@ export function diagnoseDotnetTestFailure(output, workspace, processStatus, exit
       continue;
     }
 
-    const sourceFile = getWorkspaceRelativePath(location.groups.path.trim(), workspace);
+    const path = getWorkspaceRelativePath(location.groups.path.trim(), workspace);
     const sourceLine = Number(location.groups.line);
 
-    if (sourceFile !== null && Number.isSafeInteger(sourceLine) && sourceLine > 0) {
+    if (path !== null && Number.isSafeInteger(sourceLine) && sourceLine > 0) {
       return {
         tool: "dotnet-test-diagnostics",
         status: "diagnosed",
         failureCount: 1,
         failedTest: failure.name,
-        sourceFile,
+        path,
         sourceLine,
       };
     }
@@ -135,7 +135,7 @@ export function diagnoseDotnetTestFailure(output, workspace, processStatus, exit
     status: "source-not-found",
     failureCount: 1,
     failedTest: failure.name,
-    sourceFile: null,
+    path: null,
     sourceLine: null,
   };
 }
