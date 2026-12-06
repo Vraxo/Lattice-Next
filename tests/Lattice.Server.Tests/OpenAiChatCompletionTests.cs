@@ -1591,13 +1591,9 @@ public sealed class OpenAiChatCompletionTests
                     }
                 }
             });
-        response.EnsureSuccessStatusCode();
-
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var choice = document.RootElement.GetProperty("choices")[0];
-
-        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
-        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadAsStringAsync();
+        Assert.Contains("parameter schema is incompatible", error, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -1636,13 +1632,9 @@ public sealed class OpenAiChatCompletionTests
                     }
                 }
             });
-        response.EnsureSuccessStatusCode();
-
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var choice = document.RootElement.GetProperty("choices")[0];
-
-        Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
-        Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadAsStringAsync();
+        Assert.Contains("parameter schema is incompatible", error, StringComparison.OrdinalIgnoreCase);
     }
 
     private static WebApplication CreateApp(string? toolsDirectory = null) =>
