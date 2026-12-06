@@ -20,13 +20,12 @@ const PI_EXECUTABLE = resolve(REPOSITORY_ROOT, "node_modules", ".bin", "pi");
 const PI_EXTENSION = resolve(REPOSITORY_ROOT, "integrations/pi/lattice-workspace.js");
 const SAVE_TOOL = "lattice_save_generated_program";
 const RUN_TOOL = "lattice_run_generated_program";
-const WORKSPACE_TOOL = "lattice_pi_workspace";
-const SHELL_TOOL = "lattice_pi_shell";
-const DIAGNOSTICS_TOOL = "lattice_pi_test_diagnostics";
-const REPAIR_TOOL = "lattice_pi_apply_repair_proposal";
+const WORKSPACE_TOOL = "lattice_workspace";
+const PROCESS_TOOL = "lattice_process";
+const DIAGNOSTICS_TOOL = "lattice_test_diagnostics";
 const SAVE_CONFIRMATION = "Save generated program?";
 const RUN_CONFIRMATION = "Run generated program?";
-const SHELL_CONFIRMATION = "Run shell command?";
+const PROCESS_CONFIRMATION = "Run process command?";
 const SERVER_START_TIMEOUT_MS = 60_000;
 const PI_RUN_TIMEOUT_MS = 150_000;
 
@@ -512,23 +511,20 @@ async function startPiRpcHost(
 
 
 test(
-  "real Pi RPC mode runs explicitly approved commands through Pi native shell tools",
+  "real Pi RPC mode maps the generic process capability to the host native runner",
   { timeout: 180_000 },
   async () => {
-    const shell = process.platform === "win32" ? "powershell" : "bash";
+    const runner = process.platform === "win32" ? "powershell" : "bash";
     const nativeCommand = process.platform === "win32"
-      ? "Write-Output Lattice_shell_bridge_ok"
-      : "printf Lattice_shell_bridge_ok";
-    const nativePrompt = process.platform === "win32"
-      ? "Run PowerShell command " + nativeCommand + "."
-      : "Run bash command " + nativeCommand + ".";
+      ? "Write-Output Lattice_process_bridge_ok"
+      : "printf Lattice_process_bridge_ok";
     const confirmations = [];
-    const { workspace, piRpc, cleanup, getServerOutput } = await startPiRpcHost(
-      [SHELL_TOOL, shell].join(","),
+    const { piRpc, cleanup, getServerOutput } = await startPiRpcHost(
+      [PROCESS_TOOL, runner].join(","),
       async (request) => {
-        assert.equal(request.title, SHELL_CONFIRMATION);
+        assert.equal(request.title, PROCESS_CONFIRMATION);
         confirmations.push(request);
-        assert.match(request.message, new RegExp("Shell: " + shell));
+        assert.match(request.message, new RegExp("Command runner: " + runner));
         assert.match(request.message, /Working directory:/);
         assert.match(request.message, /Timeout: 120 seconds/);
         const expectedCommand = confirmations.length === 1 ? nativeCommand : "exit 7";
@@ -542,10 +538,10 @@ test(
     );
 
     try {
-      async function submitShellRequest(prompt, expectedShell) {
+      async function submitProcessRequest(command) {
         const before = await piRpc.command("get_messages");
         const previousMessages = before.data?.messages;
-        assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the shell request.");
+        assert.ok(Array.isArray(previousMessages), "Pi did not return messages before the process request.");
         const messageStart = previousMessages.length;
         const recordStart = piRpc.records.length;
         const settled = piRpc.waitForRecord(
@@ -555,88 +551,61 @@ test(
           PI_RUN_TIMEOUT_MS,
         );
 
-        await piRpc.command("prompt", { message: prompt });
+        await piRpc.command("prompt", { message: "Run command " + command });
         await settled;
 
         const response = await piRpc.command("get_messages");
         const messages = response.data?.messages;
-        assert.ok(Array.isArray(messages), "Pi did not return shell tool messages.");
+        assert.ok(Array.isArray(messages), "Pi did not return process tool messages.");
         const newMessages = messages.slice(messageStart);
-        const assistantToolMessage = newMessages.findLast(
-          message =>
-            message.role === "assistant" &&
-            Array.isArray(message.content) &&
-            message.content.some(part => part.type === "toolCall" && part.name === SHELL_TOOL),
-        );
+        const toolCall = newMessages
+          .filter(message => message.role === "assistant" && Array.isArray(message.content))
+          .flatMap(message => message.content)
+          .find(part => part.type === "toolCall" && part.name === PROCESS_TOOL);
         assert.ok(
-          assistantToolMessage,
-          "Pi did not receive the Lattice shell function call for: " + prompt +
-            "\\nMessages: " + JSON.stringify(newMessages) +
+          toolCall,
+          "The model did not call the generic process capability. Messages: " +
+            JSON.stringify(newMessages) +
             "\\nPi stderr: " + piRpc.stderr +
             "\\nLattice.Server output: " + getServerOutput(),
         );
+        assert.equal(toolCall.arguments.command, command);
+        assert.equal(toolCall.arguments.timeoutSeconds, 120);
+        assert.equal(Object.hasOwn(toolCall.arguments, "shell"), false);
 
-        const toolCall = assistantToolMessage.content.find(
-          part => part.type === "toolCall" && part.name === SHELL_TOOL,
-        );
-        assert.equal(toolCall.arguments.shell, expectedShell);
-        const toolResult = messages.find(
+        const toolResult = newMessages.find(
           message => message.role === "toolResult" && message.toolCallId === toolCall.id,
         );
-        assert.ok(toolResult, "Pi did not record the nested shell tool result.");
+        assert.ok(toolResult, "Pi did not record the generic process result.");
         return { toolCall, toolResult };
       }
 
-      const success = await submitShellRequest(nativePrompt, shell);
-      assert.equal(success.toolCall.arguments.command, nativeCommand);
-      assert.equal(success.toolCall.arguments.timeoutSeconds, 120);
+      const success = await submitProcessRequest(nativeCommand);
       assert.equal(success.toolResult.isError, false, getPiMessageText(success.toolResult));
-
       const successReport = JSON.parse(getPiMessageText(success.toolResult));
-      assert.equal(successReport.shell, shell);
       assert.equal(successReport.status, "completed");
       assert.equal(successReport.exitCode, 0);
-      assert.equal(successReport.exitCodeText, "0");
-      assert.equal(typeof successReport.durationSecondsText, "string");
-      assert.notEqual(successReport.durationSecondsText, "");
-      assert.match(successReport.output, /Lattice_shell_bridge_ok/);
-      assert.match(successReport.stdout, /Lattice_shell_bridge_ok/);
+      assert.equal(typeof successReport.durationSeconds, "number");
+      assert.equal(successReport.workingDirectory !== "", true);
+      assert.match(successReport.output, /Lattice_process_bridge_ok/);
+      assert.match(successReport.stdout, /Lattice_process_bridge_ok/);
       assert.equal(successReport.truncated, false);
       assert.equal(successReport.fullOutputAvailable, false);
 
-      const failCommand = "exit 7";
-      const failPrompt = shell === "powershell"
-        ? "Run PowerShell command " + failCommand + "."
-        : "Run bash command " + failCommand + ".";
-      const failed = await submitShellRequest(failPrompt, shell);
-      assert.equal(failed.toolCall.arguments.command, failCommand);
+      const failed = await submitProcessRequest("exit 7");
       assert.equal(failed.toolResult.isError, true);
       const failureReport = JSON.parse(getPiMessageText(failed.toolResult));
-      assert.equal(failureReport.shell, shell);
       assert.equal(failureReport.status, "failed");
       assert.equal(failureReport.exitCode, 7);
-      assert.equal(failureReport.exitCodeText, "7");
-      assert.equal(typeof failureReport.durationSecondsText, "string");
+      assert.equal(typeof failureReport.durationSeconds, "number");
 
       assert.equal(confirmations.length, 2, "Every command must request a fresh confirmation.");
       assert.ok(confirmations[0].message.includes(nativeCommand));
       assert.match(confirmations[1].message, /exit 7/);
       assert.ok(confirmations.every(request => request.method === "confirm"));
 
-      if (process.platform !== "win32") {
-        const powershell = await submitShellRequest(
-          "Run PowerShell command Write-Output should_not_run.",
-          "powershell",
-        );
-        assert.equal(powershell.toolCall.arguments.command, "Write-Output should_not_run");
-        assert.equal(powershell.toolResult.isError, true);
-        assert.match(getPiMessageText(powershell.toolResult), /powershell.*not available/i);
-        assert.equal(confirmations.length, 2, "An unavailable shell must fail without prompting or falling back.");
-      }
-
       console.log(
-        "Pi RPC shell bridge passed: approved " + shell +
-          " commands returned stdout and exit status; non-zero exit was returned as a failed tool result.",
+        "Pi RPC host adapter mapped lattice_process to its native process tool; Lattice exposed only command and timeout, and both outcomes returned through the generic result contract.",
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -651,7 +620,6 @@ test(
     }
   },
 );
-
 
 test(
   "real Pi RPC mode delegates Lattice workspace requests to native Pi file tools",
