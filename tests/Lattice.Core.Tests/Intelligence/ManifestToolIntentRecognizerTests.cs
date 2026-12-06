@@ -604,10 +604,10 @@ public sealed class ManifestToolIntentRecognizerTests
             "Source: {result}");
         using var editOperationValue = JsonDocument.Parse("\"edit\"");
         var editDefinition = new ToolIntentDefinition(
-            "edit previous file {hint:word} replacing {oldText:text} with {newText:text}",
+            "edit file {path:text} replacing {oldText:text} with {newText:text}",
             ImmutableDictionary<string, ToolIntentBinding>.Empty
                 .Add("operation", new ToolIntentBinding(null, editOperationValue.RootElement.Clone()))
-                .Add("path", new ToolIntentBinding("previous.path", null))
+                .Add("path", new ToolIntentBinding("path", null))
                 .Add("oldText", new ToolIntentBinding("oldText", null))
                 .Add("newText", new ToolIntentBinding("newText", null)),
             "Workspace edit: {result}");
@@ -626,7 +626,7 @@ public sealed class ManifestToolIntentRecognizerTests
         const string oldText = "throw new InvalidOperationException(\"not implemented\");";
         const string newText = "return left + right;";
         var resolution = resolver.Resolve(
-            "Run dotnet tests, then diagnose test failure now, then read previous file now, then edit previous file now replacing " +
+            "Run dotnet tests, then diagnose test failure now, then read previous file now, then edit file tests/ParserTests.cs replacing " +
             oldText +
             " with " +
             newText +
