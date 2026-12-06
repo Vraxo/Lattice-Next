@@ -187,7 +187,7 @@ public sealed class OpenAiChatCompletionTests
     [Fact]
     public async Task Chat_completions_offer_the_Pi_generated_program_save_tool_for_supported_code_requests()
     {
-        using var toolDirectory = new TemporaryPiGeneratedProgramToolDirectory();
+        using var toolDirectory = new TemporaryClientGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
         await app.StartAsync();
 
@@ -292,7 +292,7 @@ public sealed class OpenAiChatCompletionTests
     [Fact]
     public async Task Pi_generated_program_tool_does_not_intercept_unsupported_languages_or_ordinary_writing()
     {
-        using var toolDirectory = new TemporaryPiGeneratedProgramToolDirectory();
+        using var toolDirectory = new TemporaryClientGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
         await app.StartAsync();
 
@@ -374,7 +374,7 @@ public sealed class OpenAiChatCompletionTests
     [Fact]
     public async Task Pi_run_generated_program_tool_advertises_javascript_for_a_supported_generation_request()
     {
-        using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
+        using var toolDirectory = new TemporaryClientRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
         await app.StartAsync();
 
@@ -466,7 +466,7 @@ public sealed class OpenAiChatCompletionTests
     [Fact]
     public async Task Chat_completions_preserve_explicit_stdout_acceptance_text_for_Pi_run_tool()
     {
-        using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
+        using var toolDirectory = new TemporaryClientRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
         await app.StartAsync();
 
@@ -527,7 +527,7 @@ public sealed class OpenAiChatCompletionTests
     [Fact]
     public async Task Chat_completions_offer_Pi_run_tool_and_consume_structured_process_results()
     {
-        using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
+        using var toolDirectory = new TemporaryClientRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
         await app.StartAsync();
 
@@ -746,7 +746,7 @@ public sealed class OpenAiChatCompletionTests
     [Fact]
     public async Task Pi_run_generated_program_tool_does_not_intercept_unsupported_languages()
     {
-        using var toolDirectory = new TemporaryPiRunGeneratedProgramToolDirectory();
+        using var toolDirectory = new TemporaryClientRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
         await app.StartAsync();
 
@@ -1723,15 +1723,15 @@ public sealed class OpenAiChatCompletionTests
         }
     }
 
-    private sealed class TemporaryPiGeneratedProgramToolDirectory : IDisposable
+    private sealed class TemporaryClientGeneratedProgramToolDirectory : IDisposable
     {
-        public TemporaryPiGeneratedProgramToolDirectory()
+        public TemporaryClientGeneratedProgramToolDirectory()
         {
             Path = System.IO.Path.Combine(
                 System.IO.Path.GetTempPath(),
-                $"lattice-server-pi-generated-program-{Guid.NewGuid():N}");
+                $"lattice-server-client-generated-program-{Guid.NewGuid():N}");
             var toolPath = Directory.CreateDirectory(
-                System.IO.Path.Combine(Path, "pi-generated-program"));
+                System.IO.Path.Combine(Path, "client-generated-program"));
 
             File.WriteAllText(
                 System.IO.Path.Combine(toolPath.FullName, "tool.json"),
@@ -1740,7 +1740,7 @@ public sealed class OpenAiChatCompletionTests
                   "protocolVersion": 1,
                   "id": "lattice_save_generated_program",
                   "name": "lattice_save_generated_program",
-                  "description": "Pi-only generated program writer.",
+                  "description": "Client-only generated program writer.",
                   "command": "python",
                   "arguments": ["main.py"],
                   "inputs": [
@@ -1775,15 +1775,15 @@ public sealed class OpenAiChatCompletionTests
         }
     }
 
-    private sealed class TemporaryPiRunGeneratedProgramToolDirectory : IDisposable
+    private sealed class TemporaryClientRunGeneratedProgramToolDirectory : IDisposable
     {
-        public TemporaryPiRunGeneratedProgramToolDirectory()
+        public TemporaryClientRunGeneratedProgramToolDirectory()
         {
             Path = System.IO.Path.Combine(
                 System.IO.Path.GetTempPath(),
-                $"lattice-server-pi-run-generated-program-{Guid.NewGuid():N}");
+                $"lattice-server-client-run-generated-program-{Guid.NewGuid():N}");
             var toolPath = Directory.CreateDirectory(
-                System.IO.Path.Combine(Path, "pi-run-generated-program"));
+                System.IO.Path.Combine(Path, "client-run-generated-program"));
 
             File.WriteAllText(
                 System.IO.Path.Combine(toolPath.FullName, "tool.json"),
@@ -1792,7 +1792,7 @@ public sealed class OpenAiChatCompletionTests
                   "protocolVersion": 1,
                   "id": "lattice_run_generated_program",
                   "name": "lattice_run_generated_program",
-                  "description": "Pi-only generated program runner.",
+                  "description": "Client-only generated program runner.",
                   "command": "python",
                   "arguments": ["main.py"],
                   "inputs": [
