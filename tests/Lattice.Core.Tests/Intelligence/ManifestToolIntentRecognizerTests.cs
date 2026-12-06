@@ -623,8 +623,8 @@ public sealed class ManifestToolIntentRecognizerTests
             Intents: ImmutableArray.Create(readDefinition, editDefinition));
 
         var resolver = CreateResolver([runner, diagnostics, workspace]);
-        const oldText = "throw new InvalidOperationException(\"not implemented\");";
-        const newText = "return left + right;";
+        const string oldText = "throw new InvalidOperationException(\"not implemented\");";
+        const string newText = "return left + right;";
         var resolution = resolver.Resolve(
             "Run dotnet tests, then diagnose test failure now, then read previous file now, then edit previous file now replacing " +
             oldText +
