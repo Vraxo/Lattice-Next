@@ -623,8 +623,14 @@ public sealed class ManifestToolIntentRecognizerTests
             Intents: ImmutableArray.Create(readDefinition, editDefinition));
 
         var resolver = CreateResolver([runner, diagnostics, workspace]);
+        const oldText = "throw new InvalidOperationException(\"not implemented\");";
+        const newText = "return left + right;";
         var resolution = resolver.Resolve(
-            "Run dotnet tests, then diagnose test failure now, then read previous file now, then edit previous file now replacing old text with new text");
+            "Run dotnet tests, then diagnose test failure now, then read previous file now, then edit previous file now replacing " +
+            oldText +
+            " with " +
+            newText +
+            ".");
 
         Assert.True(resolution.IsResolved);
         Assert.Equal("lattice_process", resolution.Intent!.ToolId);
@@ -671,8 +677,8 @@ public sealed class ManifestToolIntentRecognizerTests
         using var editArguments = JsonDocument.Parse(edit.ArgumentsJson);
         Assert.Equal("edit", editArguments.RootElement.GetProperty("operation").GetString());
         Assert.Equal("tests/ParserTests.cs", editArguments.RootElement.GetProperty("path").GetString());
-        Assert.Equal("old text", editArguments.RootElement.GetProperty("oldText").GetString());
-        Assert.Equal("new text", editArguments.RootElement.GetProperty("newText").GetString());
+        Assert.Equal(oldText, editArguments.RootElement.GetProperty("oldText").GetString());
+        Assert.Equal(newText, editArguments.RootElement.GetProperty("newText").GetString());
         var editArgumentSource = Assert.Single(edit.ArgumentSources);
         Assert.Equal("previous.path", editArgumentSource.Reference);
         Assert.Equal("call_workspace_read", editArgumentSource.ToolCallId);
