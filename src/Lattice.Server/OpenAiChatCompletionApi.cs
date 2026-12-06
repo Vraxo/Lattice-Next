@@ -929,7 +929,7 @@ internal static class OpenAiChatCompletionApi
 
             for (var index = 0; index < value.Length; index++)
             {
-                if (value[index] != ';')
+                if (value[index] != ';' && value[index] != '\r' && value[index] != '\n')
                 {
                     continue;
                 }
