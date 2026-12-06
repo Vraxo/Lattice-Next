@@ -213,7 +213,7 @@ Keep Lattice independent of the client, agent, or execution harness. The server 
 - [x] Move the bounded .NET test-output parser to `integrations/shared`; it returns a workspace-relative `path` and does not depend on a host API.
 - [x] Remove the composite repair-proposal executor. The model composes ordinary diagnostics, workspace read/edit, read-back, and process functions using actual tool results.
 - [x] Keep the Pi implementation under `integrations/pi` as an adapter that maps generic functions to Pi-native tools.
-- [x] Remove the obsolete `pi-shell`, `pi-workspace`, `pi-test-diagnostics`, and `pi-repair` manifests so the server does not advertise Pi-specific function IDs.
+- [x] Remove obsolete host-specific client manifests so the server advertises only generic capability names.
 - [x] Rename generated-program client-only manifest directories to `client-generated-program` and `client-run-generated-program`; their function contracts remain host-neutral.
 - [ ] Verify the Release build, full test suite, generic Core chain test, and live Pi adapter RPC flow in CI before merging.
 
