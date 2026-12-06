@@ -200,43 +200,23 @@ Allow one manifest-declared tool result to drive a follow-up call to a different
 
 ---
 
-## 10. Follow failing .NET test evidence to a source inspection
+## 10. Host-neutral client capability composition
 
 ### Goal
 
-Make one failed test result useful for the next safe inspection step. The workflow may identify and read a source file from the immediately preceding test output, but it must not treat log text as instructions, guess among multiple failures, modify files automatically, or claim a repair before tests pass.
+Keep Lattice independent of the client, agent, or execution harness. The server advertises ordinary OpenAI function schemas; the connected client implements them using its own process, workspace, and approval APIs. Pi is one optional adapter, not a dependency of Core, the server, or the manifests.
 
-- [x] Add a bounded, read-only Pi diagnostic tool for the existing .NET test output format.
-- [x] Identify a source location only when exactly one failing test and one in-workspace stack-trace location can be established.
-- [x] Reject oversized output, ambiguous failures, missing source locations, and paths that resolve outside the current workspace, including symlink escapes.
-- [x] Feed the diagnostic tool the immediately preceding command's typed `$previous.stdout`, `$previous.status`, `$previous.exitCode`, and `$previous.truncated` observations; reject success, zero-exit, or truncated results.
-- [x] Feed the resulting `sourceFile` only into Pi's native workspace read operation through the typed `$previous.sourceFile` reference.
-- [x] Verify the run → diagnose → read chain across three manifests in Core tests and a live Pi RPC test; verify the shell command still requires its own one-time confirmation.
-- [ ] Let Lattice propose a targeted edit from the inspected source, using only Pi's existing native edit/write permission flow.
-- [ ] Re-run the relevant test command after an approved edit and report a repair only when the rerun provides supporting evidence.
+- [x] Define generic client-only manifests: `lattice_process`, `lattice_workspace`, and `lattice_test_diagnostics`.
+- [x] Keep process arguments host-neutral: command and timeout only; the client chooses its own process runner.
+- [x] Use generic workspace operations and a typed `$previous.path` result for cross-tool read/edit continuations.
+- [x] Remove tool-ID and host-specific status checks from Core's typed path-reference resolver.
+- [x] Move the bounded .NET test-output parser to `integrations/shared`; it returns a workspace-relative `path` and does not depend on a host API.
+- [x] Remove the composite repair-proposal executor. The model composes ordinary diagnostics, workspace read/edit, read-back, and process functions using actual tool results.
+- [x] Keep the Pi implementation under `integrations/pi` as an adapter that maps generic functions to Pi-native tools.
+- [x] Remove the obsolete `pi-shell`, `pi-workspace`, `pi-test-diagnostics`, and `pi-repair` manifests so the server does not advertise Pi-specific function IDs.
+- [x] Rename generated-program client-only manifest directories to `client-generated-program` and `client-run-generated-program`; their function contracts remain host-neutral.
+- [ ] Verify the Release build, full test suite, generic Core chain test, and live Pi adapter RPC flow in CI before merging.
 
-**Section exit:** A single unambiguous failing test can guide a read-only source inspection through the generic cross-tool chain. No correction is applied or reported as successful by this section.
+**Boundary:** Lattice Core and the server know only generic function schemas, typed arguments, and tool-result observations. They never call a Pi API or choose a host's filesystem/process implementation. A connected client may be Pi, another agent harness, or a custom application. The Pi integration is optional and its tests prove only that it maps the generic contract correctly.
 
-**Result:** Implemented and merged in [PR #705](https://github.com/Vraxo/Lattice-Next/pull/705), merge commit `f9583c8`. CI #2983 verified the Release build, full .NET/Python suites, and live Pi RPC failure → diagnose → native read workflow. This section remains inspection-only; it does not invent or apply a fix.
-
----
-
-## 11. Apply an explicit repair proposal and verify its .NET test target
-
-### Goal
-
-Carry one exact, source-grounded patch proposal through Pi's native edit permission path, verify the changed source by reading it back, then rerun one named .NET project or solution with a separate shell approval.
-
-- [x] Accept one bounded canonical base64url token encoding a JSON object with exact `oldText`, `newText`, `testTarget`, and `reason` fields; keep the proposal within LCE's intent grammar.
-- [x] Require the previous result to be a completed, non-truncated native workspace read of the source file.
-- [x] Re-read the current source, require the exact old text to occur once, and reject stale or ambiguous proposals before editing.
-- [x] Delegate the replacement to Pi's native `edit` tool and verify the exact replacement by reading the file again.
-- [x] Restrict the test target to an existing in-workspace `.csproj` or `.slnx` file.
-- [x] Run only `dotnet test --project "<target.csproj>" --configuration Release --verbosity quiet` (or `--solution "<target.slnx>"`) through Pi native bash after the same one-time shell confirmation flow; require the workspace Microsoft.Testing.Platform `global.json`.
-- [x] Report verification only when the approved run exits zero, output is complete, and the result includes passed-test evidence.
-- [x] Verify the complete path in live Pi RPC and Release CI before merging: CI #3001 passed the Release build, full .NET/Python suites, diagnostics parser tests, and live Pi RPC failing-test → diagnosis → source-read → exact native edit → separately approved passing test rerun.
-
-**Boundary:** The proposal is supplied explicitly by the user or a capable connected Pi code model. Lattice does not infer a patch from failure output or invent code changes. A passing named test target is evidence for that test run only, not for unrelated application behavior.
-
-**Result:** Implementation and CI verification pending.
-
+**Result:** Refactor implementation in progress; CI verification pending.
