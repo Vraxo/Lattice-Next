@@ -1,0 +1,381 @@
+{
+  "protocolVersion": 1,
+  "id": "lattice_workspace",
+  "name": "Workspace Operations",
+  "description": "Read, write, edit, search, find, and list files in the caller's current workspace. The connected client executes these operations using its own workspace tools and permission policy.",
+  "command": "python",
+  "arguments": [
+    "main.py"
+  ],
+  "inputs": [
+    {
+      "name": "operation",
+      "description": "The Workspace file operation: read, write, edit, grep, find, or list.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "path",
+      "description": "A file or directory path relative to the current workspace, unless explicitly absolute.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "pattern",
+      "description": "A glob or search pattern.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "content",
+      "description": "Complete single-line content to write to a file.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "oldText",
+      "description": "Exact existing text to replace in a file.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "newText",
+      "description": "Replacement text.",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "glob",
+      "description": "Optional glob filter for content search.",
+      "type": "string",
+      "required": false
+    }
+  ],
+  "permissions": [
+    "read",
+    "write"
+  ],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "edit previous file {hint:word} replacing {oldText:text} with {newText:text}",
+      "arguments": {
+        "operation": "edit",
+        "path": "$previous.path",
+        "oldText": "$oldText",
+        "newText": "$newText"
+      },
+      "response": "The workspace edit operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace edit completed. Read the file back and verify the exact change before running tests. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace edit failed. No successful change should be assumed. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "read previous file {hint:word}",
+      "arguments": {
+        "operation": "read",
+        "path": "$previous.path"
+      },
+      "response": "The previous result identified a workspace path; the read operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace read completed. Inspect the source alongside the reported failing test and line before proposing a correction. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace could not read the diagnosed source file. Do not guess or modify another file. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "read file {path:text}",
+      "arguments": {
+        "operation": "read",
+        "path": "$path"
+      },
+      "response": "The workspace read operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "show file {path:text}",
+      "arguments": {
+        "operation": "read",
+        "path": "$path"
+      },
+      "response": "The workspace read operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "list files in {path:text}",
+      "arguments": {
+        "operation": "list",
+        "path": "$path"
+      },
+      "response": "The workspace directory listing returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "list directory {path:text}",
+      "arguments": {
+        "operation": "list",
+        "path": "$path"
+      },
+      "response": "The workspace directory listing returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "write file {path:text} with content {content:text}",
+      "arguments": {
+        "operation": "write",
+        "path": "$path",
+        "content": "$content"
+      },
+      "response": "The workspace write operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "create file {path:text} with content {content:text}",
+      "arguments": {
+        "operation": "write",
+        "path": "$path",
+        "content": "$content"
+      },
+      "response": "The workspace write operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "edit file {path:text} replacing {oldText:text} with {newText:text}",
+      "arguments": {
+        "operation": "edit",
+        "path": "$path",
+        "oldText": "$oldText",
+        "newText": "$newText"
+      },
+      "response": "The workspace edit operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "replace {oldText:text} with {newText:text} in {path:text}",
+      "arguments": {
+        "operation": "edit",
+        "path": "$path",
+        "oldText": "$oldText",
+        "newText": "$newText"
+      },
+      "response": "The workspace edit operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "find files matching {pattern:text} in {path:text}",
+      "arguments": {
+        "operation": "find",
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "The workspace find operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "search for {pattern:text} in {path:text}",
+      "arguments": {
+        "operation": "grep",
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "The workspace search operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "search code for {pattern:text} in {path:text}",
+      "arguments": {
+        "operation": "grep",
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "The workspace search operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "search files for {pattern:text} in {path:text}",
+      "arguments": {
+        "operation": "grep",
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "The workspace search operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    }
+  ]
+}
