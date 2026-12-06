@@ -376,9 +376,10 @@ internal static class OpenAiChatCompletionApi
             return null;
         }
 
-        var clauses = latestUserInput.Split(
-            [';', '\r', '\n'],
-            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var clauses = SplitExplicitRequests(
+            latestUserInput,
+            tools,
+            priorConversationContext.LatestToolObservation);
 
         if (clauses.Length == 0)
         {
@@ -827,8 +828,7 @@ internal static class OpenAiChatCompletionApi
 
         // Only explicit separators establish independent requests. Conjunctions and
         // other natural-language phrasing remain a single intent and are never guessed apart.
-        var clauses = input
-            .Split([';', '\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var clauses = SplitExplicitRequests(input, tools, latestObservation);
 
         if (clauses.Length == 0)
         {
@@ -895,6 +895,63 @@ internal static class OpenAiChatCompletionApi
         }
 
         return calls;
+    }
+
+    private static IReadOnlyList<string> SplitExplicitRequests(
+        string input,
+        LatticeServerToolRegistry tools,
+        ToolObservation? latestObservation)
+    {
+        if (TrySplit(input, out var clauses))
+        {
+            return clauses;
+        }
+
+        return [input.Trim()];
+
+        bool TrySplit(string value, out List<string> result)
+        {
+            var candidate = value.Trim();
+
+            if (candidate.Length == 0)
+            {
+                result = [];
+                return false;
+            }
+
+            // Prefer a complete manifest match. Semicolons inside captured source text,
+            // quoted strings, and other arguments must remain part of that one request.
+            if (tools.Resolve(candidate, latestObservation).IsResolved)
+            {
+                result = [candidate];
+                return true;
+            }
+
+            for (var index = 0; index < value.Length; index++)
+            {
+                if (value[index] != ';')
+                {
+                    continue;
+                }
+
+                var left = value[..index].Trim();
+                var right = value[(index + 1)..].Trim();
+
+                if (left.Length == 0 ||
+                    right.Length == 0 ||
+                    !tools.Resolve(left, latestObservation).IsResolved ||
+                    !TrySplit(right, out var remaining))
+                {
+                    continue;
+                }
+
+                result = [left, .. remaining];
+                return true;
+            }
+
+            result = [];
+            return false;
+        }
     }
 
     private static bool TryGetToolChoice(
