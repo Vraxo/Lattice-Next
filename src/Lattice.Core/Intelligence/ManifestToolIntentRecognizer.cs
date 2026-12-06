@@ -313,8 +313,12 @@ public sealed class ManifestToolIntentRecognizer : IToolIntentRecognizer
             {
                 var captured = string.Join(
                     " ",
-                    inputTokens.Skip(inputIndex).Take(length))
-                    .TrimEnd(',', '.', '?', '!', ';', ':');
+                    inputTokens.Skip(inputIndex).Take(length));
+
+                if (inputIndex + length == inputTokens.Count)
+                {
+                    captured = captured.TrimEnd('.', '?', '!');
+                }
 
                 if (string.IsNullOrWhiteSpace(captured))
                 {
