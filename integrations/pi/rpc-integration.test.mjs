@@ -586,7 +586,8 @@ test(
       assert.equal(successReport.status, "completed");
       assert.equal(successReport.exitCode, 0);
       assert.equal(typeof successReport.durationSeconds, "number");
-      assert.equal(successReport.workingDirectory !== "", true);
+      assert.equal(typeof successReport.workingDirectory, "string");
+      assert.notEqual(successReport.workingDirectory, "");
       assert.match(successReport.output, /Lattice_process_bridge_ok/);
       assert.match(successReport.stdout, /Lattice_process_bridge_ok/);
       assert.equal(successReport.truncated, false);
@@ -1493,7 +1494,7 @@ test(
           "  </ItemGroup>",
           "</Project>",
           "",
-        ].join("\\n"),
+        ].join("\n"),
         "utf8",
       );
       await writeFile(
@@ -1513,7 +1514,7 @@ test(
           "    }",
           "}",
           "",
-        ].join("\\n"),
+        ].join("\n"),
         "utf8",
       );
       await writeFile(
@@ -1529,7 +1530,7 @@ test(
           "    }",
           "}",
           "",
-        ].join("\\n"),
+        ].join("\n"),
         "utf8",
       );
 
