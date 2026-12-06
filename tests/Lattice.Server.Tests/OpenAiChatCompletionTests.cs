@@ -290,7 +290,7 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
-    public async Task Pi_generated_program_tool_does_not_intercept_unsupported_languages_or_ordinary_writing()
+    public async Task Client_generated_program_function_does_not_intercept_unsupported_languages_or_ordinary_writing()
     {
         using var toolDirectory = new TemporaryClientGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
@@ -464,7 +464,7 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
-    public async Task Chat_completions_preserve_explicit_stdout_acceptance_text_for_Pi_run_tool()
+    public async Task Chat_completions_preserve_explicit_stdout_acceptance_text_for_client_run_generated_program_function()
     {
         using var toolDirectory = new TemporaryClientRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
@@ -525,7 +525,7 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
-    public async Task Chat_completions_offer_Pi_run_tool_and_consume_structured_process_results()
+    public async Task Chat_completions_offer_client_run_generated_program_function_and_consume_structured_process_results()
     {
         using var toolDirectory = new TemporaryClientRunGeneratedProgramToolDirectory();
         await using var app = CreateApp(toolDirectory.Path);
