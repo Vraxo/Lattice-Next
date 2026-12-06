@@ -10,7 +10,7 @@ public sealed class ClientProcessToolIntentTests
     [InlineData("Run command printf Lattice_process_bridge_ok.", "printf Lattice_process_bridge_ok", 120)]
     [InlineData("Execute command git status --short.", "git status --short", 120)]
     [InlineData("Run command dotnet build.", "dotnet build", 120)]
-    [InlineData("Run command with timeout 240 seconds dotnet test.", "dotnet test", 240)]
+    [InlineData("Run timed command for 240 seconds dotnet test.", "dotnet test", 240)]
     public void Resolves_host_neutral_process_commands_from_the_client_manifest(
         string input,
         string expectedCommand,
