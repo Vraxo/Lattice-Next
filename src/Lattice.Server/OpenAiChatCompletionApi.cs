@@ -902,30 +902,11 @@ internal static class OpenAiChatCompletionApi
         LatticeServerToolRegistry tools,
         ToolObservation? latestObservation)
     {
-        if (TrySplit(input, out var clauses))
-        {
-            return clauses;
-        }
+        return Split(input);
 
-        return [input.Trim()];
-
-        bool TrySplit(string value, out List<string> result)
+        List<string> Split(string value)
         {
             var candidate = value.Trim();
-
-            if (candidate.Length == 0)
-            {
-                result = [];
-                return false;
-            }
-
-            // Prefer a complete manifest match. Semicolons inside captured source text,
-            // quoted strings, and other arguments must remain part of that one request.
-            if (tools.Resolve(candidate, latestObservation).IsResolved)
-            {
-                result = [candidate];
-                return true;
-            }
 
             for (var index = 0; index < value.Length; index++)
             {
@@ -937,20 +918,22 @@ internal static class OpenAiChatCompletionApi
                 var left = value[..index].Trim();
                 var right = value[(index + 1)..].Trim();
 
+                // A separator is explicit when the text before it is already a complete
+                // manifest request. The remaining text is kept as another clause even if
+                // it is unrecognized, so the caller can reject the whole request rather
+                // than partially emitting calls. Punctuation-only tails are not clauses.
                 if (left.Length == 0 ||
                     right.Length == 0 ||
-                    !tools.Resolve(left, latestObservation).IsResolved ||
-                    !TrySplit(right, out var remaining))
+                    !right.Any(char.IsLetterOrDigit) ||
+                    !tools.Resolve(left, latestObservation).IsResolved)
                 {
                     continue;
                 }
 
-                result = [left, .. remaining];
-                return true;
+                return [left, .. Split(right)];
             }
 
-            result = [];
-            return false;
+            return [candidate];
         }
     }
 
