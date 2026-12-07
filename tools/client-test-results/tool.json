@@ -35,7 +35,7 @@
   "clientOnly": true,
   "intents": [
     {
-      "pattern": "assess test results for {hint:word}",
+      "pattern": "assess test results for {hint:text}",
       "arguments": {
         "output": "$previous.stdout",
         "status": "$previous.status",
