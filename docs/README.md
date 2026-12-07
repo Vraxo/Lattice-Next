@@ -23,7 +23,7 @@ This directory contains the maintained product, architecture, language, reasonin
 
 - [Client contract and runtime](client-api.md) — the shared session API and in-process implementation.
 - [HTTP server and remote client](server.md) — host setup, API routes, and remote REPL/CLI usage.
-- [OpenAI-compatible API](openai-compatible-api.md) — Chat Completions behavior, tool-call limits, and Pi provider setup.
+- [OpenAI-compatible API](openai-compatible-api.md) — Chat Completions behavior, generic client contracts, and tool-call limits.
 - [Non-interactive CLI](cli.md) — command-line input, output, and exit codes.
 - [Optional LM Studio translator](lm-studio.md) — local model setup and candidate-review boundary.
 
