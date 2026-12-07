@@ -679,24 +679,58 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
 
     private LatticeAcceptanceCriteriaEvaluation? EvaluateAcceptanceCriteria()
     {
-        if (acceptanceCriteria.IsDefaultOrEmpty ||
-            acceptanceCriteriaConfiguredAtUtc is not { } configuredAtUtc)
+        var now = DateTimeOffset.UtcNow;
+        var observations = toolObservationEvidenceRegistrar.GetCurrentAll();
+        var explicitObservations = acceptanceCriteriaConfiguredAtUtc is { } configuredAtUtc
+            ? observations.Where(item => item.RetrievedAt >= configuredAtUtc).ToImmutableArray()
+            : ImmutableArray<ToolObservationSemanticEvidence>.Empty;
+        var explicitEvidence = acceptanceCriteria.IsDefaultOrEmpty
+            ? ImmutableArray<AcceptanceCriterionEvidence>.Empty
+            : acceptanceCriterionEvidenceMapper.Map(
+                acceptanceCriteria,
+                acceptanceCriteriaMappings,
+                explicitObservations,
+                now);
+
+        var automaticObservations = observations
+            .Where(item => item.Acceptance is not null)
+            .GroupBy(
+                item => $"{item.ToolId}:{item.Acceptance!.CriterionId}",
+                StringComparer.Ordinal)
+            .Select(group => group.OrderByDescending(item => item.RetrievedAt).First())
+            .Where(item => IsAcceptanceOutcome(item.Value, item.Acceptance!))
+            .ToImmutableArray();
+        var automaticCriteria = automaticObservations
+            .Select(item => new AcceptanceCriterion(
+                $"{item.ToolId}:{item.Acceptance!.CriterionId}",
+                item.Acceptance.Description))
+            .ToImmutableArray();
+        var automaticMappings = automaticObservations
+            .Select(item => new AcceptanceCriterionEvidenceMapping(
+                $"{item.ToolId}:{item.Acceptance!.CriterionId}",
+                item.ToolId,
+                item.AttributeName,
+                item.Acceptance.SatisfiedValue,
+                item.Acceptance.FailedValue,
+                item.Acceptance.PartialValue))
+            .ToImmutableArray();
+        var automaticEvidence = automaticCriteria.IsDefaultOrEmpty
+            ? ImmutableArray<AcceptanceCriterionEvidence>.Empty
+            : acceptanceCriterionEvidenceMapper.Map(
+                automaticCriteria,
+                automaticMappings,
+                automaticObservations,
+                now);
+        var criteria = acceptanceCriteria.AddRange(automaticCriteria);
+
+        if (criteria.IsDefaultOrEmpty)
         {
             return null;
         }
 
-        var now = DateTimeOffset.UtcNow;
-        var observations = toolObservationEvidenceRegistrar.GetCurrentAll()
-            .Where(item => item.RetrievedAt >= configuredAtUtc)
-            .ToImmutableArray();
-        var evidence = acceptanceCriterionEvidenceMapper.Map(
-            acceptanceCriteria,
-            acceptanceCriteriaMappings,
-            observations,
-            now);
         var evaluation = acceptanceCriteriaEvaluator.Evaluate(
-            acceptanceCriteria,
-            evidence,
+            criteria,
+            explicitEvidence.AddRange(automaticEvidence),
             now);
 
         return new LatticeAcceptanceCriteriaEvaluation(
@@ -715,6 +749,13 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                     .ToImmutableArray()))
                 .ToImmutableArray());
     }
+
+    private static bool IsAcceptanceOutcome(
+        object value,
+        ToolObservationAcceptance acceptance) =>
+        Equals(value, acceptance.SatisfiedValue) ||
+        Equals(value, acceptance.FailedValue) ||
+        (acceptance.PartialValue is not null && Equals(value, acceptance.PartialValue));
 
     private static string GetClarificationMessage(ReferenceResolutionStatus status) =>
         status switch

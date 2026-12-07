@@ -83,6 +83,8 @@ internal static class OpenAiChatCompletionApi
 
         string? completedToolReasoning = null;
         string? completedToolContent = null;
+        var hasManifestAcceptanceCriteria = continuedToolCall is not null &&
+            HasManifestAcceptanceCriteria(continuedToolCall, tools);
 
         if (continuedToolCall is not null)
         {
@@ -133,7 +135,7 @@ internal static class OpenAiChatCompletionApi
                 continuedToolCall.ConsumedFunctionNames);
             completedToolContent = continuedToolCall.Content ?? string.Empty;
 
-            if (request.Lattice is null)
+            if (request.Lattice is null && !hasManifestAcceptanceCriteria)
             {
                 if (request.Stream)
                 {
@@ -235,10 +237,10 @@ internal static class OpenAiChatCompletionApi
             string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(message.GetText()));
 
-        if (continuedToolCall is not null)
+        if (continuedToolCall is not null && request.Lattice is not null)
         {
             var configured = await session.SetAcceptanceCriteriaAsync(
-                request.Lattice!,
+                request.Lattice,
                 cancellationToken);
 
             if (!configured.IsSuccess)
@@ -324,7 +326,7 @@ internal static class OpenAiChatCompletionApi
                 cancellationToken);
         }
 
-        var acceptanceCriteriaEvaluation = request.Lattice is null
+        var acceptanceCriteriaEvaluation = request.Lattice is null && !hasManifestAcceptanceCriteria
             ? null
             : (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
         var content = completedToolContent ?? FormatResponse(lastTurn);
@@ -747,6 +749,13 @@ internal static class OpenAiChatCompletionApi
 
         return $"Consumed result(s) from manifest function(s): {consumed}. Resolved the next step to manifest function(s): {next}.";
     }
+
+    private static bool HasManifestAcceptanceCriteria(
+        OpenAiToolContinuation continuation,
+        LatticeServerToolRegistry tools) =>
+        continuation.ConsumedFunctionNames.Any(functionName =>
+            tools.GetDescriptorByFunctionName(functionName)?.ObservationBindings.Any(
+                binding => binding.Acceptance is not null) == true);
 
     private static string FormatConsumedToolResultTrace(
         IReadOnlyList<string> consumedFunctionNames)

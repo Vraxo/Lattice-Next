@@ -502,6 +502,20 @@
       "attribute": "import-duration-milliseconds",
       "type": "number",
       "freshnessSeconds": 300
+    },
+    {
+      "property": "acceptanceAssessment",
+      "subject": "generated-program-run",
+      "attribute": "stdout-acceptance",
+      "type": "string",
+      "freshnessSeconds": 300,
+      "required": false,
+      "acceptance": {
+        "criterionId": "stdout-matches",
+        "description": "Program stdout matches the explicitly requested value.",
+        "satisfiedValue": "passed",
+        "failedValue": "failed"
+      }
     }
   ]
 }
