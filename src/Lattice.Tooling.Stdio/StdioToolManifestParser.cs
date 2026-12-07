@@ -468,11 +468,12 @@ internal static class StdioToolManifestParser
 
             var parsed = ImmutableArray.CreateBuilder<ToolObservationBinding>();
             var properties = new HashSet<string>(StringComparer.Ordinal);
+            var acceptanceCriterionIds = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (var item in value.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object ||
-                    !HasOnlyProperties(item, "property", "subject", "attribute", "type", "freshnessSeconds", "currencySymbol", "unit") ||
+                    !HasOnlyProperties(item, "property", "subject", "attribute", "type", "freshnessSeconds", "currencySymbol", "unit", "required", "acceptance") ||
                     !TryGetString(item, "property", out var property) ||
                     !TryGetString(item, "subject", out var subject) ||
                     !TryGetString(item, "attribute", out var attribute) ||
@@ -520,10 +521,24 @@ internal static class StdioToolManifestParser
                     return false;
                 }
 
+                var required = true;
+
+                if (item.TryGetProperty("required", out var requiredValue))
+                {
+                    if (requiredValue.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        return false;
+                    }
+
+                    required = requiredValue.GetBoolean();
+                }
+
                 if (valueType is null ||
                     (currencySymbol is not null && valueType != ToolObservationValueType.Number) ||
                     (unit is not null && valueType != ToolObservationValueType.Number) ||
-                    (currencySymbol is not null && unit is not null))
+                    (currencySymbol is not null && unit is not null) ||
+                    !TryGetAcceptance(item, valueType.Value, out var acceptance) ||
+                    (acceptance is not null && !acceptanceCriterionIds.Add(acceptance.CriterionId)))
                 {
                     return false;
                 }
@@ -535,12 +550,118 @@ internal static class StdioToolManifestParser
                     valueType.Value,
                     freshnessSeconds,
                     currencySymbol,
-                    unit));
+                    unit,
+                    required,
+                    acceptance));
             }
 
             bindings = parsed.ToImmutable();
             return true;
         }
+
+        private static bool TryGetAcceptance(
+            JsonElement binding,
+            ToolObservationValueType valueType,
+            out ToolObservationAcceptance? acceptance)
+        {
+            acceptance = null;
+
+            if (!binding.TryGetProperty("acceptance", out var value))
+            {
+                return true;
+            }
+
+            if (value.ValueKind != JsonValueKind.Object ||
+                !HasOnlyProperties(
+                    value,
+                    "criterionId",
+                    "description",
+                    "satisfiedValue",
+                    "failedValue",
+                    "partialValue") ||
+                !TryGetString(value, "criterionId", out var criterionId) ||
+                criterionId!.Length > 64 ||
+                !TryGetString(value, "description", out var description) ||
+                description!.Length > 512 ||
+                !TryGetScalarValue(value, "satisfiedValue", out var satisfiedValue) ||
+                !TryGetScalarValue(value, "failedValue", out var failedValue) ||
+                !IsCompatibleValue(valueType, satisfiedValue!) ||
+                !IsCompatibleValue(valueType, failedValue!) ||
+                Equals(satisfiedValue, failedValue))
+            {
+                return false;
+            }
+
+            object? partialValue = null;
+            if (value.TryGetProperty("partialValue", out _) &&
+                (!TryGetScalarValue(value, "partialValue", out partialValue) ||
+                 !IsCompatibleValue(valueType, partialValue!) ||
+                 Equals(partialValue, satisfiedValue) ||
+                 Equals(partialValue, failedValue)))
+            {
+                return false;
+            }
+
+            acceptance = new ToolObservationAcceptance(
+                criterionId,
+                description,
+                satisfiedValue!,
+                failedValue!,
+                partialValue);
+            return true;
+        }
+
+        private static bool TryGetScalarValue(
+            JsonElement element,
+            string propertyName,
+            out object? value)
+        {
+            value = null;
+
+            if (!element.TryGetProperty(propertyName, out var property))
+            {
+                return false;
+            }
+
+            switch (property.ValueKind)
+            {
+                case JsonValueKind.String:
+                    var text = property.GetString();
+                    if (string.IsNullOrWhiteSpace(text) || text.Length > 2048)
+                    {
+                        return false;
+                    }
+
+                    value = text;
+                    return true;
+
+                case JsonValueKind.Number:
+                    if (!property.TryGetDecimal(out var number))
+                    {
+                        return false;
+                    }
+
+                    value = number;
+                    return true;
+
+                case JsonValueKind.True:
+                case JsonValueKind.False:
+                    value = property.GetBoolean();
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
+
+        private static bool IsCompatibleValue(ToolObservationValueType valueType, object value) =>
+            valueType switch
+            {
+                ToolObservationValueType.String => value is string,
+                ToolObservationValueType.Number => value is decimal,
+                ToolObservationValueType.Boolean => value is bool,
+                _ => false
+            };
 
         internal static bool TryGetPermissions(
             JsonElement root,

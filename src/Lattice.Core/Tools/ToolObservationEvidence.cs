@@ -60,7 +60,8 @@ public static class ToolObservationEvidenceParser
                 string.IsNullOrWhiteSpace(binding.PropertyName) ||
                 string.IsNullOrWhiteSpace(binding.Subject) ||
                 string.IsNullOrWhiteSpace(binding.AttributeName) ||
-                binding.FreshnessSeconds is < 1 or > 604800) ||
+                binding.FreshnessSeconds is < 1 or > 604800 ||
+                (binding.Acceptance is { } acceptance && !IsValidAcceptance(binding, acceptance))) ||
             !TryCreateStructured(observation, out var structured))
         {
             return false;
@@ -74,8 +75,17 @@ public static class ToolObservationEvidenceParser
 
         foreach (var binding in descriptor.ObservationBindings)
         {
-            if (!properties.TryGetValue(binding.PropertyName, out var property) ||
-                !TryGetBoundValue(property, binding.ValueType, out var value))
+            if (!properties.TryGetValue(binding.PropertyName, out var property))
+            {
+                if (!binding.Required)
+                {
+                    continue;
+                }
+
+                return false;
+            }
+
+            if (!TryGetBoundValue(property, binding.ValueType, out var value))
             {
                 return false;
             }
@@ -108,12 +118,43 @@ public static class ToolObservationEvidenceParser
                 observation.ToolCallId,
                 observation.FunctionName,
                 binding.CurrencySymbol,
-                binding.Unit));
+                binding.Unit,
+                binding.Acceptance));
         }
 
         evidence = bound.ToImmutable();
         return evidence.Length > 0;
     }
+
+    private static bool IsValidAcceptance(
+        ToolObservationBinding binding,
+        ToolObservationAcceptance acceptance)
+    {
+        if (string.IsNullOrWhiteSpace(acceptance.CriterionId) ||
+            acceptance.CriterionId.Length > 64 ||
+            string.IsNullOrWhiteSpace(acceptance.Description) ||
+            acceptance.Description.Length > 512 ||
+            !IsCompatibleValue(binding.ValueType, acceptance.SatisfiedValue) ||
+            !IsCompatibleValue(binding.ValueType, acceptance.FailedValue) ||
+            Equals(acceptance.SatisfiedValue, acceptance.FailedValue))
+        {
+            return false;
+        }
+
+        return acceptance.PartialValue is null ||
+            (IsCompatibleValue(binding.ValueType, acceptance.PartialValue) &&
+             !Equals(acceptance.PartialValue, acceptance.SatisfiedValue) &&
+             !Equals(acceptance.PartialValue, acceptance.FailedValue));
+    }
+
+    private static bool IsCompatibleValue(ToolObservationValueType valueType, object value) =>
+        valueType switch
+        {
+            ToolObservationValueType.String => value is string,
+            ToolObservationValueType.Number => value is decimal,
+            ToolObservationValueType.Boolean => value is bool,
+            _ => false
+        };
 
     private static bool TryGetBoundValue(
         ToolObservationProperty property,
