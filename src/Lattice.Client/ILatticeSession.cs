@@ -23,6 +23,10 @@ public interface ILatticeSession : IAsyncDisposable
         LatticeCandidateAttributeEvidence evidence,
         CancellationToken cancellationToken = default);
 
+    ValueTask<LatticeAcceptanceCriteriaResult> SetAcceptanceCriteriaAsync(
+        LatticeAcceptanceCriteriaRequest request,
+        CancellationToken cancellationToken = default);
+
     ValueTask<LatticeSessionStatus> GetStatusAsync(
         CancellationToken cancellationToken = default);
 }

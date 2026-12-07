@@ -19,6 +19,8 @@ public sealed record LatticeSessionStatus(
 
     public LatticeObjectiveEvaluation? ObjectiveEvaluation { get; init; }
 
+    public LatticeAcceptanceCriteriaEvaluation? AcceptanceCriteriaEvaluation { get; init; }
+
     public string? ObjectiveExplanation { get; init; }
 
     public int SemanticConceptCount { get; init; }
