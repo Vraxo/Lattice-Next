@@ -50,7 +50,6 @@ jobs:
           node --check integrations/shared/test-diagnostics.test.mjs
           node --check integrations/shared/test-results.mjs
           node --check integrations/shared/test-results.test.mjs
-          node --check integrations/pi/rpc-integration.test.mjs
 
       - name: Test shared failure diagnostics
         run: node --test integrations/shared/test-diagnostics.test.mjs
