@@ -1,0 +1,82 @@
+name: Pi adapter integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/pi/**"
+      - "integrations/shared/**"
+      - "tools/client-*/**"
+      - "src/Lattice.Core/**"
+      - "src/Lattice.Runtime/**"
+      - "src/Lattice.Server/**"
+      - ".github/workflows/pi-adapter.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "integrations/pi/**"
+      - "integrations/shared/**"
+      - "tools/client-*/**"
+      - "src/Lattice.Core/**"
+      - "src/Lattice.Runtime/**"
+      - "src/Lattice.Server/**"
+      - ".github/workflows/pi-adapter.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adapter:
+    name: Optional Pi adapter
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+
+      - name: Install adapter host
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @earendil-works/pi-coding-agent@1.7.0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install native adapter dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep fd-find
+          if ! command -v fd >/dev/null 2>&1; then
+            sudo ln -s "$(command -v fdfind)" /usr/local/bin/fd
+          fi
+
+      - name: Build server
+        run: dotnet build src/Lattice.Server/Lattice.Server.csproj --configuration Release
+
+      - name: Check adapter syntax
+        run: |
+          node --input-type=module --check < integrations/pi/lattice-workspace.js
+          node --check integrations/pi/process-runner.mjs
+          node --check integrations/pi/process-runner.test.mjs
+          node --check integrations/pi/rpc-integration.test.mjs
+          node --check integrations/shared/test-diagnostics.mjs
+          node --check integrations/shared/test-results.mjs
+
+      - name: Test adapter process runner
+        run: node --test integrations/pi/process-runner.test.mjs
+
+      - name: Install generated-program runtime dependencies
+        run: python -m pip install -r tests/python/requirements.txt
+
+      - name: Test live adapter RPC round trip
+        run: node --test integrations/pi/rpc-integration.test.mjs
