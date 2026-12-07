@@ -235,9 +235,29 @@ internal static class OpenAiChatCompletionApi
             string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(message.GetText()));
 
+        if (continuedToolCall is not null)
+        {
+            var configured = await session.SetAcceptanceCriteriaAsync(
+                request.Lattice!,
+                cancellationToken);
+
+            if (!configured.IsSuccess)
+            {
+                return OpenAiError.BadRequest(
+                    configured.Error ?? "The acceptance criteria request is invalid.");
+            }
+        }
+
         for (var messageIndex = 0; messageIndex < request.Messages.Count; messageIndex++)
         {
             var message = request.Messages[messageIndex];
+
+            if (continuedToolCall is not null &&
+                (messageIndex <= latestUserIndex ||
+                 !string.Equals(message.Role, "tool", StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
 
             if (string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase))
             {
@@ -248,7 +268,9 @@ internal static class OpenAiChatCompletionApi
                     continue;
                 }
 
-                if (messageIndex == latestUserIndex && request.Lattice is not null)
+                if (continuedToolCall is null &&
+                    messageIndex == latestUserIndex &&
+                    request.Lattice is not null)
                 {
                     var configured = await session.SetAcceptanceCriteriaAsync(
                         request.Lattice,
