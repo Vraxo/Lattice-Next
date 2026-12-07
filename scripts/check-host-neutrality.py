@@ -10,7 +10,7 @@ PRODUCT_ROOTS = (
     ROOT / "tools",
     ROOT / "docs",
 )
-PRODUCT_FILES = (ROOT / "README.md", ROOT / "AGENTS.md")
+PRODUCT_FILES = (ROOT / "README.md", ROOT / "AGENTS.md", ROOT / ".agents" / "todo.md")
 SOURCE_SUFFIXES = {".cs", ".csproj", ".props", ".targets", ".json", ".py", ".js", ".mjs", ".md"}
 FORBIDDEN = re.compile(
     r"\bPi\b|\bPI\b|pi-coding-agent|@earendil-works|integrations[/\\]pi|~[/\\]\.pi"
