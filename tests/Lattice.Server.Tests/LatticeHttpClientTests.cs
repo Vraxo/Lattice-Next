@@ -34,6 +34,28 @@ public sealed class LatticeHttpClientTests
         Assert.True(secondTurn.IsSuccess);
         Assert.Equal(LatticeTruthValue.True, secondTurn.Utterances[0].TruthValue);
         Assert.Equal(1, status.FactCount);
+
+        var criteriaResult = await session.SetAcceptanceCriteriaAsync(
+            new LatticeAcceptanceCriteriaRequest(
+                [new LatticeAcceptanceCriterion("launches", "The application launches.")],
+                [
+                    new LatticeAcceptanceCriterionEvidenceMapping(
+                        "launches",
+                        "client.process",
+                        "status",
+                        new LatticeAcceptanceCriterionValue(
+                            LatticeAcceptanceCriterionValueKind.String,
+                            Text: "completed"),
+                        new LatticeAcceptanceCriterionValue(
+                            LatticeAcceptanceCriterionValueKind.String,
+                            Text: "failed"))
+                ]));
+        var configuredStatus = await session.GetStatusAsync();
+
+        Assert.True(criteriaResult.IsSuccess, criteriaResult.Error);
+        Assert.Equal(
+            "Unverified",
+            configuredStatus.AcceptanceCriteriaEvaluation?.Criteria[0].Status);
     }
 
     [Fact]

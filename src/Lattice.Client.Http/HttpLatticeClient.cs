@@ -128,6 +128,23 @@ public sealed class HttpLatticeClient(HttpClient httpClient, string? bearerToken
                 ?? throw new HttpRequestException("The Lattice server returned an empty candidate-attribute-evidence response.");
         }
 
+        public async ValueTask<LatticeAcceptanceCriteriaResult> SetAcceptanceCriteriaAsync(
+            LatticeAcceptanceCriteriaRequest criteria,
+            CancellationToken cancellationToken = default)
+        {
+            using var request = CreateRequest(
+                HttpMethod.Put,
+                $"api/sessions/{SessionId}/acceptance-criteria",
+                criteria);
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<LatticeAcceptanceCriteriaResult>(
+                JsonOptions,
+                cancellationToken)
+                ?? throw new HttpRequestException("The Lattice server returned an empty acceptance-criteria response.");
+        }
+
         public async ValueTask<LatticeSessionStatus> GetStatusAsync(
             CancellationToken cancellationToken = default)
         {

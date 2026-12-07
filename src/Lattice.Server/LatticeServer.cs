@@ -128,6 +128,26 @@ public static class LatticeServer
                 return Results.Ok(result);
             });
 
+        app.MapPut(
+            "/api/sessions/{sessionId:guid}/acceptance-criteria",
+            async (
+                Guid sessionId,
+                LatticeAcceptanceCriteriaRequest request,
+                LatticeSessionRegistry sessions,
+                CancellationToken token) =>
+            {
+                var session = sessions.Get(sessionId);
+                if (session is null)
+                {
+                    return (IResult)Results.NotFound();
+                }
+
+                var result = await session.SetAcceptanceCriteriaAsync(request, token);
+                return result.IsSuccess
+                    ? Results.Ok(result)
+                    : Results.BadRequest(result);
+            });
+
         app.MapGet(
             "/api/sessions/{sessionId:guid}/status",
             async (Guid sessionId, LatticeSessionRegistry sessions, CancellationToken token) =>
