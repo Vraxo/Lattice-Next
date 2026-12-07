@@ -11,9 +11,10 @@ PRODUCT_ROOTS = (
 )
 SOURCE_SUFFIXES = {".cs", ".csproj", ".props", ".targets", ".json", ".py", ".js", ".mjs", ".md"}
 FORBIDDEN = re.compile(
-    r"\\bpi\\b|pi-coding-agent|@earendil-works|integrations[/\\]pi|~[/\\]\\.pi",
+    r"\bpi\b|pi-coding-agent|@earendil-works|integrations[/\\]pi|~[/\\]\.pi",
     re.IGNORECASE,
 )
+
 
 def main() -> int:
     violations = []
@@ -34,11 +35,12 @@ def main() -> int:
 
     if violations:
         print("Host-specific references found in Lattice product code or generic tools:")
-        print("\\n".join(violations))
+        print("\n".join(violations))
         return 1
 
     print("Host-neutrality check passed: product code and generic tool manifests contain no Pi-specific references.")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
