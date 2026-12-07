@@ -7,6 +7,7 @@ using Lattice.Core.Language;
 using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
 using Lattice.Core.Tools;
+using Lattice.Core.Verification;
 
 namespace Lattice.Runtime;
 
@@ -35,6 +36,11 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     private readonly LatticeRuntimeQuestionProcessor questionProcessor;
     private readonly ReviewedCandidateEvidenceRegistrar candidateEvidenceRegistrar;
     private readonly ToolObservationSemanticEvidenceRegistrar toolObservationEvidenceRegistrar;
+    private readonly AcceptanceCriterionEvidenceMapper acceptanceCriterionEvidenceMapper = new();
+    private readonly AcceptanceCriteriaEvaluator acceptanceCriteriaEvaluator = new();
+    private ImmutableArray<AcceptanceCriterion> acceptanceCriteria = [];
+    private ImmutableArray<AcceptanceCriterionEvidenceMapping> acceptanceCriteriaMappings = [];
+    private DateTimeOffset? acceptanceCriteriaConfiguredAtUtc;
     private bool isDisposed;
 
     public LatticeRuntimeSession()
@@ -223,6 +229,40 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         }
     }
 
+    public ValueTask<LatticeAcceptanceCriteriaResult> SetAcceptanceCriteriaAsync(
+        LatticeAcceptanceCriteriaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        lock (gate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (isDisposed)
+            {
+                return ValueTask.FromResult(
+                    LatticeAcceptanceCriteriaResult.Rejected("The session has been closed."));
+            }
+
+            if (!TryPrepareAcceptanceCriteria(
+                    request,
+                    out var criteria,
+                    out var mappings,
+                    out var error))
+            {
+                return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
+                    error ?? "The acceptance criteria request is invalid."));
+            }
+
+            acceptanceCriteria = criteria;
+            acceptanceCriteriaMappings = mappings;
+            acceptanceCriteriaConfiguredAtUtc = DateTimeOffset.UtcNow;
+
+            return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Accepted());
+        }
+    }
+
     public ValueTask<LatticeSessionStatus> GetStatusAsync(
         CancellationToken cancellationToken = default)
     {
@@ -248,7 +288,8 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                 ObjectiveExplanation = evaluation is null ? null : ObjectiveEvaluationFormatter.Format(evaluation),
                 SemanticConceptCount = semanticWorldModel.Concepts.Length,
                 SemanticRelationCount = semanticWorldModel.Relations.Length,
-                SemanticDataAssertionCount = semanticWorldModel.DataAssertions.Length
+                SemanticDataAssertionCount = semanticWorldModel.DataAssertions.Length,
+                AcceptanceCriteriaEvaluation = EvaluateAcceptanceCriteria()
             });
         }
     }
@@ -545,6 +586,135 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         };
     }
 
+
+    private static bool TryPrepareAcceptanceCriteria(
+        LatticeAcceptanceCriteriaRequest request,
+        out ImmutableArray<AcceptanceCriterion> criteria,
+        out ImmutableArray<AcceptanceCriterionEvidenceMapping> mappings,
+        out string? error)
+    {
+        criteria = [];
+        mappings = [];
+        error = null;
+
+        if (request.Criteria.IsDefault || request.Mappings.IsDefault)
+        {
+            error = "Criteria and mappings must both be supplied.";
+            return false;
+        }
+
+        if (request.Criteria.Length > 64 || request.Mappings.Length > 256)
+        {
+            error = "The request exceeds the acceptance criteria or mapping limit.";
+            return false;
+        }
+
+        if (request.Criteria.Any(item =>
+                item is null ||
+                string.IsNullOrWhiteSpace(item.Id) ||
+                item.Id.Length > 64 ||
+                string.IsNullOrWhiteSpace(item.Description) ||
+                item.Description.Length > 512))
+        {
+            error = "Every criterion needs a bounded ID and description.";
+            return false;
+        }
+
+        var criterionIds = request.Criteria
+            .Select(item => item.Id)
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (criterionIds.Count != request.Criteria.Length)
+        {
+            error = "Criterion IDs must be unique.";
+            return false;
+        }
+
+        var coreMappings = ImmutableArray.CreateBuilder<AcceptanceCriterionEvidenceMapping>();
+
+        foreach (var mapping in request.Mappings)
+        {
+            if (mapping is null ||
+                string.IsNullOrWhiteSpace(mapping.CriterionId) ||
+                !criterionIds.Contains(mapping.CriterionId) ||
+                string.IsNullOrWhiteSpace(mapping.ToolId) ||
+                mapping.ToolId.Length > 128 ||
+                string.IsNullOrWhiteSpace(mapping.AttributeName) ||
+                mapping.AttributeName.Length > 64 ||
+                mapping.SatisfiedValue is null ||
+                mapping.FailedValue is null ||
+                !mapping.SatisfiedValue.TryGetValue(out var satisfiedValue) ||
+                !mapping.FailedValue.TryGetValue(out var failedValue) ||
+                Equals(satisfiedValue, failedValue))
+            {
+                error = "Every mapping must reference a known criterion and define distinct supported values.";
+                return false;
+            }
+
+            object? partialValue = null;
+            if (mapping.PartialValue is not null &&
+                (!mapping.PartialValue.TryGetValue(out partialValue) ||
+                 Equals(partialValue, satisfiedValue) ||
+                 Equals(partialValue, failedValue)))
+            {
+                error = "Partial values must be supported and distinct from satisfied and failed values.";
+                return false;
+            }
+
+            coreMappings.Add(new AcceptanceCriterionEvidenceMapping(
+                mapping.CriterionId,
+                mapping.ToolId,
+                mapping.AttributeName,
+                satisfiedValue!,
+                failedValue!,
+                partialValue));
+        }
+
+        criteria = request.Criteria
+            .Select(item => new AcceptanceCriterion(item.Id, item.Description, item.IsRequired))
+            .ToImmutableArray();
+        mappings = coreMappings.ToImmutable();
+        return true;
+    }
+
+    private LatticeAcceptanceCriteriaEvaluation? EvaluateAcceptanceCriteria()
+    {
+        if (acceptanceCriteria.IsDefaultOrEmpty ||
+            acceptanceCriteriaConfiguredAtUtc is not { } configuredAtUtc)
+        {
+            return null;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var observations = toolObservationEvidenceRegistrar.GetCurrentAll()
+            .Where(item => item.RetrievedAt >= configuredAtUtc)
+            .ToImmutableArray();
+        var evidence = acceptanceCriterionEvidenceMapper.Map(
+            acceptanceCriteria,
+            acceptanceCriteriaMappings,
+            observations,
+            now);
+        var evaluation = acceptanceCriteriaEvaluator.Evaluate(
+            acceptanceCriteria,
+            evidence,
+            now);
+
+        return new LatticeAcceptanceCriteriaEvaluation(
+            evaluation.GoalStatus.ToString(),
+            evaluation.Criteria.Select(item => new LatticeAcceptanceCriterionAssessment(
+                item.Criterion.Id,
+                item.Criterion.Description,
+                item.Criterion.IsRequired,
+                item.Status.ToString(),
+                item.Evidence.Select(source => new LatticeAcceptanceCriterionEvidence(
+                    source.ToolId,
+                    source.ToolCallId,
+                    source.Outcome.ToString(),
+                    source.ObservedAt,
+                    source.FreshUntil))
+                    .ToImmutableArray()))
+                .ToImmutableArray());
+    }
 
     private static string GetClarificationMessage(ReferenceResolutionStatus status) =>
         status switch

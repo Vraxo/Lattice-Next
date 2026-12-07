@@ -1,0 +1,22 @@
+using System.Collections.Immutable;
+
+namespace Lattice.Client;
+
+/// <summary>The latest evidence-backed assessment of the configured acceptance criteria.</summary>
+public sealed record LatticeAcceptanceCriteriaEvaluation(
+    string GoalStatus,
+    ImmutableArray<LatticeAcceptanceCriterionAssessment> Criteria);
+
+public sealed record LatticeAcceptanceCriterionAssessment(
+    string Id,
+    string Description,
+    bool IsRequired,
+    string Status,
+    ImmutableArray<LatticeAcceptanceCriterionEvidence> Evidence);
+
+public sealed record LatticeAcceptanceCriterionEvidence(
+    string ToolId,
+    string ToolCallId,
+    string Outcome,
+    DateTimeOffset ObservedAt,
+    DateTimeOffset FreshUntil);
