@@ -85,6 +85,11 @@ public static class ToolObservationEvidenceParser
                 return false;
             }
 
+            if (property.Kind == JsonValueKind.Null && !binding.Required)
+            {
+                continue;
+            }
+
             if (!TryGetBoundValue(property, binding.ValueType, out var value))
             {
                 return false;

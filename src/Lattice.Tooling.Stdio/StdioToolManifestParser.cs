@@ -603,8 +603,8 @@ internal static class StdioToolManifestParser
             }
 
             acceptance = new ToolObservationAcceptance(
-                criterionId,
-                description,
+                criterionId!,
+                description!,
                 satisfiedValue!,
                 failedValue!,
                 partialValue);
