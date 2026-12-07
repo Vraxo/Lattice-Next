@@ -163,7 +163,7 @@ public sealed class AcceptanceCriteriaSessionTests
             "Write Pong in Python.",
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(LatticeTurnStatus.Completed, generated.Kind);
+        Assert.Equal(LatticeTurnStatus.Completed, generated.Status);
         Assert.Contains(generated.Utterances, item => item.Kind == LatticeUtteranceResultKind.TaskCompleted);
 
         var status = await session.GetStatusAsync(TestContext.Current.CancellationToken);
