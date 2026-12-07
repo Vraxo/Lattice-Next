@@ -2,7 +2,7 @@
   "protocolVersion": 1,
   "id": "lattice_test_results",
   "name": "Test Run Assessment",
-  "description": "Assess bounded .NET test output from the immediately preceding process result. Return explicit test counts and a test-criterion assessment; never infer that the whole application goal is verified.",
+  "description": "Assess bounded .NET or Python unittest output from the immediately preceding process result. Return explicit test counts and a test-criterion assessment; never infer that the whole application goal is verified.",
   "command": "python",
   "arguments": ["main.py"],
   "inputs": [
