@@ -141,7 +141,7 @@ import { assessPythonUnittestResults } from "./test-results.mjs";
 
 test("assesses a complete passing Python unittest summary", () => {
   const result = assessPythonUnittestResults(
-    "Ran 4 tests in 0.002s\\n\\nOK",
+    "Ran 4 tests in 0.002s\n\nOK",
     "completed",
     0,
     false,
@@ -158,7 +158,7 @@ test("assesses a complete passing Python unittest summary", () => {
 
 test("assesses Python unittest failures and errors", () => {
   const result = assessPythonUnittestResults(
-    "Ran 5 tests in 0.003s\\n\\nFAILED (failures=1, errors=1)",
+    "Ran 5 tests in 0.003s\n\nFAILED (failures=1, errors=1)",
     "failed",
     1,
     false,
@@ -170,7 +170,7 @@ test("assesses Python unittest failures and errors", () => {
 
 test("treats skipped and expected-failure cases as partial evidence", () => {
   const result = assessPythonUnittestResults(
-    "Ran 4 tests in 0.002s\\n\\nOK (skipped=1, expected failures=1)",
+    "Ran 4 tests in 0.002s\n\nOK (skipped=1, expected failures=1)",
     "completed",
     0,
     false,
@@ -184,19 +184,19 @@ test("treats skipped and expected-failure cases as partial evidence", () => {
 
 test("rejects ambiguous, malformed, inconsistent, truncated, and oversized Python summaries", () => {
   assert.equal(
-    assessPythonUnittestResults("Ran 1 test in 0.001s\\nOK\\nRan 1 test in 0.001s\\nOK", "completed", 0, false).status,
+    assessPythonUnittestResults("Ran 1 test in 0.001s\nOK\nRan 1 test in 0.001s\nOK", "completed", 0, false).status,
     "summary-not-found",
   );
   assert.equal(
-    assessPythonUnittestResults("Ran 2 tests in 0.001s\\n\\nFAILED", "failed", 1, false).status,
+    assessPythonUnittestResults("Ran 2 tests in 0.001s\n\nFAILED", "failed", 1, false).status,
     "invalid-summary",
   );
   assert.equal(
-    assessPythonUnittestResults("Ran 1 test in 0.001s\\n\\nOK (skipped=2)", "completed", 0, false).status,
+    assessPythonUnittestResults("Ran 1 test in 0.001s\n\nOK (skipped=2)", "completed", 0, false).status,
     "invalid-summary",
   );
   assert.equal(
-    assessPythonUnittestResults("Ran 1 test in 0.001s\\n\\nOK", "completed", 0, true).status,
+    assessPythonUnittestResults("Ran 1 test in 0.001s\n\nOK", "completed", 0, true).status,
     "output-truncated",
   );
   assert.equal(
@@ -207,7 +207,7 @@ test("rejects ambiguous, malformed, inconsistent, truncated, and oversized Pytho
 
 test("does not accept an OK summary from a failed Python process", () => {
   const result = assessPythonUnittestResults(
-    "Ran 2 tests in 0.001s\\n\\nOK",
+    "Ran 2 tests in 0.001s\n\nOK",
     "failed",
     1,
     false,
