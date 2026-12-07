@@ -44,9 +44,9 @@ public sealed class AcceptanceCriteriaEvaluator
         {
             return new AcceptanceCriterionAssessment(
                 criterion,
-                evidence.IsDefaultOrEmpty
-                    ? AcceptanceCriterionStatus.Unverified
-                    : AcceptanceCriterionStatus.Stale,
+                evidence.Any(item => item.ObservedAt <= asOfUtc)
+                    ? AcceptanceCriterionStatus.Stale
+                    : AcceptanceCriterionStatus.Unverified,
                 evidence);
         }
 
@@ -121,7 +121,8 @@ public sealed class AcceptanceCriteriaEvaluator
             string.IsNullOrWhiteSpace(item.ToolId) ||
             string.IsNullOrWhiteSpace(item.ToolCallId) ||
             !criterionIds.Contains(item.CriterionId) ||
-            item.FreshUntil <= item.ObservedAt))
+            item.FreshUntil <= item.ObservedAt ||
+            !Enum.IsDefined(item.Outcome)))
         {
             throw new ArgumentException(
                 "Evidence must reference a known criterion and include tool/call provenance with a valid freshness window.",
