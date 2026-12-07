@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assessDotnetTestResults } from "./test-results.mjs";
+import { assessDotnetTestResults, assessPythonUnittestResults } from "./test-results.mjs";
 
 test("assesses a complete passing Microsoft Testing Platform summary", () => {
   const output = [
