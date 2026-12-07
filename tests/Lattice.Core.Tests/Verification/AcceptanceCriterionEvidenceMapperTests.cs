@@ -92,7 +92,7 @@ public sealed class AcceptanceCriterionEvidenceMapperTests
     [Fact]
     public void Rejects_mapping_to_unknown_criteria_or_ambiguous_values()
     {
-        var criteria = [new AcceptanceCriterion("launches", "The application launches.")];
+        var criteria = new[] { new AcceptanceCriterion("launches", "The application launches.") };
 
         Assert.Throws<ArgumentException>(() =>
         {
