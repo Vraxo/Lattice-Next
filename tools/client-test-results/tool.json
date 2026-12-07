@@ -54,7 +54,7 @@
         },
         {
           "when": {"verificationAssessment": "partial"},
-          "response": "The executed tests passed, but some tests were skipped. The test criterion is only partially verified. Evidence: {result}"
+          "response": "The executed tests passed, but some tests were skipped or marked as expected failures. The test criterion is only partially verified. Evidence: {result}"
         },
         {
           "when": {"verificationAssessment": "inconclusive"},
