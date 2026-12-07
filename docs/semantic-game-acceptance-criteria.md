@@ -12,3 +12,10 @@ This is deliberately a candidate-generation step, not verification:
 - Unsupported or undeclared domain behavior produces no criterion. The absence of a candidate is not proof that the behavior is unnecessary.
 
 The factory is generic over the game profile's declared semantic types; it contains no game-name or programming-language branches. Extending its coverage requires adding explicit, reusable domain type relationships and tests.
+
+
+## Session integration
+
+When a semantic game request is successfully generated, the runtime session now retains the candidates derived from that exact resolved profile as its active acceptance criteria. The criteria are exposed through the existing session-status evaluation API and begin as unverified because no evidence mappings are inferred. A later explicit `SetAcceptanceCriteriaAsync` request can replace them with caller-supplied criteria and exact tool/attribute/value mappings.
+
+A successful generation request with no declared behavioral criteria clears the prior game criteria rather than carrying stale criteria into the new task. Non-game requests do not alter the active acceptance-criteria configuration.

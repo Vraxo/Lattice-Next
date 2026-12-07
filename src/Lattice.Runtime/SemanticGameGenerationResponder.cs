@@ -4,6 +4,7 @@ using Lattice.Client;
 using Lattice.Core.Generation;
 using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
+using Lattice.Core.Verification;
 
 namespace Lattice.Runtime;
 
@@ -21,9 +22,11 @@ internal static class SemanticGameGenerationResponder
         string input,
         SemanticWorldModel model,
         SemanticWorldModelReasoner reasoner,
-        out LatticeUtteranceResult? result)
+        out LatticeUtteranceResult? result,
+        out ImmutableArray<AcceptanceCriterionCandidate> criterionCandidates)
     {
         result = null;
+        criterionCandidates = ImmutableArray<AcceptanceCriterionCandidate>.Empty;
         if (string.IsNullOrWhiteSpace(input) || !GameCreationIntent.IsMatch(input) ||
             !SemanticGameProfileResolver.TryResolve(model, reasoner, input, out var profile) || profile is null)
         {
@@ -63,6 +66,7 @@ internal static class SemanticGameGenerationResponder
         }
 
         var pack = pygamePacks[0];
+        criterionCandidates = SemanticGameAcceptanceCriteriaFactory.Create(resolvedProfile);
         if (!TryCreatePygameBindings(resolvedProfile, out var inputBindings, out var apiContracts, out var error) ||
             !SemanticGameProgramComposer.TryCreateFromRequest(resolvedProfile, input,
                 inputBindings, new SemanticApiExpression("pygame-keys"), apiContracts,

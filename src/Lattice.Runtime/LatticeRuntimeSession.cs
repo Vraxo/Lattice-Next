@@ -312,8 +312,15 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         }
 
         if (SemanticGameGenerationResponder.TryGenerate(input, semanticWorldModel, semanticWorldModelReasoner,
-                out generated))
+                out generated, out var gameCriterionCandidates))
         {
+            acceptanceCriteria = gameCriterionCandidates
+                .Select(candidate => candidate.Criterion)
+                .ToImmutableArray();
+            acceptanceCriteriaMappings = [];
+            acceptanceCriteriaConfiguredAtUtc = acceptanceCriteria.IsDefaultOrEmpty
+                ? null
+                : DateTimeOffset.UtcNow;
             return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
         }
 
