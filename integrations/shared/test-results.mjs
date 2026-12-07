@@ -172,12 +172,12 @@ function invalidPythonResult(status, explanation) {
 }
 
 function readPythonUnittestSummary(output) {
-  const lines = output.replace(/\\u001b\\[[0-?]*[ -/]*[@-~]/g, "").split(/\\r?\\n/);
+  const lines = output.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "").split(/\r?\n/);
   const runSummaries = lines
-    .map(line => /^\\s*Ran\\s+(\\d+)\\s+tests?\\s+in\\s+\\d+(?:\\.\\d+)?s\\s*$/i.exec(line))
+    .map(line => /^\s*Ran\s+(\d+)\s+tests?\s+in\s+\d+(?:\.\d+)?s\s*$/i.exec(line))
     .filter(Boolean);
   const resultSummaries = lines
-    .map(line => /^\\s*(OK|FAILED)(?:\\s+\\((.*)\\))?\\s*$/i.exec(line))
+    .map(line => /^\s*(OK|FAILED)(?:\s+\((.*)\))?\s*$/i.exec(line))
     .filter(Boolean);
 
   if (runSummaries.length !== 1 || resultSummaries.length !== 1) return null;
@@ -192,8 +192,8 @@ function readPythonUnittestSummary(output) {
   const details = resultSummaries[0][2];
 
   if (details) {
-    for (const part of details.split(/,\\s*/)) {
-      const match = /^(failures|errors|skipped|expected failures|unexpected successes)=(\\d+)$/i.exec(part);
+    for (const part of details.split(/,\s*/)) {
+      const match = /^(failures|errors|skipped|expected failures|unexpected successes)=(\d+)$/i.exec(part);
       if (!match) return null;
       const key = match[1].toLowerCase();
       if (values[key] !== 0) return null;
