@@ -153,4 +153,35 @@ public sealed class AcceptanceCriteriaSessionTests
             evidence,
             TestContext.Current.CancellationToken);
     }
+    [Fact]
+    public async Task Successful_semantic_game_generation_retains_unverified_domain_criteria()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+
+        var generated = await session.SubmitAsync(
+            "Write Pong in Python.",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(LatticeTurnResultKind.Completed, generated.Kind);
+        Assert.Contains(generated.Utterances, item => item.Kind == LatticeUtteranceResultKind.TaskCompleted);
+
+        var status = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var evaluation = Assert.IsType<LatticeAcceptanceCriteriaEvaluation>(
+            status.AcceptanceCriteriaEvaluation);
+
+        Assert.Equal("Unverified", evaluation.GoalStatus);
+        Assert.Equal(11, evaluation.Criteria.Length);
+        Assert.All(evaluation.Criteria, criterion =>
+        {
+            Assert.True(criterion.IsRequired);
+            Assert.Equal("Unverified", criterion.Status);
+            Assert.Empty(criterion.Evidence);
+        });
+        Assert.Contains(evaluation.Criteria, criterion => criterion.Id == "game-winning-first-to-eleven-condition");
+        Assert.Contains(evaluation.Criteria, criterion => criterion.Id == "game-collision-ball-wall-collision");
+        Assert.Contains(evaluation.Criteria, criterion => criterion.Id == "game-scoring-left-goal-scoring");
+        Assert.Contains(evaluation.Criteria, criterion => criterion.Id == "game-movement-move-ball-horizontally");
+    }
+
 }
