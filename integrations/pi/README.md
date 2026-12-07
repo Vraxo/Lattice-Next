@@ -31,12 +31,18 @@ $extensionDirectory = Join-Path $env:USERPROFILE ".pi\agent\extensions"
 New-Item -ItemType Directory -Force $extensionDirectory | Out-Null
 Copy-Item ".\integrations\pi\lattice-workspace.js" (Join-Path $extensionDirectory "lattice-workspace.js") -Force
 Copy-Item ".\integrations\pi\process-runner.mjs" (Join-Path $extensionDirectory "process-runner.mjs") -Force
+$sharedDirectory = Join-Path $env:USERPROFILE ".pi\agent\shared"
+New-Item -ItemType Directory -Force $sharedDirectory | Out-Null
+Copy-Item ".\integrations\shared\test-diagnostics.mjs" (Join-Path $sharedDirectory "test-diagnostics.mjs") -Force
+Copy-Item ".\integrations\shared\test-results.mjs" (Join-Path $sharedDirectory "test-results.mjs") -Force
 ```
 
 On Linux or macOS, copy both files into `~/.pi/agent/extensions/`:
  
 ```sh
 cp integrations/pi/lattice-workspace.js integrations/pi/process-runner.mjs ~/.pi/agent/extensions/
+mkdir -p ~/.pi/agent/shared
+cp integrations/shared/test-diagnostics.mjs integrations/shared/test-results.mjs ~/.pi/agent/shared/
 ```
 
 Keep `lattice-workspace.js` and `process-runner.mjs` in the same directory; the extension imports the process runner from the adjacent file.
@@ -78,7 +84,7 @@ Nested arguments are capped at 7 KiB and returned text at 24 KiB; image payloads
 
 The server advertises `lattice_test_diagnostics` from `tools/client-test-diagnostics`. It consumes typed output, status, exit code, and truncation fields from the immediately preceding process result. The shared parser lives in `integrations/shared/test-diagnostics.mjs`; it knows about .NET test output, but it does not depend on Pi or any host API. It returns a generic relative `path` only when one failing test and one unambiguous in-workspace source location can be established. Multiple failures, incomplete output, and outside-workspace locations stop the workflow.
 
-This adapter supplies the current workspace directory and verifies the returned path against its real location. A connected client without Pi can provide the same diagnostics function using the shared parser and its own workspace root.
+This adapter supplies the current workspace directory and verifies the returned path against its real location. A connected client without Pi can provide the same diagnostics function using the shared parser and its own workspace root.\n\n## Adapt generic test result assessment\n\nThe server advertises `lattice_test_results` from `tools/client-test-results`. It consumes typed output, status, exit code, and truncation fields from the immediately preceding process result. The shared parser in `integrations/shared/test-results.mjs` recognizes bounded .NET VSTest and Microsoft Testing Platform summaries and checks that the counts are internally consistent. It reports passed, failed, partial (skipped tests), or inconclusive evidence. The Pi adapter maps the generic function to this shared parser; it does not add test-result semantics to Lattice Core or the server.\n\nA passed result verifies only the reported test suite. It deliberately keeps `goalAssessment` as `unverified`; broader application verification still requires acceptance criteria and supporting evidence for the requested behavior.
 
 After inspection, a model can propose a specific source edit and call `lattice_workspace` with `operation: "edit"`; it can then read the file back and call `lattice_process` to rerun tests. There is deliberately no composite repair function and no Pi-specific repair intent in Lattice. The model chooses the next generic function based on the actual tool results, while the connected host remains responsible for its own file and process approvals.
 

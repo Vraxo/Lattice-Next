@@ -85,7 +85,7 @@ These function contracts are host-neutral:
 
 - `lattice_process` accepts a command and optional timeout. The client chooses its process runner and approval policy.
 - `lattice_workspace` accepts a read, write, edit, search, find, or list operation. The client maps it to its own workspace APIs and permissions.
-- `lattice_test_diagnostics` consumes the previous process result and can return one unambiguous workspace-relative `path` for a failing .NET test.
+- `lattice_test_diagnostics` consumes the previous process result and can return one unambiguous workspace-relative `path` for a failing .NET test.\n- `lattice_test_results` consumes the previous process result and can assess a complete, unambiguous .NET test summary, returning counts and a test-criterion assessment without claiming that the whole application goal is verified.
 
 A client can implement these functions with native APIs, an external tool server, or another agent harness. Lattice Core and the server do not know which implementation is used. The Pi integration described below is an optional adapter for Pi's native tools, not a requirement for using Lattice with another OpenAI tool-calling client.
 

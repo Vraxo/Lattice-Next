@@ -51,6 +51,8 @@ jobs:
           node --check integrations/pi/process-runner.test.mjs
           node --check integrations/shared/test-diagnostics.mjs
           node --check integrations/shared/test-diagnostics.test.mjs
+          node --check integrations/shared/test-results.mjs
+          node --check integrations/shared/test-results.test.mjs
           node --check integrations/pi/rpc-integration.test.mjs
 
       - name: Test Pi process runner
@@ -58,6 +60,9 @@ jobs:
 
       - name: Test shared failure diagnostics
         run: node --test integrations/shared/test-diagnostics.test.mjs
+
+      - name: Test shared test result assessment
+        run: node --test integrations/shared/test-results.test.mjs
 
       - name: Build solution
         run: dotnet build Lattice.slnx --configuration Release
