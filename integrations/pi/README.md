@@ -31,12 +31,18 @@ $extensionDirectory = Join-Path $env:USERPROFILE ".pi\agent\extensions"
 New-Item -ItemType Directory -Force $extensionDirectory | Out-Null
 Copy-Item ".\integrations\pi\lattice-workspace.js" (Join-Path $extensionDirectory "lattice-workspace.js") -Force
 Copy-Item ".\integrations\pi\process-runner.mjs" (Join-Path $extensionDirectory "process-runner.mjs") -Force
+$sharedDirectory = Join-Path $env:USERPROFILE ".pi\agent\shared"
+New-Item -ItemType Directory -Force $sharedDirectory | Out-Null
+Copy-Item ".\integrations\shared\test-diagnostics.mjs" (Join-Path $sharedDirectory "test-diagnostics.mjs") -Force
+Copy-Item ".\integrations\shared\test-results.mjs" (Join-Path $sharedDirectory "test-results.mjs") -Force
 ```
 
 On Linux or macOS, copy both files into `~/.pi/agent/extensions/`:
  
 ```sh
-cp integrations/pi/lattice-workspace.js integrations/pi/process-runner.mjs ~/.pi/agent/extensions/\nmkdir -p ~/.pi/agent/shared\ncp integrations/shared/test-diagnostics.mjs integrations/shared/test-results.mjs ~/.pi/agent/shared/
+cp integrations/pi/lattice-workspace.js integrations/pi/process-runner.mjs ~/.pi/agent/extensions/
+mkdir -p ~/.pi/agent/shared
+cp integrations/shared/test-diagnostics.mjs integrations/shared/test-results.mjs ~/.pi/agent/shared/
 ```
 
 Keep `lattice-workspace.js` and `process-runner.mjs` in the same directory; the extension imports the process runner from the adjacent file.
