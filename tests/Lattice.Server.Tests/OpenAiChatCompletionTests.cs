@@ -200,9 +200,10 @@ public sealed class OpenAiChatCompletionTests
                     }
                 }
             });
-        response.EnsureSuccessStatusCode();
+        var responseBody = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, responseBody);
 
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var document = JsonDocument.Parse(responseBody);
         var message = document.RootElement.GetProperty("choices")[0].GetProperty("message");
         var assessment = message.GetProperty("acceptance_criteria");
 
