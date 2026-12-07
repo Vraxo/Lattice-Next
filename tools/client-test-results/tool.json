@@ -1,0 +1,110 @@
+{
+  "protocolVersion": 1,
+  "id": "lattice_test_results",
+  "name": "Test Run Assessment",
+  "description": "Assess bounded .NET test output from the immediately preceding process result. Return explicit test counts and a test-criterion assessment; never infer that the whole application goal is verified.",
+  "command": "python",
+  "arguments": ["main.py"],
+  "inputs": [
+    {
+      "name": "output",
+      "description": "Standard output from the immediately preceding test command.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "status",
+      "description": "The immediately preceding process status.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "exitCode",
+      "description": "The immediately preceding process exit code.",
+      "type": "number",
+      "required": true
+    },
+    {
+      "name": "truncated",
+      "description": "Whether the immediately preceding process output was truncated.",
+      "type": "boolean",
+      "required": true
+    }
+  ],
+  "permissions": [],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "assess test results",
+      "arguments": {
+        "output": "$previous.stdout",
+        "status": "$previous.status",
+        "exitCode": "$previous.exitCode",
+        "truncated": "$previous.truncated"
+      },
+      "response": "Test-run assessment: {result}",
+      "responseCases": [
+        {
+          "when": {"verificationAssessment": "passed"},
+          "response": "All reported tests passed. This verifies only the reported test suite, not the overall application goal. Evidence: {result}"
+        },
+        {
+          "when": {"verificationAssessment": "failed"},
+          "response": "The reported test suite failed. Inspect the failure evidence before changing source. Evidence: {result}"
+        },
+        {
+          "when": {"verificationAssessment": "partial"},
+          "response": "The executed tests passed, but some tests were skipped. The test criterion is only partially verified. Evidence: {result}"
+        },
+        {
+          "when": {"verificationAssessment": "inconclusive"},
+          "response": "The test run could not be verified from complete, consistent evidence. Do not claim that the tests or application passed. Evidence: {result}"
+        }
+      ]
+    }
+  ],
+  "observationBindings": [
+    {
+      "property": "verificationAssessment",
+      "subject": "application-test-run",
+      "attribute": "verification-assessment",
+      "type": "string",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "total",
+      "subject": "application-test-run",
+      "attribute": "total-tests",
+      "type": "number",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "passed",
+      "subject": "application-test-run",
+      "attribute": "passed-tests",
+      "type": "number",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "failed",
+      "subject": "application-test-run",
+      "attribute": "failed-tests",
+      "type": "number",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "skipped",
+      "subject": "application-test-run",
+      "attribute": "skipped-tests",
+      "type": "number",
+      "freshnessSeconds": 300
+    },
+    {
+      "property": "goalAssessment",
+      "subject": "application-test-run",
+      "attribute": "overall-goal-assessment",
+      "type": "string",
+      "freshnessSeconds": 300
+    }
+  ]
+}
