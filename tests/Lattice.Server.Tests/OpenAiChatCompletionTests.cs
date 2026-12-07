@@ -62,8 +62,9 @@ public sealed class OpenAiChatCompletionTests
     [Fact]
     public async Task Chat_completions_return_criteria_assessment_for_the_current_tool_result_round_trip()
     {
-        using var toolDirectory = new TemporaryAcceptanceCriteriaToolDirectory();
-        await using var app = CreateApp(toolDirectory.Path);
+        var toolsDirectory = System.IO.Path.GetFullPath(
+            System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../tools"));
+        await using var app = CreateApp(toolsDirectory);
         await app.StartAsync();
 
         using var http = CreateAuthorizedClient(app);
@@ -2103,109 +2104,6 @@ public sealed class OpenAiChatCompletionTests
         }
 
         public string Path { get; }
-
-        public void Dispose()
-        {
-            if (Directory.Exists(Path))
-            {
-                Directory.Delete(Path, recursive: true);
-            }
-        }
-    }
-    private sealed class TemporaryAcceptanceCriteriaToolDirectory : IDisposable
-    {
-        public TemporaryAcceptanceCriteriaToolDirectory()
-        {
-            Path = System.IO.Path.Combine(
-                System.IO.Path.GetTempPath(),
-                $"lattice-server-acceptance-{Guid.NewGuid():N}");
-            Directory.CreateDirectory(Path);
-
-            AddTool(
-                "lattice_process",
-                """
-                {
-                  "protocolVersion": 1,
-                  "id": "lattice_process",
-                  "name": "Process Execution",
-                  "description": "Run a command in the caller's workspace.",
-                  "command": "python",
-                  "arguments": ["main.py"],
-                  "inputs": [
-                    { "name": "command", "description": "Command to execute.", "type": "string", "required": true },
-                    { "name": "timeoutSeconds", "description": "Maximum duration.", "type": "number", "required": false }
-                  ],
-                  "permissions": [],
-                  "clientOnly": true,
-                  "observationBindings": [
-                    { "property": "stdout", "subject": "process-execution", "attribute": "standard-output", "type": "string", "freshnessSeconds": 300 },
-                    { "property": "status", "subject": "process-execution", "attribute": "execution-status", "type": "string", "freshnessSeconds": 300 },
-                    { "property": "exitCode", "subject": "process-execution", "attribute": "exit-code", "type": "number", "freshnessSeconds": 300 },
-                    { "property": "truncated", "subject": "process-execution", "attribute": "output-truncated", "type": "boolean", "freshnessSeconds": 300 }
-                  ],
-                  "intents": [
-                    {
-                      "pattern": "run command {command:text}",
-                      "arguments": { "command": "$command", "timeoutSeconds": 120 },
-                      "response": "Process execution result: {result}"
-                    }
-                  ]
-                }
-                """);
-            AddTool(
-                "lattice_test_results",
-                """
-                {
-                  "protocolVersion": 1,
-                  "id": "lattice_test_results",
-                  "name": "Test Run Assessment",
-                  "description": "Assess bounded test output from the previous process result.",
-                  "command": "python",
-                  "arguments": ["main.py"],
-                  "inputs": [
-                    { "name": "output", "description": "Previous process stdout.", "type": "string", "required": true },
-                    { "name": "status", "description": "Previous process status.", "type": "string", "required": true },
-                    { "name": "exitCode", "description": "Previous process exit code.", "type": "number", "required": true },
-                    { "name": "truncated", "description": "Whether output was truncated.", "type": "boolean", "required": true }
-                  ],
-                  "permissions": [],
-                  "clientOnly": true,
-                  "observationBindings": [
-                    { "property": "verificationAssessment", "subject": "application-test-run", "attribute": "verification-assessment", "type": "string", "freshnessSeconds": 300 },
-                    { "property": "goalAssessment", "subject": "application-test-run", "attribute": "overall-goal-assessment", "type": "string", "freshnessSeconds": 300 }
-                  ],
-                  "intents": [
-                    {
-                      "pattern": "assess test results for {hint:text}",
-                      "arguments": {
-                        "output": "$previous.stdout",
-                        "status": "$previous.status",
-                        "exitCode": "$previous.exitCode",
-                        "truncated": "$previous.truncated"
-                      },
-                      "response": "Test-run assessment: {result}",
-                      "responseCases": [
-                        {
-                          "when": { "verificationAssessment": "passed" },
-                          "response": "All reported tests passed. This verifies only the test criterion."
-                        }
-                      ]
-                    }
-                  ]
-                }
-                """);
-        }
-
-        public string Path { get; }
-
-        private void AddTool(string id, string manifest)
-        {
-            var toolPath = Directory.CreateDirectory(System.IO.Path.Combine(Path, id));
-            File.WriteAllText(System.IO.Path.Combine(toolPath.FullName, "tool.json"), manifest);
-            File.WriteAllText(
-                System.IO.Path.Combine(toolPath.FullName, "main.py"),
-                "raise SystemExit(99)  # Client-only tools are never executed by the server.");
-        }
 
         public void Dispose()
         {
