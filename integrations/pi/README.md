@@ -36,7 +36,7 @@ Copy-Item ".\integrations\pi\process-runner.mjs" (Join-Path $extensionDirectory 
 On Linux or macOS, copy both files into `~/.pi/agent/extensions/`:
  
 ```sh
-cp integrations/pi/lattice-workspace.js integrations/pi/process-runner.mjs ~/.pi/agent/extensions/
+cp integrations/pi/lattice-workspace.js integrations/pi/process-runner.mjs ~/.pi/agent/extensions/\nmkdir -p ~/.pi/agent/shared\ncp integrations/shared/test-diagnostics.mjs integrations/shared/test-results.mjs ~/.pi/agent/shared/
 ```
 
 Keep `lattice-workspace.js` and `process-runner.mjs` in the same directory; the extension imports the process runner from the adjacent file.
