@@ -656,12 +656,20 @@ function registerPiTestResultsTool(pi) {
         };
       }
 
-      const report = assessDotnetTestResults(
-        params.output,
-        params.status,
-        params.exitCode,
-        params.truncated,
-      );
+      const isPythonUnittest = /(?:^|\\n)\\s*Ran\\s+\\d+\\s+tests?\\s+in\\s+/i.test(params.output);
+      const report = isPythonUnittest
+        ? assessPythonUnittestResults(
+          params.output,
+          params.status,
+          params.exitCode,
+          params.truncated,
+        )
+        : assessDotnetTestResults(
+          params.output,
+          params.status,
+          params.exitCode,
+          params.truncated,
+        );
       return {
         content: [{ type: "text", text: JSON.stringify(report) }],
         details: report,
