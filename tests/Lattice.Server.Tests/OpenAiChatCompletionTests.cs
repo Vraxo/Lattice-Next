@@ -60,6 +60,162 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_return_criteria_assessment_for_the_current_tool_result_round_trip()
+    {
+        await using var app = CreateApp();
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        const string processOutput = "Test summary: 1 passed, 0 failed, 0 skipped.";
+        var processArguments = JsonSerializer.Serialize(new
+        {
+            command = "dotnet test",
+            timeoutSeconds = 120
+        });
+        var testArguments = JsonSerializer.Serialize(new
+        {
+            output = processOutput,
+            status = "completed",
+            exitCode = 0,
+            truncated = false
+        });
+        var processResult = JsonSerializer.Serialize(new
+        {
+            status = "completed",
+            exitCode = 0,
+            stdout = processOutput,
+            truncated = false
+        });
+        var testResult = JsonSerializer.Serialize(new
+        {
+            verificationAssessment = "passed",
+            goalAssessment = "unverified"
+        });
+
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "run command dotnet test" },
+                    new
+                    {
+                        role = "assistant",
+                        content = (string?)null,
+                        tool_calls = new[]
+                        {
+                            new
+                            {
+                                id = "call_process",
+                                type = "function",
+                                function = new
+                                {
+                                    name = "lattice_process",
+                                    arguments = processArguments
+                                }
+                            }
+                        }
+                    },
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = "call_process",
+                        name = "lattice_process",
+                        content = processResult
+                    },
+                    new { role = "user", content = "assess test results for the latest run" },
+                    new
+                    {
+                        role = "assistant",
+                        content = (string?)null,
+                        tool_calls = new[]
+                        {
+                            new
+                            {
+                                id = "call_test_results",
+                                type = "function",
+                                function = new
+                                {
+                                    name = "lattice_test_results",
+                                    arguments = testArguments
+                                }
+                            }
+                        }
+                    },
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = "call_test_results",
+                        name = "lattice_test_results",
+                        content = testResult
+                    }
+                },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_test_results",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    output = new { type = "string" },
+                                    status = new { type = "string" },
+                                    exitCode = new { type = "number" },
+                                    truncated = new { type = "boolean" }
+                                },
+                                required = new[] { "output", "status", "exitCode", "truncated" }
+                            }
+                        }
+                    }
+                },
+                lattice = new
+                {
+                    criteria = new[]
+                    {
+                        new
+                        {
+                            id = "tests-pass",
+                            description = "The requested test suite passes.",
+                            isRequired = true
+                        }
+                    },
+                    mappings = new[]
+                    {
+                        new
+                        {
+                            criterionId = "tests-pass",
+                            toolId = "lattice_test_results",
+                            attributeName = "verification-assessment",
+                            satisfiedValue = new { kind = "String", text = "passed" },
+                            failedValue = new { kind = "String", text = "failed" },
+                            partialValue = new { kind = "String", text = "partial" }
+                        }
+                    }
+                }
+            });
+        response.EnsureSuccessStatusCode();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var message = document.RootElement.GetProperty("choices")[0].GetProperty("message");
+        var assessment = message.GetProperty("acceptance_criteria");
+
+        Assert.Equal("Verified", assessment.GetProperty("goalStatus").GetString());
+        var criterion = Assert.Single(assessment.GetProperty("criteria").EnumerateArray());
+        Assert.Equal("tests-pass", criterion.GetProperty("id").GetString());
+        Assert.Equal("Satisfied", criterion.GetProperty("status").GetString());
+        Assert.Equal(
+            "call_test_results",
+            criterion.GetProperty("evidence")[0].GetProperty("toolCallId").GetString());
+    }
+
+    [Fact]
     public async Task Chat_completions_only_include_the_latest_turn_in_reasoning_when_history_is_replayed()
     {
         await using var app = CreateApp();
