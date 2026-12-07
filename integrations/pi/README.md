@@ -3,6 +3,50 @@
 This is an optional **Pi host adapter** for Lattice's host-neutral OpenAI tool capabilities. Lattice Core, the server, and the model-facing manifests do not depend on Pi. A normal tool-calling client can implement the same generic functions using its own process runner, workspace APIs, and approval UI; it does not need this extension. This adapter exists only to translate those generic calls into Pi's native tools.
 
 The adapter also implements the optional generated-program save and run functions. It is intentionally narrow: it saves a program only when Lattice can produce a structured artifact for the requested subject.
+
+## Configure the optional model provider
+
+Pi can connect to the Lattice Chat Completions endpoint through its custom OpenAI-compatible provider. Add this entry to `~/.pi/agent/models.json` (on Windows, `%USERPROFILE%\.pi\agent\models.json`), merging it into any existing `providers` object:
+
+```json
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "lattice": {
+      "name": "Lattice",
+      "baseUrl": "http://127.0.0.1:5000/v1",
+      "api": "openai-completions",
+      "apiKey": "lattice-local",
+      "authHeader": true,
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false,
+        "supportsStore": false,
+        "supportsUsageInStreaming": false
+      },
+      "models": [
+        {
+          "id": "lattice-next",
+          "name": "Lattice Next",
+          "reasoning": true,
+          "input": ["text"],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 8192,
+          "maxTokens": 1024
+        }
+      ]
+    }
+  }
+}
+```
+
+The token counts are conservative Pi catalog metadata; Lattice does not enforce token-based limits. The placeholder key is sufficient for loopback-only use when the server has no configured key. If `LATTICE_SERVER_API_KEY` is set, use `"$LATTICE_SERVER_API_KEY"` as `apiKey`, set that variable in Pi's environment, and use HTTPS for non-loopback connections. Restart Pi or open its `/model` picker, then select **Lattice Next**.
+
 ## What it does
 
 When the Lattice OpenAI-compatible provider resolves a supported request such as:
