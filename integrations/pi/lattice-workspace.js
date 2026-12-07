@@ -656,7 +656,7 @@ function registerPiTestResultsTool(pi) {
         };
       }
 
-      const isPythonUnittest = /(?:^|\\n)\\s*Ran\\s+\\d+\\s+tests?\\s+in\\s+/i.test(params.output);
+      const isPythonUnittest = /(?:^|\n)\s*Ran\s+\d+\s+tests?\s+in\s+/i.test(params.output);
       const report = isPythonUnittest
         ? assessPythonUnittestResults(
           params.output,
