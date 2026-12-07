@@ -244,3 +244,6 @@ Move beyond process completion and exact stdout checks. Lattice should compare t
 
 
 **Python test evidence update:** The shared test-result assessor now recognizes complete Python `unittest` summaries in addition to .NET VSTest/MTP. It validates one unambiguous summary, bounded output, consistent counts, and successful process metadata; failures/errors fail the test criterion, while skipped and expected-failure cases remain partial. The optional client adapter selects the parser from the observed output format. This is justified by the existing Python generated-program and headless runtime test suites; it does not broaden test evidence into overall application verification.
+
+
+**Semantic game criteria lifecycle:** PR in progress: connect typed semantic game criterion candidates to the runtime session when a game generation request succeeds. Candidates become the session's active criteria with no inferred evidence mappings, so the existing evaluator reports them unverified until explicitly mapped observations arrive.
