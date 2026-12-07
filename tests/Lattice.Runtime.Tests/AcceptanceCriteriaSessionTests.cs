@@ -102,6 +102,85 @@ public sealed class AcceptanceCriteriaSessionTests
         Assert.Equal("Unverified", status.AcceptanceCriteriaEvaluation?.Criteria[0].Status);
     }
 
+    [Fact]
+    public async Task Automatically_assesses_manifest_declared_acceptance_outcomes()
+    {
+        var client = new LatticeRuntimeClient();
+        var acceptance = new ToolObservationAcceptance(
+            "stdout-matches",
+            "Program stdout matches the explicitly requested value.",
+            "passed",
+            "failed");
+
+        await using (var notRequestedSession = await client.CreateSessionAsync(TestContext.Current.CancellationToken))
+        {
+            var evidenceSession = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(notRequestedSession);
+            await AddAcceptanceObservation(
+                evidenceSession,
+                acceptance,
+                "not-requested",
+                "call_not_requested");
+
+            var status = await notRequestedSession.GetStatusAsync(TestContext.Current.CancellationToken);
+            Assert.Null(status.AcceptanceCriteriaEvaluation);
+        }
+
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        var sessionWithEvidence = Assert.IsAssignableFrom<ILatticeToolObservationEvidenceSession>(session);
+        await AddAcceptanceObservation(
+            sessionWithEvidence,
+            acceptance,
+            "passed",
+            "call_passed");
+
+        var verified = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Verified", verified.AcceptanceCriteriaEvaluation?.GoalStatus);
+        var criterion = Assert.Single(verified.AcceptanceCriteriaEvaluation!.Criteria);
+        Assert.Equal("lattice_run_generated_program:stdout-matches", criterion.Id);
+        Assert.Equal("Satisfied", criterion.Status);
+        Assert.Equal("call_passed", criterion.Evidence[0].ToolCallId);
+    }
+
+    private static async Task AddAcceptanceObservation(
+        ILatticeToolObservationEvidenceSession session,
+        ToolObservationAcceptance acceptance,
+        string value,
+        string callId)
+    {
+        var descriptor = new ToolDescriptor(
+            "lattice_run_generated_program",
+            "Generated program runner",
+            "Runs a generated program.",
+            [],
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "acceptanceAssessment",
+                    "generated-program-run",
+                    "stdout-acceptance",
+                    ToolObservationValueType.String,
+                    Required: false,
+                    Acceptance: acceptance)
+            ]);
+        var observation = new ToolObservation(
+            "lattice_run_generated_program",
+            $"""{"acceptanceAssessment":"{{value}}"}""",
+            callId,
+            "lattice_run_generated_program");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            observation,
+            descriptor,
+            out var evidence));
+        foreach (var item in evidence)
+        {
+            await session.AddToolObservationEvidenceAsync(
+                item,
+                TestContext.Current.CancellationToken);
+        }
+    }
+
     private static LatticeAcceptanceCriterionEvidenceMapping Mapping(
         string criterionId,
         string toolId,

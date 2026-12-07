@@ -219,6 +219,124 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Fact]
+    public async Task Chat_completions_auto_assess_manifest_declared_acceptance_outcomes()
+    {
+        var toolsDirectory = System.IO.Path.GetFullPath(
+            System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../tools"));
+        await using var app = CreateApp(toolsDirectory);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        var arguments = JsonSerializer.Serialize(new
+        {
+            subject = "pong",
+            language = "python",
+            expectedOutput = "pong"
+        });
+        var result = JsonSerializer.Serialize(new
+        {
+            status = "exited",
+            fileName = "pong.py",
+            exitCodeText = "0",
+            stdout = "pong",
+            stderr = "",
+            durationMs = 2,
+            processOutcome = "completed",
+            goalAssessment = "unverified",
+            nextAction = "none",
+            outcomeExplanation = "The process exited successfully and stdout matched.",
+            syntaxStatus = "valid",
+            syntaxError = "",
+            syntaxDurationMs = 1,
+            importStatus = "valid",
+            imports = "",
+            unresolvedImports = "",
+            importDurationMs = 1,
+            acceptanceAssessment = "passed"
+        });
+
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new
+                    {
+                        role = "user",
+                        content = "run pong in python and verify stdout equals pong"
+                    },
+                    new
+                    {
+                        role = "assistant",
+                        content = (string?)null,
+                        tool_calls = new[]
+                        {
+                            new
+                            {
+                                id = "call_generated_program",
+                                type = "function",
+                                function = new
+                                {
+                                    name = "lattice_run_generated_program",
+                                    arguments
+                                }
+                            }
+                        }
+                    },
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = "call_generated_program",
+                        name = "lattice_run_generated_program",
+                        content = result
+                    }
+                },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "lattice_run_generated_program",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    subject = new { type = "string" },
+                                    language = new { type = "string" },
+                                    expectedOutput = new { type = "string" }
+                                },
+                                required = new[] { "subject", "language" }
+                            }
+                        }
+                    }
+                }
+            });
+        var responseBody = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, responseBody);
+
+        using var document = JsonDocument.Parse(responseBody);
+        var assessment = document.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message")
+            .GetProperty("acceptance_criteria");
+
+        Assert.Equal("Verified", assessment.GetProperty("goalStatus").GetString());
+        var criterion = Assert.Single(assessment.GetProperty("criteria").EnumerateArray());
+        Assert.Equal(
+            "lattice_run_generated_program:stdout-matches",
+            criterion.GetProperty("id").GetString());
+        Assert.Equal("Satisfied", criterion.GetProperty("status").GetString());
+        Assert.Equal(
+            "call_generated_program",
+            criterion.GetProperty("evidence")[0].GetProperty("toolCallId").GetString());
+    }
+
+    [Fact]
     public async Task Chat_completions_only_include_the_latest_turn_in_reasoning_when_history_is_replayed()
     {
         await using var app = CreateApp();
