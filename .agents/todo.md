@@ -215,8 +215,8 @@ Keep Lattice independent of the client, agent, or execution harness. The server 
 - [x] Keep the Pi implementation under `integrations/pi` as an adapter that maps generic functions to Pi-native tools.
 - [x] Remove obsolete host-specific client manifests so the server advertises only generic capability names.
 - [x] Rename generated-program client-only manifest directories to `client-generated-program` and `client-run-generated-program`; their function contracts remain host-neutral.
-- [ ] Verify the Release build, full test suite, generic Core chain test, and live Pi adapter RPC flow in CI before merging.
+- [x] Verify the Release build, full test suite, generic Core chain test, and live Pi adapter RPC flow in CI before merging.
 
 **Boundary:** Lattice Core and the server know only generic function schemas, typed arguments, and tool-result observations. They never call a Pi API or choose a host's filesystem/process implementation. A connected client may be Pi, another agent harness, or a custom application. The Pi integration is optional and its tests prove only that it maps the generic contract correctly.
 
-**Result:** Refactor implementation in progress; CI verification pending.
+**Result:** Merged in [PR #707](https://github.com/Vraxo/Lattice-Next/pull/707). The generic process, workspace, and test-diagnostics contracts are host-neutral; Core and the server contain no Pi-specific capability logic. Typed `$previous.path` references carry workspace-relative paths across tools, while the shared diagnostics parser has no host API dependency. The composite repair executor and obsolete host-specific manifests were removed. The optional Pi adapter maps the generic contracts to Pi-native operations. Release build, full .NET/Python suites, shared diagnostics tests, Core continuation coverage, and live Pi RPC integration all passed in CI.
