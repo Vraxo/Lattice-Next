@@ -629,7 +629,7 @@ function registerPiTestResultsTool(pi) {
     name: "lattice_test_results",
     label: "Test Run Assessment",
     description:
-      "Assess bounded .NET or Python unittest output from the immediately preceding process result. Reports test counts and whether that test criterion passed; it never claims the overall application goal is verified.",
+      "Assess bounded .NET VSTest/MTP or Python unittest output from the immediately preceding process result. Reports test counts and whether that test criterion passed; it never claims the overall application goal is verified.",
     promptSnippet: "Assess the complete output of the immediately preceding .NET or Python unittest command.",
     promptGuidelines: [
       "Use lattice_test_results only immediately after a test command whose result is still the previous tool observation.",
