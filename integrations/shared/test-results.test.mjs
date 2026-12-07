@@ -32,7 +32,7 @@ test("accepts the MTP passed field as an alias for succeeded", () => {
     "  failed: 0",
     "  passed: 2",
     "  skipped: 0",
-  ].join("\\n");
+  ].join("\n");
 
   const result = assessDotnetTestResults(output, "completed", 0, false);
   assert.equal(result.status, "passed");
