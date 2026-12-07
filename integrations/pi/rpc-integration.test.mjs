@@ -1735,7 +1735,7 @@ test(
       assert.equal(processReport.exitCode, 0);
       assert.match(processReport.stdout, /Passed! - Failed: 0, Passed: 2, Skipped: 0, Total: 2/);
 
-      const assessed = await submitPrompt("Assess test results");
+      const assessed = await submitPrompt("Assess test results for this run");
       assert.deepEqual(assessed.toolCalls.map(call => call.name), [TEST_RESULTS_TOOL]);
       const assessmentCall = assessed.toolCalls[0];
       assert.equal(assessmentCall.arguments.output, processReport.stdout);
