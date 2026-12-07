@@ -13,7 +13,7 @@ The evaluator does not interpret free-form model statements, inspect arbitrary t
 
 Fresh evidence with conflicting outcomes makes a criterion conflicting. Expired evidence is stale; evidence timestamped in the future is not usable. A required criterion without fresh supporting evidence prevents verification. A required failed criterion fails the goal. The goal is verified only when at least one required criterion exists and every required criterion has fresh, non-conflicting satisfied evidence. Optional criteria do not block goal verification.
 
-This is not yet an automatic end-to-end application verifier. The Core model provides explicit evidence mapping and conservative aggregation; the runtime exposes caller-configured criteria and criterion-level results through the session API. Automatic criterion extraction and task-appropriate mapping selection remain outstanding. No client or agent harness is referenced by the Core model.
+This is not yet an automatic end-to-end application verifier. The Core model provides explicit evidence mapping and conservative aggregation; the runtime exposes caller-configured criteria and can also derive narrow criteria from manifest-declared typed outcomes. General natural-language criterion extraction and broader application-behavior coverage remain outstanding. No client or agent harness is referenced by the Core model.
 
 ## Runtime session integration
 
@@ -42,3 +42,23 @@ and uniqueness of the summary. Failures/errors fail the test criterion; skipped
 and expected-failure cases make it partial. An `OK` summary from a failed process
 is inconclusive. As with .NET summaries, this evidence applies only to the
 reported test run and never verifies the overall application goal by itself.
+
+## Manifest-declared acceptance outcomes
+
+A tool observation binding may declare an optional `acceptance` object containing a
+criterion ID, description, and exact typed values for satisfied, failed, and optionally
+partial outcomes. The values must match the binding's primitive type. A binding may
+also set `required: false`; an absent or null optional result property is skipped
+without discarding other observations from the same tool result.
+
+The runtime creates an automatic criterion only when the latest fresh observation for
+that tool and criterion contains one of the declared outcome values. Values such as
+`not-requested` do not create a criterion. Automatic criterion IDs are namespaced by
+tool ID. The latest observation replaces older results for the same declared criterion,
+and its evidence retains the originating tool-call ID.
+
+This mechanism is declarative and tool-agnostic: a tool author defines what its own
+result can verify. It does not infer that the criterion covers unrelated application
+behavior. For example, a generated-program runner can declare that an exact stdout
+comparison verifies the stdout criterion, but that result does not verify launch,
+rendering, interaction, or other application requirements.
