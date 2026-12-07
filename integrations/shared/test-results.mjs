@@ -47,11 +47,17 @@ function readMtpSummary(lines) {
     return null;
   }
 
+  const passed = values.succeeded ?? values.passed;
+  if (!Number.isSafeInteger(passed) ||
+      (values.succeeded !== undefined && values.passed !== undefined && values.succeeded !== values.passed)) {
+    return null;
+  }
+
   return {
     format: "dotnet-mtp",
     total: values.total,
     failed: values.failed,
-    passed: values.succeeded,
+    passed,
     skipped: values.skipped,
   };
 }
