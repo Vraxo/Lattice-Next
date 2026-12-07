@@ -39,7 +39,7 @@ function readMtpSummary(lines) {
 
   const values = {};
   for (let index = headers[0] + 1; index < Math.min(lines.length, headers[0] + 8); index++) {
-    const match = /^\s*(total|failed|succeeded|skipped):\s*(\d+)\s*$/i.exec(lines[index]);
+    const match = /^\s*(total|failed|succeeded|passed|skipped):\s*(\d+)\s*$/i.exec(lines[index]);
     if (match) values[match[1].toLowerCase()] = Number(match[2]);
   }
 
