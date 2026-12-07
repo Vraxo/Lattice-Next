@@ -190,13 +190,15 @@ function readPythonUnittestSummary(output) {
     "unexpected successes": 0,
   };
   const details = resultSummaries[0][2];
+  const seen = new Set();
 
   if (details) {
     for (const part of details.split(/,\s*/)) {
       const match = /^(failures|errors|skipped|expected failures|unexpected successes)=(\d+)$/i.exec(part);
       if (!match) return null;
       const key = match[1].toLowerCase();
-      if (values[key] !== 0) return null;
+      if (seen.has(key)) return null;
+      seen.add(key);
       values[key] = Number(match[2]);
     }
   }
