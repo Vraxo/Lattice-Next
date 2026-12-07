@@ -9,7 +9,7 @@ import {
   runGeneratedProgram,
 } from "./process-runner.mjs";
 import { diagnoseDotnetTestFailure } from "../shared/test-diagnostics.mjs";
-import { assessDotnetTestResults } from "../shared/test-results.mjs";
+import { assessDotnetTestResults, assessPythonUnittestResults } from "../shared/test-results.mjs";
 import { open, realpath, unlink } from "node:fs/promises";
 import { basename, dirname, relative, resolve, sep } from "node:path";
 
@@ -629,8 +629,8 @@ function registerPiTestResultsTool(pi) {
     name: "lattice_test_results",
     label: "Test Run Assessment",
     description:
-      "Assess bounded .NET test output from the immediately preceding process result. Reports test counts and whether that test criterion passed; it never claims the overall application goal is verified.",
-    promptSnippet: "Assess the complete output of the immediately preceding .NET test command.",
+      "Assess bounded .NET VSTest/MTP or Python unittest output from the immediately preceding process result. Reports test counts and whether that test criterion passed; it never claims the overall application goal is verified.",
+    promptSnippet: "Assess the complete output of the immediately preceding .NET or Python unittest command.",
     promptGuidelines: [
       "Use lattice_test_results only immediately after a test command whose result is still the previous tool observation.",
       "The assessment requires a complete, unambiguous test summary and consistent process metadata.",
@@ -656,12 +656,20 @@ function registerPiTestResultsTool(pi) {
         };
       }
 
-      const report = assessDotnetTestResults(
-        params.output,
-        params.status,
-        params.exitCode,
-        params.truncated,
-      );
+      const isPythonUnittest = /(?:^|\n)\s*Ran\s+\d+\s+tests?\s+in\s+/i.test(params.output);
+      const report = isPythonUnittest
+        ? assessPythonUnittestResults(
+          params.output,
+          params.status,
+          params.exitCode,
+          params.truncated,
+        )
+        : assessDotnetTestResults(
+          params.output,
+          params.status,
+          params.exitCode,
+          params.truncated,
+        );
       return {
         content: [{ type: "text", text: JSON.stringify(report) }],
         details: report,

@@ -31,3 +31,14 @@ application behavior remains unverified.
 Criteria and mappings are caller-supplied structured input. The runtime does not infer
 them from natural-language requests, arbitrary tool output, or log text. Automatic
 criterion extraction and task-appropriate mapping selection remain separate work.
+
+
+## Python unittest evidence
+
+The shared client-side test-result assessor also accepts one complete Python
+`unittest` text summary (`Ran N tests in ...` followed by `OK` or
+`FAILED`). It validates the reported counts, process completion, output bounds,
+and uniqueness of the summary. Failures/errors fail the test criterion; skipped
+and expected-failure cases make it partial. An `OK` summary from a failed process
+is inconclusive. As with .NET summaries, this evidence applies only to the
+reported test run and never verifies the overall application goal by itself.

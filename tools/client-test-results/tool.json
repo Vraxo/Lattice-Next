@@ -2,7 +2,7 @@
   "protocolVersion": 1,
   "id": "lattice_test_results",
   "name": "Test Run Assessment",
-  "description": "Assess bounded .NET test output from the immediately preceding process result. Return explicit test counts and a test-criterion assessment; never infer that the whole application goal is verified.",
+  "description": "Assess bounded .NET or Python unittest output from the immediately preceding process result. Return explicit test counts and a test-criterion assessment; never infer that the whole application goal is verified.",
   "command": "python",
   "arguments": ["main.py"],
   "inputs": [
@@ -54,7 +54,7 @@
         },
         {
           "when": {"verificationAssessment": "partial"},
-          "response": "The executed tests passed, but some tests were skipped. The test criterion is only partially verified. Evidence: {result}"
+          "response": "The executed tests passed, but some tests were skipped or marked as expected failures. The test criterion is only partially verified. Evidence: {result}"
         },
         {
           "when": {"verificationAssessment": "inconclusive"},
