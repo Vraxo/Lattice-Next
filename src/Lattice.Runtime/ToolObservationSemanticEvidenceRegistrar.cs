@@ -76,6 +76,16 @@ internal sealed class ToolObservationSemanticEvidenceRegistrar
             .ToImmutableArray();
     }
 
+    public ImmutableArray<ToolObservationSemanticEvidence> GetCurrentAll()
+    {
+        var now = DateTimeOffset.UtcNow;
+        observations.RemoveAll(item => item.FreshUntil <= now);
+
+        return observations
+            .Where(item => item.RetrievedAt <= now && item.FreshUntil > now)
+            .ToImmutableArray();
+    }
+
     private static bool IsValid(ToolObservationSemanticEvidence evidence, DateTimeOffset now) =>
         evidence.Source is not null &&
         TryCreateObjectiveValue(evidence, out _) &&
