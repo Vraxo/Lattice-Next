@@ -81,6 +81,9 @@ internal static class OpenAiChatCompletionApi
             return OpenAiError.BadRequest(continuationError);
         }
 
+        string? completedToolReasoning = null;
+        string? completedToolContent = null;
+
         if (continuedToolCall is not null)
         {
             if (continuedToolCall.ToolCalls.Count > 0)
@@ -126,52 +129,59 @@ internal static class OpenAiChatCompletionApi
                 });
             }
 
-            var completedReasoning = FormatConsumedToolResultTrace(
+            completedToolReasoning = FormatConsumedToolResultTrace(
                 continuedToolCall.ConsumedFunctionNames);
-            var completedContent = continuedToolCall.Content ?? string.Empty;
+            completedToolContent = continuedToolCall.Content ?? string.Empty;
 
-            if (request.Stream)
+            if (request.Lattice is null)
             {
-                await WriteStreamAsync(
-                    context,
-                    completionId,
+                if (request.Stream)
+                {
+                    await WriteStreamAsync(
+                        context,
+                        completionId,
+                        created,
+                        model,
+                        completedToolReasoning,
+                        completedToolContent,
+                        null,
+                        cancellationToken);
+                    return Results.Empty;
+                }
+
+                return Results.Ok(new
+                {
+                    id = completionId,
+                    @object = "chat.completion",
                     created,
                     model,
-                    completedReasoning,
-                    completedContent,
-                    cancellationToken);
-                return Results.Empty;
-            }
-
-            return Results.Ok(new
-            {
-                id = completionId,
-                @object = "chat.completion",
-                created,
-                model,
-                choices = new[]
-                {
-                    new
+                    choices = new[]
                     {
-                        index = 0,
-                        message = new
+                        new
                         {
-                            role = "assistant",
-                            reasoning_content = completedReasoning,
-                            content = completedContent
-                        },
-                        finish_reason = "stop"
+                            index = 0,
+                            message = new
+                            {
+                                role = "assistant",
+                                reasoning_content = completedToolReasoning,
+                                content = completedToolContent
+                            },
+                            finish_reason = "stop"
+                        }
                     }
-                }
-            });
+                });
+            }
         }
 
-        var toolCalls = TryCreateToolCalls(
-            request,
-            tools,
-            userMessages[^1],
-            conversationContext.LatestToolObservation,
-            out var toolChoiceError);
+        string? toolChoiceError = null;
+        var toolCalls = continuedToolCall is null
+            ? TryCreateToolCalls(
+                request,
+                tools,
+                userMessages[^1],
+                conversationContext.LatestToolObservation,
+                out toolChoiceError)
+            : null;
 
         if (toolChoiceError is not null)
         {
@@ -221,9 +231,34 @@ internal static class OpenAiChatCompletionApi
 
         await using var session = await sessions.CreateAsync(cancellationToken);
         LatticeTurnResult? lastTurn = null;
+        var latestUserIndex = request.Messages.FindLastIndex(message =>
+            string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(message.GetText()));
 
-        foreach (var message in request.Messages)
+        if (continuedToolCall is not null)
         {
+            var configured = await session.SetAcceptanceCriteriaAsync(
+                request.Lattice!,
+                cancellationToken);
+
+            if (!configured.IsSuccess)
+            {
+                return OpenAiError.BadRequest(
+                    configured.Error ?? "The acceptance criteria request is invalid.");
+            }
+        }
+
+        for (var messageIndex = 0; messageIndex < request.Messages.Count; messageIndex++)
+        {
+            var message = request.Messages[messageIndex];
+
+            if (continuedToolCall is not null &&
+                (messageIndex <= latestUserIndex ||
+                 !string.Equals(message.Role, "tool", StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
             if (string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase))
             {
                 var userInput = message.GetText();
@@ -231,6 +266,21 @@ internal static class OpenAiChatCompletionApi
                 if (string.IsNullOrWhiteSpace(userInput))
                 {
                     continue;
+                }
+
+                if (continuedToolCall is null &&
+                    messageIndex == latestUserIndex &&
+                    request.Lattice is not null)
+                {
+                    var configured = await session.SetAcceptanceCriteriaAsync(
+                        request.Lattice,
+                        cancellationToken);
+
+                    if (!configured.IsSuccess)
+                    {
+                        return OpenAiError.BadRequest(
+                            configured.Error ?? "The acceptance criteria request is invalid.");
+                    }
                 }
 
                 lastTurn = await session.SubmitAsync(userInput, cancellationToken);
@@ -274,8 +324,11 @@ internal static class OpenAiChatCompletionApi
                 cancellationToken);
         }
 
-        var content = FormatResponse(lastTurn);
-        var reasoning = FormatExecutionTrace(lastTurn);
+        var acceptanceCriteriaEvaluation = request.Lattice is null
+            ? null
+            : (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
+        var content = completedToolContent ?? FormatResponse(lastTurn);
+        var reasoning = completedToolReasoning ?? FormatExecutionTrace(lastTurn);
 
         if (request.Stream)
         {
@@ -286,6 +339,7 @@ internal static class OpenAiChatCompletionApi
                 model,
                 reasoning,
                 content,
+                acceptanceCriteriaEvaluation,
                 cancellationToken);
             return Results.Empty;
         }
@@ -305,7 +359,8 @@ internal static class OpenAiChatCompletionApi
                     {
                         role = "assistant",
                         reasoning_content = reasoning,
-                        content
+                        content,
+                        acceptance_criteria = acceptanceCriteriaEvaluation
                     },
                     finish_reason = "stop"
                 }
@@ -1279,6 +1334,7 @@ internal static class OpenAiChatCompletionApi
         string model,
         string reasoning,
         string content,
+        LatticeAcceptanceCriteriaEvaluation? acceptanceCriteriaEvaluation,
         CancellationToken cancellationToken)
     {
         PrepareStream(context);
@@ -1356,7 +1412,7 @@ internal static class OpenAiChatCompletionApi
                     new
                     {
                         index = 0,
-                        delta = new { },
+                        delta = new { acceptance_criteria = acceptanceCriteriaEvaluation },
                         finish_reason = "stop"
                     }
                 }
@@ -1505,7 +1561,8 @@ internal sealed record OpenAiChatCompletionRequest(
     [property: JsonPropertyName("messages")] List<OpenAiChatMessage>? Messages,
     [property: JsonPropertyName("stream")] bool Stream = false,
     [property: JsonPropertyName("tools")] JsonElement Tools = default,
-    [property: JsonPropertyName("tool_choice")] JsonElement ToolChoice = default);
+    [property: JsonPropertyName("tool_choice")] JsonElement ToolChoice = default,
+    [property: JsonPropertyName("lattice")] LatticeAcceptanceCriteriaRequest? Lattice = null);
 
 internal sealed record OpenAiChatMessage(
     [property: JsonPropertyName("role")] string Role,

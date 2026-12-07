@@ -107,3 +107,42 @@ The automated TestServer suite verifies client-side tool-result handling: it rea
 The optional host-specific adapter has its own integration tests, maintained outside Lattice Core, Runtime, Server, and the generic tool manifests. Those tests verify that the adapter translates generic function calls into its host's native APIs and returns the resulting observations through the standard tool-result protocol. They do not change the generic server contract or make the host a dependency of Lattice.
 
 This is a compatibility boundary for the capabilities listed above, not a claim that Lattice currently behaves like a general-purpose language model.
+
+## Evidence-backed acceptance criteria
+
+A client may attach an optional `lattice` object to a Chat Completions request:
+
+```json
+{
+  "lattice": {
+    "criteria": [
+      {
+        "id": "tests-pass",
+        "description": "The requested test suite passes.",
+        "isRequired": true
+      }
+    ],
+    "mappings": [
+      {
+        "criterionId": "tests-pass",
+        "toolId": "lattice_test_results",
+        "attributeName": "verification-assessment",
+        "satisfiedValue": { "kind": "String", "text": "passed" },
+        "failedValue": { "kind": "String", "text": "failed" },
+        "partialValue": { "kind": "String", "text": "partial" }
+      }
+    ]
+  }
+}
+```
+
+Repeat this metadata on the tool-result request that completes the current tool-call
+round trip. Lattice returns `acceptance_criteria` on the assistant message (or in the
+final streaming delta). It contains the aggregate goal status and each criterion's
+status and evidence provenance. Only observations returned after the latest user
+message in that request are considered for this assessment; older conversation results
+are not silently refreshed or reused.
+
+Criteria and mappings remain explicit caller input. A passing test result can satisfy
+the mapped test criterion, but it cannot satisfy unrelated launch, rendering, or
+interaction criteria without separate mapped evidence.
