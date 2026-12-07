@@ -23,6 +23,7 @@ const RUN_TOOL = "lattice_run_generated_program";
 const WORKSPACE_TOOL = "lattice_workspace";
 const PROCESS_TOOL = "lattice_process";
 const DIAGNOSTICS_TOOL = "lattice_test_diagnostics";
+const TEST_RESULTS_TOOL = "lattice_test_results";
 const SAVE_CONFIRMATION = "Save generated program?";
 const RUN_CONFIRMATION = "Run generated program?";
 const PROCESS_CONFIRMATION = "Run process command?";
@@ -1675,6 +1676,99 @@ test(
         await host.cleanup();
       }
       await rm(toolsDirectory, { recursive: true, force: true });
+    }
+  },
+);
+
+
+test(
+  "real Pi RPC mode assesses a complete test summary through the host-neutral test-results capability",
+  { timeout: 180_000 },
+  async () => {
+    const runner = process.platform === "win32" ? "powershell" : "bash";
+    const command = "python -c \\"print('Passed! - Failed: 0, Passed: 2, Skipped: 0, Total: 2')\\"";
+    const { piRpc, cleanup, getServerOutput } = await startPiRpcHost(
+      [PROCESS_TOOL, TEST_RESULTS_TOOL, runner].join(","),
+      async (request) => {
+        assert.equal(request.title, PROCESS_CONFIRMATION);
+        assert.ok(request.message.includes(command), "The exact test command was not shown for approval.");
+        return true;
+      },
+    );
+
+    try {
+      async function submitPrompt(message) {
+        const before = await piRpc.command("get_messages");
+        const messageStart = before.data?.messages?.length ?? 0;
+        const recordStart = piRpc.records.length;
+        const settled = piRpc.waitForRecord(
+          record =>
+            record.type === "agent_settled" &&
+            piRpc.records.indexOf(record) >= recordStart,
+          PI_RUN_TIMEOUT_MS,
+        );
+
+        await piRpc.command("prompt", { message });
+        await settled;
+
+        if (piRpc.protocolError !== null) throw piRpc.protocolError;
+        const response = await piRpc.command("get_messages");
+        const messages = response.data?.messages;
+        assert.ok(Array.isArray(messages), "Pi did not return session messages.");
+        const newMessages = messages.slice(messageStart);
+        const toolCalls = newMessages
+          .filter(message => message.role === "assistant" && Array.isArray(message.content))
+          .flatMap(message => message.content.filter(part => part.type === "toolCall"));
+        return { messages: newMessages, toolCalls };
+      }
+
+      const executed = await submitPrompt("Run command " + command);
+      assert.deepEqual(executed.toolCalls.map(call => call.name), [PROCESS_TOOL]);
+      const processCall = executed.toolCalls[0];
+      assert.equal(processCall.arguments.command, command);
+      const processResult = executed.messages.find(
+        message => message.role === "toolResult" && message.toolCallId === processCall.id,
+      );
+      assert.ok(processResult, "Pi did not record the process result.");
+      const processReport = JSON.parse(getPiMessageText(processResult));
+      assert.equal(processReport.status, "completed");
+      assert.equal(processReport.exitCode, 0);
+      assert.match(processReport.stdout, /Passed! - Failed: 0, Passed: 2, Skipped: 0, Total: 2/);
+
+      const assessed = await submitPrompt("Assess test results");
+      assert.deepEqual(assessed.toolCalls.map(call => call.name), [TEST_RESULTS_TOOL]);
+      const assessmentCall = assessed.toolCalls[0];
+      assert.equal(assessmentCall.arguments.output, processReport.stdout);
+      assert.equal(assessmentCall.arguments.status, "completed");
+      assert.equal(assessmentCall.arguments.exitCode, 0);
+      assert.equal(assessmentCall.arguments.truncated, false);
+      const assessmentResult = assessed.messages.find(
+        message => message.role === "toolResult" && message.toolCallId === assessmentCall.id,
+      );
+      assert.ok(assessmentResult, "Pi did not record the test assessment.");
+      assert.equal(assessmentResult.isError, false);
+      const report = JSON.parse(getPiMessageText(assessmentResult));
+      assert.equal(report.status, "passed");
+      assert.equal(report.verificationAssessment, "passed");
+      assert.equal(report.total, 2);
+      assert.equal(report.passed, 2);
+      assert.equal(report.failed, 0);
+      assert.equal(report.skipped, 0);
+      assert.equal(report.goalAssessment, "unverified");
+
+      console.log(
+        "The host-neutral test-results function assessed the preceding process output and kept the overall application goal unverified.",
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        message +
+          "\\n\\nPi stderr:\\n" + piRpc.stderr +
+          "\\n\\nLattice.Server output:\\n" + getServerOutput(),
+        { cause: error },
+      );
+    } finally {
+      await cleanup();
     }
   },
 );
