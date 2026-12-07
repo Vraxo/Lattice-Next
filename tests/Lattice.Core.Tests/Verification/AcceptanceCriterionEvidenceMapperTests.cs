@@ -94,23 +94,29 @@ public sealed class AcceptanceCriterionEvidenceMapperTests
     {
         var criteria = [new AcceptanceCriterion("launches", "The application launches.")];
 
-        Assert.Throws<ArgumentException>(() => new AcceptanceCriterionEvidenceMapper().Map(
+        Assert.Throws<ArgumentException>(() =>
+        {
+            _ = new AcceptanceCriterionEvidenceMapper().Map(
             criteria,
             [
                 new AcceptanceCriterionEvidenceMapping(
                     "unknown", "process-check", "status", "completed", "failed")
             ],
-            [],
-            Now));
+            Array.Empty<ToolObservationSemanticEvidence>(),
+            Now);
+        });
 
-        Assert.Throws<ArgumentException>(() => new AcceptanceCriterionEvidenceMapper().Map(
+        Assert.Throws<ArgumentException>(() =>
+        {
+            _ = new AcceptanceCriterionEvidenceMapper().Map(
             criteria,
             [
                 new AcceptanceCriterionEvidenceMapping(
                     "launches", "process-check", "status", "completed", "completed")
             ],
-            [],
-            Now));
+            Array.Empty<ToolObservationSemanticEvidence>(),
+            Now);
+        });
     }
 
     private static ToolObservationSemanticEvidence Observation(
