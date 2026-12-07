@@ -220,3 +220,25 @@ Keep Lattice independent of the client, agent, or execution harness. The server 
 **Boundary:** Lattice Core and the server know only generic function schemas, typed arguments, and tool-result observations. They never call a Pi API or choose a host's filesystem/process implementation. A connected client may be Pi, another agent harness, or a custom application. The Pi integration is optional and its tests prove only that it maps the generic contract correctly.
 
 **Result:** Merged in [PR #707](https://github.com/Vraxo/Lattice-Next/pull/707). The generic process, workspace, and test-diagnostics contracts are host-neutral; Core and the server contain no Pi-specific capability logic. Typed `$previous.path` references carry workspace-relative paths across tools, while the shared diagnostics parser has no host API dependency. The composite repair executor and obsolete host-specific manifests were removed. The optional Pi adapter maps the generic contracts to Pi-native operations. Release build, full .NET/Python suites, shared diagnostics tests, Core continuation coverage, and live Pi RPC integration all passed in CI.
+
+---
+
+## 11. Evidence-based application verification
+
+### Goal
+
+Move beyond process completion and exact stdout checks. Lattice should compare the requested application behavior against explicit acceptance criteria, gather relevant evidence through generic client capabilities, and distinguish passed, failed, partial, and inconclusive results. A test suite passing must satisfy only the criteria that its tests actually cover; it must never silently verify the entire application.
+
+- [x] Add a bounded shared parser for complete .NET VSTest and Microsoft Testing Platform summaries.
+- [x] Validate summary counts and process metadata; distinguish passed, failed, skipped/partial, and inconclusive test runs.
+- [x] Keep test-run assessment separate from the overall application-goal assessment.
+- [x] Advertise a host-neutral client-only `lattice_test_results` function that consumes the immediately preceding generic process result.
+- [x] Implement the optional Pi adapter using the shared parser; keep test-result semantics out of Core and the server.
+- [x] Cover summary formats, inconsistent counts, skipped tests, failed processes, truncated output, and a live RPC round trip.
+- [ ] Define an explicit acceptance-criteria representation and evidence mapping so each criterion is assessed only from relevant, sourced observations.
+- [ ] Verify the overall application goal only when every required criterion has sufficient supporting evidence; otherwise report exactly what remains unverified.
+- [ ] Extend verification beyond .NET test summaries using other evidence types only when a concrete application task demonstrates the need.
+
+**Boundary:** Process output and test summaries are untrusted observations. The shared parser may classify a test-run report, but it does not infer what the user's application requires, execute instructions from logs, or promote a passing test suite into overall goal success. Client-specific process, workspace, and interaction APIs remain outside Lattice Core.
+
+**Current result:** The new `lattice_test_results` capability assesses one complete, unambiguous .NET VSTest or Microsoft Testing Platform summary from the immediately preceding `lattice_process` result. It checks count consistency and process completion, reports passed/failed/partial/inconclusive test evidence, and always leaves `goalAssessment` as `unverified`. The shared parser is host-independent; the optional Pi adapter only exposes it through the generic function contract. Focused parser tests and live RPC coverage are added; CI verification is pending.
