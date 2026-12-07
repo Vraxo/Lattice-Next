@@ -1686,7 +1686,7 @@ test(
   { timeout: 180_000 },
   async () => {
     const runner = process.platform === "win32" ? "powershell" : "bash";
-    const command = "python -c \\"print('Passed! - Failed: 0, Passed: 2, Skipped: 0, Total: 2')\\"";
+    const command = `python -c "print('Passed! - Failed: 0, Passed: 2, Skipped: 0, Total: 2')"`;
     const { piRpc, cleanup, getServerOutput } = await startPiRpcHost(
       [PROCESS_TOOL, TEST_RESULTS_TOOL, runner].join(","),
       async (request) => {
