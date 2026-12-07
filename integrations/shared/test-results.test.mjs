@@ -25,6 +25,21 @@ test("assesses a complete passing Microsoft Testing Platform summary", () => {
   });
 });
 
+test("accepts the MTP passed field as an alias for succeeded", () => {
+  const output = [
+    "Test run summary: Passed!",
+    "  total: 2",
+    "  failed: 0",
+    "  passed: 2",
+    "  skipped: 0",
+  ].join("\\n");
+
+  const result = assessDotnetTestResults(output, "completed", 0, false);
+  assert.equal(result.status, "passed");
+  assert.equal(result.total, 2);
+  assert.equal(result.passed, 2);
+});
+
 test("assesses a complete passing VSTest summary", () => {
   const result = assessDotnetTestResults(
     "Passed! - Failed: 0, Passed: 12, Skipped: 0, Total: 12, Duration: 1 s",
