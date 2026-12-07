@@ -106,6 +106,78 @@ public sealed class StdioToolObservationBindingManifestTests
             });
     }
 
+    [Fact]
+    public void Discovers_optional_acceptance_outcomes_from_a_manifest_binding()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "generated.run",
+              "name": "Generated program runner",
+              "description": "Runs a generated program.",
+              "command": "python",
+              "inputs": [],
+              "observationBindings": [
+                {
+                  "property": "acceptanceAssessment",
+                  "subject": "generated-program-run",
+                  "attribute": "stdout-acceptance",
+                  "type": "string",
+                  "required": false,
+                  "acceptance": {
+                    "criterionId": "stdout-matches",
+                    "description": "Program stdout matches the explicitly requested value.",
+                    "satisfiedValue": "passed",
+                    "failedValue": "failed"
+                  }
+                }
+              ]
+            }
+            """,
+            tools =>
+            {
+                var binding = Assert.Single(Assert.Single(tools).Descriptor.ObservationBindings);
+                var acceptance = Assert.IsType<ToolObservationAcceptance>(binding.Acceptance);
+
+                Assert.False(binding.Required);
+                Assert.Equal("stdout-matches", acceptance.CriterionId);
+                Assert.Equal("passed", acceptance.SatisfiedValue);
+                Assert.Equal("failed", acceptance.FailedValue);
+            });
+    }
+
+    [Fact]
+    public void Rejects_acceptance_outcomes_that_do_not_match_the_binding_value_type()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "generated.run",
+              "name": "Generated program runner",
+              "description": "Runs a generated program.",
+              "command": "python",
+              "inputs": [],
+              "observationBindings": [
+                {
+                  "property": "acceptanceAssessment",
+                  "subject": "generated-program-run",
+                  "attribute": "stdout-acceptance",
+                  "type": "string",
+                  "acceptance": {
+                    "criterionId": "stdout-matches",
+                    "description": "Program stdout matches the explicitly requested value.",
+                    "satisfiedValue": 1,
+                    "failedValue": "failed"
+                  }
+                }
+              ]
+            }
+            """,
+            (_, error) => Assert.NotNull(error));
+    }
+
     [Theory]
     [InlineData("object")]
     [InlineData("integer")]

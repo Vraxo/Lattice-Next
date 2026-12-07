@@ -112,6 +112,64 @@ public sealed class ToolObservationStructuredEvidenceTests
     }
 
     [Fact]
+    public void Skips_missing_optional_bindings_and_retains_declared_acceptance_metadata()
+    {
+        var acceptance = new ToolObservationAcceptance(
+            "stdout-matches",
+            "Program stdout matches the explicitly requested value.",
+            "passed",
+            "failed");
+        var descriptor = new ToolDescriptor(
+            "lattice_run_generated_program",
+            "Generated program runner",
+            "Runs a generated program.",
+            [],
+            ObservationBindings:
+            [
+                new ToolObservationBinding(
+                    "status",
+                    "generated-program-run",
+                    "execution-status",
+                    ToolObservationValueType.String),
+                new ToolObservationBinding(
+                    "acceptanceAssessment",
+                    "generated-program-run",
+                    "stdout-acceptance",
+                    ToolObservationValueType.String,
+                    Required: false,
+                    Acceptance: acceptance)
+            ]);
+
+        var withoutAcceptance = new ToolObservation(
+            "lattice_run_generated_program",
+            """{"status":"exited"}""",
+            "call_without_acceptance",
+            "lattice_run_generated_program");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            withoutAcceptance,
+            descriptor,
+            out var ordinaryEvidence));
+        Assert.Single(ordinaryEvidence);
+
+        var withAcceptance = new ToolObservation(
+            "lattice_run_generated_program",
+            """{"status":"exited","acceptanceAssessment":"passed"}""",
+            "call_with_acceptance",
+            "lattice_run_generated_program");
+
+        Assert.True(ToolObservationEvidenceParser.TryCreateBound(
+            withAcceptance,
+            descriptor,
+            out var acceptanceEvidence));
+        var projectedAcceptance = Assert.Single(
+            acceptanceEvidence.Where(item => item.Acceptance is not null));
+
+        Assert.Equal("passed", projectedAcceptance.Value);
+        Assert.Equal("stdout-matches", projectedAcceptance.Acceptance?.CriterionId);
+    }
+
+    [Fact]
     public void Rejects_objects_from_the_numeric_scalar_projection()
     {
         var observation = new ToolObservation(
