@@ -162,3 +162,138 @@ export function assessDotnetTestResults(output, processStatus, exitCode, truncat
     explanation: "All " + total + " reported tests passed. This verifies the reported test suite only; the overall application goal remains unverified.",
   };
 }
+
+
+function invalidPythonResult(status, explanation) {
+  return {
+    ...invalidResult(status, explanation),
+    tool: "python-unittest-results",
+  };
+}
+
+function readPythonUnittestSummary(output) {
+  const lines = output.replace(/\\u001b\\[[0-?]*[ -/]*[@-~]/g, "").split(/\\r?\\n/);
+  const runSummaries = lines
+    .map(line => /^\\s*Ran\\s+(\\d+)\\s+tests?\\s+in\\s+\\d+(?:\\.\\d+)?s\\s*$/i.exec(line))
+    .filter(Boolean);
+  const resultSummaries = lines
+    .map(line => /^\\s*(OK|FAILED)(?:\\s+\\((.*)\\))?\\s*$/i.exec(line))
+    .filter(Boolean);
+
+  if (runSummaries.length !== 1 || resultSummaries.length !== 1) return null;
+
+  const values = {
+    failures: 0,
+    errors: 0,
+    skipped: 0,
+    "expected failures": 0,
+    "unexpected successes": 0,
+  };
+  const details = resultSummaries[0][2];
+
+  if (details) {
+    for (const part of details.split(/,\\s*/)) {
+      const match = /^(failures|errors|skipped|expected failures|unexpected successes)=(\\d+)$/i.exec(part);
+      if (!match) return null;
+      const key = match[1].toLowerCase();
+      if (values[key] !== 0) return null;
+      values[key] = Number(match[2]);
+    }
+  }
+
+  return {
+    format: "python-unittest",
+    state: resultSummaries[0][1].toUpperCase(),
+    total: Number(runSummaries[0][1]),
+    failed: values.failures + values.errors + values["unexpected successes"],
+    skipped: values.skipped,
+    expectedFailures: values["expected failures"],
+  };
+}
+
+/**
+ * Assess a complete Python unittest text report. Skipped and expected-failure
+ * tests remain partial evidence; a passing run never proves the whole app.
+ */
+export function assessPythonUnittestResults(output, processStatus, exitCode, truncated) {
+  if (
+    typeof output !== "string" ||
+    typeof processStatus !== "string" ||
+    !Number.isSafeInteger(exitCode) ||
+    typeof truncated !== "boolean" ||
+    new TextEncoder().encode(output).byteLength > MAX_TEST_OUTPUT_BYTES
+  ) {
+    return invalidPythonResult("invalid-output", "The test output or process metadata was invalid or oversized.");
+  }
+
+  if (truncated) {
+    return invalidPythonResult("output-truncated", "The test output was truncated, so the complete Python unittest summary cannot be verified.");
+  }
+
+  const summary = readPythonUnittestSummary(output);
+  if (summary === null) {
+    return invalidPythonResult("summary-not-found", "No single recognized Python unittest summary was present in the complete output.");
+  }
+
+  const { total, failed, skipped, expectedFailures, state } = summary;
+  if (
+    ![total, failed, skipped, expectedFailures].every(Number.isSafeInteger) ||
+    total <= 0 ||
+    failed < 0 ||
+    skipped < 0 ||
+    expectedFailures < 0 ||
+    failed + skipped + expectedFailures > total ||
+    (state === "FAILED" && failed === 0) ||
+    (state === "OK" && failed > 0)
+  ) {
+    return invalidPythonResult("invalid-summary", "The Python unittest summary counts were inconsistent or did not describe at least one test.");
+  }
+
+  const passed = total - failed - skipped - expectedFailures;
+  const base = {
+    tool: "python-unittest-results",
+    total,
+    passed,
+    failed,
+    skipped,
+    expectedFailures,
+    summaryFormat: summary.format,
+    goalAssessment: "unverified",
+  };
+
+  if (failed > 0) {
+    return {
+      ...base,
+      status: "failed",
+      verificationAssessment: "failed",
+      explanation: failed + " Python unittest case(s) failed. The test criterion failed; the overall application goal remains unverified.",
+    };
+  }
+
+  if (processStatus !== "completed" || exitCode !== 0) {
+    return {
+      ...base,
+      status: "process-inconsistent",
+      verificationAssessment: "inconclusive",
+      explanation: "The Python unittest summary reports no failures, but the process did not complete successfully. The test criterion is inconclusive.",
+    };
+  }
+
+  if (skipped > 0 || expectedFailures > 0) {
+    return {
+      ...base,
+      status: "passed-with-exceptions",
+      verificationAssessment: "partial",
+      explanation: "The executed Python unittest cases passed, but " +
+        (skipped + expectedFailures) +
+        " case(s) were skipped or marked as expected failures. The test criterion is only partially verified.",
+    };
+  }
+
+  return {
+    ...base,
+    status: "passed",
+    verificationAssessment: "passed",
+    explanation: "All " + total + " reported Python unittest cases passed. This verifies the reported test suite only; the overall application goal remains unverified.",
+  };
+}
