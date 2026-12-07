@@ -13,7 +13,7 @@ The evaluator does not interpret free-form model statements, inspect arbitrary t
 
 Fresh evidence with conflicting outcomes makes a criterion conflicting. Expired evidence is stale; evidence timestamped in the future is not usable. A required criterion without fresh supporting evidence prevents verification. A required failed criterion fails the goal. The goal is verified only when at least one required criterion exists and every required criterion has fresh, non-conflicting satisfied evidence. Optional criteria do not block goal verification.
 
-This remains a Core mapping/evaluation slice, not yet an end-to-end application verifier. Runtime preservation of user acceptance criteria, configuration of task-appropriate evidence rules, and criterion-level response reporting remain outstanding. No client or agent harness is referenced by this model.
+This is not yet an automatic end-to-end application verifier. The Core model provides explicit evidence mapping and conservative aggregation; the runtime exposes caller-configured criteria and criterion-level results through the session API. Automatic criterion extraction and task-appropriate mapping selection remain outstanding. No client or agent harness is referenced by the Core model.
 
 ## Runtime session integration
 

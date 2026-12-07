@@ -233,7 +233,7 @@ Move beyond process completion and exact stdout checks. Lattice should compare t
 - [x] Advertise a host-neutral client-only `lattice_test_results` function that consumes the immediately preceding generic process result.
 - [x] Implement the optional host adapter using the shared parser; keep test-result semantics out of Core and the server.
 - [x] Cover summary formats, inconsistent counts, skipped tests, failed processes, truncated output, and a live RPC round trip.
-- [x] Define a host-neutral acceptance-criteria representation and conservative Core evaluator for explicitly associated, provenance-bearing, freshness-bounded observations. (The model does not yet perform evidence selection or runtime mapping.)
+- [x] Define a host-neutral acceptance-criteria representation and conservative Core evaluator for explicitly associated, provenance-bearing, freshness-bounded observations. (Explicit mapping and caller-configured runtime assessment are now available.)
 - [x] Add a Core evidence mapper that associates fresh, provenance-bearing typed tool observations with criteria only through explicit exact tool/attribute/value rules; reject unknown criteria, ambiguous values, unrelated observations, and stale/future evidence.
 - [x] Preserve explicitly supplied criteria and exact typed evidence mappings in a session; expose criterion-level statuses and aggregate goal status through session status.
 - [ ] Extend verification beyond .NET test summaries using other evidence types only when a concrete application task demonstrates the need.
