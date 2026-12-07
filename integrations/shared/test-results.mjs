@@ -43,7 +43,7 @@ function readMtpSummary(lines) {
     if (match) values[match[1].toLowerCase()] = Number(match[2]);
   }
 
-  if (!["total", "failed", "succeeded", "skipped"].every(key => Number.isSafeInteger(values[key]))) {
+  if (!["total", "failed", "skipped"].every(key => Number.isSafeInteger(values[key]))) {
     return null;
   }
 
