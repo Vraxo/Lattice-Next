@@ -135,3 +135,84 @@ test("keeps the overall application goal unverified even when the test suite pas
   assert.equal(result.verificationAssessment, "passed");
   assert.equal(result.goalAssessment, "unverified");
 });
+
+
+import { assessPythonUnittestResults } from "./test-results.mjs";
+
+test("assesses a complete passing Python unittest summary", () => {
+  const result = assessPythonUnittestResults(
+    "Ran 4 tests in 0.002s\\n\\nOK",
+    "completed",
+    0,
+    false,
+  );
+  assert.equal(result.tool, "python-unittest-results");
+  assert.equal(result.status, "passed");
+  assert.equal(result.verificationAssessment, "passed");
+  assert.equal(result.total, 4);
+  assert.equal(result.passed, 4);
+  assert.equal(result.failed, 0);
+  assert.equal(result.summaryFormat, "python-unittest");
+  assert.equal(result.goalAssessment, "unverified");
+});
+
+test("assesses Python unittest failures and errors", () => {
+  const result = assessPythonUnittestResults(
+    "Ran 5 tests in 0.003s\\n\\nFAILED (failures=1, errors=1)",
+    "failed",
+    1,
+    false,
+  );
+  assert.equal(result.status, "failed");
+  assert.equal(result.failed, 2);
+  assert.equal(result.verificationAssessment, "failed");
+});
+
+test("treats skipped and expected-failure cases as partial evidence", () => {
+  const result = assessPythonUnittestResults(
+    "Ran 4 tests in 0.002s\\n\\nOK (skipped=1, expected failures=1)",
+    "completed",
+    0,
+    false,
+  );
+  assert.equal(result.status, "passed-with-exceptions");
+  assert.equal(result.passed, 2);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.expectedFailures, 1);
+  assert.equal(result.verificationAssessment, "partial");
+});
+
+test("rejects ambiguous, malformed, inconsistent, truncated, and oversized Python summaries", () => {
+  assert.equal(
+    assessPythonUnittestResults("Ran 1 test in 0.001s\\nOK\\nRan 1 test in 0.001s\\nOK", "completed", 0, false).status,
+    "summary-not-found",
+  );
+  assert.equal(
+    assessPythonUnittestResults("Ran 2 tests in 0.001s\\n\\nFAILED", "failed", 1, false).status,
+    "invalid-summary",
+  );
+  assert.equal(
+    assessPythonUnittestResults("Ran 1 test in 0.001s\\n\\nOK (skipped=2)", "completed", 0, false).status,
+    "invalid-summary",
+  );
+  assert.equal(
+    assessPythonUnittestResults("Ran 1 test in 0.001s\\n\\nOK", "completed", 0, true).status,
+    "output-truncated",
+  );
+  assert.equal(
+    assessPythonUnittestResults("x".repeat(20 * 1024 + 1), "completed", 0, false).status,
+    "invalid-output",
+  );
+});
+
+test("does not accept an OK summary from a failed Python process", () => {
+  const result = assessPythonUnittestResults(
+    "Ran 2 tests in 0.001s\\n\\nOK",
+    "failed",
+    1,
+    false,
+  );
+  assert.equal(result.status, "process-inconsistent");
+  assert.equal(result.verificationAssessment, "inconclusive");
+  assert.equal(result.goalAssessment, "unverified");
+});
