@@ -143,9 +143,7 @@ public static class LatticeServer
                 }
 
                 var result = await session.SetAcceptanceCriteriaAsync(request, token);
-                return result.IsSuccess
-                    ? Results.Ok(result)
-                    : Results.BadRequest(result);
+                return Results.Ok(result);
             });
 
         app.MapGet(
