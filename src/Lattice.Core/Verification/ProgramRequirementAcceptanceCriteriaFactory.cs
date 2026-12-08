@@ -90,12 +90,12 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
                     VisitExpression(serialize.Value, nodePath + ".Value", functionName, candidates);
                     break;
                 case IterationRequirement iteration:
-                    VisitExpression(dictionaryIteration.Source, nodePath + ".Source", functionName, candidates);
-                    VisitRequirements(dictionaryIteration.Body, nodePath + ".Body", functionName, candidates);
-                    break;
-                case DictionaryIterationRequirement dictionaryIteration:
                     VisitExpression(iteration.Source, nodePath + ".Source", functionName, candidates);
                     VisitRequirements(iteration.Body, nodePath + ".Body", functionName, candidates);
+                    break;
+                case DictionaryIterationRequirement dictionaryIteration:
+                    VisitExpression(dictionaryIteration.Source, nodePath + ".Source", functionName, candidates);
+                    VisitRequirements(dictionaryIteration.Body, nodePath + ".Body", functionName, candidates);
                     break;
                 case MapRequirement collectionMap:
                     VisitExpression(collectionMap.Source, nodePath + ".Source", functionName, candidates);
