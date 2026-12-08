@@ -102,6 +102,42 @@ public sealed class AcceptanceCriteriaSessionTests
         Assert.Equal("Unverified", status.AcceptanceCriteriaEvaluation?.Criteria[0].Status);
     }
 
+    [Theory]
+    [InlineData(
+        "Create a Python program that defines a function that accepts a list of records and a field name, then returns the records sorted by that field.",
+        "ascending")]
+    [InlineData(
+        "Create a Python program that defines a function named sort_people that accepts a list of records named people and a field name named sort_key, then returns the records sorted by that field in descending order.",
+        "descending")]
+    public async Task Ordinary_record_sort_generation_derives_unverified_requirement_criteria(
+        string request,
+        string expectedDirection)
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+
+        var generated = await session.SubmitAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(LatticeTurnStatus.Completed, generated.Status);
+        Assert.Contains(generated.Utterances, item => item.Kind == LatticeUtteranceResultKind.TaskCompleted);
+
+        var status = await session.GetStatusAsync(TestContext.Current.CancellationToken);
+        var evaluation = Assert.IsType<LatticeAcceptanceCriteriaEvaluation>(
+            status.AcceptanceCriteriaEvaluation);
+        var criterion = Assert.Single(evaluation.Criteria);
+
+        Assert.Equal("Unverified", evaluation.GoalStatus);
+        Assert.Equal("Unverified", criterion.Status);
+        Assert.True(criterion.IsRequired);
+        Assert.Empty(criterion.Evidence);
+        Assert.Contains(expectedDirection, criterion.Description, StringComparison.Ordinal);
+        Assert.Null(criterion.SourceConceptId);
+        Assert.Null(criterion.SourceRelation);
+        Assert.Equal("requirements[0].Body[0].Value", criterion.SourceRequirementPath);
+        Assert.Equal("SemanticSortExpression", criterion.SourceRequirementType);
+        Assert.StartsWith("program-sort-", criterion.Id, StringComparison.Ordinal);
+    }
+
     private static LatticeAcceptanceCriterionEvidenceMapping Mapping(
         string criterionId,
         string toolId,

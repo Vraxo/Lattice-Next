@@ -83,10 +83,21 @@ public static class SemanticProgramPlanner
         GenerationLanguagePack pack,
         out string code,
         out ImmutableArray<PlannedProgramStatement> statements,
+        out string? error) =>
+        TryGenerateProgram(facts, pack, out code, out statements, out _, out error);
+
+    /// <summary>Plans the request and also exposes its validated language-neutral requirement tree.</summary>
+    public static bool TryGenerateProgram(
+        ImmutableArray<SequenceSemanticFact> facts,
+        GenerationLanguagePack pack,
+        out string code,
+        out ImmutableArray<PlannedProgramStatement> statements,
+        out SemanticProgram? semanticProgram,
         out string? error)
     {
         code = string.Empty;
         statements = ImmutableArray<PlannedProgramStatement>.Empty;
+        semanticProgram = null;
         error = null;
 
         if (facts.IsDefaultOrEmpty)
@@ -119,7 +130,13 @@ public static class SemanticProgramPlanner
         }
 
         code = Render(statements);
-        return code.Length > 0;
+        if (code.Length == 0)
+        {
+            return false;
+        }
+
+        semanticProgram = program;
+        return true;
     }
 
     /// <summary>Renders planned statements as ordered source lines.</summary>

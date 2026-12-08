@@ -14,7 +14,9 @@ public sealed record LatticeAcceptanceCriterionAssessment(
     string Status,
     ImmutableArray<LatticeAcceptanceCriterionEvidence> Evidence,
     string? SourceConceptId = null,
-    string? SourceRelation = null);
+    string? SourceRelation = null,
+    string? SourceRequirementPath = null,
+    string? SourceRequirementType = null);
 
 public sealed record LatticeAcceptanceCriterionEvidence(
     string ToolId,

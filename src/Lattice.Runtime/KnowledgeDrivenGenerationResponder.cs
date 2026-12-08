@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Lattice.Client;
 using Lattice.Core.Generation;
+using Lattice.Core.Verification;
 
 namespace Lattice.Runtime;
 
@@ -18,9 +19,11 @@ internal static class KnowledgeDrivenGenerationResponder
 
     internal static bool TryGenerate(
         string input,
-        out LatticeUtteranceResult? result)
+        out LatticeUtteranceResult? result,
+        out ImmutableArray<AcceptanceCriterionCandidate> criterionCandidates)
     {
         result = null;
+        criterionCandidates = ImmutableArray<AcceptanceCriterionCandidate>.Empty;
         var knowledge = EmbeddedKnowledge.Value;
         if (knowledge is null ||
             !SequenceInputFactExtractor.TryExtract(
@@ -40,10 +43,13 @@ internal static class KnowledgeDrivenGenerationResponder
                 languagePack,
                 out var programCode,
                 out var plannedStatements,
+                out var semanticProgram,
                 out _))
         {
             return false;
         }
+
+        criterionCandidates = ProgramRequirementAcceptanceCriteriaFactory.Create(semanticProgram!);
 
         var fence = new string((char)96, 3);
         result = new LatticeUtteranceResult(

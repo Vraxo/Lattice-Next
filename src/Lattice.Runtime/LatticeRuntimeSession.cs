@@ -308,22 +308,16 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
 
     private LatticeTurnResult Process(string input)
     {
-        if (KnowledgeDrivenGenerationResponder.TryGenerate(input, out var generated))
+        if (KnowledgeDrivenGenerationResponder.TryGenerate(input, out var generated, out var genericCriterionCandidates))
         {
+            SetAcceptanceCriterionCandidates(genericCriterionCandidates);
             return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
         }
 
         if (SemanticGameGenerationResponder.TryGenerate(input, semanticWorldModel, semanticWorldModelReasoner,
                 out generated, out var gameCriterionCandidates))
         {
-            acceptanceCriterionCandidates = gameCriterionCandidates;
-            acceptanceCriteria = gameCriterionCandidates
-                .Select(candidate => candidate.Criterion)
-                .ToImmutableArray();
-            acceptanceCriteriaMappings = [];
-            acceptanceCriteriaConfiguredAtUtc = acceptanceCriteria.IsDefaultOrEmpty
-                ? null
-                : DateTimeOffset.UtcNow;
+            SetAcceptanceCriterionCandidates(gameCriterionCandidates);
             return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
         }
 
@@ -349,6 +343,19 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         }
 
         return LatticeTurnResult.Completed(results.ToImmutable());
+    }
+
+    private void SetAcceptanceCriterionCandidates(
+        ImmutableArray<AcceptanceCriterionCandidate> candidates)
+    {
+        acceptanceCriterionCandidates = candidates;
+        acceptanceCriteria = candidates
+            .Select(candidate => candidate.Criterion)
+            .ToImmutableArray();
+        acceptanceCriteriaMappings = [];
+        acceptanceCriteriaConfiguredAtUtc = acceptanceCriteria.IsDefaultOrEmpty
+            ? null
+            : DateTimeOffset.UtcNow;
     }
 
     private static bool IsObjectiveUpdate(SemanticUtterance utterance) =>
@@ -730,7 +737,9 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                         source.FreshUntil))
                         .ToImmutableArray(),
                     candidate?.SourceConceptId,
-                    candidate?.SourceRelation);
+                    candidate?.SourceRelation,
+                    candidate?.SourceRequirementPath,
+                    candidate?.SourceRequirementType);
             }).ToImmutableArray());
     }
 

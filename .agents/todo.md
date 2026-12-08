@@ -1,29 +1,21 @@
-# Lattice — Understand games as domain knowledge
+# Lattice — sequential roadmap
 
-## Goal
+## Product goal
 
-A user should be able to ask Lattice simply:
+Lattice should turn a user's request into a generated program that can be inspected, run through a compatible client, and assessed against explicit behavioral acceptance criteria. It should report what is actually supported by evidence, what failed, and what remains unknown.
 
-> Write Pong in Python.
+The existing game-domain milestone demonstrates this end to end for short Pong requests. The next project milestone generalizes evidence-backed verification beyond game generation and beyond caller-authored criteria.
 
-Lattice should recognize Pong as a known kind of game, retrieve its entities, rules, objectives, and sensible defaults from the semantic world model, derive the necessary program requirements, and generate a complete playable game through the existing interactive generation path.
+## Architecture boundaries
 
-The user should not have to explain the entire implementation in English. A short prompt should be enough because the relevant *game knowledge* already exists.
-
-The knowledge base must describe what the game is and how it works, not how to write its source code. There must be no Pong-specific parser, mapper branch, semantic requirement, generation route, ordered program recipe, or stored source fragment.
-
-## Working rules
-
-- Complete sections in order. Each checkbox is one small, independently verifiable change.
-- Reuse the current semantic world model, reasoner, request interpreter, program requirements, planner, Python pack, and shared pipeline.
-- Inspect existing geometry, mechanics, interaction, and programming concepts before adding anything. Reuse existing concepts instead of creating duplicates.
-- Domain knowledge may describe games, entities, properties, rules, relationships, and default values. It must not contain source code, source fragments, ordered implementation steps, or a program-shaped template.
-- Keep game rules independent of programming language and library. Pygame belongs in the language/API knowledge, not in the definition of Pong.
-- Convert domain meaning to ordinary reusable program requirements. Do not add a Pong-specific branch or a second game-generation engine.
-- Explicit details in the user's prompt override defaults from domain knowledge. Missing details may use declared defaults; ambiguous or unsupported details must not be silently invented.
-- Keep changes narrow, test both successful and rejected cases, and mark work complete only after focused tests pass and changes are merged.
-- After each section, replace its **Result** line with a brief statement of the working capability and the verification that proves it.
-- Do not turn this into a general game engine, a new programming language, or a project to encode every game.
+- Core, Runtime, Server, generic manifests, and shared verification logic remain host-neutral. Host-specific code stays under `integrations/<host>/` and its dedicated workflow.
+- Domain knowledge describes entities, relationships, rules, and values. It must not contain task-specific source code, stored solutions, ordered implementation recipes, or generation shortcuts.
+- Criteria may be derived only from explicit typed request/domain meaning or supplied structured criteria. Never derive them by inspecting generated source or guessing from prose in logs.
+- Tool output remains an untrusted observation. Evidence must retain exact tool/call provenance, timestamps, freshness, and an explicit, defensible association with a criterion.
+- A successful build, process exit, or test suite may satisfy only the criteria it actually covers. It never proves unrelated application behavior.
+- Keep the implementation narrow, composable, testable, and language/host neutral. Reuse existing semantic requirements, manifests, and observation contracts instead of creating parallel engines.
+- Work through the milestones in order. Each item must have focused positive and negative tests; mark it complete only after merge and successful post-merge CI.
+- Update each milestone's Result only with capabilities and checks that are actually merged and verified.
 
 ---
 
@@ -221,29 +213,142 @@ Keep Lattice independent of the client, agent, or execution harness. The server 
 
 ---
 
-## 11. Evidence-based application verification
+## 11. Evidence-based verification foundation — complete
 
 ### Goal
 
-Move beyond process completion and exact stdout checks. Lattice should compare the requested application behavior against explicit acceptance criteria, gather relevant evidence through generic client capabilities, and distinguish passed, failed, partial, and inconclusive results. A test suite passing must satisfy only the criteria that its tests actually cover; it must never silently verify the entire application.
+Represent independently assessable application criteria, connect them only to explicit provenance-bearing observations, and aggregate their status conservatively.
 
-- [x] Add a bounded shared parser for complete .NET VSTest and Microsoft Testing Platform summaries.
-- [x] Validate summary counts and process metadata; distinguish passed, failed, skipped/partial, and inconclusive test runs.
-- [x] Keep test-run assessment separate from the overall application-goal assessment.
-- [x] Advertise a host-neutral client-only `lattice_test_results` function that consumes the immediately preceding generic process result.
-- [x] Implement the optional host adapter using the shared parser; keep test-result semantics out of Core and the server.
-- [x] Cover summary formats, inconsistent counts, skipped tests, failed processes, truncated output, and a live RPC round trip.
-- [x] Define a host-neutral acceptance-criteria representation and conservative Core evaluator for explicitly associated, provenance-bearing, freshness-bounded observations. (Explicit mapping and caller-configured runtime assessment are now available.)
-- [x] Add a Core evidence mapper that associates fresh, provenance-bearing typed tool observations with criteria only through explicit exact tool/attribute/value rules; reject unknown criteria, ambiguous values, unrelated observations, and stale/future evidence.
-- [x] Preserve explicitly supplied criteria and exact typed evidence mappings in a session; expose criterion-level statuses and aggregate goal status through session status.
-- [x] Extend test-run evidence to Python unittest summaries because the existing generated-program and headless runtime suites are Python-based.
+- [x] Add .NET VSTest and Microsoft Testing Platform summary assessment.
+- [x] Add Python `unittest` summary assessment with bounded output and count consistency checks.
+- [x] Keep test-run assessment distinct from overall application-goal assessment.
+- [x] Add typed acceptance criteria, explicit criterion-to-observation mappings, and conservative aggregation.
+- [x] Validate exact tool ID, observation attribute, typed value, tool-call provenance, timestamp, and freshness before accepting evidence.
+- [x] Preserve caller-supplied criteria and mappings in the session API.
+- [x] Derive typed semantic game criteria from declared movement, collision, scoring, and winning-condition facts.
+- [x] Attach derived criteria to successful game-generation sessions without inventing evidence mappings.
+- [x] Preserve the source concept and semantic relation in each generated criterion assessment.
+- [x] Add end-to-end session regression coverage proving generated game criteria remain required but unverified until real mapped observations arrive.
+- [x] Verify Release build, full .NET/Python tests, generic-boundary guard, and optional adapter integration.
 
-**Boundary:** Process output and test summaries are untrusted observations. The shared parser may classify a test-run report, but it does not infer what the user's application requires, execute instructions from logs, or promote a passing test suite into overall goal success. Client-specific process, workspace, and interaction APIs remain outside Lattice Core.
+**Result:** Merged across [PR #710](https://github.com/Vraxo/Lattice-Next/pull/710), [#716](https://github.com/Vraxo/Lattice-Next/pull/716), [#719](https://github.com/Vraxo/Lattice-Next/pull/719), [#721](https://github.com/Vraxo/Lattice-Next/pull/721), [#722](https://github.com/Vraxo/Lattice-Next/pull/722), and [#723](https://github.com/Vraxo/Lattice-Next/pull/723). Sessions now retain criteria derived from typed semantic game facts and expose their source concept/relation. The evaluator still reports them unverified because no evidence mappings are inferred. Explicit caller configuration remains supported and replaces generated criteria. PR and post-merge Release/.NET/Python CI plus optional adapter runs passed, including [post-merge CI #3067](https://github.com/Vraxo/Lattice-Next/actions/runs/48049222321) and [adapter #24](https://github.com/Vraxo/Lattice-Next/actions/runs/48049222239).
 
-**Result:** Merged in [PR #710](https://github.com/Vraxo/Lattice-Next/pull/710). The new `lattice_test_results` capability assesses one complete, unambiguous .NET VSTest or Microsoft Testing Platform summary from the immediately preceding `lattice_process` result. It checks count consistency and process completion, reports passed/failed/partial/inconclusive test evidence, and always leaves `goalAssessment` as `unverified`. The shared parser is host-independent; the optional adapter only exposes it through the generic function contract. Focused parser tests and the live RPC round trip passed alongside the Release build, full .NET suite, and both Python test stages in [CI run 47763705639](https://github.com/Vraxo/Lattice-Next/actions/runs/47763705639). The host-neutral criterion/evidence model and conservative Core aggregation are implemented in `Lattice.Core.Verification` and documented in [docs/acceptance-criteria-evaluation.md](../docs/acceptance-criteria-evaluation.md). PR #716 adds a separate Core mapper from explicit tool/attribute/value rules to criterion evidence; it does not infer mappings from prose or logs. The runtime session API now accepts caller-supplied criteria and mappings, applies only fresh observations recorded after configuration, and exposes each criterion's status and provenance plus the aggregate goal status through session status. This does not infer criteria or mappings from natural-language task descriptions; callers must supply both explicitly.
+**Remaining limitation:** Automatic criteria derivation currently covers the typed semantic game profile path. General program-generation requests still need generic requirement-derived criteria. Task-appropriate evidence associations are still explicitly configured; neither is inferred from generated code, logs, or process completion.
 
+---
 
-**Python test evidence update:** The shared test-result assessor now recognizes complete Python `unittest` summaries in addition to .NET VSTest/MTP. It validates one unambiguous summary, bounded output, consistent counts, and successful process metadata; failures/errors fail the test criterion, while skipped and expected-failure cases remain partial. The optional client adapter selects the parser from the observed output format. This is justified by the existing Python generated-program and headless runtime test suites; it does not broaden test evidence into overall application verification.
+## 12. Derive criteria from generic semantic program requirements — next
 
+### Goal
 
-**Semantic game criteria lifecycle:** PR in progress: connect typed semantic game criterion candidates to the runtime session when a game generation request succeeds. Candidates become the session's active criteria with no inferred evidence mappings, so the existing evaluator reports them unverified until explicitly mapped observations arrive.
+Make criteria derivation reusable for ordinary program-generation requests, not dependent on game ontology or a game-specific factory. Derive candidates from the language-neutral semantic requirement tree that was already used to produce the program.
+
+- [ ] Define criterion-source metadata that can identify either a semantic-domain fact or a generic program-requirement node.
+- [ ] Add a host- and language-neutral factory that walks `SemanticProgram` and derives criteria only from requirement types with explicit behavioral meaning.
+- [ ] Start with typed sorting and filtering semantics; preserve the requirement type and exact tree path as provenance.
+- [ ] Leave syntax-only constructs, imports, declarations, and unsupported requirements without inferred behavioral criteria.
+- [ ] Connect candidates from the ordinary scalar generation path to the session lifecycle; clear prior criteria when a new generation request has no derivable candidates.
+- [ ] Test ascending/descending sorting, filtering, nested requirement paths, deterministic IDs, unsupported constructs, and the fact that derived criteria have no evidence or mappings.
+
+**Exit condition:** A non-game natural-language program request produces criteria from the same semantic requirement tree that generated its program. Criteria remain candidates, not evidence, and their source path is inspectable.
+
+**Result:** In progress. The accepted source of truth is the typed `SemanticProgram` tree, not rendered source text or implementation-shaped heuristics.
+
+---
+
+## 13. Define explicit verifier coverage contracts
+
+### Goal
+
+Let a verifier state exactly which acceptance criteria it checked and what it observed, without letting arbitrary tools or logs choose their own authority.
+
+- [ ] Define a generic, bounded verification-result contract that can identify criterion IDs, outcome, verifier identity, tool-call provenance, and freshness.
+- [ ] Specify which client capabilities may emit each result type and which criteria they are allowed to cover.
+- [ ] Keep syntax, import/dependency, process, test-suite, and application-behavior results as distinct evidence categories.
+- [ ] Reject unknown criterion IDs, unsupported result types, missing provenance, invalid timestamps, conflicting duplicate claims, and oversized payloads.
+- [ ] Keep all verifier declarations host-neutral; adapters may translate host-native outputs but may not redefine verification semantics.
+- [ ] Add contract tests and live generic-client round-trip tests.
+
+**Exit condition:** A client can report structured coverage of an exact criterion, and Lattice can validate the result without reading natural-language claims from logs.
+
+---
+
+## 14. Associate verifier results with criteria deterministically
+
+### Goal
+
+Remove the need for callers to manually build every low-level tool/attribute/value mapping while avoiding probabilistic evidence selection.
+
+- [ ] Define explicit, declarative compatibility between criterion kinds and verifier-result kinds.
+- [ ] Match only exact criterion identifiers or explicitly declared criterion categories; never use fuzzy text similarity as proof.
+- [ ] Preserve the full chain from criterion source to verifier declaration to tool observation.
+- [ ] Define behavior for partial coverage, failed checks, stale evidence, repeated runs, and conflicting results.
+- [ ] Keep unknown or unsupported criteria unverified rather than treating absence of a check as success.
+- [ ] Retain the existing manual mapping API as an explicit override and compatibility path.
+- [ ] Test positive, negative, ambiguous, stale, conflicting, and unrelated-result cases.
+
+**Exit condition:** Lattice can associate declared verification results with the exact criteria they cover, with deterministic provenance and no guessed proof.
+
+---
+
+## 15. Coordinate the end-to-end verification loop
+
+### Goal
+
+Use generic client tools to check the remaining criteria after a program is generated, while keeping approvals and execution on the client side.
+
+- [ ] Expose the outstanding criteria and their evidence gaps as structured session state.
+- [ ] Select only checks whose declared coverage matches an outstanding criterion.
+- [ ] Request client-side approval before saving, running, installing dependencies, or invoking external checks.
+- [ ] Collect verifier results chronologically and update criterion/goal status after every observation.
+- [ ] Stop when all required criteria are satisfied, a required criterion fails, evidence conflicts, or no supported check remains.
+- [ ] Report verified, failed, partially verified, stale, and unverified criteria with concise explanations and source provenance.
+- [ ] Exercise the full generate → save → approve → run/check → observe → evaluate workflow through a compatible client, including declined and failed actions.
+
+**Exit condition:** One ordinary generation session can carry a request from generated artifact to an evidence-backed assessment, without Lattice executing client-owned tools or claiming more than the observations establish.
+
+---
+
+## 16. Diagnose failures and perform bounded repair
+
+### Goal
+
+Use failed or unverified criteria to focus inspection and repair rather than repeatedly changing unrelated code.
+
+- [ ] Identify the smallest failed criterion set and its supporting observations.
+- [ ] Request focused diagnostics/read operations from the client using declared generic capabilities.
+- [ ] Propose narrow edits tied to the failed criterion and observed failure.
+- [ ] Preserve the previous result and evidence history; mark evidence invalidated by a source change as stale.
+- [ ] Require fresh approval for edits and execution.
+- [ ] Re-run only the checks needed to reassess affected criteria, then evaluate the whole required set again.
+- [ ] Bound repair attempts and stop on ambiguity, missing capabilities, repeated failure, or user refusal.
+- [ ] Verify the loop with controlled failing programs and regressions that prevent unrelated criteria from being marked satisfied.
+
+**Exit condition:** A compatible client can carry out a bounded, evidence-directed repair cycle with explicit approvals and fresh verification after changes.
+
+---
+
+## 17. Expand application-behavior coverage
+
+### Goal
+
+Add verification methods for behavior that static checks, process status, and ordinary test summaries cannot establish.
+
+- [ ] Add test discovery only through explicit client capabilities and bounded discovery results.
+- [ ] Add GUI/visual interaction as an optional generic capability with structured observations and explicit approval.
+- [ ] Define observable behavior contracts for interaction, rendering, state changes, and cleanup.
+- [ ] Keep unavailable, unsupported, or ambiguous checks unverified.
+- [ ] Add dependency management as a separate approved capability; never silently install packages.
+- [ ] Test capability absence, platform variation, stale screenshots/state, and contradictory observations.
+
+**Exit condition:** Lattice can verify additional externally observable behaviors while preserving the same host-neutral evidence model and conservative goal aggregation.
+
+---
+
+## Explicit non-goals
+
+- Do not turn Lattice into a general game engine or add full Breakout generation merely to expand the game catalog.
+- Do not introduce a second planner or task-specific generation routes for verification.
+- Do not treat generated source, model explanations, arbitrary log text, or successful process exit as proof of application behavior.
+- Do not move host APIs, approvals, filesystem access, or process execution into Lattice Core or the server.
+- Do not make GUI automation, autonomous package installation, or autonomous repair prerequisites for basic program generation.

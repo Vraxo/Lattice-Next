@@ -3,15 +3,6 @@ using Lattice.Core.Reasoning;
 
 namespace Lattice.Core.Verification;
 
-/// <summary>
-/// A candidate criterion derived from a declared domain fact. Its source identifies why the criterion
-/// exists; it does not identify evidence that can satisfy it.
-/// </summary>
-public sealed record AcceptanceCriterionCandidate(
-    AcceptanceCriterion Criterion,
-    string SourceConceptId,
-    string SourceRelation);
-
 /// <summary>Derives behavioral criterion candidates from explicitly typed game-domain facts.</summary>
 public static class SemanticGameAcceptanceCriteriaFactory
 {
