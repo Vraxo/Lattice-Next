@@ -116,7 +116,7 @@ internal static class OpenAiToolCallResolver
         return calls;
     }
 
-    private static IReadOnlyList<string> SplitExplicitRequests(
+    internal static IReadOnlyList<string> SplitExplicitRequests(
         string input,
         LatticeServerToolRegistry tools,
         ToolObservation? latestObservation)
@@ -156,7 +156,7 @@ internal static class OpenAiToolCallResolver
         }
     }
 
-    private static bool TryGetToolChoice(
+    internal static bool TryGetToolChoice(
         JsonElement toolChoice,
         out bool requiresTool,
         out string? forcedFunctionName,
