@@ -1797,10 +1797,17 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Theory]
-    [InlineData("test-suite", true)]
-    [InlineData("sorting", false)]
-    public async Task Chat_completions_expose_only_manifest_authorized_verifier_claims(
+    [InlineData("test-suite", "satisfied", "Verified", "Satisfied", "Satisfied", true)]
+    [InlineData("test-suite", "failed", "Failed", "Failed", "Failed", true)]
+    [InlineData("test-suite", "partial", "PartiallyVerified", "PartiallySatisfied", "Partial", true)]
+    [InlineData("test-suite", "inconclusive", "Unverified", "Unverified", "Inconclusive", true)]
+    [InlineData("sorting", "satisfied", "Unverified", "Unverified", "Satisfied", false)]
+    public async Task Chat_completions_apply_only_declared_verifier_coverage(
         string criterionKind,
+        string outcome,
+        string expectedGoalStatus,
+        string expectedCriterionStatus,
+        string expectedVerifierOutcome,
         bool claimIsAuthorized)
     {
         using var toolDirectory = new TemporaryVerifierToolDirectory();
@@ -1809,7 +1816,7 @@ public sealed class OpenAiChatCompletionTests
 
         using var http = CreateAuthorizedClient(app);
         const string toolArguments = """{"criterionId":"tests-pass"}""";
-        const string toolResult = """{"criterionId":"tests-pass","outcome":"satisfied"}""";
+        var toolResult = $$"""{"criterionId":"tests-pass","outcome":"{{outcome}}"}""";
 
         using var response = await http.PostAsJsonAsync(
             "/v1/chat/completions",
@@ -1890,9 +1897,10 @@ public sealed class OpenAiChatCompletionTests
             .GetProperty("message")
             .GetProperty("acceptance_criteria");
 
-        Assert.Equal("Unverified", assessment.GetProperty("goalStatus").GetString());
+        Assert.Equal(expectedGoalStatus, assessment.GetProperty("goalStatus").GetString());
         var criterion = Assert.Single(assessment.GetProperty("criteria").EnumerateArray());
         Assert.Equal(criterionKind, criterion.GetProperty("kind").GetString());
+        Assert.Equal(expectedCriterionStatus, criterion.GetProperty("status").GetString());
 
         var results = assessment.GetProperty("verificationResults").EnumerateArray().ToArray();
         if (!claimIsAuthorized)
@@ -1905,9 +1913,10 @@ public sealed class OpenAiChatCompletionTests
         Assert.Equal("tests-pass", result.GetProperty("criterionId").GetString());
         Assert.Equal("test-suite-summary", result.GetProperty("verifierId").GetString());
         Assert.Equal("TestSuite", result.GetProperty("resultKind").GetString());
-        Assert.Equal("Satisfied", result.GetProperty("outcome").GetString());
+        Assert.Equal(expectedVerifierOutcome, result.GetProperty("outcome").GetString());
         Assert.Equal("test-suite.verifier", result.GetProperty("toolId").GetString());
         Assert.Equal("call_verifier", result.GetProperty("toolCallId").GetString());
+        Assert.Equal("test-suite", result.GetProperty("criterionKind").GetString());
         Assert.True(result.GetProperty("freshUntil").GetDateTimeOffset() >
                     result.GetProperty("observedAt").GetDateTimeOffset());
     }
@@ -1932,6 +1941,102 @@ public sealed class OpenAiChatCompletionTests
         client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "test-secret");
         return client;
+    }
+
+    [Fact]
+    public async Task Chat_completions_do_not_reuse_historical_verifier_results_for_new_criteria()
+    {
+        using var toolDirectory = new TemporaryVerifierToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        const string toolArguments = """{"criterionId":"tests-pass"}""";
+        const string toolResult = """{"criterionId":"tests-pass","outcome":"satisfied"}""";
+
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new
+                    {
+                        role = "assistant",
+                        content = (string?)null,
+                        tool_calls = new[]
+                        {
+                            new
+                            {
+                                id = "call_old_verifier",
+                                type = "function",
+                                function = new
+                                {
+                                    name = "test-suite.verifier",
+                                    arguments = toolArguments
+                                }
+                            }
+                        }
+                    },
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = "call_old_verifier",
+                        name = "test-suite.verifier",
+                        content = toolResult
+                    },
+                    new { role = "user", content = "The sky is blue." }
+                },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "test-suite.verifier",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    criterionId = new { type = "string" }
+                                },
+                                required = new[] { "criterionId" }
+                            }
+                        }
+                    }
+                },
+                lattice = new
+                {
+                    criteria = new[]
+                    {
+                        new
+                        {
+                            id = "tests-pass",
+                            description = "The requested test suite passes.",
+                            isRequired = true,
+                            kind = "test-suite"
+                        }
+                    },
+                    mappings = Array.Empty<object>()
+                }
+            });
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, body);
+
+        using var document = JsonDocument.Parse(body);
+        var assessment = document.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message")
+            .GetProperty("acceptance_criteria");
+
+        Assert.Equal("Unverified", assessment.GetProperty("goalStatus").GetString());
+        Assert.Equal("Unverified", Assert.Single(
+            assessment.GetProperty("criteria").EnumerateArray()).GetProperty("status").GetString());
+        Assert.Empty(assessment.GetProperty("verificationResults").EnumerateArray());
     }
 
     private sealed class TemporaryVerifierToolDirectory : IDisposable

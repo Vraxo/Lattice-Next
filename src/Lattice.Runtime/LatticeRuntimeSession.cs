@@ -11,7 +11,7 @@ using Lattice.Core.Verification;
 
 namespace Lattice.Runtime;
 
-internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObservationEvidenceSession
+internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObservationEvidenceSession, ILatticeAcceptanceCriterionVerificationSession
 {
     private readonly object gate = new();
     private readonly LceParser parser = new();
@@ -41,6 +41,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     private ImmutableArray<AcceptanceCriterion> acceptanceCriteria = [];
     private ImmutableArray<AcceptanceCriterionEvidenceMapping> acceptanceCriteriaMappings = [];
     private ImmutableArray<AcceptanceCriterionCandidate> acceptanceCriterionCandidates = [];
+    private ImmutableArray<AcceptanceCriterionVerificationResult> acceptanceCriterionVerificationResults = [];
     private DateTimeOffset? acceptanceCriteriaConfiguredAtUtc;
     private bool isDisposed;
 
@@ -259,8 +260,57 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             acceptanceCriteria = criteria;
             acceptanceCriteriaMappings = mappings;
             acceptanceCriterionCandidates = [];
+            acceptanceCriterionVerificationResults = [];
             acceptanceCriteriaConfiguredAtUtc = DateTimeOffset.UtcNow;
 
+            return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Accepted());
+        }
+    }
+
+    public ValueTask<LatticeAcceptanceCriteriaResult> AddAcceptanceCriterionVerificationResultsAsync(
+        ImmutableArray<AcceptanceCriterionVerificationResult> results,
+        CancellationToken cancellationToken = default)
+    {
+        lock (gate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (isDisposed)
+            {
+                return ValueTask.FromResult(
+                    LatticeAcceptanceCriteriaResult.Rejected("The session has been closed."));
+            }
+
+            if (results.IsDefault ||
+                results.IsEmpty ||
+                acceptanceCriteria.IsDefaultOrEmpty ||
+                acceptanceCriteriaConfiguredAtUtc is null)
+            {
+                return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
+                    "The verifier results or active acceptance criteria are missing."));
+            }
+
+            if (!AcceptanceCriterionVerificationResultParser.TryCombine(
+                    acceptanceCriterionVerificationResults,
+                    results,
+                    out var combined))
+            {
+                return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
+                    "The verifier results contain duplicate claims."));
+            }
+
+            if (!AcceptanceCriterionVerificationResultMapper.TryMap(
+                    acceptanceCriteria,
+                    combined,
+                    DateTimeOffset.UtcNow,
+                    out _,
+                    out var error))
+            {
+                return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
+                    error ?? "The verifier results cannot be associated with the active criteria."));
+            }
+
+            acceptanceCriterionVerificationResults = combined;
             return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Accepted());
         }
     }
@@ -353,6 +403,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             .Select(candidate => candidate.Criterion)
             .ToImmutableArray();
         acceptanceCriteriaMappings = [];
+        acceptanceCriterionVerificationResults = [];
         acceptanceCriteriaConfiguredAtUtc = acceptanceCriteria.IsDefaultOrEmpty
             ? null
             : DateTimeOffset.UtcNow;
@@ -711,11 +762,18 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         var observations = toolObservationEvidenceRegistrar.GetCurrentAll()
             .Where(item => item.RetrievedAt >= configuredAtUtc)
             .ToImmutableArray();
-        var evidence = acceptanceCriterionEvidenceMapper.Map(
+        var mappedEvidence = acceptanceCriterionEvidenceMapper.Map(
             acceptanceCriteria,
             acceptanceCriteriaMappings,
             observations,
             now);
+        AcceptanceCriterionVerificationResultMapper.TryMap(
+            acceptanceCriteria,
+            acceptanceCriterionVerificationResults,
+            now,
+            out var verifierEvidence,
+            out _);
+        var evidence = mappedEvidence.AddRange(verifierEvidence);
         var evaluation = acceptanceCriteriaEvaluator.Evaluate(
             acceptanceCriteria,
             evidence,
@@ -746,7 +804,21 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                     candidate?.SourceRequirementPath,
                     candidate?.SourceRequirementType,
                     AcceptanceCriterionKindParser.ToContractValue(item.Criterion.Kind));
-            }).ToImmutableArray());
+            }).ToImmutableArray())
+        {
+            VerificationResults = acceptanceCriterionVerificationResults
+                .Select(result => new LatticeAcceptanceCriterionVerificationResult(
+                    result.CriterionId,
+                    result.VerifierId,
+                    result.ResultKind.ToString(),
+                    result.Outcome.ToString(),
+                    result.ToolId,
+                    result.ToolCallId,
+                    result.ObservedAt,
+                    result.FreshUntil,
+                    AcceptanceCriterionKindParser.ToContractValue(result.CriterionKind)))
+                .ToImmutableArray()
+        };
     }
 
     private static string GetClarificationMessage(ReferenceResolutionStatus status) =>

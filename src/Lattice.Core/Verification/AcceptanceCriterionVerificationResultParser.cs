@@ -136,7 +136,10 @@ public static class AcceptanceCriterionVerificationResultParser
                 descriptor.Id,
                 observation.ToolCallId,
                 observedAtUtc,
-                freshUntil));
+                freshUntil)
+            {
+                CriterionKind = criterion.Kind
+            });
         }
 
         results = parsed.ToImmutable();
