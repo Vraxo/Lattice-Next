@@ -6,11 +6,11 @@ namespace Lattice.Core.Verification;
 /// <summary>Derives behavioral criterion candidates from explicitly typed game-domain facts.</summary>
 public static class SemanticGameAcceptanceCriteriaFactory
 {
-    private static readonly (string Type, string Category)[] RuleTypes =
+    private static readonly (string Type, string Category, AcceptanceCriterionKind Kind)[] RuleTypes =
     [
-        ("movement-rule", "movement"),
-        ("collision-rule", "collision"),
-        ("scoring-rule", "scoring")
+        ("movement-rule", "movement", AcceptanceCriterionKind.Movement),
+        ("collision-rule", "collision", AcceptanceCriterionKind.Collision),
+        ("scoring-rule", "scoring", AcceptanceCriterionKind.Scoring)
     ];
 
     public static ImmutableArray<AcceptanceCriterionCandidate> Create(SemanticGameProfile profile)
@@ -20,7 +20,7 @@ public static class SemanticGameAcceptanceCriteriaFactory
         var candidates = ImmutableArray.CreateBuilder<AcceptanceCriterionCandidate>();
         foreach (var assertion in profile.GetRelations("game-has-rule"))
         {
-            foreach (var (type, category) in RuleTypes)
+            foreach (var (type, category, kind) in RuleTypes)
             {
                 if (profile.Relations.Any(item =>
                     item.Subject == assertion.Object &&
@@ -31,7 +31,8 @@ public static class SemanticGameAcceptanceCriteriaFactory
                         assertion.Object,
                         category,
                         "game-has-rule",
-                        $"The game supports {GetLabel(profile, assertion.Object)}."));
+                        $"The game supports {GetLabel(profile, assertion.Object)}.",
+                        kind));
                     break;
                 }
             }
@@ -48,7 +49,8 @@ public static class SemanticGameAcceptanceCriteriaFactory
                     assertion.Object,
                     "winning",
                     "game-has-winning-condition",
-                    $"The game ends according to its declared winning condition: {GetLabel(profile, assertion.Object)}."));
+                    $"The game ends according to its declared winning condition: {GetLabel(profile, assertion.Object)}.",
+                    AcceptanceCriterionKind.WinningCondition));
             }
         }
 
@@ -61,11 +63,12 @@ public static class SemanticGameAcceptanceCriteriaFactory
         string sourceConceptId,
         string category,
         string sourceRelation,
-        string description)
+        string description,
+        AcceptanceCriterionKind kind)
     {
         var id = $"game-{category}-{CreateIdentifierPart(sourceConceptId)}";
         return new AcceptanceCriterionCandidate(
-            new AcceptanceCriterion(id, description),
+            new AcceptanceCriterion(id, description, Kind: kind),
             sourceConceptId,
             sourceRelation);
     }
