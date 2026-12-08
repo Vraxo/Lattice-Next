@@ -165,6 +165,108 @@ public sealed class StdioToolObservationBindingManifestTests
             (_, error) => Assert.NotNull(error));
     }
 
+    [Fact]
+    public void Discovers_declared_verifier_capabilities()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "test-suite.verifier",
+              "name": "Test suite verifier",
+              "description": "Reports one bounded test-suite claim.",
+              "command": "python",
+              "inputs": [],
+              "verificationCapabilities": [
+                {
+                  "id": "test-suite-summary",
+                  "resultKind": "test-suite",
+                  "criterionKinds": ["test-suite"],
+                  "criterionIdProperty": "criterionId",
+                  "outcomeProperty": "outcome",
+                  "freshnessSeconds": 900
+                }
+              ]
+            }
+            """,
+            tools =>
+            {
+                var capability = Assert.Single(Assert.Single(tools).Descriptor.VerificationCapabilities);
+                Assert.Equal("test-suite-summary", capability.Id);
+                Assert.Equal(Lattice.Core.Verification.VerificationResultKind.TestSuite, capability.ResultKind);
+                Assert.Equal(
+                    Lattice.Core.Verification.AcceptanceCriterionKind.TestSuite,
+                    Assert.Single(capability.CriterionKinds));
+                Assert.Equal("criterionId", capability.CriterionIdProperty);
+                Assert.Equal("outcome", capability.OutcomeProperty);
+                Assert.Equal(900, capability.FreshnessSeconds);
+            });
+    }
+
+    [Theory]
+    [InlineData("unknown", "[\"test-suite\"]")]
+    [InlineData("test-suite", "[\"unknown\"]")]
+    [InlineData("test-suite", "[]")]
+    public void Rejects_unsupported_or_empty_verifier_declarations(
+        string resultKind,
+        string criterionKinds)
+    {
+        var manifest = $"""
+            {
+              "protocolVersion": 1,
+              "id": "test-suite.verifier",
+              "name": "Test suite verifier",
+              "description": "Reports one bounded test-suite claim.",
+              "command": "python",
+              "inputs": [],
+              "verificationCapabilities": [
+                {
+                  "id": "test-suite-summary",
+                  "resultKind": "{{resultKind}}",
+                  "criterionKinds": {{criterionKinds}},
+                  "criterionIdProperty": "criterionId",
+                  "outcomeProperty": "outcome"
+                }
+              ]
+            }
+            """;
+
+        WithManifest(manifest, (_, error) => Assert.NotNull(error));
+    }
+
+    [Fact]
+    public void Rejects_duplicate_verifier_ids_and_ambiguous_result_properties()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "test-suite.verifier",
+              "name": "Test suite verifier",
+              "description": "Reports test-suite claims.",
+              "command": "python",
+              "inputs": [],
+              "verificationCapabilities": [
+                {
+                  "id": "same",
+                  "resultKind": "test-suite",
+                  "criterionKinds": ["test-suite"],
+                  "criterionIdProperty": "criterionId",
+                  "outcomeProperty": "outcome"
+                },
+                {
+                  "id": "same",
+                  "resultKind": "application-behavior",
+                  "criterionKinds": ["sorting"],
+                  "criterionIdProperty": "criterionId",
+                  "outcomeProperty": "outcome"
+                }
+              ]
+            }
+            """,
+            (_, error) => Assert.NotNull(error));
+    }
+
     private static void WithManifest(
         string content,
         Action<IReadOnlyList<Lattice.Core.Tools.ITool>> assertion)
