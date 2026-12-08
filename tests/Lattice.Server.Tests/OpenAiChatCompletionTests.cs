@@ -1797,16 +1797,17 @@ public sealed class OpenAiChatCompletionTests
     }
 
     [Theory]
-    [InlineData("test-suite", "satisfied", "Verified", "Satisfied", true)]
-    [InlineData("test-suite", "failed", "Failed", "Failed", true)]
-    [InlineData("test-suite", "partial", "PartiallyVerified", "PartiallySatisfied", true)]
-    [InlineData("test-suite", "inconclusive", "Unverified", "Unverified", true)]
-    [InlineData("sorting", "satisfied", "Unverified", "Unverified", false)]
+    [InlineData("test-suite", "satisfied", "Verified", "Satisfied", "Satisfied", true)]
+    [InlineData("test-suite", "failed", "Failed", "Failed", "Failed", true)]
+    [InlineData("test-suite", "partial", "PartiallyVerified", "PartiallySatisfied", "Partial", true)]
+    [InlineData("test-suite", "inconclusive", "Unverified", "Unverified", "Inconclusive", true)]
+    [InlineData("sorting", "satisfied", "Unverified", "Unverified", "Satisfied", false)]
     public async Task Chat_completions_apply_only_declared_verifier_coverage(
         string criterionKind,
         string outcome,
         string expectedGoalStatus,
         string expectedCriterionStatus,
+        string expectedVerifierOutcome,
         bool claimIsAuthorized)
     {
         using var toolDirectory = new TemporaryVerifierToolDirectory();
@@ -1912,7 +1913,7 @@ public sealed class OpenAiChatCompletionTests
         Assert.Equal("tests-pass", result.GetProperty("criterionId").GetString());
         Assert.Equal("test-suite-summary", result.GetProperty("verifierId").GetString());
         Assert.Equal("TestSuite", result.GetProperty("resultKind").GetString());
-        Assert.Equal("Satisfied", result.GetProperty("outcome").GetString());
+        Assert.Equal(expectedVerifierOutcome, result.GetProperty("outcome").GetString());
         Assert.Equal("test-suite.verifier", result.GetProperty("toolId").GetString());
         Assert.Equal("call_verifier", result.GetProperty("toolCallId").GetString());
         Assert.Equal("test-suite", result.GetProperty("criterionKind").GetString());
@@ -1986,7 +1987,7 @@ public sealed class OpenAiChatCompletionTests
                         name = "test-suite.verifier",
                         content = toolResult
                     },
-                    new { role = "user", content = "Check whether the tests have passed again." }
+                    new { role = "user", content = "The sky is blue." }
                 },
                 tools = new[]
                 {
