@@ -1,44 +1,60 @@
 # Acceptance criteria evaluation
 
-Lattice represents a requested application goal as independently assessable acceptance criteria. Each criterion has a stable identifier, a human-readable description, and a required/optional flag.
+Lattice assesses a requested goal as a set of independently verifiable criteria. A criterion has a stable ID, a human-readable description, and a required/optional flag. The aggregate goal is verified only when every required criterion has fresh, non-conflicting satisfied evidence.
 
-The Core verification model accepts evidence only when it is explicitly associated with a known criterion and carries:
-- the producing tool identifier;
-- the originating tool-call identifier;
-- the observation timestamp;
-- the evidence freshness deadline; and
-- a bounded outcome (satisfied, failed, or partial).
+## Criterion sources
 
-The evaluator does not interpret free-form model statements, inspect arbitrary tool output, or decide which observation proves which criterion. Those are separate evidence-selection and provenance responsibilities. The Core `AcceptanceCriterionEvidenceMapper` now provides a deliberately narrow mapping step: each rule names an existing criterion, exact tool ID, exact attribute name, and distinct typed values for satisfied, failed, and optionally partial outcomes. It accepts only fresh `ExternalObservation` values with tool-call provenance, and compares values exactly. Unknown values, unrelated tools/attributes, stale/future observations, and observations without call IDs produce no criterion evidence. This mapping is explicit configuration; it does not infer a rule from criterion prose or from tool output.
+Criteria can currently enter a session through two paths:
 
-Fresh evidence with conflicting outcomes makes a criterion conflicting. Expired evidence is stale; evidence timestamped in the future is not usable. A required criterion without fresh supporting evidence prevents verification. A required failed criterion fails the goal. The goal is verified only when at least one required criterion exists and every required criterion has fresh, non-conflicting satisfied evidence. Optional criteria do not block goal verification.
+1. **Explicit caller configuration.** A client may supply criteria and exact evidence mappings through `ILatticeSession.SetAcceptanceCriteriaAsync`.
+2. **Typed semantic game knowledge.** After a successful semantic game-generation request, Lattice derives candidates from explicitly typed game facts: movement, collision, scoring, and winning-condition relations. The source concept ID and source relation are exposed on each criterion assessment.
 
-This is not yet an automatic end-to-end application verifier. The Core model provides explicit evidence mapping and conservative aggregation; the runtime exposes caller-configured criteria and criterion-level results through the session API. Automatic criterion extraction and task-appropriate mapping selection remain outstanding. No client or agent harness is referenced by the Core model.
+Derived semantic candidates become the session's active criteria, but they do not create evidence mappings. A successful generation therefore leaves those criteria unverified. When a caller configures a replacement criterion set, the session clears the semantic source metadata from the previous generated set.
+
+Generic program-requirement criteria are the next planned extension. They are not yet automatically derived for ordinary non-game generation requests.
+
+## Evidence and explicit mapping
+
+The Core `AcceptanceCriterionEvidenceMapper` accepts only evidence associated with an existing criterion through an explicit mapping. Each mapping names:
+- the exact criterion ID;
+- the exact producing tool ID;
+- the exact observation attribute;
+- a typed value meaning satisfied;
+- a distinct typed value meaning failed; and
+- optionally, a distinct typed value meaning partial.
+
+Accepted evidence retains the tool ID, originating tool-call ID, observation timestamp, freshness deadline, and bounded outcome. The mapper compares typed values exactly. It does not interpret criterion descriptions, free-form model statements, generated source, or arbitrary log text.
+
+Unknown values, unrelated tools or attributes, stale/future observations, missing call IDs, and unsupported values do not produce criterion evidence. A failed mapping request is rejected without replacing the active criterion configuration.
+
+## Evaluation rules
+
+For each criterion, Lattice considers only evidence observed at or before the assessment time and still within its freshness window.
+
+- Conflicting fresh outcomes produce a conflicting criterion.
+- Fresh satisfied, failed, or partial outcomes produce satisfied, failed, or partially satisfied statuses.
+- Evidence that has expired is stale.
+- No usable evidence leaves the criterion unverified.
+
+For the aggregate goal:
+- No required criteria means not assessed.
+- Any required failed criterion makes the goal failed.
+- Every required criterion must be satisfied for the goal to be verified.
+- A mixture of satisfied and incomplete/partial required criteria is partially verified.
+- Otherwise the goal remains unverified.
+
+Optional criteria do not block verification. A passing test summary satisfies only a criterion explicitly mapped to that test-result observation; unrelated application behavior remains unverified.
 
 ## Runtime session integration
 
-A session can be configured with explicit criteria and evidence mappings through
-`ILatticeSession.SetAcceptanceCriteriaAsync`. The request replaces the active criteria.
-Each mapping names one criterion, one exact tool ID, one exact observation attribute,
-and typed scalar values for satisfied, failed, and optionally partial outcomes.
+The session API exposes the aggregate goal status and each criterion's status, required flag, description, evidence provenance, and—when derived from semantic game facts—source concept and source relation.
 
-The runtime applies only fresh observations recorded after the configuration call.
-Session status exposes the aggregate goal status and each criterion's status, required
-flag, description, and supporting tool-call provenance. A passing test summary therefore
-satisfies only a criterion explicitly mapped to that test-result observation; unrelated
-application behavior remains unverified.
+Only observations recorded after the criteria were configured are considered. Replacing the active criteria starts a new evidence window. Semantic game criteria are automatically retained after successful generation and likewise begin an evidence window without any assumed proof.
 
-Criteria and mappings are caller-supplied structured input. The runtime does not infer
-them from natural-language requests, arbitrary tool output, or log text. Automatic
-criterion extraction and task-appropriate mapping selection remain separate work.
+The runtime does not currently infer generic criteria for every generated program, nor does it automatically decide which test or verifier proves each criterion. Callers must still supply exact mappings. Those are the next roadmap stages; see `.agents/todo.md`.
 
+## Test-run evidence
 
-## Python unittest evidence
+The shared client-side test-result assessor accepts complete .NET VSTest/Microsoft Testing Platform summaries and Python `unittest` text summaries. It validates summary uniqueness, count consistency, process completion, and output bounds. Failures/errors fail the test-run assessment; skipped or expected-failure cases make it partial. A success summary from a failed process is inconclusive.
 
-The shared client-side test-result assessor also accepts one complete Python
-`unittest` text summary (`Ran N tests in ...` followed by `OK` or
-`FAILED`). It validates the reported counts, process completion, output bounds,
-and uniqueness of the summary. Failures/errors fail the test criterion; skipped
-and expected-failure cases make it partial. An `OK` summary from a failed process
-is inconclusive. As with .NET summaries, this evidence applies only to the
-reported test run and never verifies the overall application goal by itself.
+Test-run assessment remains distinct from application-goal assessment. A test suite result is only evidence about that test run, not automatic proof that all requested application behaviors are correct.
