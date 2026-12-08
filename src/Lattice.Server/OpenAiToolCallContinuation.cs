@@ -49,7 +49,7 @@ internal static class OpenAiToolCallContinuation
             return null;
         }
 
-        if (!TryGetToolChoice(
+        if (!OpenAiToolCallResolver.TryGetToolChoice(
                 request.ToolChoice,
                 out _,
                 out var forcedFunctionName,
@@ -65,7 +65,7 @@ internal static class OpenAiToolCallContinuation
             "none",
             StringComparison.OrdinalIgnoreCase);
 
-        if (!TryGetToolObservationContext(
+        if (!OpenAiConversationContextBuilder.TryCreate(
                 messages.Take(latestUserIndex).ToArray(),
                 tools,
                 out var priorConversationContext,
