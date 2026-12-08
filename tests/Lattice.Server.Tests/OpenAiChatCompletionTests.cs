@@ -1815,7 +1815,7 @@ public sealed class OpenAiChatCompletionTests
 
         using var http = CreateAuthorizedClient(app);
         const string toolArguments = """{"criterionId":"tests-pass"}""";
-        var toolResult = $"""{"criterionId":"tests-pass","outcome":"{{outcome}}"}""";
+                var toolResult = $$"""{"criterionId":"tests-pass","outcome":"{{outcome}}"}""";
 
         using var response = await http.PostAsJsonAsync(
             "/v1/chat/completions",
