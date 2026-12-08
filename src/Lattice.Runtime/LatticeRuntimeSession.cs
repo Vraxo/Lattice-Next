@@ -284,12 +284,22 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             if (results.IsDefault ||
                 results.IsEmpty ||
                 acceptanceCriteria.IsDefaultOrEmpty ||
-                acceptanceCriteriaConfiguredAtUtc is null ||
-                !AcceptanceCriterionVerificationResultParser.TryCombine(
+                acceptanceCriteriaConfiguredAtUtc is null)
+            {
+                return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
+                    "The verifier results or active acceptance criteria are missing."));
+            }
+
+            if (!AcceptanceCriterionVerificationResultParser.TryCombine(
                     acceptanceCriterionVerificationResults,
                     results,
-                    out var combined) ||
-                !AcceptanceCriterionVerificationResultMapper.TryMap(
+                    out var combined))
+            {
+                return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
+                    "The verifier results contain duplicate claims."));
+            }
+
+            if (!AcceptanceCriterionVerificationResultMapper.TryMap(
                     acceptanceCriteria,
                     combined,
                     DateTimeOffset.UtcNow,
@@ -297,7 +307,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                     out var error))
             {
                 return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
-                    error ?? "The verifier results are invalid or cannot be associated with the active criteria."));
+                    error ?? "The verifier results cannot be associated with the active criteria."));
             }
 
             acceptanceCriterionVerificationResults = combined;
