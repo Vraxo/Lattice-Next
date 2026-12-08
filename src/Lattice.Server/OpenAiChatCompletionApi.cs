@@ -85,6 +85,20 @@ internal static class OpenAiChatCompletionApi
 
         string? completedToolReasoning = null;
         string? completedToolContent = null;
+        var verifierResults = ImmutableArray<AcceptanceCriterionVerificationResult>.Empty;
+        var verificationCriteria = request.Lattice?.Criteria
+            .Select(item =>
+            {
+                if (!AcceptanceCriterionKindParser.TryParse(item.Kind, out var kind))
+                {
+                    return null;
+                }
+
+                return new AcceptanceCriterion(item.Id, item.Description, item.IsRequired, kind);
+            })
+            .Where(item => item is not null)
+            .Select(item => item!)
+            .ToImmutableArray() ?? ImmutableArray<AcceptanceCriterion>.Empty;
 
         if (continuedToolCall is not null)
         {
@@ -310,9 +324,33 @@ internal static class OpenAiChatCompletionApi
             }
 
             var descriptor = tools.GetDescriptor(observation.ToolId);
+            if (descriptor is null)
+            {
+                continue;
+            }
 
-            if (descriptor is null ||
-                descriptor.ObservationBindings.IsDefaultOrEmpty ||
+            if (request.Lattice is not null &&
+                !descriptor.VerificationCapabilities.IsDefaultOrEmpty)
+            {
+                var observedAtUtc = DateTimeOffset.UtcNow;
+                if (AcceptanceCriterionVerificationResultParser.TryCreate(
+                        observation,
+                        descriptor,
+                        verificationCriteria,
+                        observedAtUtc,
+                        DateTimeOffset.UtcNow,
+                        out var claims) &&
+                    !AcceptanceCriterionVerificationResultParser.TryCombine(
+                        verifierResults,
+                        claims,
+                        out verifierResults))
+                {
+                    return OpenAiError.BadRequest(
+                        "Tool results contain duplicate or conflicting verifier claims.");
+                }
+            }
+
+            if (descriptor.ObservationBindings.IsDefaultOrEmpty ||
                 !ToolObservationEvidenceParser.TryCreateBound(
                     observation,
                     descriptor,
@@ -329,6 +367,24 @@ internal static class OpenAiChatCompletionApi
         var acceptanceCriteriaEvaluation = request.Lattice is null
             ? null
             : (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
+        if (acceptanceCriteriaEvaluation is not null)
+        {
+            acceptanceCriteriaEvaluation = acceptanceCriteriaEvaluation with
+            {
+                VerificationResults = verifierResults
+                    .Select(item => new LatticeAcceptanceCriterionVerificationResult(
+                        item.CriterionId,
+                        item.VerifierId,
+                        item.ResultKind.ToString(),
+                        item.Outcome.ToString(),
+                        item.ToolId,
+                        item.ToolCallId,
+                        item.ObservedAt,
+                        item.FreshUntil))
+                    .ToImmutableArray()
+            };
+        }
+
         var content = completedToolContent ?? FormatResponse(lastTurn);
         var reasoning = completedToolReasoning ?? FormatExecutionTrace(lastTurn);
 
