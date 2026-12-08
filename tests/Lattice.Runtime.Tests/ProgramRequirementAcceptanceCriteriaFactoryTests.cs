@@ -69,7 +69,11 @@ public sealed class ProgramRequirementAcceptanceCriteriaFactoryTests
         ]);
 
         var candidates = ProgramRequirementAcceptanceCriteriaFactory.Create(program);
+        var repeatedCandidates = ProgramRequirementAcceptanceCriteriaFactory.Create(program);
         Assert.Equal(2, candidates.Length);
+        Assert.Equal(
+            candidates.Select(item => item.Criterion.Id),
+            repeatedCandidates.Select(item => item.Criterion.Id));
         Assert.Equal(nameof(FilterRequirement), candidates[0].SourceRequirementType);
         Assert.Equal(nameof(SortRequirement), candidates[1].SourceRequirementType);
         Assert.Equal("requirements[0]", candidates[0].SourceRequirementPath);
