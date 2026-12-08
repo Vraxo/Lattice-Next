@@ -74,7 +74,7 @@ internal static class OpenAiToolCallContinuation
             return null;
         }
 
-        var clauses = SplitExplicitRequests(
+        var clauses = OpenAiToolCallResolver.SplitExplicitRequests(
             latestUserInput,
             tools,
             priorConversationContext.LatestToolObservation);
