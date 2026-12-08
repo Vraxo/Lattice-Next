@@ -256,20 +256,22 @@ Make criteria derivation reusable for ordinary program-generation requests, not 
 
 ---
 
-## 13. Define explicit verifier coverage contracts
+## 13. Define explicit verifier coverage contracts — complete
 
 ### Goal
 
 Let a verifier state exactly which acceptance criteria it checked and what it observed, without letting arbitrary tools or logs choose their own authority.
 
-- [ ] Define a generic, bounded verification-result contract that can identify criterion IDs, outcome, verifier identity, tool-call provenance, and freshness.
-- [ ] Specify which client capabilities may emit each result type and which criteria they are allowed to cover.
-- [ ] Keep syntax, import/dependency, process, test-suite, and application-behavior results as distinct evidence categories.
-- [ ] Reject unknown criterion IDs, unsupported result types, missing provenance, invalid timestamps, conflicting duplicate claims, and oversized payloads.
-- [ ] Keep all verifier declarations host-neutral; adapters may translate host-native outputs but may not redefine verification semantics.
-- [ ] Add contract tests and live generic-client round-trip tests.
+- [x] Define a generic, bounded verification-result contract that can identify criterion IDs, outcome, verifier identity, tool-call provenance, and freshness.
+- [x] Specify which client capabilities may emit each result type and which criteria they are allowed to cover.
+- [x] Keep syntax, dependency, process, test-suite, and application-behavior results as distinct result categories.
+- [x] Reject unknown criterion IDs, unsupported result types/outcomes, missing or mismatched provenance, invalid timestamps, conflicting duplicate claims, and oversized payloads.
+- [x] Keep all verifier declarations host-neutral; adapters may translate host-native outputs but may not redefine verification semantics.
+- [x] Add contract tests and a live generic-client TestServer round trip, including an allowed test-suite claim and rejection of the same claim against a sorting criterion.
 
 **Exit condition:** A client can report structured coverage of an exact criterion, and Lattice can validate the result without reading natural-language claims from logs.
+
+**Result:** Merged in PR #726, with tool-scoped verifier identity hardening in PR #727. Tool manifests can declare verifier capabilities with a manifest-local ID, result category, allowed criterion kinds, exact criterion-ID/outcome JSON property names, and a bounded freshness window. The server validates exact tool identity, tool-call/function provenance, criterion membership and kind, outcome, observation/freshness timestamps, unique JSON properties, and output/capability/result-count limits. Verifier claims are exposed as acceptance_criteria.verificationResults but are intentionally not fed into the evaluator: goal status stays unverified until Section 14 adds deterministic association. Duplicate detection scopes a verifier ID to its emitting tool, because capability IDs are local to each manifest. Core parser tests, manifest-validation tests, allowed/disallowed criterion-kind TestServer coverage, the existing HTTP serialization regression, full CI, and optional adapter integration passed in PR and post-merge workflows.
 
 ---
 
