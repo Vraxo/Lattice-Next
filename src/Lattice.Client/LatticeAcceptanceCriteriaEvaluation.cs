@@ -12,7 +12,9 @@ public sealed record LatticeAcceptanceCriterionAssessment(
     string Description,
     bool IsRequired,
     string Status,
-    ImmutableArray<LatticeAcceptanceCriterionEvidence> Evidence);
+    ImmutableArray<LatticeAcceptanceCriterionEvidence> Evidence,
+    string? SourceConceptId = null,
+    string? SourceRelation = null);
 
 public sealed record LatticeAcceptanceCriterionEvidence(
     string ToolId,
