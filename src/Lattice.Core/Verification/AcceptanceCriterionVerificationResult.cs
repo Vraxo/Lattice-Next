@@ -12,4 +12,8 @@ public sealed record AcceptanceCriterionVerificationResult(
     string ToolId,
     string ToolCallId,
     DateTimeOffset ObservedAt,
-    DateTimeOffset FreshUntil);
+    DateTimeOffset FreshUntil)
+{
+    public AcceptanceCriterionKind CriterionKind { get; init; }
+        = AcceptanceCriterionKind.Behavior;
+}
