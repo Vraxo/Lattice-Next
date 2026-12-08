@@ -138,6 +138,31 @@ public sealed class AcceptanceCriteriaSessionTests
         Assert.StartsWith("program-sort-", criterion.Id, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Generation_without_derived_criteria_clears_previous_session_criteria()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+
+        var game = await session.SubmitAsync(
+            "Write Pong in Python.",
+            TestContext.Current.CancellationToken);
+        Assert.Equal(LatticeTurnStatus.Completed, game.Status);
+        Assert.NotEmpty((await session.GetStatusAsync(TestContext.Current.CancellationToken))
+            .AcceptanceCriteriaEvaluation!.Criteria);
+
+        var ordinaryProgram = await session.SubmitAsync(
+            "Write a Python program that fulfills this request: Define a function that accepts a person's name and returns a greeting. Call it with two different names.",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(LatticeTurnStatus.Completed, ordinaryProgram.Status);
+        Assert.Contains(
+            ordinaryProgram.Utterances,
+            item => item.Kind == LatticeUtteranceResultKind.TaskCompleted);
+        Assert.Null((await session.GetStatusAsync(TestContext.Current.CancellationToken))
+            .AcceptanceCriteriaEvaluation);
+    }
+
     private static LatticeAcceptanceCriterionEvidenceMapping Mapping(
         string criterionId,
         string toolId,
