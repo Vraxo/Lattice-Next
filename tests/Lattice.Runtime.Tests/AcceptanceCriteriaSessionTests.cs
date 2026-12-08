@@ -178,10 +178,24 @@ public sealed class AcceptanceCriteriaSessionTests
             Assert.Equal("Unverified", criterion.Status);
             Assert.Empty(criterion.Evidence);
         });
-        Assert.Contains(evaluation.Criteria, criterion => criterion.Id == "game-winning-first-to-eleven-condition");
-        Assert.Contains(evaluation.Criteria, criterion => criterion.Id == "game-collision-ball-wall-collision");
-        Assert.Contains(evaluation.Criteria, criterion => criterion.Id == "game-scoring-left-goal-scoring");
-        Assert.Contains(evaluation.Criteria, criterion => criterion.Id == "game-movement-move-ball-horizontally");
+        var winningCriterion = Assert.Single(evaluation.Criteria.Where(criterion =>
+            criterion.Id == "game-winning-first-to-eleven-condition"));
+        Assert.Equal("first-to-eleven-condition", winningCriterion.SourceConceptId);
+        Assert.Equal("game-has-winning-condition", winningCriterion.SourceRelation);
+
+        var wallCollisionCriterion = Assert.Single(evaluation.Criteria.Where(criterion =>
+            criterion.Id == "game-collision-ball-wall-collision"));
+        Assert.Equal("ball-wall-collision", wallCollisionCriterion.SourceConceptId);
+        Assert.Equal("game-has-rule", wallCollisionCriterion.SourceRelation);
+        var scoringCriterion = Assert.Single(evaluation.Criteria.Where(criterion =>
+            criterion.Id == "game-scoring-left-goal-scoring"));
+        Assert.Equal("left-goal-scoring", scoringCriterion.SourceConceptId);
+        Assert.Equal("game-has-rule", scoringCriterion.SourceRelation);
+
+        var movementCriterion = Assert.Single(evaluation.Criteria.Where(criterion =>
+            criterion.Id == "game-movement-move-ball-horizontally"));
+        Assert.Equal("move-ball-horizontally", movementCriterion.SourceConceptId);
+        Assert.Equal("game-has-rule", movementCriterion.SourceRelation);
     }
 
 }

@@ -40,6 +40,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     private readonly AcceptanceCriteriaEvaluator acceptanceCriteriaEvaluator = new();
     private ImmutableArray<AcceptanceCriterion> acceptanceCriteria = [];
     private ImmutableArray<AcceptanceCriterionEvidenceMapping> acceptanceCriteriaMappings = [];
+    private ImmutableArray<AcceptanceCriterionCandidate> acceptanceCriterionCandidates = [];
     private DateTimeOffset? acceptanceCriteriaConfiguredAtUtc;
     private bool isDisposed;
 
@@ -257,6 +258,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
 
             acceptanceCriteria = criteria;
             acceptanceCriteriaMappings = mappings;
+            acceptanceCriterionCandidates = [];
             acceptanceCriteriaConfiguredAtUtc = DateTimeOffset.UtcNow;
 
             return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Accepted());
@@ -314,6 +316,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         if (SemanticGameGenerationResponder.TryGenerate(input, semanticWorldModel, semanticWorldModelReasoner,
                 out generated, out var gameCriterionCandidates))
         {
+            acceptanceCriterionCandidates = gameCriterionCandidates;
             acceptanceCriteria = gameCriterionCandidates
                 .Select(candidate => candidate.Criterion)
                 .ToImmutableArray();
@@ -706,21 +709,29 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             evidence,
             now);
 
+        var candidatesByCriterionId = acceptanceCriterionCandidates
+            .ToDictionary(item => item.Criterion.Id, StringComparer.Ordinal);
+
         return new LatticeAcceptanceCriteriaEvaluation(
             evaluation.GoalStatus.ToString(),
-            evaluation.Criteria.Select(item => new LatticeAcceptanceCriterionAssessment(
-                item.Criterion.Id,
-                item.Criterion.Description,
-                item.Criterion.IsRequired,
-                item.Status.ToString(),
-                item.Evidence.Select(source => new LatticeAcceptanceCriterionEvidence(
-                    source.ToolId,
-                    source.ToolCallId,
-                    source.Outcome.ToString(),
-                    source.ObservedAt,
-                    source.FreshUntil))
-                    .ToImmutableArray()))
-                .ToImmutableArray());
+            evaluation.Criteria.Select(item =>
+            {
+                candidatesByCriterionId.TryGetValue(item.Criterion.Id, out var candidate);
+                return new LatticeAcceptanceCriterionAssessment(
+                    item.Criterion.Id,
+                    item.Criterion.Description,
+                    item.Criterion.IsRequired,
+                    item.Status.ToString(),
+                    item.Evidence.Select(source => new LatticeAcceptanceCriterionEvidence(
+                        source.ToolId,
+                        source.ToolCallId,
+                        source.Outcome.ToString(),
+                        source.ObservedAt,
+                        source.FreshUntil))
+                        .ToImmutableArray(),
+                    candidate?.SourceConceptId,
+                    candidate?.SourceRelation);
+            }).ToImmutableArray());
     }
 
     private static string GetClarificationMessage(ReferenceResolutionStatus status) =>
