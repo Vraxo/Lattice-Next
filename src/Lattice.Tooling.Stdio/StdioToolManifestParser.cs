@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Lattice.Core.Tools;
+using Lattice.Core.Verification;
 
 namespace Lattice.Tooling.Stdio;
 
@@ -53,6 +54,7 @@ internal static class StdioToolManifestParser
                         "permissions",
                         "intents",
                         "observationBindings",
+                        "verificationCapabilities",
                         "clientOnly"))
                 {
                     error = $"Tool manifest '{manifestPath}' has an invalid root object or unknown properties.";
@@ -90,7 +92,8 @@ internal static class StdioToolManifestParser
                     !TryGetInputs(root, out var inputs) ||
                     !TryGetPermissions(root, out var permissions) ||
                     !TryGetIntents(root, inputs, out var intents) ||
-                    !TryGetObservationBindings(root, out var observationBindings))
+                    !TryGetObservationBindings(root, out var observationBindings) ||
+                    !TryGetVerificationCapabilities(root, out var verificationCapabilities))
                 {
                     error = $"Tool manifest '{manifestPath}' contains an invalid arguments, inputs, permissions, intents, or observation bindings value.";
                     return false;
@@ -109,7 +112,8 @@ internal static class StdioToolManifestParser
                     inputs,
                     permissions,
                     intents,
-                    observationBindings);
+                    observationBindings,
+                    verificationCapabilities);
     
                 if (string.IsNullOrWhiteSpace(descriptor.Id) ||
                     string.IsNullOrWhiteSpace(descriptor.Name) ||
