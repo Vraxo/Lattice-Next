@@ -1,11 +1,5 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Lattice.Client;
-using Lattice.Core.Context;
-using Lattice.Core.Intelligence;
-using Lattice.Core.Tools;
-using Lattice.Core.Verification;
-using Lattice.Runtime;
 
 namespace Lattice.Server;
 
@@ -238,21 +232,4 @@ internal static class OpenAiCompletionStreamWriter
         await context.Response.WriteAsync($"data: {json}\n\n", cancellationToken);
         await context.Response.Body.FlushAsync(cancellationToken);
     }
-}
-
-internal sealed record OpenAiChatCompletionRequest(
-    [property: JsonPropertyName("model")] string? Model,
-    [property: JsonPropertyName("messages")] List<OpenAiChatMessage>? Messages,
-    [property: JsonPropertyName("stream")] bool Stream = false,
-    [property: JsonPropertyName("tools")] JsonElement Tools = default,
-    [property: JsonPropertyName("tool_choice")] JsonElement ToolChoice = default,
-    [property: JsonPropertyName("lattice")] LatticeAcceptanceCriteriaRequest? Lattice = null);
-
-internal sealed record OpenAiChatMessage(
-    [property: JsonPropertyName("role")] string Role,
-    [property: JsonPropertyName("content")] JsonElement Content,
-    [property: JsonPropertyName("tool_call_id")] string? ToolCallId = null,
-    [property: JsonPropertyName("name")] string? Name = null,
-    [property: JsonPropertyName("tool_calls")] JsonElement ToolCalls = default)
-{
 }
