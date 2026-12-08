@@ -51,7 +51,22 @@ The session API exposes the aggregate goal status and each criterion's status, r
 
 Only observations recorded after the criteria were configured are considered. Replacing the active criteria starts a new evidence window. Semantic game criteria are automatically retained after successful generation and likewise begin an evidence window without any assumed proof.
 
-The runtime does not currently infer generic criteria for every generated program, nor does it automatically decide which test or verifier proves each criterion. Callers must still supply exact mappings. Those are the next roadmap stages; see `.agents/todo.md`.
+## Generic program-requirement criteria
+
+After a successful ordinary scalar generation request, the existing planner can return the validated `SemanticProgram` alongside the rendered result. The ordinary generation responder passes that exact tree to `ProgramRequirementAcceptanceCriteriaFactory`; no source-code parsing, output-text inspection, language-specific logic, or host-specific behavior is involved.
+
+The factory currently derives criteria only from these explicit requirement/expression types:
+
+- `SortRequirement` and nested `SemanticSortExpression` nodes, preserving ascending/descending direction.
+- `FilterRequirement` and nested `SemanticFilterExpression` nodes, preserving the declared predicate as the behavioral intent.
+
+Each assessment exposes the source node type and an exact path within the requirement tree. IDs are deterministic hashes of the criterion kind and source path. Other requirement nodes may be traversed to locate supported nested expressions, but are not themselves turned into criteria. Imports, declarations, ordinary control flow, output text, and unsupported nodes do not independently create behavioral criteria.
+
+A successful ordinary generation request replaces the session's active generated criteria. When no supported behavioral criteria can be derived, the prior generated assessment is cleared rather than left attached to the new program. As with semantic game criteria, generic requirement-derived criteria start without evidence mappings or supporting evidence, so generation alone leaves them unverified.
+
+## Remaining verification boundary
+
+The runtime does not yet infer which test or verifier proves each criterion. Callers must still supply exact mappings, and verifier results do not yet declare their own coverage. These are the next roadmap stages; see `.agents/todo.md`.
 
 ## Test-run evidence
 
