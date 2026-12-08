@@ -1,9 +1,11 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Lattice.Client;
 using Lattice.Core.Context;
 using Lattice.Core.Intelligence;
 using Lattice.Core.Tools;
+using Lattice.Core.Verification;
 using Lattice.Runtime;
 
 namespace Lattice.Server;
@@ -83,6 +85,22 @@ internal static class OpenAiChatCompletionApi
 
         string? completedToolReasoning = null;
         string? completedToolContent = null;
+        var verifierResults = ImmutableArray<AcceptanceCriterionVerificationResult>.Empty;
+        var verificationCriteria = request.Lattice is null || request.Lattice.Criteria.IsDefaultOrEmpty
+            ? ImmutableArray<AcceptanceCriterion>.Empty
+            : request.Lattice.Criteria
+                .Select(item =>
+                {
+                    if (!AcceptanceCriterionKindParser.TryParse(item.Kind, out var kind))
+                    {
+                        return null;
+                    }
+
+                    return new AcceptanceCriterion(item.Id, item.Description, item.IsRequired, kind);
+                })
+                .Where(item => item is not null)
+                .Select(item => item!)
+                .ToImmutableArray();
 
         if (continuedToolCall is not null)
         {
@@ -308,9 +326,37 @@ internal static class OpenAiChatCompletionApi
             }
 
             var descriptor = tools.GetDescriptor(observation.ToolId);
+            if (descriptor is null)
+            {
+                continue;
+            }
 
-            if (descriptor is null ||
-                descriptor.ObservationBindings.IsDefaultOrEmpty ||
+            if (request.Lattice is not null &&
+                !descriptor.VerificationCapabilities.IsDefaultOrEmpty)
+            {
+                var observedAtUtc = DateTimeOffset.UtcNow;
+                if (AcceptanceCriterionVerificationResultParser.TryCreate(
+                        observation,
+                        descriptor,
+                        verificationCriteria,
+                        observedAtUtc,
+                        DateTimeOffset.UtcNow,
+                        out var claims))
+                {
+                    if (!AcceptanceCriterionVerificationResultParser.TryCombine(
+                            verifierResults,
+                            claims,
+                            out var combined))
+                    {
+                        return OpenAiError.BadRequest(
+                            "Tool results contain duplicate or conflicting verifier claims.");
+                    }
+
+                    verifierResults = combined;
+                }
+            }
+
+            if (descriptor.ObservationBindings.IsDefaultOrEmpty ||
                 !ToolObservationEvidenceParser.TryCreateBound(
                     observation,
                     descriptor,
@@ -327,6 +373,24 @@ internal static class OpenAiChatCompletionApi
         var acceptanceCriteriaEvaluation = request.Lattice is null
             ? null
             : (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
+        if (acceptanceCriteriaEvaluation is not null)
+        {
+            acceptanceCriteriaEvaluation = acceptanceCriteriaEvaluation with
+            {
+                VerificationResults = verifierResults
+                    .Select(item => new LatticeAcceptanceCriterionVerificationResult(
+                        item.CriterionId,
+                        item.VerifierId,
+                        item.ResultKind.ToString(),
+                        item.Outcome.ToString(),
+                        item.ToolId,
+                        item.ToolCallId,
+                        item.ObservedAt,
+                        item.FreshUntil))
+                    .ToImmutableArray()
+            };
+        }
+
         var content = completedToolContent ?? FormatResponse(lastTurn);
         var reasoning = completedToolReasoning ?? FormatExecutionTrace(lastTurn);
 

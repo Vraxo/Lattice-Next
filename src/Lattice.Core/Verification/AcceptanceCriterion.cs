@@ -4,4 +4,5 @@ namespace Lattice.Core.Verification;
 public sealed record AcceptanceCriterion(
     string Id,
     string Description,
-    bool IsRequired = true);
+    bool IsRequired = true,
+    AcceptanceCriterionKind Kind = AcceptanceCriterionKind.Behavior);

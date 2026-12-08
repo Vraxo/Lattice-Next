@@ -1796,6 +1796,122 @@ public sealed class OpenAiChatCompletionTests
         Assert.Contains("parameter schema is incompatible", error, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("test-suite", true)]
+    [InlineData("sorting", false)]
+    public async Task Chat_completions_expose_only_manifest_authorized_verifier_claims(
+        string criterionKind,
+        bool claimIsAuthorized)
+    {
+        using var toolDirectory = new TemporaryVerifierToolDirectory();
+        await using var app = CreateApp(toolDirectory.Path);
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        const string toolArguments = """{"criterionId":"tests-pass"}""";
+        const string toolResult = """{"criterionId":"tests-pass","outcome":"satisfied"}""";
+
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new object[]
+                {
+                    new { role = "user", content = "verify test suite for criterion tests-pass" },
+                    new
+                    {
+                        role = "assistant",
+                        content = (string?)null,
+                        tool_calls = new[]
+                        {
+                            new
+                            {
+                                id = "call_verifier",
+                                type = "function",
+                                function = new
+                                {
+                                    name = "test-suite.verifier",
+                                    arguments = toolArguments
+                                }
+                            }
+                        }
+                    },
+                    new
+                    {
+                        role = "tool",
+                        tool_call_id = "call_verifier",
+                        name = "test-suite.verifier",
+                        content = toolResult
+                    }
+                },
+                tools = new[]
+                {
+                    new
+                    {
+                        type = "function",
+                        function = new
+                        {
+                            name = "test-suite.verifier",
+                            parameters = new
+                            {
+                                type = "object",
+                                properties = new
+                                {
+                                    criterionId = new { type = "string" }
+                                },
+                                required = new[] { "criterionId" }
+                            }
+                        }
+                    }
+                },
+                lattice = new
+                {
+                    criteria = new[]
+                    {
+                        new
+                        {
+                            id = "tests-pass",
+                            description = "The requested test suite passes.",
+                            isRequired = true,
+                            kind = criterionKind
+                        }
+                    },
+                    mappings = Array.Empty<object>()
+                }
+            });
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, body);
+
+        using var document = JsonDocument.Parse(body);
+        var assessment = document.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message")
+            .GetProperty("acceptance_criteria");
+
+        Assert.Equal("Unverified", assessment.GetProperty("goalStatus").GetString());
+        var criterion = Assert.Single(assessment.GetProperty("criteria").EnumerateArray());
+        Assert.Equal(criterionKind, criterion.GetProperty("kind").GetString());
+
+        var results = assessment.GetProperty("verificationResults").EnumerateArray().ToArray();
+        if (!claimIsAuthorized)
+        {
+            Assert.Empty(results);
+            return;
+        }
+
+        var result = Assert.Single(results);
+        Assert.Equal("tests-pass", result.GetProperty("criterionId").GetString());
+        Assert.Equal("test-suite-summary", result.GetProperty("verifierId").GetString());
+        Assert.Equal("TestSuite", result.GetProperty("resultKind").GetString());
+        Assert.Equal("Satisfied", result.GetProperty("outcome").GetString());
+        Assert.Equal("test-suite.verifier", result.GetProperty("toolId").GetString());
+        Assert.Equal("call_verifier", result.GetProperty("toolCallId").GetString());
+        Assert.True(result.GetProperty("freshUntil").GetDateTimeOffset() >
+                    result.GetProperty("observedAt").GetDateTimeOffset());
+    }
+
     private static WebApplication CreateApp(string? toolsDirectory = null) =>
         LatticeServer.Build(
             [],
@@ -1816,6 +1932,74 @@ public sealed class OpenAiChatCompletionTests
         client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "test-secret");
         return client;
+    }
+
+    private sealed class TemporaryVerifierToolDirectory : IDisposable
+    {
+        public TemporaryVerifierToolDirectory()
+        {
+            Path = System.IO.Path.Combine(
+                System.IO.Path.GetTempPath(),
+                $"lattice-server-verifier-{Guid.NewGuid():N}");
+            var toolPath = Directory.CreateDirectory(
+                System.IO.Path.Combine(Path, "test-suite-verifier"));
+
+            File.WriteAllText(
+                System.IO.Path.Combine(toolPath.FullName, "tool.json"),
+                """
+                {
+                  "protocolVersion": 1,
+                  "id": "test-suite.verifier",
+                  "name": "Test suite verifier",
+                  "description": "Reports one bounded test-suite claim.",
+                  "command": "python",
+                  "arguments": ["main.py"],
+                  "inputs": [
+                    {
+                      "name": "criterionId",
+                      "description": "The exact acceptance criterion assessed.",
+                      "type": "string",
+                      "required": true
+                    }
+                  ],
+                  "permissions": [],
+                  "clientOnly": true,
+                  "verificationCapabilities": [
+                    {
+                      "id": "test-suite-summary",
+                      "resultKind": "test-suite",
+                      "criterionKinds": ["test-suite"],
+                      "criterionIdProperty": "criterionId",
+                      "outcomeProperty": "outcome",
+                      "freshnessSeconds": 300
+                    }
+                  ],
+                  "intents": [
+                    {
+                      "pattern": "verify test suite for criterion {criterionId:text}",
+                      "arguments": {
+                        "criterionId": "$criterionId"
+                      },
+                      "response": "Verifier report: {result}"
+                    }
+                  ]
+                }
+                """);
+
+            File.WriteAllText(
+                System.IO.Path.Combine(toolPath.FullName, "main.py"),
+                "raise SystemExit(99)  # The server must never execute this client-only tool.");
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Path))
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+        }
     }
 
     private sealed class TemporaryCalculatorToolDirectory : IDisposable

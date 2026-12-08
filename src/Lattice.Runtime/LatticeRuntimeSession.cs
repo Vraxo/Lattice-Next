@@ -631,7 +631,8 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                 string.IsNullOrWhiteSpace(item.Id) ||
                 item.Id.Length > 64 ||
                 string.IsNullOrWhiteSpace(item.Description) ||
-                item.Description.Length > 512))
+                item.Description.Length > 512 ||
+                !AcceptanceCriterionKindParser.TryParse(item.Kind, out _)))
         {
             error = "Every criterion needs a bounded ID and description.";
             return false;
@@ -688,7 +689,11 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         }
 
         criteria = request.Criteria
-            .Select(item => new AcceptanceCriterion(item.Id, item.Description, item.IsRequired))
+            .Select(item =>
+            {
+                AcceptanceCriterionKindParser.TryParse(item.Kind, out var kind);
+                return new AcceptanceCriterion(item.Id, item.Description, item.IsRequired, kind);
+            })
             .ToImmutableArray();
         mappings = coreMappings.ToImmutable();
         return true;
@@ -739,7 +744,8 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                     candidate?.SourceConceptId,
                     candidate?.SourceRelation,
                     candidate?.SourceRequirementPath,
-                    candidate?.SourceRequirementType);
+                    candidate?.SourceRequirementType,
+                    AcceptanceCriterionKindParser.ToContractValue(item.Criterion.Kind));
             }).ToImmutableArray());
     }
 

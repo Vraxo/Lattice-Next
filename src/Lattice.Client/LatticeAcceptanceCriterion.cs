@@ -4,4 +4,5 @@ namespace Lattice.Client;
 public sealed record LatticeAcceptanceCriterion(
     string Id,
     string Description,
-    bool IsRequired = true);
+    bool IsRequired = true,
+    string Kind = "behavior");

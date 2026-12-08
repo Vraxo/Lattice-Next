@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Lattice.Core.Tools;
+using Lattice.Core.Verification;
 
 namespace Lattice.Tooling.Stdio;
 
@@ -53,6 +54,7 @@ internal static class StdioToolManifestParser
                         "permissions",
                         "intents",
                         "observationBindings",
+                        "verificationCapabilities",
                         "clientOnly"))
                 {
                     error = $"Tool manifest '{manifestPath}' has an invalid root object or unknown properties.";
@@ -90,7 +92,8 @@ internal static class StdioToolManifestParser
                     !TryGetInputs(root, out var inputs) ||
                     !TryGetPermissions(root, out var permissions) ||
                     !TryGetIntents(root, inputs, out var intents) ||
-                    !TryGetObservationBindings(root, out var observationBindings))
+                    !TryGetObservationBindings(root, out var observationBindings) ||
+                    !TryGetVerificationCapabilities(root, out var verificationCapabilities))
                 {
                     error = $"Tool manifest '{manifestPath}' contains an invalid arguments, inputs, permissions, intents, or observation bindings value.";
                     return false;
@@ -109,7 +112,8 @@ internal static class StdioToolManifestParser
                     inputs,
                     permissions,
                     intents,
-                    observationBindings);
+                    observationBindings,
+                    verificationCapabilities);
     
                 if (string.IsNullOrWhiteSpace(descriptor.Id) ||
                     string.IsNullOrWhiteSpace(descriptor.Name) ||
@@ -541,6 +545,124 @@ internal static class StdioToolManifestParser
             bindings = parsed.ToImmutable();
             return true;
         }
+
+        internal static bool TryGetVerificationCapabilities(
+            JsonElement root,
+            out ImmutableArray<VerifierCapability> capabilities)
+        {
+            capabilities = ImmutableArray<VerifierCapability>.Empty;
+
+            if (!root.TryGetProperty("verificationCapabilities", out var value))
+            {
+                return true;
+            }
+
+            if (value.ValueKind != JsonValueKind.Array ||
+                value.GetArrayLength() > AcceptanceCriterionVerificationResultParser.MaximumCapabilities)
+            {
+                return false;
+            }
+
+            var parsed = ImmutableArray.CreateBuilder<VerifierCapability>();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            var propertyPairs = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var item in value.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object ||
+                    !HasOnlyProperties(
+                        item,
+                        "id",
+                        "resultKind",
+                        "criterionKinds",
+                        "criterionIdProperty",
+                        "outcomeProperty",
+                        "freshnessSeconds") ||
+                    !TryGetString(item, "id", out var id) ||
+                    !TryGetString(item, "resultKind", out var resultKindText) ||
+                    !TryGetString(item, "criterionIdProperty", out var criterionIdProperty) ||
+                    !TryGetString(item, "outcomeProperty", out var outcomeProperty) ||
+                    string.IsNullOrWhiteSpace(id) ||
+                    id!.Length > 64 ||
+                    !Regex.IsMatch(id, "^[A-Za-z0-9][A-Za-z0-9._-]*$", RegexOptions.CultureInvariant) ||
+                    !ids.Add(id) ||
+                    !TryParseVerificationResultKind(resultKindText, out var resultKind) ||
+                    !IsVerifierPropertyName(criterionIdProperty) ||
+                    !IsVerifierPropertyName(outcomeProperty) ||
+                    string.Equals(criterionIdProperty, outcomeProperty, StringComparison.Ordinal) ||
+                    !item.TryGetProperty("criterionKinds", out var criterionKindValues) ||
+                    criterionKindValues.ValueKind != JsonValueKind.Array ||
+                    criterionKindValues.GetArrayLength() is < 1 or > 16)
+                {
+                    return false;
+                }
+
+                var criterionKinds = ImmutableArray.CreateBuilder<AcceptanceCriterionKind>();
+                var distinctKinds = new HashSet<AcceptanceCriterionKind>();
+
+                foreach (var criterionKindValue in criterionKindValues.EnumerateArray())
+                {
+                    if (criterionKindValue.ValueKind != JsonValueKind.String ||
+                        !AcceptanceCriterionKindParser.TryParse(
+                            criterionKindValue.GetString(),
+                            out var criterionKind) ||
+                        !distinctKinds.Add(criterionKind))
+                    {
+                        return false;
+                    }
+
+                    criterionKinds.Add(criterionKind);
+                }
+
+                var freshnessSeconds = 300;
+                if (item.TryGetProperty("freshnessSeconds", out var freshness) &&
+                    (!freshness.TryGetInt32(out freshnessSeconds) ||
+                     freshnessSeconds < 1 ||
+                     freshnessSeconds > 604800))
+                {
+                    return false;
+                }
+
+                var propertyPair = criterionIdProperty + "\u001f" + outcomeProperty;
+                if (!propertyPairs.Add(propertyPair))
+                {
+                    return false;
+                }
+
+                parsed.Add(new VerifierCapability(
+                    id,
+                    resultKind,
+                    criterionKinds.ToImmutable(),
+                    criterionIdProperty!,
+                    outcomeProperty!,
+                    freshnessSeconds));
+            }
+
+            capabilities = parsed.ToImmutable();
+            return true;
+        }
+
+        private static bool TryParseVerificationResultKind(
+            string? value,
+            out VerificationResultKind resultKind)
+        {
+            resultKind = value switch
+            {
+                "syntax" => VerificationResultKind.Syntax,
+                "dependency" => VerificationResultKind.Dependency,
+                "process" => VerificationResultKind.Process,
+                "test-suite" => VerificationResultKind.TestSuite,
+                "application-behavior" => VerificationResultKind.ApplicationBehavior,
+                _ => (VerificationResultKind)(-1)
+            };
+
+            return Enum.IsDefined(resultKind);
+        }
+
+        private static bool IsVerifierPropertyName(string? value) =>
+            !string.IsNullOrWhiteSpace(value) &&
+            value.Length <= 128 &&
+            Regex.IsMatch(value, "^[A-Za-z][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
 
         internal static bool TryGetPermissions(
             JsonElement root,
