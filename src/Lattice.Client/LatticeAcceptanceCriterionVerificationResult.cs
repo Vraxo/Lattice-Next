@@ -9,4 +9,5 @@ public sealed record LatticeAcceptanceCriterionVerificationResult(
     string ToolId,
     string ToolCallId,
     DateTimeOffset ObservedAt,
-    DateTimeOffset FreshUntil);
+    DateTimeOffset FreshUntil,
+    string CriterionKind);
