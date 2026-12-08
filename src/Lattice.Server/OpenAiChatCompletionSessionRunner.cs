@@ -3,6 +3,7 @@ using Lattice.Client;
 using Lattice.Core.Context;
 using Lattice.Core.Intelligence;
 using Lattice.Core.Verification;
+using Lattice.Core.Tools;
 using Lattice.Runtime;
 
 namespace Lattice.Server;
