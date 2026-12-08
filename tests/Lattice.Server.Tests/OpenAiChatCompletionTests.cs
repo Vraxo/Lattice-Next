@@ -1961,7 +1961,6 @@ public sealed class OpenAiChatCompletionTests
                 model = "lattice-next",
                 messages = new object[]
                 {
-                    new { role = "user", content = "verify test suite for criterion tests-pass" },
                     new
                     {
                         role = "assistant",
