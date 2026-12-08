@@ -233,26 +233,26 @@ Represent independently assessable application criteria, connect them only to ex
 
 **Result:** Merged across [PR #710](https://github.com/Vraxo/Lattice-Next/pull/710), [#716](https://github.com/Vraxo/Lattice-Next/pull/716), [#719](https://github.com/Vraxo/Lattice-Next/pull/719), [#721](https://github.com/Vraxo/Lattice-Next/pull/721), [#722](https://github.com/Vraxo/Lattice-Next/pull/722), and [#723](https://github.com/Vraxo/Lattice-Next/pull/723). Sessions now retain criteria derived from typed semantic game facts and expose their source concept/relation. The evaluator still reports them unverified because no evidence mappings are inferred. Explicit caller configuration remains supported and replaces generated criteria. PR and post-merge Release/.NET/Python CI plus optional adapter runs passed, including [post-merge CI #3067](https://github.com/Vraxo/Lattice-Next/actions/runs/48049222321) and [adapter #24](https://github.com/Vraxo/Lattice-Next/actions/runs/48049222239).
 
-**Remaining limitation:** Automatic criteria derivation currently covers the typed semantic game profile path. General program-generation requests still need generic requirement-derived criteria. Task-appropriate evidence associations are still explicitly configured; neither is inferred from generated code, logs, or process completion.
+**Remaining limitation:** Automatic criteria derivation now covers typed semantic game facts and typed sorting/filtering requirements in ordinary generation. Other program requirement types are intentionally not treated as behavioral criteria until their meaning and appropriate verification method are explicit. Task-appropriate evidence associations are still explicitly configured; neither is inferred from generated code, logs, or process completion.
 
 ---
 
-## 12. Derive criteria from generic semantic program requirements — next
+## 12. Derive criteria from generic semantic program requirements — complete
 
 ### Goal
 
 Make criteria derivation reusable for ordinary program-generation requests, not dependent on game ontology or a game-specific factory. Derive candidates from the language-neutral semantic requirement tree that was already used to produce the program.
 
-- [ ] Define criterion-source metadata that can identify either a semantic-domain fact or a generic program-requirement node.
-- [ ] Add a host- and language-neutral factory that walks `SemanticProgram` and derives criteria only from requirement types with explicit behavioral meaning.
-- [ ] Start with typed sorting and filtering semantics; preserve the requirement type and exact tree path as provenance.
-- [ ] Leave syntax-only constructs, imports, declarations, and unsupported requirements without inferred behavioral criteria.
-- [ ] Connect candidates from the ordinary scalar generation path to the session lifecycle; clear prior criteria when a new generation request has no derivable candidates.
-- [ ] Test ascending/descending sorting, filtering, nested requirement paths, deterministic IDs, unsupported constructs, and the fact that derived criteria have no evidence or mappings.
+- [x] Define criterion-source metadata that can identify either a semantic-domain fact or a generic program-requirement node.
+- [x] Add a host- and language-neutral factory that walks `SemanticProgram` and derives criteria only from requirement types with explicit behavioral meaning.
+- [x] Start with typed sorting and filtering semantics; preserve the requirement type and exact tree path as provenance.
+- [x] Leave syntax-only constructs, imports, declarations, and unsupported requirements without inferred behavioral criteria.
+- [x] Connect candidates from the ordinary scalar generation path to the session lifecycle; clear prior criteria when a new generation request has no derivable candidates.
+- [x] Test ascending/descending sorting, filtering, nested requirement paths, deterministic IDs, unsupported constructs, and the fact that derived criteria have no evidence or mappings.
 
 **Exit condition:** A non-game natural-language program request produces criteria from the same semantic requirement tree that generated its program. Criteria remain candidates, not evidence, and their source path is inspectable.
 
-**Result:** In progress. The accepted source of truth is the typed `SemanticProgram` tree, not rendered source text or implementation-shaped heuristics.
+**Result:** Merged in [PR #724](https://github.com/Vraxo/Lattice-Next/pull/724), with final lifecycle and deterministic-ID regression coverage in [PR #725](https://github.com/Vraxo/Lattice-Next/pull/725). The planner exposes its validated `SemanticProgram` without changing the existing entry point used by other callers. The generic factory derives candidates only from `SortRequirement`, `FilterRequirement`, `SemanticSortExpression`, and `SemanticFilterExpression`; it traverses the requirement/expression tree to find those typed nodes but does not infer criteria from imports, declarations, control flow, or output text. IDs are deterministic hashes of the exact source path. Session assessments expose the source requirement path and node type. Ordinary generation replaces prior criteria; when no supported behavioral criterion is derived, the old assessment is cleared. Sorting/filtering, nested provenance, unsupported syntax, repeatable IDs, and game-to-ordinary-request replacement are covered by tests. PR #724 full CI #3069 and adapter #26 passed; post-merge full CI #3070 passed.
 
 ---
 
