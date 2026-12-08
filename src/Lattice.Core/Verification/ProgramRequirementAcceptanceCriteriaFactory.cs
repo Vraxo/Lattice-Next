@@ -49,16 +49,16 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
                 case FunctionRequirement function:
                     VisitRequirements(function.Body, nodePath + ".Body", function.Name, candidates);
                     break;
-                case AssignmentRequirement assignment:
-                    VisitExpression(assignment.Value, nodePath + ".Value", functionName, candidates);
+                case AssignmentRequirement simpleAssignment:
+                    VisitExpression(simpleAssignment.Value, nodePath + ".Value", functionName, candidates);
                     break;
-                case AugmentedAssignmentRequirement assignment:
-                    VisitExpression(assignment.Target, nodePath + ".Target", functionName, candidates);
-                    VisitExpression(assignment.Value, nodePath + ".Value", functionName, candidates);
+                case AugmentedAssignmentRequirement augmentedAssignment:
+                    VisitExpression(augmentedAssignment.Target, nodePath + ".Target", functionName, candidates);
+                    VisitExpression(augmentedAssignment.Value, nodePath + ".Value", functionName, candidates);
                     break;
-                case ElementAssignmentRequirement assignment:
-                    VisitExpression(assignment.Target, nodePath + ".Target", functionName, candidates);
-                    VisitExpression(assignment.Value, nodePath + ".Value", functionName, candidates);
+                case ElementAssignmentRequirement elementAssignment:
+                    VisitExpression(elementAssignment.Target, nodePath + ".Target", functionName, candidates);
+                    VisitExpression(elementAssignment.Value, nodePath + ".Value", functionName, candidates);
                     break;
                 case WhileRequirement loop:
                     VisitExpression(loop.Condition, nodePath + ".Condition", functionName, candidates);
@@ -90,25 +90,25 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
                     VisitExpression(serialize.Value, nodePath + ".Value", functionName, candidates);
                     break;
                 case IterationRequirement iteration:
+                    VisitExpression(dictionaryIteration.Source, nodePath + ".Source", functionName, candidates);
+                    VisitRequirements(dictionaryIteration.Body, nodePath + ".Body", functionName, candidates);
+                    break;
+                case DictionaryIterationRequirement dictionaryIteration:
                     VisitExpression(iteration.Source, nodePath + ".Source", functionName, candidates);
                     VisitRequirements(iteration.Body, nodePath + ".Body", functionName, candidates);
                     break;
-                case DictionaryIterationRequirement iteration:
-                    VisitExpression(iteration.Source, nodePath + ".Source", functionName, candidates);
-                    VisitRequirements(iteration.Body, nodePath + ".Body", functionName, candidates);
-                    break;
-                case MapRequirement map:
-                    VisitExpression(map.Source, nodePath + ".Source", functionName, candidates);
-                    VisitExpression(map.Value, nodePath + ".Value", functionName, candidates);
+                case MapRequirement collectionMap:
+                    VisitExpression(collectionMap.Source, nodePath + ".Source", functionName, candidates);
+                    VisitExpression(collectionMap.Value, nodePath + ".Value", functionName, candidates);
                     break;
                 case AccumulationRequirement accumulation:
                     VisitExpression(accumulation.Source, nodePath + ".Source", functionName, candidates);
                     VisitExpression(accumulation.InitialValue, nodePath + ".InitialValue", functionName, candidates);
                     VisitExpression(accumulation.Update, nodePath + ".Update", functionName, candidates);
                     break;
-                case DictionaryMapRequirement map:
-                    VisitExpression(map.Source, nodePath + ".Source", functionName, candidates);
-                    VisitExpression(map.Value, nodePath + ".Value", functionName, candidates);
+                case DictionaryMapRequirement dictionaryMap:
+                    VisitExpression(dictionaryMap.Source, nodePath + ".Source", functionName, candidates);
+                    VisitExpression(dictionaryMap.Value, nodePath + ".Value", functionName, candidates);
                     break;
                 case ReturnRequirement result:
                     VisitExpression(result.Value, nodePath + ".Value", functionName, candidates);
