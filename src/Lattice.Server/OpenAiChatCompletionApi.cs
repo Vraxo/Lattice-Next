@@ -331,7 +331,8 @@ internal static class OpenAiChatCompletionApi
                 continue;
             }
 
-            if (request.Lattice is not null &&
+            if (messageIndex > latestUserIndex &&
+                request.Lattice is not null &&
                 !descriptor.VerificationCapabilities.IsDefaultOrEmpty)
             {
                 var observedAtUtc = DateTimeOffset.UtcNow;
@@ -370,26 +371,27 @@ internal static class OpenAiChatCompletionApi
                 cancellationToken);
         }
 
+        if (!verifierResults.IsDefaultOrEmpty)
+        {
+            if (session is not ILatticeAcceptanceCriterionVerificationSession verificationSession)
+            {
+                return OpenAiError.BadRequest(
+                    "The runtime session cannot accept verifier results.");
+            }
+
+            var addedResults = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
+                verifierResults,
+                cancellationToken);
+            if (!addedResults.IsSuccess)
+            {
+                return OpenAiError.BadRequest(
+                    addedResults.Error ?? "Verifier results could not be associated with the active criteria.");
+            }
+        }
+
         var acceptanceCriteriaEvaluation = request.Lattice is null
             ? null
             : (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
-        if (acceptanceCriteriaEvaluation is not null)
-        {
-            acceptanceCriteriaEvaluation = acceptanceCriteriaEvaluation with
-            {
-                VerificationResults = verifierResults
-                    .Select(item => new LatticeAcceptanceCriterionVerificationResult(
-                        item.CriterionId,
-                        item.VerifierId,
-                        item.ResultKind.ToString(),
-                        item.Outcome.ToString(),
-                        item.ToolId,
-                        item.ToolCallId,
-                        item.ObservedAt,
-                        item.FreshUntil))
-                    .ToImmutableArray()
-            };
-        }
 
         var content = completedToolContent ?? FormatResponse(lastTurn);
         var reasoning = completedToolReasoning ?? FormatExecutionTrace(lastTurn);
