@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Lattice.Core.Verification;
 
 namespace Lattice.Core.Tools;
 
@@ -9,4 +10,5 @@ public sealed record ToolDescriptor(
     ImmutableArray<ToolInputDescriptor> Inputs,
     ToolPermission RequiredPermissions = ToolPermission.None,
     ImmutableArray<ToolIntentDefinition> Intents = default,
-    ImmutableArray<ToolObservationBinding> ObservationBindings = default);
+    ImmutableArray<ToolObservationBinding> ObservationBindings = default,
+    ImmutableArray<VerifierCapability> VerificationCapabilities = default);
