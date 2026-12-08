@@ -86,19 +86,21 @@ internal static class OpenAiChatCompletionApi
         string? completedToolReasoning = null;
         string? completedToolContent = null;
         var verifierResults = ImmutableArray<AcceptanceCriterionVerificationResult>.Empty;
-        var verificationCriteria = request.Lattice?.Criteria
-            .Select(item =>
-            {
-                if (!AcceptanceCriterionKindParser.TryParse(item.Kind, out var kind))
+        var verificationCriteria = request.Lattice is null || request.Lattice.Criteria.IsDefaultOrEmpty
+            ? ImmutableArray<AcceptanceCriterion>.Empty
+            : request.Lattice.Criteria
+                .Select(item =>
                 {
-                    return null;
-                }
+                    if (!AcceptanceCriterionKindParser.TryParse(item.Kind, out var kind))
+                    {
+                        return null;
+                    }
 
-                return new AcceptanceCriterion(item.Id, item.Description, item.IsRequired, kind);
-            })
-            .Where(item => item is not null)
-            .Select(item => item!)
-            .ToImmutableArray() ?? ImmutableArray<AcceptanceCriterion>.Empty;
+                    return new AcceptanceCriterion(item.Id, item.Description, item.IsRequired, kind);
+                })
+                .Where(item => item is not null)
+                .Select(item => item!)
+                .ToImmutableArray();
 
         if (continuedToolCall is not null)
         {
@@ -339,14 +341,18 @@ internal static class OpenAiChatCompletionApi
                         verificationCriteria,
                         observedAtUtc,
                         DateTimeOffset.UtcNow,
-                        out var claims) &&
-                    !AcceptanceCriterionVerificationResultParser.TryCombine(
-                        verifierResults,
-                        claims,
-                        out verifierResults))
+                        out var claims))
                 {
-                    return OpenAiError.BadRequest(
-                        "Tool results contain duplicate or conflicting verifier claims.");
+                    if (!AcceptanceCriterionVerificationResultParser.TryCombine(
+                            verifierResults,
+                            claims,
+                            out var combined))
+                    {
+                        return OpenAiError.BadRequest(
+                            "Tool results contain duplicate or conflicting verifier claims.");
+                    }
+
+                    verifierResults = combined;
                 }
             }
 
