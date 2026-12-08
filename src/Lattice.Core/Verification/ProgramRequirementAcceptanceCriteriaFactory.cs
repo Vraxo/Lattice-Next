@@ -136,9 +136,6 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
                 case RaiseRequirement raise when raise.Condition is not null:
                     VisitExpression(raise.Condition, nodePath + ".Condition", functionName, candidates);
                     break;
-                case HandlerRequirement handler:
-                    VisitRequirements(handler.Body, nodePath + ".Body", functionName, candidates);
-                    break;
                 case TryRequirement attempt:
                     VisitRequirements(attempt.Body, nodePath + ".Body", functionName, candidates);
                     for (var handlerIndex = 0; handlerIndex < attempt.Handlers.Length; handlerIndex++)
