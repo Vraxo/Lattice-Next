@@ -264,7 +264,7 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
                 ? $"The program sorts its values in {direction} order by the declared key."
                 : $"The function '{functionName}' returns values sorted in {direction} order by the declared key.";
         candidates.Add(new AcceptanceCriterionCandidate(
-            new AcceptanceCriterion(CreateId("sort", sourcePath), description),
+            new AcceptanceCriterion(CreateId("sort", sourcePath), description, Kind: AcceptanceCriterionKind.Sorting),
             SourceRequirementPath: sourcePath,
             SourceRequirementType: sourceType));
     }
@@ -282,7 +282,7 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
                 ? "The program filters its source to items that satisfy the declared predicate."
                 : $"The function '{functionName}' returns only items that satisfy its declared predicate.";
         candidates.Add(new AcceptanceCriterionCandidate(
-            new AcceptanceCriterion(CreateId("filter", sourcePath), description),
+            new AcceptanceCriterion(CreateId("filter", sourcePath), description, Kind: AcceptanceCriterionKind.Filtering),
             SourceRequirementPath: sourcePath,
             SourceRequirementType: sourceType));
     }
