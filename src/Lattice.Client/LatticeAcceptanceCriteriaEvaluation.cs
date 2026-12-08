@@ -5,8 +5,11 @@ namespace Lattice.Client;
 /// <summary>The latest evidence-backed assessment of the configured acceptance criteria.</summary>
 public sealed record LatticeAcceptanceCriteriaEvaluation(
     string GoalStatus,
-    ImmutableArray<LatticeAcceptanceCriterionAssessment> Criteria,
-    ImmutableArray<LatticeAcceptanceCriterionVerificationResult> VerificationResults = default);
+    ImmutableArray<LatticeAcceptanceCriterionAssessment> Criteria)
+{
+    public ImmutableArray<LatticeAcceptanceCriterionVerificationResult> VerificationResults { get; init; }
+        = ImmutableArray<LatticeAcceptanceCriterionVerificationResult>.Empty;
+}
 
 public sealed record LatticeAcceptanceCriterionAssessment(
     string Id,
