@@ -1,4 +1,4 @@
-using Lattice.Core.Tools;
+using Lattice.Core.Intelligence;
 
 namespace Lattice.Server;
 
