@@ -64,9 +64,25 @@ Each assessment exposes the source node type and an exact path within the requir
 
 A successful ordinary generation request replaces the session's active generated criteria. When no supported behavioral criteria can be derived, the prior generated assessment is cleared rather than left attached to the new program. As with semantic game criteria, generic requirement-derived criteria start without evidence mappings or supporting evidence, so generation alone leaves them unverified.
 
+## Declared verifier coverage contracts
+
+A tool manifest may declare verificationCapabilities. Each declaration is scoped to the tool that owns that manifest and contains:
+- a manifest-local verifier ID;
+- a result category (syntax, dependency, process, test-suite, or application-behavior);
+- the criterion kinds that verifier is permitted to report against;
+- the exact JSON property containing the criterion ID;
+- the exact JSON property containing the outcome; and
+- a freshness duration from one second to seven days.
+
+Criterion kinds are explicit structured metadata, not inferred from descriptions. Current kinds include general behavior, sorting, filtering, game movement/collision/scoring/winning conditions, syntax, dependency, process, test-suite, and application behavior. A verifier claim is accepted only when its exact criterion ID exists in the active set and the criterion kind is listed by that tool's declaration.
+
+The result parser accepts only bounded JSON objects with unique property names and string values for the declared criterion ID/outcome fields. Outcomes are exactly satisfied, failed, partial, or inconclusive. A claim retains the emitting tool ID, originating tool-call ID, manifest-local verifier ID, result category, receipt timestamp, and freshness deadline. The server rejects unknown criteria, undeclared criterion kinds, unsupported outcomes, missing/mismatched tool-call provenance, invalid/future/expired timestamps, duplicate claim identities, and oversized output. Verifier IDs are unique only within a tool manifest; the emitting tool ID is therefore part of a claim's identity.
+
+In OpenAI-compatible responses, validated claims are exposed separately in acceptance_criteria.verificationResults. They are not yet mapped to acceptance evidence and do not change criterion or goal statuses. This is deliberate: declarations constrain what a tool may report, but do not by themselves prove that a particular result is sufficient to satisfy a criterion. Section 14 of .agents/todo.md defines the next step—deterministic association of verifier results with the criteria they actually cover.
+
 ## Remaining verification boundary
 
-The runtime does not yet infer which test or verifier proves each criterion. Callers must still supply exact mappings, and verifier results do not yet declare their own coverage. These are the next roadmap stages; see `.agents/todo.md`.
+The runtime still requires explicit caller mappings for the existing tool-observation evidence path. Declared verifier claims are now validated and surfaced, but are not consumed by the criteria evaluator. Deterministic association and the resulting evidence lifecycle are the next roadmap stage; see .agents/todo.md.
 
 ## Test-run evidence
 

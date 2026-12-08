@@ -159,10 +159,10 @@ public static class AcceptanceCriterionVerificationResultParser
             return false;
         }
 
-        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var keys = new HashSet<(string CriterionId, string ToolId, string VerifierId, VerificationResultKind ResultKind)>();
         foreach (var item in existing.Concat(incoming))
         {
-            var key = $"{item.CriterionId}\u001f{item.VerifierId}\u001f{item.ResultKind}";
+            var key = (item.CriterionId, item.ToolId, item.VerifierId, item.ResultKind);
             if (!keys.Add(key))
             {
                 return false;

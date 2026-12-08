@@ -186,6 +186,31 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
     }
 
     [Fact]
+    public void Allows_the_same_manifest_local_verifier_id_on_different_tools()
+    {
+        var first = new AcceptanceCriterionVerificationResult(
+            "tests-pass",
+            "test-suite-summary",
+            VerificationResultKind.TestSuite,
+            VerificationResultOutcome.Satisfied,
+            "first.test-suite.verifier",
+            "call-one",
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow.AddMinutes(5));
+        var second = first with
+        {
+            ToolId = "second.test-suite.verifier",
+            ToolCallId = "call-two"
+        };
+
+        Assert.True(AcceptanceCriterionVerificationResultParser.TryCombine(
+            [first],
+            [second],
+            out var combined));
+        Assert.Equal(2, combined.Length);
+    }
+
+    [Fact]
     public void Rejects_result_sets_that_exceed_the_conversation_limit()
     {
         var results = Enumerable.Range(0, 64)
