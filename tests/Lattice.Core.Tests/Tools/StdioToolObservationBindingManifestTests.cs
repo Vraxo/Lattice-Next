@@ -211,7 +211,7 @@ public sealed class StdioToolObservationBindingManifestTests
         string resultKind,
         string criterionKinds)
     {
-        var manifest = $"""
+        var manifest = $$"""
             {
               "protocolVersion": 1,
               "id": "test-suite.verifier",
