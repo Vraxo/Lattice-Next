@@ -285,7 +285,7 @@ public sealed class ObjectiveEvaluator
             return CreateAssessment(condition, ObjectiveConditionAssessmentStatus.NotApplicable, []);
         }
 
-        var resolution = ObjectiveTemporalConditionEvaluator.ResolveAttributeValue(
+        var resolution = ObjectiveAttributeValueResolver.ResolveAttributeValue(
             candidate,
             condition.TargetAttribute,
             attributes,
