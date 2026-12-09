@@ -365,23 +365,31 @@ a single pipeline or a single grammar.
 
 ### Verification actually performed (and its limits)
 
-**This environment has no .NET SDK and no NuGet path** (see the constraint section above), so
-`dotnet build` and `dotnet test` did **not** run here. Do not read the checks below as a substitute
-for CI.
+**This environment had no .NET SDK and no NuGet path** (see the constraint section above), so
+`dotnet build` and `dotnet test` did not run locally. That cost real correctness: three defects
+reached CI before they were caught.
 
-What did run, on every split:
+| Defect | Found by | Impact |
+|---|---|---|
+| Constants moved to `FunctionFactIds` still referenced bare by the readers; `IsA`/`InstanceOf` still bare in the evidence collector | CI compile (11 errors) | split 5 and 7 did not compile |
+| `ConceptKnowledgeExplanation` record and the `GetFactKey` helper fell between slice boundaries and vanished | CI compile (2 errors) | split 2 did not compile |
+| Helpers moved into new types stayed `private` while their callers moved elsewhere | CI compile (10 errors) | splits 2 and 3 did not compile |
 
-- `python scripts/check-host-neutrality.py` — repository CI gate, passing.
-- C# grammar parse of every `.cs` file in `src/`, `tests/`, `tools/` via `tree-sitter-c-sharp`:
-  730 of 731 parse clean. The single failure (`Lattice.Tooling.Stdio/StdioManifestArguments.cs`) is
-  pre-existing on the base commit and is a grammar-tool artifact in a file this branch never touched.
-- A type-resolution audit of every `src/` file, diffed against the base commit: no new unresolved
-  type references versus base. This caught one real defect of mine — `ObjectiveResponseFormatter`
-  and `ObjectiveResponseSections` had lost `using Lattice.Core.Reasoning;` — which was fixed and
-  folded back into the commit that introduced it.
-- Per-split structural assertions: moved bodies byte-compared against `HEAD`, regex/constant/error
-  message sets compared, dispatch order compared, brace balance, and no stale references to a moved
-  member through its old owner (0 found across 19 checked members).
+Each was fixed and re-pushed. The pre-CI checks I ran (C# grammar parse, a type-resolution audit,
+regex/constant/error-message set comparisons, dispatch-order assertions, a "no stale reference
+through the old owner" sweep) all passed while these defects were present — a grammar parse cannot
+see C# name resolution or accessibility. Treat that class of check as a typo detector only.
 
-The authoritative check remains CI: `dotnet build Lattice.slnx` and `dotnet test Lattice.slnx` on
-.NET 11, which runs on this PR.
+The authoritative verification is CI on PR #732: `dotnet build Lattice.slnx` and
+`dotnet test Lattice.slnx` on .NET 11, which passed before merge (`c1adb41`, plus the two fixes).
+
+### Merged state
+
+Merged to `main` as `ba62f5b` (PR #732), with auto-merge enabled and the `Build & test` check
+passing. All eleven commits are contained in `main`, including the accessibility fix `5d2baea`.
+
+### Follow-up worth doing
+
+The three defects above share one cause: a move-only split verified by text comparison instead of
+by the compiler. Any future decomposition in this repository should either run in an environment
+with the .NET SDK, or push each split as its own PR so CI gates it before the next split starts.
