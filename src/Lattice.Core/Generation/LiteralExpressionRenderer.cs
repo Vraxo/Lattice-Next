@@ -13,6 +13,7 @@ internal static class LiteralExpressionRenderer
         out string rendered,
         out int precedence)
     {
+        rendered = string.Empty;
         precedence = RenderPrecedence.Primary;
         if (expression is SemanticNameExpression name)
         {

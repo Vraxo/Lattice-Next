@@ -13,6 +13,7 @@ internal static class ContainerExpressionRenderer
         out string rendered,
         out int precedence)
     {
+        rendered = string.Empty;
         precedence = RenderPrecedence.Primary;
         if (expression is SemanticMemberAccessExpression member)
         {
