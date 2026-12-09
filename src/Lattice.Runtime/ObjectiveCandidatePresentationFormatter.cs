@@ -14,17 +14,17 @@ internal static class ObjectiveCandidatePresentationFormatter
             var totalCost = FindMoneyHighlight(candidate, "total-cost");
             if (transportCost is not null)
             {
-                details.Add($"{ObjectiveResponseFormatter.FormatMoney(transportCost)} return transport");
+                details.Add($"{ObjectiveDisplayText.FormatMoney(transportCost)} return transport");
             }
     
             if (entryCost is not null)
             {
-                details.Add(entryCost.Amount == 0m ? "free entry" : $"{ObjectiveResponseFormatter.FormatMoney(entryCost)} entry");
+                details.Add(entryCost.Amount == 0m ? "free entry" : $"{ObjectiveDisplayText.FormatMoney(entryCost)} entry");
             }
     
             if (totalCost is not null && transportCost is null && entryCost is null)
             {
-                details.Add($"total cost {ObjectiveResponseFormatter.FormatMoney(totalCost)}");
+                details.Add($"total cost {ObjectiveDisplayText.FormatMoney(totalCost)}");
             }
     
             var activity = candidate.Highlights

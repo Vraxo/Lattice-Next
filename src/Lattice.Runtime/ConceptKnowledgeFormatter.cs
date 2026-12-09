@@ -54,7 +54,7 @@ internal static class ConceptKnowledgeFormatter
         explanation = new ConceptKnowledgeExplanation(
             string.Join(" ", sentences),
             evidence
-                .DistinctBy(GetEvidenceKey)
+                .DistinctBy(ConceptKnowledgeEvidenceMapper.GetEvidenceKey)
                 .ToImmutableArray());
         return true;
     }
@@ -70,18 +70,18 @@ internal static class ConceptKnowledgeFormatter
     {
         if (depth > MaximumDepth ||
             evidence.Count >= MaximumFacts ||
-            !visited.Add(GetConceptKey(subject)))
+            !visited.Add(ConceptPhraseFormatter.GetConceptKey(subject)))
         {
             return;
         }
 
-        var subjectName = GetSubjectName(subject, facts);
+        var subjectName = ConceptPhraseFormatter.GetSubjectName(subject, facts);
         var unaryFacts = facts
             .Where(fact =>
                 fact.Polarity == EvidencePolarity.Positive &&
                 fact.Predicate.Arguments.Length == 1 &&
                 fact.Predicate.Arguments[0] == subject &&
-                !IsConceptIdentity(fact.Predicate, subject))
+                !ConceptPhraseFormatter.IsConceptIdentity(fact.Predicate, subject))
             .OrderBy(fact => fact.Predicate.Predicate.Value, StringComparer.Ordinal)
             .DistinctBy(GetFactKey)
             .ToArray();
@@ -107,9 +107,9 @@ internal static class ConceptKnowledgeFormatter
             .ToArray();
 
         var descriptions = unaryFacts
-            .Select(fact => DisplayIdentifier(fact.Predicate.Predicate.Value))
+            .Select(fact => ConceptPhraseFormatter.DisplayIdentifier(fact.Predicate.Predicate.Value))
             .ToArray();
-        var rootPrefix = Indefinite(subjectName);
+        var rootPrefix = ConceptPhraseFormatter.Indefinite(subjectName);
 
         if (descriptions.Length > 0 || existentialRules.Length > 0)
         {
@@ -118,7 +118,7 @@ internal static class ConceptKnowledgeFormatter
             if (descriptions.Length > 0)
             {
                 sentence.Append(" is ")
-                    .Append(string.Join(" and ", descriptions.Select(Indefinite)));
+                    .Append(string.Join(" and ", descriptions.Select(ConceptPhraseFormatter.Indefinite)));
             }
 
             foreach (var rule in existentialRules)
@@ -130,7 +130,7 @@ internal static class ConceptKnowledgeFormatter
                     continue;
                 }
 
-                var relation = DisplayIdentifier(existential.Relation.Predicate.Value);
+                var relation = ConceptPhraseFormatter.DisplayIdentifier(existential.Relation.Predicate.Value);
                 if (descriptions.Length > 0 &&
                     string.Equals(relation, "has", StringComparison.OrdinalIgnoreCase))
                 {
@@ -149,15 +149,15 @@ internal static class ConceptKnowledgeFormatter
                         .Append(' ');
                 }
 
-                sentence.Append(Indefinite(descriptor));
-                evidence.Add(MapRuleEvidence(rule));
+                sentence.Append(ConceptPhraseFormatter.Indefinite(descriptor));
+                evidence.Add(ConceptKnowledgeEvidenceMapper.MapRuleEvidence(rule));
             }
 
-            sentences.Add(Capitalize(sentence.Append('.').ToString()));
+            sentences.Add(ConceptPhraseFormatter.Capitalize(sentence.Append('.').ToString()));
 
             foreach (var fact in unaryFacts)
             {
-                evidence.Add(MapEvidence(fact));
+                evidence.Add(ConceptKnowledgeEvidenceMapper.MapEvidence(fact));
             }
         }
 
@@ -169,10 +169,10 @@ internal static class ConceptKnowledgeFormatter
                 break;
             }
 
-            var relationName = DisplayIdentifier(relation.Predicate.Predicate.Value);
-            var targetName = DisplayIdentifier(target.Identifier.Value);
-            sentences.Add($"{Capitalize(Indefinite(subjectName))} {relationName} {Indefinite(targetName)}.");
-            evidence.Add(MapEvidence(relation));
+            var relationName = ConceptPhraseFormatter.DisplayIdentifier(relation.Predicate.Predicate.Value);
+            var targetName = ConceptPhraseFormatter.DisplayIdentifier(target.Identifier.Value);
+            sentences.Add($"{ConceptPhraseFormatter.Capitalize(ConceptPhraseFormatter.Indefinite(subjectName))} {relationName} {ConceptPhraseFormatter.Indefinite(targetName)}.");
+            evidence.Add(ConceptKnowledgeEvidenceMapper.MapEvidence(relation));
             AppendConcept(
                 target,
                 facts,
@@ -215,12 +215,12 @@ internal static class ConceptKnowledgeFormatter
                 break;
             }
 
-            var conclusion = DisplayIdentifier(rule.Conclusion.Predicate.Value);
+            var conclusion = ConceptPhraseFormatter.DisplayIdentifier(rule.Conclusion.Predicate.Value);
             var polarity = rule.ConclusionPolarity == EvidencePolarity.Negative
                 ? " is not "
                 : " is ";
             sentences.Add($"Every {subjectName}{polarity}{conclusion}.");
-            evidence.Add(MapRuleEvidence(rule));
+            evidence.Add(ConceptKnowledgeEvidenceMapper.MapRuleEvidence(rule));
         }
     }
 
@@ -256,9 +256,9 @@ internal static class ConceptKnowledgeFormatter
                     continue;
                 }
 
-                var relation = DisplayIdentifier(existential.Relation.Predicate.Value);
-                sentences.Add($"Every {DisplayIdentifier(concept)} {relation} {Indefinite(relatedDescriptor)}.");
-                evidence.Add(MapRuleEvidence(rule));
+                var relation = ConceptPhraseFormatter.DisplayIdentifier(existential.Relation.Predicate.Value);
+                sentences.Add($"Every {ConceptPhraseFormatter.DisplayIdentifier(concept)} {relation} {ConceptPhraseFormatter.Indefinite(relatedDescriptor)}.");
+                evidence.Add(ConceptKnowledgeEvidenceMapper.MapRuleEvidence(rule));
                 AppendRelatedRules(
                     existential.Conditions[^1].Predicate.Value,
                     relatedDescriptor,
@@ -279,8 +279,8 @@ internal static class ConceptKnowledgeFormatter
                 ? " is not "
                 : " is ";
             sentences.Add(
-                $"Every {DisplayIdentifier(concept)}{polarity}{DisplayIdentifier(rule.Conclusion.Predicate.Value)}.");
-            evidence.Add(MapRuleEvidence(rule));
+                $"Every {ConceptPhraseFormatter.DisplayIdentifier(concept)}{polarity}{ConceptPhraseFormatter.DisplayIdentifier(rule.Conclusion.Predicate.Value)}.");
+            evidence.Add(ConceptKnowledgeEvidenceMapper.MapRuleEvidence(rule));
         }
     }
 
@@ -301,6 +301,9 @@ internal static class ConceptKnowledgeFormatter
             .OrderBy(rule => rule.SourceText, StringComparer.Ordinal)
             .ToArray();
 
+    private static string GetFactKey(ProofNode proof) =>
+        $"{proof.Predicate.Predicate.Value}:{string.Join("|", proof.Predicate.Arguments)}:{proof.Polarity}";
+
     private static string? DescribeConditions(
         ImmutableArray<PredicateApplication> conditions)
     {
@@ -310,136 +313,10 @@ internal static class ConceptKnowledgeFormatter
         }
 
         var labels = conditions
-            .Select(condition => DisplayIdentifier(condition.Predicate.Value))
+            .Select(condition => ConceptPhraseFormatter.DisplayIdentifier(condition.Predicate.Value))
             .ToArray();
         var head = labels[^1];
         var modifiers = labels.Take(labels.Length - 1);
         return string.Join(" ", modifiers.Append(head));
     }
-
-    private static string GetSubjectName(
-        SemanticTerm subject,
-        ImmutableArray<ProofNode> facts) =>
-        subject switch
-        {
-            IndividualTerm individual => DisplayIdentifier(individual.Identifier.Value),
-            AnonymousIndividualTerm => DescribeIndividual(subject, facts),
-            _ => "thing"
-        };
-
-    private static string DescribeIndividual(
-        SemanticTerm individual,
-        ImmutableArray<ProofNode> facts)
-    {
-        var descriptor = facts
-            .Where(fact =>
-                fact.Polarity == EvidencePolarity.Positive &&
-                fact.Predicate.Arguments.Length == 1 &&
-                fact.Predicate.Arguments[0] == individual)
-            .Select(fact => fact.Predicate.Predicate.Value)
-            .Order(StringComparer.Ordinal)
-            .FirstOrDefault();
-
-        return descriptor is null
-            ? "instance"
-            : DisplayIdentifier(descriptor);
-    }
-
-    private static string GetEvidenceKey(LatticeEvidence evidence) =>
-        $"{evidence.Kind}:{evidence.Polarity}:{string.Join(";", evidence.Sources.Select(source => $"{source.Kind}:{source.SourceId}:{source.SourceText}"))}";
-
-    private static string GetFactKey(ProofNode proof) =>
-        $"{proof.Predicate.Predicate.Value}:{string.Join("|", proof.Predicate.Arguments)}:{proof.Polarity}";
-
-    private static string GetConceptKey(SemanticTerm subject) =>
-        subject switch
-        {
-            IndividualTerm individual => individual.Identifier.Value,
-            AnonymousIndividualTerm anonymous => anonymous.Identity.Value,
-            _ => subject.ToString() ?? string.Empty
-        };
-
-    private static bool IsConceptIdentity(
-        PredicateApplication predicate,
-        SemanticTerm subject) =>
-        predicate.Arguments.Length == 1 &&
-        predicate.Arguments[0] == subject &&
-        subject is IndividualTerm individual &&
-        string.Equals(
-            predicate.Predicate.Value,
-            individual.Identifier.Value,
-            StringComparison.OrdinalIgnoreCase);
-
-    private static string Indefinite(string phrase)
-    {
-        var trimmed = phrase.Trim();
-        if (trimmed.Length == 0)
-        {
-            return trimmed;
-        }
-
-        var article = "aeiou".Contains(char.ToLowerInvariant(trimmed[0])) ? "an" : "a";
-        return $"{article} {trimmed}";
-    }
-
-    private static string Capitalize(string value) =>
-        value.Length == 0
-            ? value
-            : char.ToUpperInvariant(value[0]) + value[1..];
-
-    private static string DisplayIdentifier(string identifier) =>
-        identifier.Replace('-', ' ');
-
-    private static LatticeEvidence MapEvidence(ProofNode proof)
-    {
-        var premises = ImmutableArray.CreateBuilder<LatticeEvidence>();
-
-        if (proof.Premise is not null)
-        {
-            premises.Add(MapEvidence(proof.Premise));
-        }
-
-        if (!proof.AdditionalPremises.IsDefaultOrEmpty)
-        {
-            foreach (var premise in proof.AdditionalPremises)
-            {
-                premises.Add(MapEvidence(premise));
-            }
-        }
-
-        return new LatticeEvidence(
-            proof.Kind == ProofNodeKind.Asserted
-                ? LatticeEvidenceKind.Asserted
-                : LatticeEvidenceKind.Derived,
-            proof.Polarity == EvidencePolarity.Positive
-                ? LatticeEvidencePolarity.Positive
-                : LatticeEvidencePolarity.Negative,
-            MapSources(proof.Sources),
-            premises.ToImmutable());
-    }
-
-    private static LatticeEvidence MapRuleEvidence(UniversalRule rule) =>
-        new(
-            LatticeEvidenceKind.Asserted,
-            rule.ConclusionPolarity == EvidencePolarity.Positive
-                ? LatticeEvidencePolarity.Positive
-                : LatticeEvidencePolarity.Negative,
-            MapSources(rule.Sources),
-            ImmutableArray<LatticeEvidence>.Empty);
-
-    private static ImmutableArray<LatticeEvidenceSource> MapSources(
-        ImmutableArray<KnowledgeSource> sources) =>
-        sources
-            .Select(source => new LatticeEvidenceSource(
-                source.Kind switch
-                {
-                    KnowledgeSourceKind.UserAssertion => LatticeKnowledgeSourceKind.UserAssertion,
-                    KnowledgeSourceKind.ImportedClaim => LatticeKnowledgeSourceKind.ImportedClaim,
-                    KnowledgeSourceKind.ExternalObservation => LatticeKnowledgeSourceKind.ExternalObservation,
-                    _ => throw new ArgumentOutOfRangeException(nameof(source), source.Kind, "Unsupported knowledge source kind.")
-                },
-                source.SourceText,
-                source.SourceId,
-                source.ResolvedReferent?.Value))
-            .ToImmutableArray();
 }

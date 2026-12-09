@@ -40,7 +40,7 @@ internal static class NativeEnglishQuantifierParser
                     conclusionStart,
                     expectPluralHead,
                     out var description) ||
-                !TryParseClassPredicate(
+                !NativeEnglishClassPredicateParser.TryParseClassPredicate(
                     tokens,
                     conclusionStart,
                     tokens.Length,
@@ -63,64 +63,6 @@ internal static class NativeEnglishQuantifierParser
         return false;
     }
 
-    internal static bool TryParseExistenceQuestion(
-        string[] tokens,
-        string sourceText,
-        out SemanticUtterance? utterance)
-    {
-        utterance = null;
-
-        if (tokens.Length < 4 ||
-            !EnglishGrammarTokens.Is(tokens[0], "Is") ||
-            !EnglishGrammarTokens.Is(tokens[1], "there") ||
-            !TryCreateExistentialFormula(tokens, 2, tokens.Length, out var meaning))
-        {
-            return false;
-        }
-
-        utterance = new SemanticUtterance(UtteranceKind.Question, meaning!, sourceText);
-        return true;
-    }
-
-    internal static bool TryParseExistentialAssertion(
-        string[] tokens,
-        string sourceText,
-        out SemanticUtterance? utterance)
-    {
-        utterance = null;
-
-        if (tokens.Length < 4 ||
-            !EnglishGrammarTokens.Is(tokens[0], "There") ||
-            !EnglishGrammarTokens.Is(tokens[1], "is") ||
-            !TryCreateExistentialFormula(tokens, 2, tokens.Length, out var meaning))
-        {
-            return false;
-        }
-
-        utterance = new SemanticUtterance(UtteranceKind.Assertion, meaning!, sourceText);
-        return true;
-    }
-
-    private static bool TryCreateExistentialFormula(
-        string[] tokens,
-        int start,
-        int end,
-        out ExistentialQuantification? meaning)
-    {
-        meaning = null;
-
-        if (start >= end || !EnglishGrammarTokens.IsArticle(tokens[start]) ||
-            !EnglishDescriptionParser.TryParseDescription(tokens, start + 1, end, expectPluralHead: false, out var description))
-        {
-            return false;
-        }
-
-        var variable = new VariableTerm(EnglishGrammarTokens.CreateIdentifier("x"));
-        meaning = new ExistentialQuantification(
-            variable,
-            description!.ToExistentialConditions(variable));
-        return true;
-    }
 
     internal static bool TryParseQuantifiedRule(
         string[] tokens,
@@ -169,7 +111,7 @@ internal static class NativeEnglishQuantifierParser
             }
 
             if (IsCopulaForQuantifier(tokens[separator], quantifier, expectsPluralHead) &&
-                TryParseClassPredicate(tokens, classPredicateStart, tokens.Length, out var classPredicate))
+                NativeEnglishClassPredicateParser.TryParseClassPredicate(tokens, classPredicateStart, tokens.Length, out var classPredicate))
             {
                 var variable = new VariableTerm(EnglishGrammarTokens.CreateIdentifier("x"));
                 var subjectConditions = description!.ToUniversalConditions(variable);
@@ -341,35 +283,6 @@ internal static class NativeEnglishQuantifierParser
         EnglishGrammarTokens.Is(followingPredicate, "are") ||
         EnglishRelationLexicon.IsBaseRelationVerb(followingPredicate);
 
-    private static bool TryParseClassPredicate(
-        string[] tokens,
-        int start,
-        int end,
-        out string? predicate)
-    {
-        predicate = null;
-
-        if (end - start == 1 && EnglishGrammarTokens.IsLowerWord(tokens[start]) &&
-            !EnglishGrammarTokens.IsReservedIndividualTerm(tokens[start]))
-        {
-            predicate = EnglishMorphology.IsPlural(tokens[start])
-                ? EnglishMorphology.Singularize(tokens[start])
-                : tokens[start].ToLowerInvariant();
-            return true;
-        }
-
-        if (end - start == 2 &&
-            EnglishGrammarTokens.IsArticle(tokens[start]) &&
-            EnglishGrammarTokens.IsLowerWord(tokens[start + 1]) &&
-            !EnglishGrammarTokens.IsReservedIndividualTerm(tokens[start + 1]) &&
-            !EnglishMorphology.IsPlural(tokens[start + 1]))
-        {
-            predicate = tokens[start + 1].ToLowerInvariant();
-            return true;
-        }
-
-        return false;
-    }
 
     private static bool TryParseQuantifiedRelation(
         string[] tokens,
@@ -403,56 +316,5 @@ internal static class NativeEnglishQuantifierParser
         }
 
         return EnglishDescriptionParser.TryCreateObjectTerm(tokens, verbIndex + 1, end, out relationObject);
-    }
-
-    internal static bool TryParseClassMembershipAssertion(
-        string[] tokens,
-        string sourceText,
-        out SemanticUtterance? utterance)
-    {
-        utterance = null;
-
-        if (tokens.Length != 7 ||
-            !EnglishGrammarTokens.IsCapitalized(tokens[0]) ||
-            !EnglishGrammarTokens.Is(tokens[1], "belongs") ||
-            !EnglishGrammarTokens.Is(tokens[2], "to") ||
-            !EnglishGrammarTokens.Is(tokens[3], "the") ||
-            !EnglishGrammarTokens.Is(tokens[4], "class") ||
-            !EnglishGrammarTokens.Is(tokens[5], "of") ||
-            !EnglishMorphology.IsPluralHead(tokens[6]))
-        {
-            return false;
-        }
-
-        utterance = new SemanticUtterance(
-            UtteranceKind.Assertion,
-            EnglishSemanticFactory.Predicate(EnglishMorphology.Singularize(tokens[6]), new IndividualTerm(EnglishGrammarTokens.CreateIdentifier(tokens[0]))),
-            sourceText);
-        return true;
-    }
-
-    internal static bool TryParseClassMembershipQuestion(
-        string[] tokens,
-        string sourceText,
-        out SemanticUtterance? utterance)
-    {
-        utterance = null;
-
-        if (tokens.Length != 6 ||
-            !EnglishGrammarTokens.Is(tokens[0], "Does") ||
-            !EnglishGrammarTokens.IsCapitalized(tokens[1]) ||
-            !EnglishGrammarTokens.Is(tokens[2], "count") ||
-            !EnglishGrammarTokens.Is(tokens[3], "as") ||
-            !EnglishGrammarTokens.IsArticle(tokens[4]) ||
-            !EnglishGrammarTokens.IsLowerWord(tokens[5]))
-        {
-            return false;
-        }
-
-        utterance = new SemanticUtterance(
-            UtteranceKind.Question,
-            EnglishSemanticFactory.Predicate(tokens[5], new IndividualTerm(EnglishGrammarTokens.CreateIdentifier(tokens[1]))),
-            sourceText);
-        return true;
     }
 }
