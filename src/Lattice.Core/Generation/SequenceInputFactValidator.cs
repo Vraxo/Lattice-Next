@@ -41,29 +41,29 @@ public static class SequenceInputFactValidator
             var inputSyntax = languagePack?.InputSyntax;
             var valid = validation.Kind switch
             {
-                "identifierValue" => TryGetValue(
+                "identifierValue" => SequenceInputFactAccessor.TryGetValue(
                         factMap, validation.FactId, validation.ValueId, out var value) &&
                     GenerationInputSyntaxParser.IsIdentifier(value, inputSyntax),
-                "integerValue" => TryGetValue(
+                "integerValue" => SequenceInputFactAccessor.TryGetValue(
                         factMap, validation.FactId, validation.ValueId, out var integerValue) &&
                     int.TryParse(integerValue, NumberStyles.None, CultureInfo.InvariantCulture, out _),
                 "ascendingIntegerRange" => TryValidateAscendingIntegerRange(factMap, validation),
-                "semanticCollection" => TryGetSemanticCollection(
+                "semanticCollection" => SequenceInputFactAccessor.TryGetSemanticCollection(
                         factMap, validation.FactId, validation.ValueId, out var semanticCollection) &&
                     SemanticCollectionValidator.IsValid(semanticCollection),
-                "identifierCollection" => TryGetCollection(
+                "identifierCollection" => SequenceInputFactAccessor.TryGetCollection(
                         factMap, validation.FactId, validation.ValueId, out var identifiers) &&
                     identifiers.All(identifier =>
                         GenerationInputSyntaxParser.IsIdentifier(identifier, inputSyntax)),
-                "uniqueCollection" => TryGetCollection(
+                "uniqueCollection" => SequenceInputFactAccessor.TryGetCollection(
                         factMap, validation.FactId, validation.ValueId, out var uniqueValues) &&
                     uniqueValues.Distinct(StringComparer.OrdinalIgnoreCase).Count() == uniqueValues.Length,
-                "disjointCollections" => TryGetCollection(
+                "disjointCollections" => SequenceInputFactAccessor.TryGetCollection(
                         factMap, validation.FactId, validation.ValueId, out var first) &&
-                    TryGetCollection(factMap, validation.RelatedFactId, validation.RelatedValueId, out var second) &&
+                    SequenceInputFactAccessor.TryGetCollection(factMap, validation.RelatedFactId, validation.RelatedValueId, out var second) &&
                     !first.Intersect(second, StringComparer.OrdinalIgnoreCase).Any(),
                 "arithmeticCollectionReferences" => TryValidateArithmeticCollection(factMap, validation),
-                "arithmeticValue" => TryGetExpression(
+                "arithmeticValue" => SequenceInputFactAccessor.TryGetExpression(
                         factMap, validation.FactId, validation.ValueId, out var arithmeticValue) &&
                     SemanticExpressionAnalysis.IsArithmetic(arithmeticValue),
                 "arithmeticValueReferences" => TryValidateArithmeticValue(factMap, validation),
@@ -96,9 +96,9 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        if (!TryGetExpressionCollection(facts, validation.FactId, validation.ValueId, out var expressions) ||
-            !TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) ||
-            !TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var localNames) ||
+        if (!SequenceInputFactAccessor.TryGetExpressionCollection(facts, validation.FactId, validation.ValueId, out var expressions) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var localNames) ||
             expressions.Length == 0 ||
             expressions.Length != localNames.Length)
         {
@@ -124,9 +124,9 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        if (!TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) ||
-            !TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) ||
-            !TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var localNames) ||
+        if (!SequenceInputFactAccessor.TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var localNames) ||
             !SemanticExpressionAnalysis.IsArithmetic(expression))
         {
             return false;
@@ -143,9 +143,9 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        return TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) &&
+        return SequenceInputFactAccessor.TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) &&
             IsComparison(expression) &&
-            TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
+            SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
             SemanticExpressionAnalysis.ReferencesOnlyAvailableNames(
                 expression, parameters.ToHashSet(StringComparer.OrdinalIgnoreCase));
     }
@@ -154,8 +154,8 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        return TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) &&
-            TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
+        return SequenceInputFactAccessor.TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) &&
+            SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
             SemanticExpressionAnalysis.IsArithmetic(expression) &&
             SemanticExpressionAnalysis.ReferencesOnlyAvailableNames(
                 expression, parameters.ToHashSet(StringComparer.OrdinalIgnoreCase));
@@ -165,8 +165,8 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        return TryGetExpressionCollection(facts, validation.FactId, validation.ValueId, out var expressions) &&
-            TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
+        return SequenceInputFactAccessor.TryGetExpressionCollection(facts, validation.FactId, validation.ValueId, out var expressions) &&
+            SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
             expressions.Length > 0 &&
             expressions.All(expression =>
                 SemanticExpressionAnalysis.IsBoolean(expression) &&
@@ -178,8 +178,8 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        return TryGetExpressionCollection(facts, validation.FactId, validation.ValueId, out var expressions) &&
-            TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
+        return SequenceInputFactAccessor.TryGetExpressionCollection(facts, validation.FactId, validation.ValueId, out var expressions) &&
+            SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
             expressions.Length > 0 &&
             expressions.All(expression =>
                 SemanticExpressionAnalysis.IsValue(expression) &&
@@ -193,9 +193,9 @@ public static class SequenceInputFactValidator
         GenerationInputSyntax? inputSyntax)
     {
         if (inputSyntax?.FunctionCallFormat is not { } functionCallFormat ||
-            !TryGetExpressionCollection(facts, validation.FactId, validation.ValueId, out var expressions) ||
-            !TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameterLists) ||
-            !TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var functionNames) ||
+            !SequenceInputFactAccessor.TryGetExpressionCollection(facts, validation.FactId, validation.ValueId, out var expressions) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameterLists) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var functionNames) ||
             expressions.Length == 0 ||
             expressions.Length != parameterLists.Length ||
             expressions.Length != functionNames.Length)
@@ -244,10 +244,10 @@ public static class SequenceInputFactValidator
         SequenceInputFactValidation validation,
         GenerationInputSyntax? inputSyntax)
     {
-        if (!TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) ||
+        if (!SequenceInputFactAccessor.TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) ||
             expression is not SemanticFunctionCallExpression call ||
-            !TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var functionNames) ||
-            !TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var parameterLists) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var functionNames) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var parameterLists) ||
             inputSyntax?.FunctionCallFormat is not { } functionCallFormat)
         {
             return false;
@@ -266,8 +266,8 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        return TryGetCollectionLength(facts, validation.FactId, validation.ValueId, out var firstLength) &&
-            TryGetCollectionLength(facts, validation.RelatedFactId, validation.RelatedValueId, out var secondLength) &&
+        return SequenceInputFactAccessor.TryGetCollectionLength(facts, validation.FactId, validation.ValueId, out var firstLength) &&
+            SequenceInputFactAccessor.TryGetCollectionLength(facts, validation.RelatedFactId, validation.RelatedValueId, out var secondLength) &&
             firstLength > 0 && firstLength == secondLength;
     }
 
@@ -275,8 +275,8 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        return TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) &&
-            TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
+        return SequenceInputFactAccessor.TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) &&
+            SequenceInputFactAccessor.TryGetCollection(facts, validation.RelatedFactId, validation.RelatedValueId, out var parameters) &&
             SemanticExpressionAnalysis.IsValue(expression) &&
             SemanticExpressionAnalysis.ReferencesOnlyAvailableNames(
                 expression, parameters.ToHashSet(StringComparer.OrdinalIgnoreCase));
@@ -287,10 +287,10 @@ public static class SequenceInputFactValidator
         SequenceInputFactValidation validation,
         bool allowStringArguments = false)
     {
-        if (!TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) ||
+        if (!SequenceInputFactAccessor.TryGetExpression(facts, validation.FactId, validation.ValueId, out var expression) ||
             expression is not SemanticFunctionCallExpression call ||
-            !TryGetValue(facts, validation.RelatedFactId, validation.RelatedValueId, out var functionName) ||
-            !TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var parameters))
+            !SequenceInputFactAccessor.TryGetValue(facts, validation.RelatedFactId, validation.RelatedValueId, out var functionName) ||
+            !SequenceInputFactAccessor.TryGetCollection(facts, validation.AdditionalFactId, validation.AdditionalValueId, out var parameters))
         {
             return false;
         }
@@ -306,8 +306,8 @@ public static class SequenceInputFactValidator
         IReadOnlyDictionary<string, SequenceSemanticFact> facts,
         SequenceInputFactValidation validation)
     {
-        return TryGetValue(facts, validation.FactId, validation.ValueId, out var startText) &&
-            TryGetValue(facts, validation.RelatedFactId, validation.RelatedValueId, out var endText) &&
+        return SequenceInputFactAccessor.TryGetValue(facts, validation.FactId, validation.ValueId, out var startText) &&
+            SequenceInputFactAccessor.TryGetValue(facts, validation.RelatedFactId, validation.RelatedValueId, out var endText) &&
             int.TryParse(startText, NumberStyles.None, CultureInfo.InvariantCulture, out var start) &&
             int.TryParse(endText, NumberStyles.None, CultureInfo.InvariantCulture, out var end) &&
             end > start;
@@ -334,99 +334,4 @@ public static class SequenceInputFactValidator
             SemanticExpressionOperator.LessThanOrEqual or
             SemanticExpressionOperator.GreaterThan or
             SemanticExpressionOperator.GreaterThanOrEqual;
-
-    private static bool TryGetValue(
-        IReadOnlyDictionary<string, SequenceSemanticFact> facts,
-        string? factId,
-        string? valueId,
-        out string value)
-    {
-        value = string.Empty;
-        return factId is not null &&
-            valueId is not null &&
-            facts.TryGetValue(factId, out var fact) &&
-            fact.Values.TryGetValue(valueId, out value!);
-    }
-
-    private static bool TryGetExpression(
-        IReadOnlyDictionary<string, SequenceSemanticFact> facts,
-        string? factId,
-        string? valueId,
-        out SemanticExpression expression)
-    {
-        expression = null!;
-        return factId is not null &&
-            valueId is not null &&
-            facts.TryGetValue(factId, out var fact) &&
-            fact.Expressions.TryGetValue(valueId, out expression!) &&
-            SemanticExpressionAnalysis.IsValid(expression);
-    }
-
-    private static bool TryGetCollection(
-        IReadOnlyDictionary<string, SequenceSemanticFact> facts,
-        string? factId,
-        string? valueId,
-        out ImmutableArray<string> values)
-    {
-        values = ImmutableArray<string>.Empty;
-        return factId is not null &&
-            valueId is not null &&
-            facts.TryGetValue(factId, out var fact) &&
-            fact.Collections.TryGetValue(valueId, out values) &&
-            !values.IsDefaultOrEmpty;
-    }
-
-    private static bool TryGetExpressionCollection(
-        IReadOnlyDictionary<string, SequenceSemanticFact> facts,
-        string? factId,
-        string? valueId,
-        out ImmutableArray<SemanticExpression> expressions)
-    {
-        expressions = ImmutableArray<SemanticExpression>.Empty;
-        return factId is not null &&
-            valueId is not null &&
-            facts.TryGetValue(factId, out var fact) &&
-            fact.ExpressionCollections.TryGetValue(valueId, out expressions) &&
-            !expressions.IsDefaultOrEmpty &&
-            expressions.All(expression => SemanticExpressionAnalysis.IsValid(expression));
-    }
-
-    private static bool TryGetCollectionLength(
-        IReadOnlyDictionary<string, SequenceSemanticFact> facts,
-        string? factId,
-        string? valueId,
-        out int length)
-    {
-        length = 0;
-        if (factId is null || valueId is null || !facts.TryGetValue(factId, out var fact))
-        {
-            return false;
-        }
-
-        if (fact.Collections.TryGetValue(valueId, out var values))
-        {
-            length = values.Length;
-            return !values.IsDefault;
-        }
-
-        if (fact.ExpressionCollections.TryGetValue(valueId, out var expressions))
-        {
-            length = expressions.Length;
-            return !expressions.IsDefault;
-        }
-
-        return false;
-    }
-
-    private static bool TryGetSemanticCollection(
-        IReadOnlyDictionary<string, SequenceSemanticFact> facts,
-        string factId,
-        string valueId,
-        out SemanticCollection collection)
-    {
-        collection = null!;
-        return facts.TryGetValue(factId, out var fact) &&
-            fact.SemanticCollections is not null &&
-            fact.SemanticCollections.TryGetValue(valueId, out collection!);
-    }
 }
