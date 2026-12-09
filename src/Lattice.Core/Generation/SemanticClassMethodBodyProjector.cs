@@ -20,6 +20,7 @@ internal static class SemanticClassMethodBodyProjector
     private const string ClassMethodGuardFactId = "program.requirement.class.method.guard";
     private const string ClassMethodUpdateFactId = "program.requirement.class.method.update";
     private const string ClassMethodResultFactId = "program.requirement.class.method.result";
+    private const string ClassFieldNameValueId = "field";
     private const string GuardLeftValueId = "left";
     private const string GuardRightValueId = "right";
     private const string GuardOperatorValueId = "operator";

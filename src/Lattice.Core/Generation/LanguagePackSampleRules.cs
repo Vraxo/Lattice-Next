@@ -107,7 +107,7 @@ internal static class LanguagePackSampleRules
                   decimal.TryParse(value, System.Globalization.NumberStyles.Number,
                       System.Globalization.CultureInfo.InvariantCulture, out _)) &&
               data.Ordinals.Length == data.NumberVariableValues.Length &&
-              data.Ordinals.All(IsIdentifier)) &&
+              data.Ordinals.All(LanguagePackIdentifierRules.IsIdentifier)) &&
         (string.IsNullOrEmpty(data.EmptyMappingNote) || data.EmptyMappingNote.Length <= 128) &&
         (data.SampleCall is null || IsValidSampleCall(data.SampleCall)) &&
         (string.IsNullOrEmpty(data.IntegerValue) ||
