@@ -20,7 +20,7 @@ internal static class BooleanExpressionNormalizer
         }
 
         var value = source.Trim();
-        if (SemanticExpressionParser.TryParseBooleanSyntax(value, syntax, out expression))
+        if (SemanticExpressionParser.TryParseBoolean(value, syntax, out expression))
         {
             return true;
         }
@@ -32,7 +32,7 @@ internal static class BooleanExpressionNormalizer
 
         var comparison = ComparisonPattern.Match(value);
         if (comparison.Success &&
-            SemanticExpressionParser.TryParseComparisonOperator(
+            ComparisonOperatorSyntaxReader.TryRead(
                 comparison.Groups["operator"].Value, syntax, out var comparisonOperator) &&
             SemanticExpressionParser.TryParseValue(comparison.Groups["left"].Value.Trim(), syntax, out var leftOperand) &&
             SemanticExpressionParser.TryParseValue(comparison.Groups["right"].Value.Trim(), syntax, out var rightOperand))
@@ -74,7 +74,7 @@ internal static class BooleanExpressionNormalizer
             return true;
         }
 
-        return SemanticExpressionParser.TryParseBooleanSyntax(value, syntax, out expression);
+        return SemanticExpressionParser.TryParseBoolean(value, syntax, out expression);
     }
 
     private static int FindTopLevelBooleanOperator(
@@ -82,13 +82,13 @@ internal static class BooleanExpressionNormalizer
         string operation,
         GenerationInputSyntax syntax)
     {
-        var delimiters = GenerationInputSyntaxParser.GetDelimiters(syntax).ToArray();
+        var delimiters = InputSyntaxCallReader.GetDelimiters(syntax).ToArray();
         var expectedClosings = new Stack<string>();
         var index = 0;
 
         while (index < expression.Length)
         {
-            if (GenerationInputSyntaxParser.TryReadStringLiteral(
+            if (InputSyntaxLexicalReader.TryReadStringLiteral(
                     expression, index, syntax, out _, out var stringEnd))
             {
                 index = stringEnd;
@@ -164,7 +164,7 @@ internal static class BooleanExpressionNormalizer
             return false;
         }
 
-        var allDelimiters = GenerationInputSyntaxParser.GetDelimiters(syntax);
+        var allDelimiters = InputSyntaxCallReader.GetDelimiters(syntax);
         var delimiters = allDelimiters
             .Where(delimiter => StartsWith(expression, 0, delimiter.OpeningDelimiter));
 
@@ -179,7 +179,7 @@ internal static class BooleanExpressionNormalizer
             var index = 0;
             while (index < expression.Length)
             {
-                if (GenerationInputSyntaxParser.TryReadStringLiteral(
+                if (InputSyntaxLexicalReader.TryReadStringLiteral(
                         expression, index, syntax, out _, out var stringEnd))
                 {
                     index = stringEnd;

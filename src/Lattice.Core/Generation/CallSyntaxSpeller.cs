@@ -3,8 +3,6 @@ namespace Lattice.Core.Generation;
 /// <summary>Spells the two call shapes: a plain function call and a call on a member-access target.</summary>
 internal static class CallSyntaxSpeller
 {
-    internal delegate bool ExpressionRenderer(SemanticExpression expression, out string rendered);
-
     /// <summary>Spells a call on an already rendered target, as <c>target.method(args)</c>.</summary>
     internal static bool TrySpellMethodCall(
         GenerationInputSyntax syntax,

@@ -19,6 +19,6 @@ internal static class RenderedGrouping
         }
 
         grouped = delimiter.OpeningDelimiter + expression + delimiter.ClosingDelimiter;
-        return grouped.Length <= 16_384;
+        return grouped.Length <= RenderLimit.MaximumRenderedLength;
     }
 }

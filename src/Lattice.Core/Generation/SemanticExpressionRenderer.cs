@@ -22,7 +22,7 @@ internal static class SemanticExpressionRenderer
             return false;
         }
 
-        return RenderedLengthGuard.WithinLimit(rendered);
+        return RenderedLengthGuard.IsRenderable(rendered);
     }
 
     public static bool TryRenderOperator(

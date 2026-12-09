@@ -7,11 +7,11 @@ namespace Lattice.Core.Generation;
 internal static class CallExpressionRenderer
 {
     internal static bool TryRender(
-    SemanticExpression expression,
-    GenerationLanguagePack languagePack,
-    GenerationInputSyntax syntax,
-    out string rendered,
-    out int precedence)
+        SemanticExpression expression,
+        GenerationLanguagePack languagePack,
+        GenerationInputSyntax syntax,
+        out string rendered,
+        out int precedence)
     {
         precedence = RenderPrecedence.Primary;
         if (expression is SemanticFunctionCallExpression call)
@@ -24,7 +24,7 @@ internal static class CallExpressionRenderer
         else if (expression is SemanticPlaceholderMappingExpression placeholder)
         {
             if (languagePack.PlaceholderMappingFormat is not { } placeholderFormat ||
-            !placeholderFormat.Contains("{0}", StringComparison.Ordinal))
+                !placeholderFormat.Contains("{0}", StringComparison.Ordinal))
             {
                 return false;
             }
@@ -34,11 +34,11 @@ internal static class CallExpressionRenderer
         else if (expression is SemanticApiExpression api)
         {
             var apiFormat = languagePack.ApiExpressionFormats.IsDefaultOrEmpty
-            ? null
-            : languagePack.ApiExpressionFormats.FirstOrDefault(format =>
-            string.Equals(format.Contract, api.Contract, StringComparison.Ordinal));
+                ? null
+                : languagePack.ApiExpressionFormats.FirstOrDefault(format =>
+                    string.Equals(format.Contract, api.Contract, StringComparison.Ordinal));
             if (apiFormat is null || string.IsNullOrEmpty(apiFormat.Format) ||
-            apiFormat.ArgumentCount != api.Arguments.Length)
+                apiFormat.ArgumentCount != api.Arguments.Length)
             {
                 return false;
             }
@@ -46,8 +46,13 @@ internal static class CallExpressionRenderer
             var apiArguments = new object[api.Arguments.Length];
             for (var index = 0; index < api.Arguments.Length; index++)
             {
-                if (!RenderChild(api.Arguments[index], languagePack, syntax,
-                parentPrecedence: 0, isRightOperand: false, out var argument))
+                if (!RenderChild(
+                    api.Arguments[index],
+                    languagePack,
+                    syntax,
+                    parentPrecedence: 0,
+                    isRightOperand: false,
+                    out var argument))
                 {
                     return false;
                 }
@@ -74,10 +79,11 @@ internal static class CallExpressionRenderer
         else if (expression is SemanticArgumentsExpression arguments)
         {
             if (!LiteralItemJoiner.TryJoin(
-            arguments.Values,
-            ", ",
-            RenderChild,
-            out var renderedArguments))
+                arguments.Values,
+                ", ",
+                (SemanticExpression item, out string itemRendered) =>
+                    RenderChild(item, languagePack, syntax, parentPrecedence: 0, isRightOperand: false, out itemRendered),
+                out var renderedArguments))
             {
                 return false;
             }
@@ -94,20 +100,25 @@ internal static class CallExpressionRenderer
         else if (expression is SemanticConversionExpression conversion)
         {
             if (!RenderChild(
-            conversion.Value,
-            languagePack,
-            syntax,
-            parentPrecedence: 0,
-            isRightOperand: false,
-            out var converted) ||
-            !ConversionFormatRenderer.TryFormatConversion(conversion.Target, converted, languagePack, out rendered))
+                conversion.Value,
+                languagePack,
+                syntax,
+                parentPrecedence: 0,
+                isRightOperand: false,
+                out var converted) ||
+                !ConversionFormatRenderer.TryFormatConversion(conversion.Target, converted, languagePack, out rendered))
             {
                 return false;
             }
         }
         else if (expression is SemanticTextTemplateExpression template)
         {
-            if (!InterpolatedTextRenderer.TryRenderTemplate(template, languagePack, RenderChild, out rendered))
+            if (!InterpolatedTextRenderer.TryRenderTemplate(
+                template,
+                languagePack,
+                (SemanticExpression part, out string partRendered) =>
+                    RenderChild(part, languagePack, syntax, parentPrecedence: 0, isRightOperand: false, out partRendered),
+                out rendered))
             {
                 return false;
             }
@@ -121,21 +132,28 @@ internal static class CallExpressionRenderer
 
         return RenderedLengthGuard.WithinLimit(rendered);
     }
+
     /// <summary>Renders one child expression with the caller's pack and syntax, at the requested precedence.</summary>
     private static bool RenderChild(
-    SemanticExpression expression,
-    GenerationLanguagePack languagePack,
-    GenerationInputSyntax syntax,
-    int parentPrecedence,
-    bool isRightOperand,
-    out string rendered) =>
-    SemanticExpressionRenderer.TryRenderChild(expression, languagePack, syntax, parentPrecedence, isRightOperand, out rendered);
+        SemanticExpression expression,
+        GenerationLanguagePack languagePack,
+        GenerationInputSyntax syntax,
+        int parentPrecedence,
+        bool isRightOperand,
+        out string rendered) =>
+        SemanticExpressionRenderer.TryRenderChild(
+            expression,
+            languagePack,
+            syntax,
+            parentPrecedence,
+            isRightOperand,
+            out rendered);
 
     private static bool RenderCallSyntax(
-    SemanticFunctionCallExpression call,
-    GenerationLanguagePack languagePack,
-    GenerationInputSyntax syntax,
-    out string rendered)
+        SemanticFunctionCallExpression call,
+        GenerationLanguagePack languagePack,
+        GenerationInputSyntax syntax,
+        out string rendered)
     {
         rendered = string.Empty;
         if (!InputSyntaxLexicalReader.IsIdentifier(call.Name, syntax))
@@ -143,7 +161,12 @@ internal static class CallExpressionRenderer
             return false;
         }
 
-        if (!CallArgumentJoiner.TryJoin(call.Arguments, syntax, RenderChild, out var arguments))
+        if (!CallArgumentJoiner.TryJoin(
+            call.Arguments,
+            syntax,
+            (SemanticExpression argument, out string renderedArgument) =>
+                RenderChild(argument, languagePack, syntax, parentPrecedence: 0, isRightOperand: false, out renderedArgument),
+            out var arguments))
         {
             return false;
         }
@@ -152,22 +175,27 @@ internal static class CallExpressionRenderer
     }
 
     private static bool RenderMethodCallSyntax(
-    SemanticMethodCallExpression call,
-    GenerationLanguagePack languagePack,
-    GenerationInputSyntax syntax,
-    out string rendered)
+        SemanticMethodCallExpression call,
+        GenerationLanguagePack languagePack,
+        GenerationInputSyntax syntax,
+        out string rendered)
     {
         rendered = string.Empty;
         if (!InputSyntaxLexicalReader.IsIdentifier(call.Method, syntax) ||
-        syntax.MemberAccessFormat is not { } memberAccessFormat ||
-        !RenderChild(
-        call.Target,
-        languagePack,
-        syntax,
-        RenderPrecedence.Primary,
-        isRightOperand: false,
-        out var target) ||
-        !CallArgumentJoiner.TryJoin(call.Arguments, syntax, RenderChild, out var arguments))
+            syntax.MemberAccessFormat is not { } memberAccessFormat ||
+            !RenderChild(
+                call.Target,
+                languagePack,
+                syntax,
+                RenderPrecedence.Primary,
+                isRightOperand: false,
+                out var target) ||
+            !CallArgumentJoiner.TryJoin(
+                call.Arguments,
+                syntax,
+                (SemanticExpression argument, out string renderedArgument) =>
+                    RenderChild(argument, languagePack, syntax, parentPrecedence: 0, isRightOperand: false, out renderedArgument),
+                out var arguments))
         {
             return false;
         }
@@ -176,19 +204,19 @@ internal static class CallExpressionRenderer
     }
 
     private static bool RenderTotalSyntax(
-    SemanticTotalExpression total,
-    GenerationLanguagePack languagePack,
-    GenerationInputSyntax syntax,
-    out string rendered)
+        SemanticTotalExpression total,
+        GenerationLanguagePack languagePack,
+        GenerationInputSyntax syntax,
+        out string rendered)
     {
         rendered = string.Empty;
         if (!RenderChild(
-        total.Source,
-        languagePack,
-        syntax,
-        parentPrecedence: 0,
-        isRightOperand: false,
-        out var renderedSource))
+            total.Source,
+            languagePack,
+            syntax,
+            parentPrecedence: 0,
+            isRightOperand: false,
+            out var renderedSource))
         {
             return false;
         }

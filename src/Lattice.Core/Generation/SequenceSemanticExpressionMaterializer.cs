@@ -135,7 +135,7 @@ internal sealed class SequenceSemanticExpressionMaterializer
                 if (capture.Kind == "comparisonOperator")
                 {
                     if (languagePack?.InputSyntax is not { } syntax ||
-                        !SemanticExpressionParser.TryParseComparisonOperator(
+                        !ComparisonOperatorSyntaxReader.TryRead(
                             rawValue, syntax, out var parsedOperator))
                     {
                         if (!capture.IsOptional)
