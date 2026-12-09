@@ -49,7 +49,7 @@ internal static class CallRequirementValidator
         contract.Length <= 128 &&
         contract.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
-    private static bool IsValidCall(CallRequirement call, RequirementContext context)
+    internal static bool IsValidCall(CallRequirement call, RequirementContext context)
     {
         if (!ProgramNameRules.IsValidName(call.FunctionName) ||
             (call.Receiver is not null && !ProgramNameRules.IsValidName(call.Receiver)) ||

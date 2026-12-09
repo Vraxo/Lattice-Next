@@ -21,7 +21,7 @@ internal static class InputSyntaxCallReader
         }
 
         var index = SourceCursor.SkipWhitespace(source, 0);
-        if (!TryReadIdentifier(source, index, syntax, out functionName, out index))
+        if (!InputSyntaxLexicalReader.TryReadIdentifier(source, index, syntax, out functionName, out index))
         {
             return false;
         }

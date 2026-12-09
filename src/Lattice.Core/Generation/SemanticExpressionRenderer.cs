@@ -16,7 +16,7 @@ internal static class SemanticExpressionRenderer
         rendered = string.Empty;
         if (languagePack?.InputSyntax is not { } syntax ||
             !SemanticExpressionAnalysis.IsValid(expression) ||
-            !TryRenderCore(expression, languagePack, syntax, out rendered))
+            !TryRenderCore(expression, languagePack, syntax, out rendered, out _))
         {
             rendered = string.Empty;
             return false;
@@ -51,12 +51,12 @@ internal static class SemanticExpressionRenderer
         out string rendered)
     {
         rendered = string.Empty;
-        if (!TryRenderCore(expression, languagePack, syntax, out rendered))
+        if (!TryRenderCore(expression, languagePack, syntax, out rendered, out var precedence))
         {
             return false;
         }
 
-        if (NeedsGrouping(expression, parentPrecedence, isRightOperand))
+        if (NeedsGrouping(expression, precedence, parentPrecedence, isRightOperand))
         {
             if (!RenderedGrouping.TryGroup(rendered, syntax, out var grouped))
             {
@@ -69,36 +69,47 @@ internal static class SemanticExpressionRenderer
         return RenderedLengthGuard.WithinLimit(rendered);
     }
 
-    /// <summary>Spells one expression without grouping, choosing the module that owns its shape.</summary>
+    /// <summary>
+    /// Spells one expression without grouping, choosing the module that owns its shape. The module also reports the
+    /// binding strength it spelled at, which is what decides whether the caller has to group the result.
+    /// </summary>
     private static bool TryRenderCore(
         SemanticExpression expression,
         GenerationLanguagePack languagePack,
         GenerationInputSyntax syntax,
-        out string rendered)
+        out string rendered,
+        out int precedence)
     {
-        if (OperatorExpressionRenderer.TryRender(expression, languagePack, syntax, out rendered))
+        rendered = string.Empty;
+        precedence = RenderPrecedence.Primary;
+
+        if (OperatorExpressionRenderer.TryRender(expression, languagePack, syntax, out rendered, out precedence))
         {
             return true;
         }
 
-        if (ContainerExpressionRenderer.TryRender(expression, languagePack, syntax, out rendered))
+        if (ContainerExpressionRenderer.TryRender(expression, languagePack, syntax, out rendered, out precedence))
         {
             return true;
         }
 
-        if (CallExpressionRenderer.TryRender(expression, languagePack, syntax, out rendered))
+        if (CallExpressionRenderer.TryRender(expression, languagePack, syntax, out rendered, out precedence))
         {
             return true;
         }
 
-        return LiteralExpressionRenderer.TryRender(expression, languagePack, syntax, out rendered);
+        return LiteralExpressionRenderer.TryRender(expression, languagePack, syntax, out rendered, out precedence);
     }
 
+    /// <summary>
+    /// True when the spelled expression binds looser than its parent, or binds exactly as tightly on the right
+    /// of a binary operator and so has to be parenthesised to keep the tree the request described.
+    /// </summary>
     private static bool NeedsGrouping(
         SemanticExpression expression,
+        int precedence,
         int parentPrecedence,
         bool isRightOperand) =>
-        parentPrecedence > 0 &&
-        (parentPrecedence > RenderPrecedence.Primary ||
-         (parentPrecedence == RenderPrecedence.Primary && isRightOperand && expression is SemanticBinaryExpression));
+        precedence < parentPrecedence ||
+        (precedence == parentPrecedence && isRightOperand && expression is SemanticBinaryExpression);
 }

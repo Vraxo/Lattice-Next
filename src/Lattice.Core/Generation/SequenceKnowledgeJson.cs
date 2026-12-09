@@ -36,7 +36,7 @@ internal static class SequenceKnowledgeJson
             foreach (var token in item.EnumerateArray())
             {
                 if (token.ValueKind != JsonValueKind.String ||
-                    !IsValidIdentifier(token.GetString() ?? string.Empty))
+                    !SequenceKnowledgeVocabulary.IsValidIdentifier(token.GetString() ?? string.Empty))
                 {
                     return false;
                 }
@@ -196,15 +196,15 @@ internal static class SequenceKnowledgeJson
 
             if (name == "collectionDelimiters")
             {
-                if (value.Length > MaximumDelimiterLength ||
+                if (value.Length > SequenceKnowledgeVocabulary.MaximumDelimiterLength ||
                     value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length == 0 ||
                     value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(token =>
-                        !IsValidIdentifier(token) && !token.All(char.IsPunctuation)))
+                        !SequenceKnowledgeVocabulary.IsValidIdentifier(token) && !token.All(char.IsPunctuation)))
                 {
                     return false;
                 }
             }
-            else if (!IsValidIdentifier(value) &&
+            else if (!SequenceKnowledgeVocabulary.IsValidIdentifier(value) &&
                 !(name == "matchTokens" && value is "+" or "-" or "*" or "/" or "==" or "!=" or "<" or ">" or "<=" or ">="))
             {
                 return false;
