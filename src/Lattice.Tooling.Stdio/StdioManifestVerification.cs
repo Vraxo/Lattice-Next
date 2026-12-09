@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Lattice.Core.Verification;
 using static Lattice.Tooling.Stdio.StdioManifestJson;
 
