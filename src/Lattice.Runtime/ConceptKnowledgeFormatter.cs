@@ -5,6 +5,10 @@ using Lattice.Core.Semantics;
 
 namespace Lattice.Runtime;
 
+internal sealed record ConceptKnowledgeExplanation(
+    string Message,
+    ImmutableArray<LatticeEvidence> Evidence);
+
 internal static class ConceptKnowledgeFormatter
 {
     private const int MaximumDepth = 8;
@@ -296,6 +300,9 @@ internal static class ConceptKnowledgeFormatter
                     StringComparison.OrdinalIgnoreCase))
             .OrderBy(rule => rule.SourceText, StringComparer.Ordinal)
             .ToArray();
+
+    private static string GetFactKey(ProofNode proof) =>
+        $"{proof.Predicate.Predicate.Value}:{string.Join("|", proof.Predicate.Arguments)}:{proof.Polarity}";
 
     private static string? DescribeConditions(
         ImmutableArray<PredicateApplication> conditions)
