@@ -923,4 +923,62 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
         Assert.Equal("stop", choice.GetProperty("finish_reason").GetString());
         Assert.False(choice.GetProperty("message").TryGetProperty("tool_calls", out _));
     }
+
+    [Theory]
+    [InlineData("none", false, null)]
+    [InlineData("auto", false, null)]
+    [InlineData("required", true, null)]
+    public void TryGetToolChoice_parses_string_choices(
+        string choice,
+        bool expectedRequired,
+        string? expectedFunction)
+    {
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(choice));
+
+        var valid = OpenAiToolCallResolver.TryGetToolChoice(
+            document.RootElement,
+            out var requiresTool,
+            out var forcedFunctionName,
+            out var error);
+
+        Assert.True(valid);
+        Assert.Equal(expectedRequired, requiresTool);
+        Assert.Equal(expectedFunction, forcedFunctionName);
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void TryGetToolChoice_rejects_unknown_string_choice()
+    {
+        using var document = JsonDocument.Parse("\"sometimes\"");
+
+        var valid = OpenAiToolCallResolver.TryGetToolChoice(
+            document.RootElement,
+            out _,
+            out _,
+            out var error);
+
+        Assert.False(valid);
+        Assert.Contains("tool_choice", error);
+    }
+
+    [Fact]
+    public void TryGetToolChoice_reads_forced_function_name()
+    {
+        using var document = JsonDocument.Parse("""
+            { "type": "function", "function": { "name": "echo" } }
+            """);
+
+        var valid = OpenAiToolCallResolver.TryGetToolChoice(
+            document.RootElement,
+            out var requiresTool,
+            out var forcedFunctionName,
+            out var error);
+
+        Assert.True(valid);
+        Assert.True(requiresTool);
+        Assert.Equal("echo", forcedFunctionName);
+        Assert.Null(error);
+    }
+
 }
