@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Lattice.Server;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Lattice.Server.Tests;
@@ -11,6 +12,7 @@ public sealed class OpenAiErrorTests
     public async Task BadRequest_returns_openai_error_envelope()
     {
         var context = new DefaultHttpContext();
+        context.RequestServices = new ServiceCollection().AddLogging().AddOptions().BuildServiceProvider();
         await using var body = new MemoryStream();
         context.Response.Body = body;
 
