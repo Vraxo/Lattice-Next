@@ -80,7 +80,7 @@ internal static class ObjectiveTemporalConditionEvaluator
 
         foreach (var name in requiredNames)
         {
-            var resolution = ResolveAttributeValue(
+            var resolution = ObjectiveAttributeValueResolver.ResolveAttributeValue(
                 candidate,
                 name,
                 attributes,
