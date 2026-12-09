@@ -89,4 +89,75 @@ public sealed class OpenAiFunctionSchemaValidatorTests : OpenAiChatCompletionTes
         var error = await response.Content.ReadAsStringAsync();
         Assert.Contains("parameter schema is incompatible", error, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Accepts_arguments_matching_advertised_manifest_inputs()
+    {
+        var descriptor = new Lattice.Core.Tools.ToolDescriptor(
+            "echo",
+            "Echo",
+            "Returns the supplied message.",
+            [new Lattice.Core.Tools.ToolInputDescriptor(
+                "message",
+                "The message to echo.",
+                Lattice.Core.Tools.ToolInputType.String)]);
+        using var tools = JsonDocument.Parse("""
+            [{
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "parameters": {
+                  "type": "object",
+                  "properties": { "message": { "type": "string" } },
+                  "required": ["message"],
+                  "additionalProperties": false
+                }
+              }
+            }]
+            """);
+
+        var valid = OpenAiFunctionSchemaValidator.TryGetAdvertisedFunctionName(
+            tools.RootElement,
+            descriptor,
+            """{"message":"hello"}""",
+            out var functionName);
+
+        Assert.True(valid);
+        Assert.Equal("echo", functionName);
+    }
+
+    [Fact]
+    public void Rejects_arguments_with_an_unadvertised_property()
+    {
+        var descriptor = new Lattice.Core.Tools.ToolDescriptor(
+            "echo",
+            "Echo",
+            "Returns the supplied message.",
+            [new Lattice.Core.Tools.ToolInputDescriptor(
+                "message",
+                "The message to echo.",
+                Lattice.Core.Tools.ToolInputType.String)]);
+        using var tools = JsonDocument.Parse("""
+            [{
+              "type": "function",
+              "function": {
+                "name": "echo",
+                "parameters": {
+                  "type": "object",
+                  "properties": { "message": { "type": "string" } },
+                  "required": ["message"]
+                }
+              }
+            }]
+            """);
+
+        var valid = OpenAiFunctionSchemaValidator.TryGetAdvertisedFunctionName(
+            tools.RootElement,
+            descriptor,
+            """{"message":"hello","extra":true}""",
+            out _);
+
+        Assert.False(valid);
+    }
+
 }
