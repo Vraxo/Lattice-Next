@@ -135,7 +135,7 @@ public sealed class SemanticExpressionTests
         Assert.True(SemanticExpressionRenderer.TryRender(expression!, pack, out var rendered));
         Assert.Equal("x ≤ ٢ && y ≠ ٣", rendered);
 
-        Assert.True(SemanticExpressionParser.TryParseComparisonOperator(
+        Assert.True(ComparisonOperatorSyntaxReader.TryRead(
             "≤", syntax, out var comparisonOperator));
         Assert.Equal(SemanticExpressionOperator.LessThanOrEqual, comparisonOperator);
     }
