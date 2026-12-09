@@ -36,6 +36,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     private readonly ReviewedCandidateEvidenceRegistrar candidateEvidenceRegistrar;
     private readonly ToolObservationSemanticEvidenceRegistrar toolObservationEvidenceRegistrar;
     private readonly AcceptanceCriteriaWorkflow acceptanceCriteriaWorkflow = new();
+    private readonly LatticeStatementResolver statementResolver;
     private bool isDisposed;
 
     public LatticeRuntimeSession()
@@ -64,6 +65,12 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             knowledgeBase,
             objectiveEvaluator,
             () => activeObjective);
+        statementResolver = new LatticeStatementResolver(
+            conversationContext,
+            knowledgeBase,
+            reasoningEngine,
+            semanticWorldModel,
+            semanticWorldModelReasoner);
     }
 
 
@@ -371,203 +378,17 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             return ProcessTaskRequest(parsedUtterance, taskRequest);
         }
 
-        if (parsedUtterance.Kind == UtteranceKind.Question &&
-            parsedUtterance.Meaning is EnumerationRemainderQuestionFormula enumerationRemainder)
+        if (questionProcessor.TryDispatch(parsedUtterance) is { } dispatched)
         {
-            return questionProcessor.ProcessEnumerationRemainderQuestion(parsedUtterance, enumerationRemainder);
+            return dispatched;
         }
 
-        if (parsedUtterance.Kind == UtteranceKind.Question &&
-            parsedUtterance.Meaning is ChargedParticleAccelerationFormula chargedParticleAcceleration)
+        if (objectiveWorkflow.TryProcess(parsedUtterance, deferObjectiveEvaluation) is { } objectiveResult)
         {
-            return questionProcessor.ProcessChargedParticleAccelerationQuestion(parsedUtterance, chargedParticleAcceleration);
+            return objectiveResult;
         }
 
-        if (parsedUtterance.Kind == UtteranceKind.Question &&
-            parsedUtterance.Meaning is SemanticWorldModelQuestionFormula semanticQuestion)
-        {
-            return questionProcessor.ProcessSemanticWorldModelQuestion(parsedUtterance, semanticQuestion);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.Question &&
-            parsedUtterance.Meaning is SemanticRelationQueryFormula relationQuery)
-        {
-            return questionProcessor.ProcessRelationQueryQuestion(parsedUtterance, relationQuery);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.Question &&
-            parsedUtterance.Meaning is SemanticRelationSourceQueryFormula relationSourceQuery)
-        {
-            return questionProcessor.ProcessRelationSourceQueryQuestion(parsedUtterance, relationSourceQuery);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.Question &&
-            parsedUtterance.Meaning is MultiItemClassificationFormula classification)
-        {
-            return questionProcessor.ProcessClassificationQuestion(parsedUtterance, classification);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.Question &&
-            parsedUtterance.Meaning is ChoiceQuestionFormula choiceQuestion)
-        {
-            return questionProcessor.ProcessChoiceQuestion(parsedUtterance, choiceQuestion);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.Question &&
-            parsedUtterance.Meaning is DefinitionQuestionFormula definition)
-        {
-            return questionProcessor.ProcessDefinitionQuestion(parsedUtterance, definition);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.ObjectiveCandidateInformation &&
-            parsedUtterance.Meaning is ObjectiveCandidateInformationFormula candidateInformation)
-        {
-            return objectiveWorkflow.ProcessCandidateInformation(
-                parsedUtterance,
-                candidateInformation,
-                deferObjectiveEvaluation);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.ObjectiveInformation &&
-            parsedUtterance.Meaning is ObjectiveInformationFormula information)
-        {
-            return objectiveWorkflow.ProcessInformation(
-                parsedUtterance,
-                information,
-                deferObjectiveEvaluation);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.ObjectiveConditionUpdate &&
-            parsedUtterance.Meaning is ObjectiveConditionUpdateFormula conditionUpdate)
-        {
-            return objectiveWorkflow.ProcessConditionUpdates(
-                parsedUtterance,
-                conditionUpdate,
-                deferObjectiveEvaluation);
-        }
-
-        if (parsedUtterance.Kind == UtteranceKind.Objective &&
-            parsedUtterance.Meaning is ObjectiveFormula objective)
-        {
-            activeObjective = objective;
-            activeObjectiveSource = parsedUtterance.SourceText;
-            pendingObjectiveCondition = ObjectiveConversationWorkflow.FindPendingCondition(objective);
-
-            if (pendingObjectiveCondition is not null)
-            {
-                return new LatticeUtteranceResult(
-                    LatticeUtteranceResultKind.ClarificationRequired,
-                    pendingObjectiveCondition.MissingValuePrompt ??
-                        $"What value should I use for {pendingObjectiveCondition.Name}?",
-                    SemanticFormatter.Format(parsedUtterance));
-            }
-
-            var message = objectiveWorkflow.AppendObjectiveEvaluation(
-                $"I've retained this objective: {objective.Goal}.",
-                objective,
-                includeMessage: false);
-
-            return new LatticeUtteranceResult(
-                LatticeUtteranceResultKind.ObjectiveReceived,
-                message,
-                SemanticFormatter.Format(parsedUtterance));
-        }
-
-        var resolution = conversationContext.Resolve(parsedUtterance);
-
-        if (!resolution.IsSuccess)
-        {
-            return new LatticeUtteranceResult(
-                LatticeUtteranceResultKind.ClarificationRequired,
-                GetClarificationMessage(resolution.Status),
-                ReferenceStatus: resolution.Status switch
-                {
-                    ReferenceResolutionStatus.MissingReferent =>
-                        LatticeReferenceStatus.MissingReferent,
-                    ReferenceResolutionStatus.AmbiguousReferent =>
-                        LatticeReferenceStatus.AmbiguousReferent,
-                    _ => null
-                });
-        }
-
-        var utterance = resolution.Utterance!;
-
-        if (utterance.Kind == UtteranceKind.Assertion)
-        {
-            if (!knowledgeBase.TryAdd(utterance, out var kind, out var error))
-            {
-                return new LatticeUtteranceResult(
-                    LatticeUtteranceResultKind.StatementRejected,
-                    error ?? "The statement could not be stored.",
-                    SemanticFormatter.Format(utterance));
-            }
-
-            conversationContext.Observe(utterance);
-
-            return new LatticeUtteranceResult(
-                LatticeUtteranceResultKind.StatementStored,
-                Meaning: SemanticFormatter.Format(utterance),
-                EntryKind: kind switch
-                {
-                    KnowledgeEntryKind.Fact => LatticeKnowledgeEntryKind.Fact,
-                    KnowledgeEntryKind.Rule => LatticeKnowledgeEntryKind.Rule,
-                    _ => null
-                });
-        }
-
-        if (utterance.Meaning is PredicateApplication membershipQuery &&
-            membershipQuery.Arguments.Length == 1 &&
-            membershipQuery.Arguments[0] is IndividualTerm individual &&
-            SemanticWorldModelResponder.TryAskMembership(
-                individual.Identifier.Value,
-                membershipQuery.Predicate.Value,
-                semanticWorldModel,
-                semanticWorldModelReasoner,
-                out var membershipEvidence))
-        {
-            conversationContext.Observe(utterance);
-            return new LatticeUtteranceResult(
-                LatticeUtteranceResultKind.QuestionAnswered,
-                Meaning: SemanticFormatter.Format(utterance),
-                TruthValue: LatticeTruthValue.True,
-                SupportingEvidence: membershipEvidence);
-        }
-
-        var answer = utterance.Meaning switch
-        {
-            PredicateApplication predicateQuery =>
-                reasoningEngine.Ask(knowledgeBase, predicateQuery),
-            Negation negatedQuery =>
-                reasoningEngine.Ask(knowledgeBase, negatedQuery),
-            ExistentialQuantification existentialQuery =>
-                reasoningEngine.Ask(knowledgeBase, existentialQuery),
-            UniversalQuantification universalQuery =>
-                reasoningEngine.Ask(knowledgeBase, universalQuery),
-            _ => null
-        };
-
-        if (answer is null)
-        {
-            return new LatticeUtteranceResult(
-                LatticeUtteranceResultKind.UnsupportedQuestion,
-                "Unsupported question form.",
-                SemanticFormatter.Format(utterance));
-        }
-
-        conversationContext.Observe(utterance);
-
-        return new LatticeUtteranceResult(
-            LatticeUtteranceResultKind.QuestionAnswered,
-            Meaning: SemanticFormatter.Format(utterance),
-            TruthValue: answer.TruthValue switch
-            {
-                TruthValue.True => LatticeTruthValue.True,
-                TruthValue.False => LatticeTruthValue.False,
-                TruthValue.Both => LatticeTruthValue.Both,
-                _ => LatticeTruthValue.Unknown
-            },
-            SupportingEvidence: answer.Proofs.Select(LatticeRuntimeSessionObjectiveMapper.MapEvidence).ToImmutableArray(),
-            OpposingEvidence: answer.ContradictingProofs.Select(LatticeRuntimeSessionObjectiveMapper.MapEvidence).ToImmutableArray());
+        return statementResolver.Resolve(parsedUtterance);
     }
 
     private LatticeUtteranceResult ProcessTaskRequest(
@@ -600,15 +421,4 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             GeneratedArtifact = generatedArtifact
         };
     }
-
-
-    private static string GetClarificationMessage(ReferenceResolutionStatus status) =>
-        status switch
-        {
-            ReferenceResolutionStatus.MissingReferent =>
-                "I don't know who 'it' refers to yet. Please name the individual.",
-            ReferenceResolutionStatus.AmbiguousReferent =>
-                "More than one individual is known. Which one do you mean by 'it'? Please name them.",
-            _ => "I couldn't resolve that reference. Please name the individual."
-        };
 }

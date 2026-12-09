@@ -56,6 +56,62 @@ internal sealed class ObjectiveConversationWorkflow
         set => setPendingCondition(value);
     }
 
+    /// <summary>
+    /// Handles the utterance kinds that carry objective information, so the session only forwards them.
+    /// Returns null when the utterance is not one of them.
+    /// </summary>
+    public LatticeUtteranceResult? TryProcess(
+        SemanticUtterance parsedUtterance,
+        bool deferObjectiveEvaluation) =>
+        parsedUtterance.Kind switch
+        {
+            UtteranceKind.ObjectiveCandidateInformation
+                when parsedUtterance.Meaning is ObjectiveCandidateInformationFormula candidateInformation =>
+                ProcessCandidateInformation(parsedUtterance, candidateInformation, deferObjectiveEvaluation),
+            UtteranceKind.ObjectiveInformation
+                when parsedUtterance.Meaning is ObjectiveInformationFormula information =>
+                ProcessInformation(parsedUtterance, information, deferObjectiveEvaluation),
+            UtteranceKind.ObjectiveConditionUpdate
+                when parsedUtterance.Meaning is ObjectiveConditionUpdateFormula conditionUpdate =>
+                ProcessConditionUpdates(parsedUtterance, conditionUpdate, deferObjectiveEvaluation),
+            UtteranceKind.Objective
+                when parsedUtterance.Meaning is ObjectiveFormula objective =>
+                ProcessObjective(parsedUtterance, objective),
+            _ => null
+        };
+
+    /// <summary>
+    /// Retains a newly stated objective, asks for the first missing condition, or reports the objective back with
+    /// its evaluation. The session forwards the utterance here because this workflow owns the objective state.
+    /// </summary>
+    public LatticeUtteranceResult ProcessObjective(
+        SemanticUtterance parsedUtterance,
+        ObjectiveFormula objective)
+    {
+        ActiveObjective = objective;
+        ActiveObjectiveSource = parsedUtterance.SourceText;
+        PendingCondition = FindPendingCondition(objective);
+
+        if (PendingCondition is { } pendingObjectiveCondition)
+        {
+            return new LatticeUtteranceResult(
+                LatticeUtteranceResultKind.ClarificationRequired,
+                pendingObjectiveCondition.MissingValuePrompt ??
+                    $"What value should I use for {pendingObjectiveCondition.Name}?",
+                SemanticFormatter.Format(parsedUtterance));
+        }
+
+        var message = AppendObjectiveEvaluation(
+            $"I've retained this objective: {objective.Goal}.",
+            objective,
+            includeMessage: false);
+
+        return new LatticeUtteranceResult(
+            LatticeUtteranceResultKind.ObjectiveReceived,
+            message,
+            SemanticFormatter.Format(parsedUtterance));
+    }
+
     public LatticeUtteranceResult ProcessCandidateInformation(
         SemanticUtterance parsedUtterance,
         ObjectiveCandidateInformationFormula information,

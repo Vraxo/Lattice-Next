@@ -25,6 +25,39 @@ internal sealed class LatticeRuntimeQuestionProcessor
         this.semanticWorldModelReasoner = semanticWorldModelReasoner;
     }
 
+    /// <summary>
+    /// Answers a flagged question when its formula is one this processor owns, so the session does not have to
+    /// know every question shape. Returns null when the utterance is a question of some other form.
+    /// </summary>
+    public LatticeUtteranceResult? TryDispatch(SemanticUtterance utterance)
+    {
+        if (utterance.Kind != UtteranceKind.Question)
+        {
+            return null;
+        }
+
+        return utterance.Meaning switch
+        {
+            EnumerationRemainderQuestionFormula enumerationRemainder =>
+                ProcessEnumerationRemainderQuestion(utterance, enumerationRemainder),
+            ChargedParticleAccelerationFormula chargedParticleAcceleration =>
+                ProcessChargedParticleAccelerationQuestion(utterance, chargedParticleAcceleration),
+            SemanticWorldModelQuestionFormula semanticQuestion =>
+                ProcessSemanticWorldModelQuestion(utterance, semanticQuestion),
+            SemanticRelationQueryFormula relationQuery =>
+                ProcessRelationQueryQuestion(utterance, relationQuery),
+            SemanticRelationSourceQueryFormula relationSourceQuery =>
+                ProcessRelationSourceQueryQuestion(utterance, relationSourceQuery),
+            MultiItemClassificationFormula classification =>
+                ProcessClassificationQuestion(utterance, classification),
+            ChoiceQuestionFormula choiceQuestion =>
+                ProcessChoiceQuestion(utterance, choiceQuestion),
+            DefinitionQuestionFormula definition =>
+                ProcessDefinitionQuestion(utterance, definition),
+            _ => null
+        };
+    }
+
     public LatticeUtteranceResult ProcessClassificationQuestion(
         SemanticUtterance utterance,
         MultiItemClassificationFormula request)
