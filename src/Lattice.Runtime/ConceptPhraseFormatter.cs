@@ -6,7 +6,7 @@ namespace Lattice.Runtime;
 
 internal static class ConceptPhraseFormatter
 {
-    private static string GetSubjectName(
+    internal static string GetSubjectName(
         SemanticTerm subject,
         ImmutableArray<ProofNode> facts) =>
         subject switch
@@ -34,7 +34,7 @@ internal static class ConceptPhraseFormatter
             : DisplayIdentifier(descriptor);
     }
 
-    private static string GetConceptKey(SemanticTerm subject) =>
+    internal static string GetConceptKey(SemanticTerm subject) =>
         subject switch
         {
             IndividualTerm individual => individual.Identifier.Value,
@@ -42,7 +42,7 @@ internal static class ConceptPhraseFormatter
             _ => subject.ToString() ?? string.Empty
         };
 
-    private static bool IsConceptIdentity(
+    internal static bool IsConceptIdentity(
         PredicateApplication predicate,
         SemanticTerm subject) =>
         predicate.Arguments.Length == 1 &&
@@ -53,7 +53,7 @@ internal static class ConceptPhraseFormatter
             individual.Identifier.Value,
             StringComparison.OrdinalIgnoreCase);
 
-    private static string Indefinite(string phrase)
+    internal static string Indefinite(string phrase)
     {
         var trimmed = phrase.Trim();
         if (trimmed.Length == 0)
@@ -65,11 +65,11 @@ internal static class ConceptPhraseFormatter
         return $"{article} {trimmed}";
     }
 
-    private static string Capitalize(string value) =>
+    internal static string Capitalize(string value) =>
         value.Length == 0
             ? value
             : char.ToUpperInvariant(value[0]) + value[1..];
 
-    private static string DisplayIdentifier(string identifier) =>
+    internal static string DisplayIdentifier(string identifier) =>
         identifier.Replace('-', ' ');
 }

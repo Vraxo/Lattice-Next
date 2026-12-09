@@ -7,7 +7,7 @@ namespace Lattice.Runtime;
 
 internal static class ConceptKnowledgeEvidenceMapper
 {
-    private static LatticeEvidence MapEvidence(ProofNode proof)
+    internal static LatticeEvidence MapEvidence(ProofNode proof)
     {
         var premises = ImmutableArray.CreateBuilder<LatticeEvidence>();
 
@@ -35,7 +35,7 @@ internal static class ConceptKnowledgeEvidenceMapper
             premises.ToImmutable());
     }
 
-    private static LatticeEvidence MapRuleEvidence(UniversalRule rule) =>
+    internal static LatticeEvidence MapRuleEvidence(UniversalRule rule) =>
         new(
             LatticeEvidenceKind.Asserted,
             rule.ConclusionPolarity == EvidencePolarity.Positive
@@ -60,7 +60,7 @@ internal static class ConceptKnowledgeEvidenceMapper
                 source.ResolvedReferent?.Value))
             .ToImmutableArray();
 
-    private static string GetEvidenceKey(LatticeEvidence evidence) =>
+    internal static string GetEvidenceKey(LatticeEvidence evidence) =>
         $"{evidence.Kind}:{evidence.Polarity}:{string.Join(";", evidence.Sources.Select(source => $"{source.Kind}:{source.SourceId}:{source.SourceText}"))}";
 
 }

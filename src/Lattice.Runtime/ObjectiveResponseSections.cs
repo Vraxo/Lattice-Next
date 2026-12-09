@@ -7,7 +7,7 @@ namespace Lattice.Runtime;
 
 internal static class ObjectiveResponseSections
 {
-    private static void AppendOpening(
+    internal static void AppendOpening(
         StringBuilder output,
         ObjectiveEvaluation evaluation,
         IReadOnlyList<CandidateAssessment> options)
@@ -175,7 +175,7 @@ internal static class ObjectiveResponseSections
         return (int)(stages[^1].End - stages[0].Start).TotalMinutes;
     }
 
-    private static void AppendOptions(
+    internal static void AppendOptions(
         StringBuilder output,
         IReadOnlyList<CandidateAssessment> options)
     {
@@ -202,7 +202,7 @@ internal static class ObjectiveResponseSections
         }
     }
 
-    private static void AppendPreferenceTradeOff(
+    internal static void AppendPreferenceTradeOff(
         StringBuilder output,
         ObjectiveEvaluation evaluation,
         IReadOnlyList<CandidateAssessment> options)
@@ -221,7 +221,7 @@ internal static class ObjectiveResponseSections
         }
     }
 
-    private static void AppendPreferenceMismatches(
+    internal static void AppendPreferenceMismatches(
         StringBuilder output,
         ObjectiveEvaluation evaluation,
         IReadOnlyList<CandidateAssessment> options)
@@ -256,7 +256,7 @@ internal static class ObjectiveResponseSections
         }
     }
 
-    private static void AppendOptionalCandidates(
+    internal static void AppendOptionalCandidates(
         StringBuilder output,
         ObjectiveEvaluation evaluation,
         IReadOnlyList<CandidateAssessment> options)
@@ -277,7 +277,7 @@ internal static class ObjectiveResponseSections
         }
     }
 
-    private static void AppendSinglePendingEvidenceRequest(
+    internal static void AppendSinglePendingEvidenceRequest(
         StringBuilder output,
         ObjectiveEvaluation evaluation)
     {
@@ -287,7 +287,7 @@ internal static class ObjectiveResponseSections
         }
     }
 
-    private static void AppendNoRecommendation(
+    internal static void AppendNoRecommendation(
         StringBuilder output,
         ObjectiveEvaluation evaluation)
     {

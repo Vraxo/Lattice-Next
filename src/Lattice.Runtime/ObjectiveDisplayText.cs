@@ -8,10 +8,10 @@ internal static class ObjectiveDisplayText
     internal static string FormatMoney(ObjectiveMoneyValue money) =>
         $"{money.CurrencySymbol}{money.Amount.ToString("0.##", CultureInfo.InvariantCulture)}";
 
-    private static string FormatAttributeName(string name) =>
+    internal static string FormatAttributeName(string name) =>
         string.Join(' ', name.Split('-', StringSplitOptions.RemoveEmptyEntries));
 
-    private static string JoinNames(IReadOnlyList<string> names) =>
+    internal static string JoinNames(IReadOnlyList<string> names) =>
         names.Count switch
         {
             0 => string.Empty,
