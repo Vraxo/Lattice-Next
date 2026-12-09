@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using Lattice.Core.Tools;
 
 namespace Lattice.Core.Intelligence;
 

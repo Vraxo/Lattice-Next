@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Lattice.Client;
 using Lattice.Core.Intelligence;
+using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
 
 namespace Lattice.Runtime;

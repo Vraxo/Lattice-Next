@@ -1,3 +1,5 @@
+using Lattice.Core.Semantics;
+
 namespace Lattice.Runtime;
 
 /// <summary>
