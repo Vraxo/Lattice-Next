@@ -184,7 +184,7 @@ internal sealed class AcceptanceCriteriaWorkflow
 
     /// <summary>Evaluates the active criteria against the observations and verifier evidence.</summary>
     internal LatticeAcceptanceCriteriaEvaluation? Evaluate(
-        ToolObservationSemanticEvidenceRegistrar evidence)
+        ToolObservationSemanticEvidenceRegistrar observations)
     {
         var now = DateTimeOffset.UtcNow;
         if (acceptanceCriteria.IsDefaultOrEmpty ||
@@ -193,13 +193,13 @@ internal sealed class AcceptanceCriteriaWorkflow
             return null;
         }
 
-        var observations = evidence.GetCurrentAll()
+        var retrieved = observations.GetCurrentAll()
             .Where(item => item.RetrievedAt >= configuredAtUtc)
             .ToImmutableArray();
         var mappedEvidence = acceptanceCriterionEvidenceMapper.Map(
             acceptanceCriteria,
             acceptanceCriteriaMappings,
-            observations,
+            retrieved,
             now);
         AcceptanceCriterionVerificationResultMapper.TryMap(
             acceptanceCriteria,

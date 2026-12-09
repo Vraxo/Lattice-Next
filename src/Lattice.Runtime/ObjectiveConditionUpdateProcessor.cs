@@ -154,13 +154,13 @@ internal sealed class ObjectiveConditionUpdateProcessor
         state.ActiveObjective = objective;
         var originalSource = state.ActiveObjectiveSource ?? parsedUtterance.SourceText;
         state.ActiveObjectiveSource = $"{originalSource}{Environment.NewLine}{parsedUtterance.SourceText}";
-        state.PendingCondition = Findstate.PendingCondition(objective);
+        state.PendingCondition = ObjectiveConversationWorkflow.FindPendingCondition(objective);
 
         var names = string.Join(", ", update.Conditions.Select(condition => condition.Name));
         var message = $"Updated objective conditions: {names}.";
         if (!deferObjectiveEvaluation)
         {
-            message = appendObjectiveEvaluation(message, objective, includeMessage: true);
+            message = appendObjectiveEvaluation(message, objective, true);
         }
 
         return new LatticeUtteranceResult(

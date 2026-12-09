@@ -102,7 +102,7 @@ internal sealed class ObjectiveInformationProcessor
         state.ActiveObjective = objective;
         var originalSource = state.ActiveObjectiveSource ?? parsedUtterance.SourceText;
         state.ActiveObjectiveSource = $"{originalSource}{Environment.NewLine}{parsedUtterance.SourceText}";
-        state.PendingCondition = Findstate.PendingCondition(objective);
+        state.PendingCondition = ObjectiveConversationWorkflow.FindPendingCondition(objective);
 
         var message = $"Recorded {parsedUtterance.SourceText} for {answeredCondition.Name}.";
 
@@ -112,7 +112,7 @@ internal sealed class ObjectiveInformationProcessor
         }
         else if (!deferObjectiveEvaluation)
         {
-            message = appendObjectiveEvaluation(message, objective, includeMessage: true);
+            message = appendObjectiveEvaluation(message, objective, true);
         }
 
         return new LatticeUtteranceResult(

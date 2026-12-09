@@ -162,7 +162,7 @@ internal sealed class ObjectiveCandidateInformationProcessor
         };
         if (!deferObjectiveEvaluation)
         {
-            message = appendObjectiveEvaluation(message, objective, includeMessage: true);
+            message = appendObjectiveEvaluation(message, objective, true);
         }
 
         return new LatticeUtteranceResult(
