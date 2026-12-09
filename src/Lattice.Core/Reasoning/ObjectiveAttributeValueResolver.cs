@@ -168,7 +168,6 @@ internal static class ObjectiveAttributeValueResolver
             resolving.Remove(attributeName);
         }
     }
-}
 
     private static bool AreSameValue(ObjectiveConditionValue left, ObjectiveConditionValue right) =>
         (left, right) switch
@@ -184,3 +183,4 @@ internal static class ObjectiveAttributeValueResolver
                 leftSum.Attributes.SequenceEqual(rightSum.Attributes, StringComparer.OrdinalIgnoreCase),
             _ => Equals(left, right)
         };
+}
