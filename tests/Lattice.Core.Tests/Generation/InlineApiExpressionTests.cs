@@ -12,7 +12,7 @@ public sealed class InlineApiExpressionTests
     public void Composes_api_values_as_index_receivers_keys_and_arguments()
     {
         const string source = "api('pygame-keys')[api('pygame-key-w')] == True";
-        Assert.True(SemanticExpressionParser.TryParseBooleanSyntax(source, Pack.InputSyntax!, out var expression));
+        Assert.True(SemanticExpressionParser.TryParseBoolean(source, Pack.InputSyntax!, out var expression));
         var comparison = Assert.IsType<SemanticBinaryExpression>(expression);
         var index = Assert.IsType<SemanticSubscriptExpression>(comparison.Left);
         Assert.Equal("pygame-keys", Assert.IsType<SemanticApiExpression>(index.Target).Contract);

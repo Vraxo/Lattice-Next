@@ -13,12 +13,12 @@ public sealed class SequenceInputSyntaxTests
         Assert.True(loader.TryLoadEmbedded(out var packs, out var error), error);
         var syntax = Assert.IsType<GenerationInputSyntax>(packs["python"].InputSyntax);
 
-        Assert.True(GenerationInputSyntaxParser.IsIdentifier("_value2", syntax));
-        Assert.False(GenerationInputSyntaxParser.IsIdentifier("2value", syntax));
-        Assert.True(GenerationInputSyntaxParser.IsNumberLiteral("-1.5", syntax));
-        Assert.True(GenerationInputSyntaxParser.IsStringLiteral("'text'", syntax));
-        Assert.True(GenerationInputSyntaxParser.IsStringLiteral("\"a, \\\"quoted\\\" value\"", syntax));
-        Assert.False(GenerationInputSyntaxParser.IsStringLiteral("'unterminated", syntax));
+        Assert.True(InputSyntaxLexicalReader.IsIdentifier("_value2", syntax));
+        Assert.False(InputSyntaxLexicalReader.IsIdentifier("2value", syntax));
+        Assert.True(InputSyntaxNumberSyntax.IsNumberLiteral("-1.5", syntax));
+        Assert.True(InputSyntaxLexicalReader.IsStringLiteral("'text'", syntax));
+        Assert.True(InputSyntaxLexicalReader.IsStringLiteral("\"a, \\\"quoted\\\" value\"", syntax));
+        Assert.False(InputSyntaxLexicalReader.IsStringLiteral("'unterminated", syntax));
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class SequenceInputSyntaxTests
     {
         var syntax = CreateSyntax();
 
-        Assert.True(GenerationInputSyntaxParser.TryParseFunctionCall(
+        Assert.True(InputSyntaxCallReader.TryParseFunctionCall(
             "$compute[$inner[1, 2]; 'red; blue']",
             syntax,
             out var functionName,
