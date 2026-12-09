@@ -39,8 +39,8 @@ internal static class AssistantBenchmarkMarkdownReport
         {
             var first = group.First();
             var handled = group.Count(item => item.RunStatus == "Handled");
-            var answered = group.Count(IsAnswered);
-            var substantive = group.Count(IsSubstantiveAnswer);
+            var answered = group.Count(AssistantBenchmarkPromptRunner.IsAnswered);
+            var substantive = group.Count(AssistantBenchmarkPromptRunner.IsSubstantiveAnswer);
             var signatures = group.Select(item => item.OutcomeSignature).Distinct(StringComparer.Ordinal).Count();
             var stability = report.RepeatCount < 2
                 ? "not measured"
