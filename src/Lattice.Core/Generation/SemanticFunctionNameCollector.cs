@@ -5,7 +5,7 @@ namespace Lattice.Core.Generation;
 /// <summary>Collects the names of the function calls an expression contains.</summary>
 internal static class SemanticFunctionNameCollector
 {
-    private static void CollectFunctionNames(
+    internal static void CollectFunctionNames(
         SemanticExpression expression,
         ImmutableArray<string>.Builder names)
     {

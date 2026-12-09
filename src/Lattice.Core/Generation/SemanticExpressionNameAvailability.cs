@@ -69,7 +69,7 @@ internal static class SemanticExpressionNameAvailability
         _ => false
     };
 
-    private static bool ReferencesAnyNameCore(
+    internal static bool ReferencesAnyNameCore(
         SemanticExpression expression,
         HashSet<string> names) => expression switch
     {

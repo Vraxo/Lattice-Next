@@ -5,7 +5,7 @@ namespace Lattice.Core.Generation;
 /// <summary>Collects the variable references in an expression, in first-appearance order.</summary>
 internal static class SemanticReferencedNameCollector
 {
-    private static void CollectReferencedNames(
+    internal static void CollectReferencedNames(
         SemanticExpression expression,
         ImmutableArray<string>.Builder names)
     {

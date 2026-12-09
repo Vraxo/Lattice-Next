@@ -5,7 +5,7 @@ namespace Lattice.Core.Generation;
 /// <summary>Collects the names an expression introduces for its own scope, in first-appearance order.</summary>
 internal static class SemanticBoundNameCollector
 {
-    private static void CollectBoundNames(
+    internal static void CollectBoundNames(
         SemanticExpression expression,
         ImmutableArray<string>.Builder names)
     {
