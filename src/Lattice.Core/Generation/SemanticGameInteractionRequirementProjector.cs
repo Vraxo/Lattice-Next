@@ -110,10 +110,10 @@ public static class SemanticGameInteractionRequirementProjector
                 return false;
             }
 
-            condition = Compare(
+            condition = SemanticGameExpressionFactory.Compare(
                 positiveSide ? SemanticExpressionOperator.GreaterThanOrEqual : SemanticExpressionOperator.LessThanOrEqual,
                 position,
-                positiveSide ? fieldDimension : Number(0));
+                positiveSide ? fieldDimension : SemanticGameExpressionFactory.Number(0));
             return true;
         }
 
@@ -124,10 +124,10 @@ public static class SemanticGameInteractionRequirementProjector
         }
 
         condition = positiveSide
-            ? Compare(SemanticExpressionOperator.GreaterThanOrEqual,
-                Add(position, extent), size)
-            : Compare(SemanticExpressionOperator.LessThanOrEqual,
-                Subtract(position, extent), Number(0));
+            ? SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.GreaterThanOrEqual,
+                SemanticGameExpressionFactory.Add(position, extent), size)
+            : SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.LessThanOrEqual,
+                SemanticGameExpressionFactory.Subtract(position, extent), SemanticGameExpressionFactory.Number(0));
         return true;
     }
 
@@ -173,36 +173,17 @@ public static class SemanticGameInteractionRequirementProjector
         var radiusName = SemanticGameRequirementProjector.CreateIdentifier(circle + "_entity-radius-pixels");
         parameters[radiusName] = new FunctionParameter(radiusName, SemanticValueKind.Number);
         var radiusExpression = new SemanticNameExpression(radiusName);
-        var xOverlaps = And(
-            Compare(SemanticExpressionOperator.GreaterThanOrEqual,
-                Add(circleX, radiusExpression), rectangleX),
-            Compare(SemanticExpressionOperator.LessThanOrEqual,
-                Subtract(circleX, radiusExpression), Add(rectangleX, rectangleWidth)));
-        var yOverlaps = And(
-            Compare(SemanticExpressionOperator.GreaterThanOrEqual,
-                Add(circleY, radiusExpression), rectangleY),
-            Compare(SemanticExpressionOperator.LessThanOrEqual,
-                Subtract(circleY, radiusExpression), Add(rectangleY, rectangleHeight)));
-        condition = And(xOverlaps, yOverlaps);
+        var xOverlaps = SemanticGameExpressionFactory.And(
+            SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.GreaterThanOrEqual,
+                SemanticGameExpressionFactory.Add(circleX, radiusExpression), rectangleX),
+            SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.LessThanOrEqual,
+                SemanticGameExpressionFactory.Subtract(circleX, radiusExpression), SemanticGameExpressionFactory.Add(rectangleX, rectangleWidth)));
+        var yOverlaps = SemanticGameExpressionFactory.And(
+            SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.GreaterThanOrEqual,
+                SemanticGameExpressionFactory.Add(circleY, radiusExpression), rectangleY),
+            SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.LessThanOrEqual,
+                SemanticGameExpressionFactory.Subtract(circleY, radiusExpression), SemanticGameExpressionFactory.Add(rectangleY, rectangleHeight)));
+        condition = SemanticGameExpressionFactory.And(xOverlaps, yOverlaps);
         return true;
     }
-
-
-    private static SemanticExpression Number(decimal value) =>
-        new SemanticNumberExpression(value.ToString(CultureInfo.InvariantCulture));
-
-    private static SemanticExpression Add(SemanticExpression left, SemanticExpression right) =>
-        new SemanticBinaryExpression(SemanticExpressionOperator.Add, left, right);
-
-    private static SemanticExpression Subtract(SemanticExpression left, SemanticExpression right) =>
-        new SemanticBinaryExpression(SemanticExpressionOperator.Subtract, left, right);
-
-    private static SemanticExpression Compare(
-        SemanticExpressionOperator operation,
-        SemanticExpression left,
-        SemanticExpression right) =>
-        new SemanticBinaryExpression(operation, left, right);
-
-    private static SemanticExpression And(SemanticExpression left, SemanticExpression right) =>
-        new SemanticBinaryExpression(SemanticExpressionOperator.And, left, right);
 }

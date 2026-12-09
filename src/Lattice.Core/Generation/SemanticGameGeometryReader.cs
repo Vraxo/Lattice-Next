@@ -75,7 +75,7 @@ internal static class SemanticGameGeometryReader
         parameters[name] = new FunctionParameter(name, SemanticValueKind.Number);
         var dimension = new SemanticNameExpression(name);
         extent = anchor == "center-point"
-            ? new SemanticBinaryExpression(SemanticExpressionOperator.Divide, dimension, Number(2))
+            ? new SemanticBinaryExpression(SemanticExpressionOperator.Divide, dimension, SemanticGameExpressionFactory.Number(2))
             : dimension;
         error = null;
         return true;
