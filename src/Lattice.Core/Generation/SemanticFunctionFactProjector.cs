@@ -5,27 +5,6 @@ namespace Lattice.Core.Generation;
 
 internal static class SemanticFunctionFactProjector
 {
-    private const string FunctionFactId = "program.requirement.function";
-    private const string FunctionParametersValueId = "parameters";
-    private const string FunctionBodyFactId = "program.requirement.function.body";
-    private const string FunctionResultFactId = "program.requirement.function.result";
-    private const string FunctionBranchesFactId = "program.requirement.function.branches";
-    private const string FunctionOtherwiseFactId = "program.requirement.function.otherwise";
-    private const string FunctionCallFactId = "program.requirement.function.call";
-    private const string ConditionValueId = "condition";
-    private const string ReturnValueId = "value";
-    private const string CallValueId = "call";
-    private const string FunctionConversionFactId = "program.requirement.function.conversion";
-    private const string FunctionTemplateFactId = "program.requirement.function.template";
-    private const string FunctionSamplesFactId = "program.requirement.function.samples";
-    private const string ConversionTargetValueId = "target";
-    private const string ConversionErrorValueId = "error";
-    private const string ConversionFallbackValueId = "fallback";
-    private const string TemplatePrefixValueId = "prefix";
-    private const string TemplateSuffixValueId = "suffix";
-    private const string SampleValueId = "sample";
-    private const string FunctionKeywordFactId = "program.function";
-
     /// <summary>
     /// Projects declared functions into function requirements. A declaration is projected once, before
     /// every other requirement, and each captured call becomes an output of that call.
@@ -38,10 +17,10 @@ internal static class SemanticFunctionFactProjector
         out string? error)
     {
         error = null;
-        var declarationFacts = facts.Where(fact => fact.Id == FunctionFactId).ToArray();
+        var declarationFacts = facts.Where(fact => fact.Id == FunctionFactIds.FunctionFactId).ToArray();
         if (declarationFacts.Length == 0)
         {
-            if (facts.Any(fact => string.Equals(fact.Id, FunctionKeywordFactId, StringComparison.Ordinal)))
+            if (facts.Any(fact => string.Equals(fact.Id, FunctionFactIds.FunctionKeywordFactId, StringComparison.Ordinal)))
             {
                 error = "A request that declares a function is planned only when its declaration is captured.";
                 return false;
@@ -65,24 +44,24 @@ internal static class SemanticFunctionFactProjector
             return false;
         }
 
-        var declaredParameters = GetParameterLists(declaration, functionNames.Length, out error);
+        var declaredParameters = FunctionParameterListReader.GetParameterLists(declaration, functionNames.Length, out error);
         if (declaredParameters is not { } parameters)
         {
             return false;
         }
 
         var results = ImmutableArray<SemanticExpression>.Empty;
-        var resultFact = facts.FirstOrDefault(fact => fact.Id == FunctionResultFactId);
+        var resultFact = facts.FirstOrDefault(fact => fact.Id == FunctionFactIds.FunctionResultFactId);
         if (resultFact is not null &&
-            !TryGetExpressions(resultFact, ReturnValueId, out results))
+            !TryGetExpressions(resultFact, FunctionFactIds.ReturnValueId, out results))
         {
             error = "A generic function result requires typed value expressions.";
             return false;
         }
 
-        var bodyFact = facts.FirstOrDefault(fact => fact.Id == FunctionBodyFactId);
-        var branchFact = facts.FirstOrDefault(fact => fact.Id == FunctionBranchesFactId);
-        var otherwiseFact = facts.FirstOrDefault(fact => fact.Id == FunctionOtherwiseFactId);
+        var bodyFact = facts.FirstOrDefault(fact => fact.Id == FunctionFactIds.FunctionBodyFactId);
+        var branchFact = facts.FirstOrDefault(fact => fact.Id == FunctionFactIds.FunctionBranchesFactId);
+        var otherwiseFact = facts.FirstOrDefault(fact => fact.Id == FunctionFactIds.FunctionOtherwiseFactId);
         if (functionNames.Length > 1 &&
             (bodyFact is not null || branchFact is not null || otherwiseFact is not null))
         {
@@ -94,7 +73,7 @@ internal static class SemanticFunctionFactProjector
         if (bodyFact is not null)
         {
             if (!TryGetNames(bodyFact, out var localNames) ||
-                !TryGetExpressions(bodyFact, ReturnValueId, out var localValues) ||
+                !TryGetExpressions(bodyFact, FunctionFactIds.ReturnValueId, out var localValues) ||
                 localNames.IsDefaultOrEmpty ||
                 localNames.Length != localValues.Length ||
                 localNames.Any(string.IsNullOrWhiteSpace))
@@ -111,8 +90,8 @@ internal static class SemanticFunctionFactProjector
         ConditionalChainRequirement? chain = null;
         if (branchFact is not null)
         {
-            if (!TryGetExpressions(branchFact, ConditionValueId, out var conditions) ||
-                !TryGetExpressions(branchFact, ReturnValueId, out var branchValues) ||
+            if (!TryGetExpressions(branchFact, FunctionFactIds.ConditionValueId, out var conditions) ||
+                !TryGetExpressions(branchFact, FunctionFactIds.ReturnValueId, out var branchValues) ||
                 conditions.IsDefaultOrEmpty ||
                 conditions.Length != branchValues.Length)
             {
@@ -123,7 +102,7 @@ internal static class SemanticFunctionFactProjector
             var otherwise = ImmutableArray<ProgramRequirement>.Empty;
             if (otherwiseFact is not null)
             {
-                if (!TryGetExpressions(otherwiseFact, ReturnValueId, out var otherwiseValues) ||
+                if (!TryGetExpressions(otherwiseFact, FunctionFactIds.ReturnValueId, out var otherwiseValues) ||
                     otherwiseValues.Length != 1)
                 {
                     error = "A generic otherwise clause requires exactly one typed value expression.";
@@ -147,9 +126,9 @@ internal static class SemanticFunctionFactProjector
             return false;
         }
 
-        var conversionFact = facts.FirstOrDefault(fact => fact.Id == FunctionConversionFactId);
-        var templateFact = facts.FirstOrDefault(fact => fact.Id == FunctionTemplateFactId);
-        var samplesFact = facts.FirstOrDefault(fact => fact.Id == FunctionSamplesFactId);
+        var conversionFact = facts.FirstOrDefault(fact => fact.Id == FunctionFactIds.FunctionConversionFactId);
+        var templateFact = facts.FirstOrDefault(fact => fact.Id == FunctionFactIds.FunctionTemplateFactId);
+        var samplesFact = facts.FirstOrDefault(fact => fact.Id == FunctionFactIds.FunctionSamplesFactId);
         if (functionNames.Length > 1 &&
             (conversionFact is not null || templateFact is not null || samplesFact is not null))
         {
@@ -165,14 +144,14 @@ internal static class SemanticFunctionFactProjector
 
         ProgramRequirement? conversion = null;
         if (conversionFact is not null &&
-            !TryBuildConversion(conversionFact, parameters[0][0].Name, out conversion, out error))
+            !FunctionConversionRequirementReader.TryBuildConversion(conversionFact, parameters[0][0].Name, out conversion, out error))
         {
             return false;
         }
 
         ReturnRequirement? templateResult = null;
         if (templateFact is not null &&
-            !TryBuildTemplateResult(templateFact, parameters[0][0].Name, out templateResult, out error))
+            !FunctionTemplateResultReader.TryBuildTemplateResult(templateFact, parameters[0][0].Name, out templateResult, out error))
         {
             return false;
         }
@@ -235,7 +214,7 @@ internal static class SemanticFunctionFactProjector
             bodies.Add(body.ToImmutable());
         }
 
-        var resultKind = InferResultKind(returned);
+        var resultKind = FunctionResultKindInference.InferResultKind(returned);
         for (var index = 0; index < functionNames.Length; index++)
         {
             declarations.Add(new FunctionRequirement(
@@ -247,7 +226,7 @@ internal static class SemanticFunctionFactProjector
 
         if (samplesFact is not null)
         {
-            if (!samplesFact.Collections.TryGetValue(SampleValueId, out var samples) ||
+            if (!samplesFact.Collections.TryGetValue(FunctionFactIds.SampleValueId, out var samples) ||
                 samples.IsDefaultOrEmpty)
             {
                 error = "A generic sample call requires the captured sample arguments.";
@@ -265,10 +244,10 @@ internal static class SemanticFunctionFactProjector
             }
         }
 
-        var callFact = facts.FirstOrDefault(fact => fact.Id == FunctionCallFactId);
+        var callFact = facts.FirstOrDefault(fact => fact.Id == FunctionFactIds.FunctionCallFactId);
         if (callFact is not null)
         {
-            if (!TryGetExpressions(callFact, CallValueId, out var calls) || calls.IsDefaultOrEmpty)
+            if (!TryGetExpressions(callFact, FunctionFactIds.CallValueId, out var calls) || calls.IsDefaultOrEmpty)
             {
                 error = "A generic function call requires typed call expressions.";
                 return false;
@@ -282,7 +261,7 @@ internal static class SemanticFunctionFactProjector
                 return false;
             }
 
-            var callPositions = GetCollectionPositions(callFact, CallValueId, calls.Length);
+            var callPositions = GetCollectionPositions(callFact, FunctionFactIds.CallValueId, calls.Length);
             for (var index = 0; index < calls.Length; index++)
             {
                 events.Add(new RequirementEvent(
@@ -293,179 +272,5 @@ internal static class SemanticFunctionFactProjector
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// Builds the attempted conversion a declaration performs and the recovery it describes: the body
-    /// converts the declared parameter and the handler returns the captured fallback message.
-    /// </summary>
-    private static bool TryBuildConversion(
-        SequenceSemanticFact fact,
-        string parameterName,
-        out ProgramRequirement? requirement,
-        out string? error)
-    {
-        requirement = null;
-        error = null;
-        if (!fact.Values.TryGetValue(ConversionTargetValueId, out var targetText) ||
-            !Enum.TryParse<SemanticValueKind>(targetText, ignoreCase: false, out var target) ||
-            target is not (SemanticValueKind.Number or SemanticValueKind.Text) ||
-            !fact.Values.TryGetValue(ConversionErrorValueId, out var errorType) ||
-            string.IsNullOrWhiteSpace(errorType) ||
-            !fact.Values.TryGetValue(ConversionFallbackValueId, out var fallback))
-        {
-            error = "A generic conversion requires a target kind, a handled error type, and a fallback message.";
-            return false;
-        }
-
-        requirement = new TryRequirement(
-            [
-                new ReturnRequirement(new SemanticConversionExpression(
-                    target,
-                    new SemanticNameExpression(parameterName)))
-            ],
-            [
-                new HandlerRequirement(
-                    errorType,
-                    [new ReturnRequirement(new SemanticTextExpression(fallback))])
-            ],
-            ResultName: null);
-        return true;
-    }
-
-    /// <summary>
-    /// Builds the text a declaration returns when it embeds one parameter between captured fragments.
-    /// </summary>
-    private static bool TryBuildTemplateResult(
-        SequenceSemanticFact fact,
-        string parameterName,
-        out ReturnRequirement? requirement,
-        out string? error)
-    {
-        requirement = null;
-        error = null;
-        if (!fact.Values.TryGetValue(TemplatePrefixValueId, out var prefix) ||
-            !fact.Values.TryGetValue(TemplateSuffixValueId, out var suffix))
-        {
-            error = "A generic text template requires the fragments that surround the embedded value.";
-            return false;
-        }
-
-        requirement = new ReturnRequirement(new SemanticTextTemplateExpression(
-            [
-                new SemanticTextExpression(prefix),
-                new SemanticNameExpression(parameterName),
-                new SemanticTextExpression(suffix)
-            ]));
-        return true;
-    }
-
-    /// <summary>
-    /// Reads the parameter list of every declared function. A declaration group carries one captured
-    /// parameter list per function, and each captured list names its parameters in call order.
-    /// </summary>
-    private static ImmutableArray<ImmutableArray<FunctionParameter>>? GetParameterLists(
-        SequenceSemanticFact declaration,
-        int count,
-        out string? error)
-    {
-        error = null;
-        ImmutableArray<string> declared;
-        if (declaration.Collections.TryGetValue(FunctionParametersValueId, out var collection))
-        {
-            declared = collection;
-        }
-        else if (declaration.Values.TryGetValue(FunctionParametersValueId, out var single))
-        {
-            declared = [single];
-        }
-        else
-        {
-            error = "A generic function requirement requires declared parameters.";
-            return null;
-        }
-
-        if (declared.IsDefault || declared.Length == 0)
-        {
-            error = "A generic function requirement requires declared parameters.";
-            return null;
-        }
-
-        if (count == 1)
-        {
-            // A single declaration captures one entry per spoken parameter, so every entry names a parameter.
-            var names = declared
-                .SelectMany(entry => entry.Split(
-                    ',',
-                    StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-                .ToImmutableArray();
-            if (names.IsDefaultOrEmpty || names.Any(string.IsNullOrWhiteSpace))
-            {
-                error = "A generic function requirement requires named parameters.";
-                return null;
-            }
-
-            return [names.Select(name => new FunctionParameter(name, null)).ToImmutableArray()];
-        }
-
-        if (declared.Length != count)
-        {
-            error = "A generic function requirement requires one parameter list per declared function.";
-            return null;
-        }
-
-        var lists = ImmutableArray.CreateBuilder<ImmutableArray<FunctionParameter>>();
-        foreach (var entry in declared)
-        {
-            var parameterNames = entry.Split(
-                ',',
-                StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (parameterNames.Length == 0)
-            {
-                error = "A generic function requirement requires named parameters.";
-                return null;
-            }
-
-            lists.Add(parameterNames
-                .Select(name => new FunctionParameter(name, null))
-                .ToImmutableArray());
-        }
-
-        return lists.ToImmutable();
-    }
-
-    /// <summary>
-    /// Infers the result kind a group of declarations states: every returned value must agree on one
-    /// known kind, and an undeclared result leaves the kind unknown.
-    /// </summary>
-    private static SemanticValueKind? InferResultKind(
-        ImmutableArray<SemanticExpression>.Builder returned)
-    {
-        if (returned.Count == 0)
-        {
-            return null;
-        }
-
-        SemanticValueKind? result = null;
-        foreach (var expression in returned)
-        {
-            var kind = SemanticValueKindAnalysis.Infer(
-                expression,
-                ImmutableDictionary.Create<string, SemanticValueKind>(StringComparer.Ordinal),
-                ImmutableDictionary.Create<string, SemanticValueKind>(StringComparer.Ordinal));
-            if (kind is not { } known)
-            {
-                return null;
-            }
-
-            if (result is { } declared && declared != known)
-            {
-                return null;
-            }
-
-            result = known;
-        }
-
-        return result;
     }
 }
