@@ -4,6 +4,10 @@
   fill="none"
 >
   <title>Lattice</title>
+  <desc>
+    A diamond-shaped circuit with paired sensor eyes, branching traces, and
+    color-coded connection nodes.
+  </desc>
 
   <defs>
     <linearGradient
@@ -54,17 +58,18 @@
       <stop offset="1" stop-color="#D9AA45" />
     </linearGradient>
 
-    <filter
-      id="shadow"
-      x="34"
-      y="26"
-      width="188"
-      height="202"
-      color-interpolation-filters="sRGB"
-      filterUnits="userSpaceOnUse"
+    <linearGradient
+      id="circuit-frame"
+      x1="28"
+      y1="228"
+      x2="228"
+      y2="28"
+      gradientUnits="userSpaceOnUse"
     >
-      <feGaussianBlur stdDeviation="4" />
-    </filter>
+      <stop stop-color="#79C95C" />
+      <stop offset=".48" stop-color="#35B7C7" />
+      <stop offset="1" stop-color="#7CE2E9" />
+    </linearGradient>
   </defs>
 
   <rect
@@ -87,63 +92,68 @@
     stroke-width="1.5"
   />
 
-  <g opacity=".28" filter="url(#shadow)">
-    <path
-      d="M128 35 205 79 205 167 128 211 51 167V79L128 35Z"
-      stroke="#000000"
-      stroke-width="14"
-      stroke-linejoin="round"
-    />
-  </g>
 
-  <g stroke-linecap="round" stroke-linejoin="round" stroke-width="7">
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path
-      d="M128 35 205 79 128 123 51 79Z"
-      fill="url(#primary-cyan)"
-      fill-opacity=".13"
-      stroke="url(#primary-cyan)"
+      d="M128 28 228 128 128 228 28 128Z"
+      fill="#35B7C7"
+      fill-opacity=".055"
+      stroke="url(#circuit-frame)"
+      stroke-width="7"
     />
-    <path
-      d="M51 79 128 123 128 211 51 167Z"
-      fill="url(#green)"
-      fill-opacity=".13"
-      stroke="url(#green)"
-    />
-    <path
-      d="M128 123 205 79 205 167 128 211Z"
-      fill="url(#yellow)"
-      fill-opacity=".13"
-      stroke="url(#yellow)"
-    />
-  </g>
 
-  <g stroke-linecap="round" stroke-width="6">
-    <path
-      d="M128 35V79M51 79H128M205 79H128M128 123V79"
-      stroke="url(#primary-cyan)"
-    />
-    <path
-      d="m51 79 38.5 66M128 123 89.5 145M128 211l-38.5-66M51 167l38.5-22"
-      stroke="url(#green)"
-    />
-    <path
-      d="m205 79-38.5 66M128 123l38.5 22M128 211l38.5-66M205 167l-38.5-22"
-      stroke="url(#yellow)"
-    />
-  </g>
+    <g stroke-width="5.5">
+      <path
+        d="M128 28V46M128 62V91L110 109M128 91L146 109"
+        stroke="url(#primary-cyan)"
+      />
+      <path
+        d="M128 228V210M128 194V165L110 147M128 165L146 147"
+        stroke="url(#yellow)"
+      />
+      <path
+        d="M28 128H40M56 128H64"
+        stroke="url(#green)"
+      />
+      <path
+        d="M192 128H200M216 128H228"
+        stroke="url(#yellow)"
+      />
+      <path
+        d="M70 86 94 110M70 170 94 146"
+        stroke="url(#green)"
+      />
+      <path
+        d="M186 86 162 110M186 170 162 146"
+        stroke="url(#yellow)"
+      />
+    </g>
 
-  <g stroke-width="3">
-    <circle cx="128" cy="79" r="8" fill="url(#primary-cyan)" stroke="#1D3D43" />
-    <circle cx="89.5" cy="145" r="8" fill="url(#green)" stroke="#30462E" />
-    <circle cx="166.5" cy="145" r="8" fill="url(#yellow)" stroke="#4A4028" />
+    <g stroke-width="4" fill="#273238">
+      <circle cx="128" cy="54" r="8" stroke="url(#primary-cyan)" />
+      <circle cx="128" cy="202" r="8" stroke="url(#yellow)" />
+      <circle cx="48" cy="128" r="8" stroke="url(#green)" />
+      <circle cx="208" cy="128" r="8" stroke="url(#yellow)" />
 
-    <circle cx="128" cy="35" r="5" fill="#273238" stroke="#7CE2E9" />
-    <circle cx="51" cy="79" r="5" fill="#273238" stroke="#B5E68A" />
-    <circle cx="205" cy="79" r="5" fill="#273238" stroke="#F4D47C" />
-    <circle cx="51" cy="167" r="5" fill="#273238" stroke="#B5E68A" />
-    <circle cx="205" cy="167" r="5" fill="#273238" stroke="#F4D47C" />
-    <circle cx="128" cy="211" r="5" fill="#273238" stroke="#79C95C" />
+      <circle cx="70" cy="86" r="5" stroke="url(#green)" />
+      <circle cx="186" cy="86" r="5" stroke="url(#yellow)" />
+      <circle cx="70" cy="170" r="5" stroke="url(#green)" />
+      <circle cx="186" cy="170" r="5" stroke="url(#yellow)" />
+    </g>
 
-    <circle cx="128" cy="123" r="11" fill="#F5F1F7" stroke="#1D3D43" />
+    <g stroke="url(#primary-cyan)" stroke-width="5" stroke-linejoin="round">
+      <path d="M64 128 82 110H104L122 128 104 146H82Z" fill="#1E292D" />
+      <path d="M134 128 152 110H174L192 128 174 146H152Z" fill="#1E292D" />
+    </g>
+
+    <g fill="url(#primary-cyan)" stroke="#1D3D43" stroke-width="2">
+      <path d="M87 119H97L102 124V132L97 137H87L82 132V124Z" />
+      <path d="M159 119H169L174 124V132L169 137H159L154 132V124Z" />
+    </g>
+
+    <g fill="#F5F1F7" fill-opacity=".88" stroke="none">
+      <circle cx="89" cy="124" r="2" />
+      <circle cx="161" cy="124" r="2" />
+    </g>
   </g>
 </svg>
