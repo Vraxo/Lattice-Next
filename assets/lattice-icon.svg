@@ -4,52 +4,22 @@
   fill="none"
 >
   <title>Lattice</title>
-  <desc>
-    A wide, sharp diamond with two circular white eyes and separate lavender
-    circuit connectors on a charcoal background.
-  </desc>
+  <desc>A sharp, geometric infinity loop with a single hexagonal negative-space opening at its central crossover.</desc>
 
-  <rect
-    x="8"
-    y="8"
-    width="240"
-    height="240"
-    rx="56"
-    fill="#303030"
-  />
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#303030" />
 
-  <g>
-      <path
-        d="M128 25.019 217.179 128 206.421 128 128 36.981Z"
-        fill="#FFFFFF"
-      />
-      <path
-        d="M217.179 128 128 230.981 128 219.019 206.421 128Z"
-        fill="#B9A1FF"
-      />
-      <path
-        d="M128 230.981 38.821 128 49.579 128 128 219.019Z"
-        fill="#FFFFFF"
-      />
-      <path
-        d="M38.821 128 128 25.019 128 36.981 49.579 128Z"
-        fill="#B9A1FF"
-      />
-  </g>
-
-  <g
-    fill="none"
-    stroke="#B9A1FF"
-    stroke-width="4.25"
-    stroke-linecap="square"
-    stroke-linejoin="miter"
-  >
-    <path d="M79.52 87 99.2 102V112.5" />
-    <path d="M186.92 157 156.8 142V131.5" />
-  </g>
-
-  <g fill="#FFFFFF">
-    <circle cx="99.2" cy="122" r="9.5" />
-    <circle cx="156.8" cy="122" r="9.5" />
+  <g transform="scale(2)">
+    <path
+      d="M 18 64 L 34 43 H 48 L 64 64 L 80 43 H 94 L 110 64 L 94 85 H 80 L 64 64 L 48 85 H 34 Z"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-width="9"
+      stroke-linecap="square"
+      stroke-linejoin="miter"
+    />
+    <path
+      d="M 64 59.7 L 67.7 61.85 L 67.7 66.15 L 64 68.3 L 60.3 66.15 L 60.3 61.85 Z"
+      fill="#303030"
+    />
   </g>
 </svg>
