@@ -19,7 +19,7 @@ internal static class SemanticWorldModelResponder
         SemanticRelationSourceResponder.TryRespond(request, model, reasoner, out message, out evidence);
 
     internal static bool TryDefinition(string concept, SemanticWorldModel model, SemanticWorldModelReasoner reasoner, out string message, out ImmutableArray<LatticeEvidence> evidence) =>
-        SemanticDefinitionResponder.TryDefinition(concept, model, reasoner, out message, out evidence);
+        SemanticConceptDefinitionExplainer.TryDefinition(concept, model, reasoner, out message, out evidence);
 
     internal static bool TryClassify(MultiItemClassificationFormula request, SemanticWorldModel model, SemanticWorldModelReasoner reasoner, out string message, out ImmutableArray<LatticeEvidence> evidence) =>
         SemanticClassificationResponder.TryClassify(request, model, reasoner, out message, out evidence);
@@ -44,7 +44,7 @@ internal static class SemanticWorldModelResponder
         return request.Kind switch
         {
             SemanticWorldModelQuestionKind.Definition =>
-                SemanticDefinitionResponder.TryDefinition(request.Concept ?? request.Subject, model, reasoner, out message, out evidence),
+                SemanticConceptDefinitionExplainer.TryDefinition(request.Concept ?? request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.WhyClassification =>
                 SemanticTypeWhyExplainer.TryWhy(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.CapabilityExplanation =>
@@ -66,7 +66,7 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.RequiredKnowledge =>
                 SemanticRequiredKnowledgeExplainer.TryExplainRequiredKnowledge(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.ContributionQuery =>
-                SemanticDefinitionResponder.TryContributionQuery(request, model, reasoner, out message, out evidence),
+                SemanticContributionQuery.TryContributionQuery(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.WhyHarmful =>
                 SemanticExplanationResponder.TryExplainHarmfulness(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.BeginnerGuidance =>
@@ -88,7 +88,7 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.Ingredients =>
                 SemanticIngredientsExplainer.TryIngredients(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.EventOutcomes =>
-                SemanticDefinitionResponder.TryExplainEventOutcomes(request.Subject, model, reasoner, out message, out evidence),
+                SemanticEventOutcomesExplainer.TryExplainEventOutcomes(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.ContextualRelationRoleQuery =>
                 SemanticContextualRelationRoleExplainer.TryContextualRelationRoleQuery(request.Subject, request.Concept ?? string.Empty, request.OtherSubject ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.ProductionLocationReasons =>
