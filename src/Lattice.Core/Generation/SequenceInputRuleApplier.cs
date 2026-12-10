@@ -89,7 +89,7 @@ internal static class SequenceInputRuleApplier
         {
             var capturedValue = rule.LiteralValue;
             if (capturedValue is null &&
-                !SequenceInputTokenMatcher.TryCaptureValue(
+                !SequenceInputValueCapture.TryCaptureValue(
                     input,
                     tokens,
                     valueMatch,
@@ -172,7 +172,7 @@ internal static class SequenceInputRuleApplier
 
         var capturedValue = capture.LiteralValue;
         if (capturedValue is null &&
-            !SequenceInputTokenMatcher.TryCaptureValue(
+            !SequenceInputValueCapture.TryCaptureValue(
                 input,
                 tokens,
                 captureMatchToken,

@@ -425,7 +425,10 @@ def main(argv):
             if name in KEYWORDS or name in locals_:
                 continue
             required = BCL_REQUIRED_USING.get(name)
-            if required and not any(u == required or u.startswith(required + ".") for u in usings):
+            # Namespaces the SDK imports via ImplicitUsings need no directive in the file;
+            # requiring one here would flag any usings-free file that names Enum/Math/Func.
+            if (required and required not in IMPLICIT_NAMESPACES and
+                    not any(u == required or u.startswith(required + ".") for u in usings)):
                 unresolved.append((name, line, f"needs `using {required};`", ""))
                 continue
             if name in index and visible(namespace, usings, index[name][0]):

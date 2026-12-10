@@ -272,7 +272,7 @@ internal sealed class SequenceInputFactAccumulator
                     ? positionedCollections.ToImmutableDictionary(
                         entry => entry.Key,
                         entry => entry.Value
-                            .Select(position => SequenceInputTokenMatcher.FindSentenceEnd(input, tokens, position))
+                            .Select(position => SequenceInputValueCapture.FindSentenceEnd(input, tokens, position))
                             .ToImmutableArray(),
                         StringComparer.Ordinal)
                     : ImmutableDictionary<string, ImmutableArray<int>>.Empty.WithComparers(StringComparer.Ordinal)

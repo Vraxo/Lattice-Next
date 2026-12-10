@@ -12,7 +12,7 @@ namespace Lattice.Runtime;
 
 internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObservationEvidenceSession, ILatticeAcceptanceCriterionVerificationSession
 {
-    private readonly object gate = new();
+    private readonly SessionCallGate gate = new();
     private readonly LceParser parser = new();
     private readonly ConversationContext conversationContext = new();
     private readonly KnowledgeBase knowledgeBase = new();
@@ -38,7 +38,6 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     private readonly AcceptanceCriteriaWorkflow acceptanceCriteriaWorkflow = new();
     private readonly LatticeStatementResolver statementResolver;
     private readonly LatticeRuntimeTurnProcessor turnProcessor;
-    private bool isDisposed;
 
     public LatticeRuntimeSession()
     {
@@ -87,52 +86,33 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
 
     public ValueTask<LatticeTurnResult> SubmitAsync(
         string input,
-        CancellationToken cancellationToken = default)
-    {
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed)
-            {
-                return ValueTask.FromResult(
-                    LatticeTurnResult.Rejected("The session has been closed."));
-            }
-
-            return ValueTask.FromResult(turnProcessor.Process(input));
-        }
-    }
+        CancellationToken cancellationToken = default) =>
+        gate.Execute(
+            cancellationToken,
+            () => ValueTask.FromResult(turnProcessor.Process(input)),
+            () => ValueTask.FromResult(LatticeTurnResult.Rejected("The session has been closed.")));
 
     public ValueTask<LatticeKnowledgePackResult> LoadKnowledgePackAsync(
         string json,
-        CancellationToken cancellationToken = default)
-    {
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed)
+        CancellationToken cancellationToken = default) =>
+        gate.Execute(
+            cancellationToken,
+            () =>
             {
-                return ValueTask.FromResult(
-                    LatticeKnowledgePackResult.Rejected("The session has been closed."));
-            }
-
-            if (!knowledgePackLoader.TryLoadAndAdd(
-                json,
-                knowledgeBase,
-                out var pack,
-                out var error))
-            {
-                return ValueTask.FromResult(
-                    LatticeKnowledgePackResult.Rejected(
+                if (!knowledgePackLoader.TryLoadAndAdd(
+                    json,
+                    knowledgeBase,
+                    out var pack,
+                    out var error))
+                {
+                    return ValueTask.FromResult(LatticeKnowledgePackResult.Rejected(
                         error ?? "The knowledge pack could not be loaded."));
-            }
+                }
 
-            loadedPacks.Add(pack!);
-            return ValueTask.FromResult(
-                LatticeKnowledgePackResult.Loaded(pack!.Name, pack.ClaimCount));
-        }
-    }
+                loadedPacks.Add(pack!);
+                return ValueTask.FromResult(LatticeKnowledgePackResult.Loaded(pack!.Name, pack.ClaimCount));
+            },
+            () => ValueTask.FromResult(LatticeKnowledgePackResult.Rejected("The session has been closed.")));
 
 
     public ValueTask<LatticeCandidateEvidenceResult> AddReviewedCandidateMoneyEvidenceAsync(
@@ -141,18 +121,10 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     {
         ArgumentNullException.ThrowIfNull(evidence);
 
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed)
-            {
-                return ValueTask.FromResult(
-                    LatticeCandidateEvidenceResult.Rejected("The session has been closed."));
-            }
-
-            return candidateEvidenceRegistrar.AddMoney(evidence);
-        }
+        return gate.Execute(
+            cancellationToken,
+            () => candidateEvidenceRegistrar.AddMoney(evidence),
+            () => ValueTask.FromResult(LatticeCandidateEvidenceResult.Rejected("The session has been closed.")));
     }
 
     public ValueTask<LatticeCandidateEvidenceResult> AddReviewedCandidateAttributeEvidenceAsync(
@@ -161,84 +133,74 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     {
         ArgumentNullException.ThrowIfNull(evidence);
 
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed)
-            {
-                return ValueTask.FromResult(
-                    LatticeCandidateEvidenceResult.Rejected("The session has been closed."));
-            }
-
-            return candidateEvidenceRegistrar.AddAttribute(evidence);
-        }
+        return gate.Execute(
+            cancellationToken,
+            () => candidateEvidenceRegistrar.AddAttribute(evidence),
+            () => ValueTask.FromResult(LatticeCandidateEvidenceResult.Rejected("The session has been closed.")));
     }
 
     public ValueTask AddToolObservationEvidenceAsync(
         ImmutableArray<ToolObservationSemanticEvidence> evidence,
-        CancellationToken cancellationToken = default)
-    {
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed || evidence.IsDefaultOrEmpty)
+        CancellationToken cancellationToken = default) =>
+        gate.Execute(
+            cancellationToken,
+            () =>
             {
-                return ValueTask.CompletedTask;
-            }
+                if (evidence.IsDefaultOrEmpty)
+                {
+                    return ValueTask.CompletedTask;
+                }
 
-            toolObservationEvidenceRegistrar.Add(evidence);
-            return ValueTask.CompletedTask;
-        }
-    }
+                toolObservationEvidenceRegistrar.Add(evidence);
+                return ValueTask.CompletedTask;
+            },
+            () => ValueTask.CompletedTask);
 
     public ValueTask<ImmutableArray<ToolObservationSemanticEvidence>> GetToolObservationEvidenceAsync(
         string subject,
         string attributeName,
-        CancellationToken cancellationToken = default)
-    {
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed ||
-                string.IsNullOrWhiteSpace(subject) ||
-                string.IsNullOrWhiteSpace(attributeName))
+        CancellationToken cancellationToken = default) =>
+        gate.Execute(
+            cancellationToken,
+            () =>
             {
-                return ValueTask.FromResult(ImmutableArray<ToolObservationSemanticEvidence>.Empty);
-            }
+                if (string.IsNullOrWhiteSpace(subject) ||
+                    string.IsNullOrWhiteSpace(attributeName))
+                {
+                    return ValueTask.FromResult(ImmutableArray<ToolObservationSemanticEvidence>.Empty);
+                }
 
-            return ValueTask.FromResult(
-                toolObservationEvidenceRegistrar.GetCurrent(subject, attributeName));
-        }
-    }
+                return ValueTask.FromResult(
+                    toolObservationEvidenceRegistrar.GetCurrent(subject, attributeName));
+            },
+            () => ValueTask.FromResult(ImmutableArray<ToolObservationSemanticEvidence>.Empty));
 
     public ValueTask<LatticeToolObservationAnswer> AnswerToolObservationQuestionAsync(
         string subject,
         string attributeName,
-        CancellationToken cancellationToken = default)
-    {
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed ||
-                string.IsNullOrWhiteSpace(subject) ||
-                string.IsNullOrWhiteSpace(attributeName))
+        CancellationToken cancellationToken = default) =>
+        gate.Execute(
+            cancellationToken,
+            () =>
             {
-                return ValueTask.FromResult(LatticeToolObservationQuestionAnswerer.Answer(
-                    subject ?? string.Empty,
-                    attributeName ?? string.Empty,
-                    ImmutableArray<ToolObservationSemanticEvidence>.Empty));
-            }
+                if (string.IsNullOrWhiteSpace(subject) ||
+                    string.IsNullOrWhiteSpace(attributeName))
+                {
+                    return ValueTask.FromResult(LatticeToolObservationQuestionAnswerer.Answer(
+                        subject ?? string.Empty,
+                        attributeName ?? string.Empty,
+                        ImmutableArray<ToolObservationSemanticEvidence>.Empty));
+                }
 
-            return ValueTask.FromResult(LatticeToolObservationQuestionAnswerer.Answer(
-                subject,
-                attributeName,
-                toolObservationEvidenceRegistrar.GetCurrent(subject, attributeName)));
-        }
-    }
+                return ValueTask.FromResult(LatticeToolObservationQuestionAnswerer.Answer(
+                    subject,
+                    attributeName,
+                    toolObservationEvidenceRegistrar.GetCurrent(subject, attributeName)));
+            },
+            () => ValueTask.FromResult(LatticeToolObservationQuestionAnswerer.Answer(
+                subject ?? string.Empty,
+                attributeName ?? string.Empty,
+                ImmutableArray<ToolObservationSemanticEvidence>.Empty)));
 
     public ValueTask<LatticeAcceptanceCriteriaResult> SetAcceptanceCriteriaAsync(
         LatticeAcceptanceCriteriaRequest request,
@@ -246,59 +208,41 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed)
+        return gate.Execute(
+            cancellationToken,
+            () =>
             {
-                return ValueTask.FromResult(
-                    LatticeAcceptanceCriteriaResult.Rejected("The session has been closed."));
-            }
+                if (!AcceptanceCriteriaWorkflow.TryPrepare(
+                        request,
+                        out var criteria,
+                        out var mappings,
+                        out var error))
+                {
+                    return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
+                        error ?? "The acceptance criteria request is invalid."));
+                }
 
-            if (!AcceptanceCriteriaWorkflow.TryPrepare(
-                    request,
-                    out var criteria,
-                    out var mappings,
-                    out var error))
-            {
-                return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected(
-                    error ?? "The acceptance criteria request is invalid."));
-            }
-
-            acceptanceCriteriaWorkflow.Configure(criteria, mappings);
-            return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Accepted());
-        }
+                acceptanceCriteriaWorkflow.Configure(criteria, mappings);
+                return ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Accepted());
+            },
+            () => ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected("The session has been closed.")));
     }
 
     public ValueTask<LatticeAcceptanceCriteriaResult> AddAcceptanceCriterionVerificationResultsAsync(
         ImmutableArray<AcceptanceCriterionVerificationResult> results,
-        CancellationToken cancellationToken = default)
-    {
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (isDisposed)
-            {
-                return ValueTask.FromResult(
-                    LatticeAcceptanceCriteriaResult.Rejected("The session has been closed."));
-            }
-
-            return ValueTask.FromResult(acceptanceCriteriaWorkflow.TryAddVerificationResults(results, out var error)
+        CancellationToken cancellationToken = default) =>
+        gate.Execute(
+            cancellationToken,
+            () => ValueTask.FromResult(acceptanceCriteriaWorkflow.TryAddVerificationResults(results, out var error)
                 ? LatticeAcceptanceCriteriaResult.Accepted()
-                : LatticeAcceptanceCriteriaResult.Rejected(error ?? "The verifier results cannot be recorded."));
-        }
-    }
+                : LatticeAcceptanceCriteriaResult.Rejected(error ?? "The verifier results cannot be recorded.")),
+            () => ValueTask.FromResult(LatticeAcceptanceCriteriaResult.Rejected("The session has been closed.")));
 
     public ValueTask<LatticeSessionStatus> GetStatusAsync(
-        CancellationToken cancellationToken = default)
-    {
-        lock (gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            return ValueTask.FromResult(LatticeSessionStatusProjector.Create(
+        CancellationToken cancellationToken = default) =>
+        gate.Execute(
+            cancellationToken,
+            () => ValueTask.FromResult(LatticeSessionStatusProjector.Create(
                 knowledgeBase,
                 objectiveEvaluator,
                 conversationContext,
@@ -308,16 +252,11 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                 pendingObjectiveCondition,
                 semanticWorldModel,
                 acceptanceCriteriaWorkflow,
-                toolObservationEvidenceRegistrar));
-        }
-    }
+                toolObservationEvidenceRegistrar)));
 
     public ValueTask DisposeAsync()
     {
-        lock (gate)
-        {
-            isDisposed = true;
-        }
+        gate.MarkDisposed();
 
         return ValueTask.CompletedTask;
     }
