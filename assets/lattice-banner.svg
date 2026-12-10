@@ -71,10 +71,10 @@
       <feGaussianBlur stdDeviation="2.2" />
     </filter>
 
-    <linearGradient id="wordmark-rule" x1="715" y1="0" x2="835" y2="0" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#8E70E0" stop-opacity=".22" />
+    <linearGradient id="wordmark-rule" x1="716" y1="0" x2="1020" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8E70E0" stop-opacity=".16" />
       <stop offset=".48" stop-color="#C4B0FF" />
-      <stop offset="1" stop-color="#8E70E0" stop-opacity=".18" />
+      <stop offset="1" stop-color="#8E70E0" stop-opacity=".16" />
     </linearGradient>
     <mask
       id="infinity-center-hole"
@@ -180,7 +180,7 @@
   </g>
 
   <path
-    d="M716 268H828"
+    d="M716 268H1020"
     stroke="url(#wordmark-rule)"
     stroke-width="1.6"
     stroke-linecap="round"
