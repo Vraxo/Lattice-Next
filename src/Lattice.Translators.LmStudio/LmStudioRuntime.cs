@@ -170,4 +170,9 @@ public sealed class LmStudioRuntime
     }
 
     public TimeSpan RequestTimeout => TimeSpan.FromSeconds(configuration.RequestTimeoutSeconds);
+
+    public Task<string> ReadChatResponseAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken) =>
+        transport.ReadChatResponseAsync(response, cancellationToken);
 }

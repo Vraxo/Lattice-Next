@@ -188,6 +188,62 @@ def static_call_targets(tree, src: bytes):
     return found
 
 
+def declared_members(fs):
+    """Map type name -> set of member names declared directly on it."""
+    members = {}
+    for f in fs:
+        src = f.read_bytes()
+        tree = parse(src)
+        for node in walk(tree.root_node):
+            if node.type not in ("class_declaration", "record_declaration", "struct_declaration",
+                                 "interface_declaration"):
+                continue
+            type_name = first_identifier(node, src)
+            if not type_name:
+                continue
+            names = set()
+            for child in walk(node):
+                if child.type in ("method_declaration", "property_declaration", "field_declaration",
+                                  "variable_declarator", "event_declaration", "enum_member_declaration"):
+                    n = first_identifier(child, src)
+                    if n:
+                        names.add(n)
+                # constructor: name equals the type name
+                if child.type == "constructor_declaration":
+                    names.add(type_name)
+            members.setdefault(type_name, set()).update(names)
+    return members
+
+
+def member_call_violations(fs, index, members):
+    """`Type.Member` where Type is a repo type but does not declare Member (and no using static)."""
+    problems = []
+    for f in fs:
+        src = f.read_bytes()
+        tree = parse(src)
+        usings, _ = usings_and_namespace(src, tree)
+        static_usings = {u for u in usings}  # `using static` is reported separately if needed
+        for node in walk(tree.root_node):
+            if node.type != "member_access_expression":
+                continue
+            expr = node.children[0] if node.children else None
+            if expr is None or expr.type != "identifier":
+                continue
+            owner = src[expr.start_byte:expr.end_byte].decode()
+            if owner not in index or owner not in members:
+                continue
+            # (presence check only; locals in `members` make this err toward false negatives)
+            member = None
+            for child in node.children:
+                if child.type in ("identifier", "generic_name"):
+                    member = first_identifier(child, src)
+                    break
+            if member and member not in members[owner]:
+                problems.append(f"{f.relative_to(ROOT)}:{node.start_point[0] + 1}: "
+                                f"{owner}.{member} is not declared on {owner}")
+    return problems
+
+
 def declared_types(fs):
     index = {}
     for f in fs:
@@ -386,6 +442,11 @@ def main(argv):
             for name, line, why, where in unresolved:
                 print(f"  {f.relative_to(ROOT)}:{line}  {name}  -- {why}"
                       + (f" ({where})" if where else ""))
+
+    members = declared_members(fs)
+    for problem in member_call_violations(fs, index, members):
+        print(f"MISSING MEMBER: {problem}")
+        bad += 1
 
     print("OK" if bad == 0 else f"{bad} problem(s)")
     return 1 if bad else 0

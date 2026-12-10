@@ -200,4 +200,16 @@ internal sealed class LmStudioHttpTransport
         value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+
+    internal static string? FindIdentifier(
+        ImmutableArray<string> identifiers,
+        string preferredIdentifier,
+        string modelKey)
+    {
+        var preferred = identifiers.FirstOrDefault(identifier =>
+            string.Equals(identifier, preferredIdentifier, StringComparison.OrdinalIgnoreCase));
+
+        return preferred ?? identifiers.FirstOrDefault(identifier =>
+            string.Equals(identifier, modelKey, StringComparison.OrdinalIgnoreCase));
+    }
 }
