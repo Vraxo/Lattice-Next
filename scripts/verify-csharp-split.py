@@ -226,6 +226,25 @@ def usings_and_namespace(src: bytes, tree):
     return usings, namespace
 
 
+# Fully-qualified BCL types/statics that pass the prefix test are fine; these are the bare
+# framework names the codebase calls statically and that no `System.*` using makes obvious.
+BCL_NAMES = {
+    "Enum", "Array", "Math", "Convert", "Guid", "Console", "Debug", "Stopwatch", "Environment",
+    "File", "Directory", "Path", "Task", "ValueTask", "Lazy", "Func", "Action", "Nullable",
+    "StringComparer", "Comparer", "Tuple", "Object", "String", "JsonSerializer", "JsonDocument",
+    "JsonElement", "JsonValueKind", "CultureInfo", "NumberStyles", "Regex", "RegexOptions",
+    "Encoding", "Uri", "TimeSpan", "DateTime", "DateTimeOffset", "Activator", "Type",
+}
+
+BCL_SUFFIXES = ("Exception", "Attribute", "Comparer", "Collection", "Extensions")
+
+
+def is_bcl(name):
+    return (name in BCL_NAMES
+            or name.startswith(BCL_PREFIXES)
+            or name.endswith(BCL_SUFFIXES))
+
+
 def visible(ns, usings, target):
     if not target:
         return True
@@ -279,7 +298,7 @@ def main(argv):
             if name in index:
                 unresolved.append((name, line, f"declared in {index[name][0]}, not visible from {namespace}", index[name][1]))
                 continue
-            if name.startswith(BCL_PREFIXES) or any(c.islower() for c in name[:1]):
+            if is_bcl(name) or any(c.islower() for c in name[:1]):
                 continue
             unresolved.append((name, line, "no repo declaration and not a known BCL type", ""))
         if unresolved:
