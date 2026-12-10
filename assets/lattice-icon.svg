@@ -4,13 +4,37 @@
   fill="none"
 >
   <title>Lattice</title>
-  <desc>A sharp, geometric infinity loop with a single hexagonal negative-space opening at its central crossover.</desc>
+  <desc>
+    A sharp geometric infinity loop with a single hexagonal opening at its
+    central crossover.
+  </desc>
 
-  <rect x="8" y="8" width="240" height="240" rx="56" fill="#303030" />
+  <rect
+    x="8"
+    y="8"
+    width="240"
+    height="240"
+    rx="56"
+    fill="#303030"
+  />
 
   <g transform="scale(2)">
     <path
-      d="M 18 64 L 34 43 H 48 L 64 64 L 80 43 H 94 L 110 64 L 94 85 H 80 L 64 64 L 48 85 H 34 Z"
+      d="
+        M 18 64
+        L 34 43
+        H 48
+        L 64 64
+        L 80 43
+        H 94
+        L 110 64
+        L 94 85
+        H 80
+        L 64 64
+        L 48 85
+        H 34
+        Z
+      "
       fill="none"
       stroke="#FFFFFF"
       stroke-width="9"
@@ -18,7 +42,15 @@
       stroke-linejoin="miter"
     />
     <path
-      d="M 64 59.7 L 67.7 61.85 L 67.7 66.15 L 64 68.3 L 60.3 66.15 L 60.3 61.85 Z"
+      d="
+        M 64 59.7
+        L 67.7 61.85
+        L 67.7 66.15
+        L 64 68.3
+        L 60.3 66.15
+        L 60.3 61.85
+        Z
+      "
       fill="#303030"
     />
   </g>

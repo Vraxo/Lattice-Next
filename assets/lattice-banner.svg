@@ -7,7 +7,8 @@
 >
   <title>Lattice banner</title>
   <desc>
-    The white Lattice infinity emblem and wordmark over a charcoal field, framed by a restrained network of angular circuit traces and hexagonal contacts.
+    The white Lattice infinity emblem and wordmark over a charcoal field,
+    framed by angular circuit traces and hexagonal contacts.
   </desc>
 
   <defs>
@@ -23,55 +24,13 @@
     </radialGradient>
 
     <linearGradient
-      id="violet-flow"
-      x1="420"
-      y1="390"
-      x2="1580"
-      y2="330"
+      id="wordmark-rule"
+      x1="716"
+      y1="0"
+      x2="1020"
+      y2="0"
       gradientUnits="userSpaceOnUse"
     >
-      <stop stop-color="#7254C6" stop-opacity=".12" />
-      <stop offset=".42" stop-color="#C4B0FF" />
-      <stop offset=".72" stop-color="#8C6BE3" />
-      <stop offset="1" stop-color="#D2C2FF" stop-opacity=".25" />
-    </linearGradient>
-
-    <linearGradient
-      id="violet-flow-soft"
-      x1="1240"
-      y1="24"
-      x2="1540"
-      y2="300"
-      gradientUnits="userSpaceOnUse"
-    >
-      <stop stop-color="#9678E8" stop-opacity=".06" />
-      <stop offset=".48" stop-color="#C5B4FF" stop-opacity=".82" />
-      <stop offset="1" stop-color="#7657C9" stop-opacity=".06" />
-    </linearGradient>
-
-    <filter
-      id="violet-glow"
-      x="-20%"
-      y="-120%"
-      width="140%"
-      height="340%"
-      color-interpolation-filters="sRGB"
-    >
-      <feGaussianBlur stdDeviation="6" />
-    </filter>
-
-    <filter
-      id="violet-glow-fine"
-      x="-20%"
-      y="-100%"
-      width="140%"
-      height="300%"
-      color-interpolation-filters="sRGB"
-    >
-      <feGaussianBlur stdDeviation="2.2" />
-    </filter>
-
-    <linearGradient id="wordmark-rule" x1="716" y1="0" x2="1020" y2="0" gradientUnits="userSpaceOnUse">
       <stop stop-color="#8E70E0" stop-opacity=".16" />
       <stop offset=".48" stop-color="#C4B0FF" />
       <stop offset="1" stop-color="#8E70E0" stop-opacity=".16" />
@@ -114,7 +73,6 @@
     ry="170"
     fill="url(#mark-atmosphere)"
   />
-
 
   <!-- A restrained circuit network: orthogonal traces and hexagonal contacts. -->
   <g
@@ -161,7 +119,10 @@
     <path d="M1478 304L1485 308L1478 312L1471 308Z" />
   </g>
 
-  <g transform="translate(220 62.4) scale(2.15)" mask="url(#infinity-center-hole)">
+  <g
+    transform="translate(220 62.4) scale(2.15)"
+    mask="url(#infinity-center-hole)"
+  >
     <path
       d="M 18 64 L 34 43 H 48 L 64 64 L 80 43 H 94 L 110 64 L 94 85 H 80 L 64 64 L 48 85 H 34 Z"
       fill="none"
