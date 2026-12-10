@@ -4,7 +4,7 @@
   fill="none"
 >
   <title>Lattice</title>
-  <desc>A white vertical diamond outline on a charcoal background.</desc>
+  <desc>A sharp, shortened white diamond with two integrated circuit eyes on a charcoal background.</desc>
 
   <rect
     x="8"
@@ -16,9 +16,24 @@
   />
 
   <path
-    d="M128 18 198 128 128 238 58 128Z"
+    d="M128 31 198 128 128 225 58 128Z"
     stroke="#FFFFFF"
-    stroke-width="8"
-    stroke-linejoin="round"
+    stroke-width="7"
+    stroke-linejoin="miter"
   />
+
+  <g
+    stroke="#FFFFFF"
+    stroke-width="3.5"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  >
+    <path d="M78 100.286 112 99.026V117.5" />
+    <path d="M178 155.714 144 154.455V130.5" />
+  </g>
+
+  <g fill="#FFFFFF">
+    <circle cx="112" cy="124" r="8" />
+    <circle cx="144" cy="124" r="8" />
+  </g>
 </svg>
