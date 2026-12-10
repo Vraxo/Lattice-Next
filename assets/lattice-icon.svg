@@ -4,7 +4,10 @@
   fill="none"
 >
   <title>Lattice</title>
-  <desc>A minimal diamond circuit mark with two sensor eyes and one connection.</desc>
+  <desc>
+    A vertical diamond circuit with two green signal terminals branching from
+    its central trace.
+  </desc>
 
   <rect
     x="8"
@@ -26,28 +29,47 @@
     stroke-width="1.5"
   />
 
+
   <path
-    d="M128 30 226 128 128 212 30 128Z"
+    d="M128 14 222 128 128 242 34 128Z"
     stroke="#35B7C7"
-    stroke-width="9"
+    stroke-width="8"
     stroke-linejoin="round"
   />
 
   <path
-    d="M128 212V229"
-    stroke="#D9AA45"
-    stroke-width="7"
+    d="M128 53V82"
+    stroke="#35B7C7"
+    stroke-width="6"
     stroke-linecap="round"
   />
-  <circle cx="128" cy="236" r="7" fill="#D9AA45" />
+
+  <path
+    d="M128 82 96 112H87M128 82 160 112H169"
+    stroke="#79C95C"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 
   <g fill="#79C95C">
-    <circle cx="104" cy="128" r="10" />
-    <circle cx="152" cy="128" r="10" />
+    <circle cx="80" cy="112" r="7" />
+    <circle cx="176" cy="112" r="7" />
   </g>
 
-  <g fill="#1E292D">
-    <circle cx="104" cy="128" r="3.5" />
-    <circle cx="152" cy="128" r="3.5" />
-  </g>
+  <path
+    d="M128 82V178"
+    stroke="#35B7C7"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+
+  <path
+    d="M128 178V203"
+    stroke="#D9AA45"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+  <circle cx="128" cy="212" r="7" fill="#D9AA45" />
+
 </svg>
