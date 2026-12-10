@@ -99,7 +99,7 @@
         stroke="url(#circuit-frame)"
         stroke-width="7"
       />
-  
+
       <g stroke-width="5.5">
         <path
           d="M128 28V46M128 62V91L110 109M128 91L146 109"
@@ -126,33 +126,34 @@
           stroke="url(#yellow)"
         />
       </g>
-  
+
       <g stroke-width="4" fill="#273238">
         <circle cx="128" cy="54" r="8" stroke="url(#primary-cyan)" />
         <circle cx="128" cy="202" r="8" stroke="url(#yellow)" />
         <circle cx="48" cy="128" r="8" stroke="url(#green)" />
         <circle cx="208" cy="128" r="8" stroke="url(#yellow)" />
-  
+
         <circle cx="70" cy="86" r="5" stroke="url(#green)" />
         <circle cx="186" cy="86" r="5" stroke="url(#yellow)" />
         <circle cx="70" cy="170" r="5" stroke="url(#green)" />
         <circle cx="186" cy="170" r="5" stroke="url(#yellow)" />
       </g>
-  
+
       <g stroke="url(#primary-cyan)" stroke-width="5" stroke-linejoin="round">
         <path d="M64 128 82 110H104L122 128 104 146H82Z" fill="#1E292D" />
         <path d="M134 128 152 110H174L192 128 174 146H152Z" fill="#1E292D" />
       </g>
-  
+
       <g fill="url(#primary-cyan)" stroke="#1D3D43" stroke-width="2">
         <path d="M87 119H97L102 124V132L97 137H87L82 132V124Z" />
         <path d="M159 119H169L174 124V132L169 137H159L154 132V124Z" />
       </g>
-  
+
       <g fill="#F5F1F7" fill-opacity=".88" stroke="none">
         <circle cx="89" cy="124" r="2" />
         <circle cx="161" cy="124" r="2" />
       </g>
+    </g>
   </g>
 
   <g transform="translate(0 -100)">
