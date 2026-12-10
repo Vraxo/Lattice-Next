@@ -104,7 +104,7 @@ public static class SequenceTokenTrainer
                 item.Value.Count))
             .ToImmutableArray();
 
-        return TryCreate(
+        return SequenceTokenModel.TryCreate(
             observations,
             out model,
             out error,
