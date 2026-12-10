@@ -84,15 +84,15 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.NotableExamples =>
                 SemanticDataQueryResponder.TryNotableExamples(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.RegionalName =>
-                SemanticContextResponder.TryRegionalName(request, model, reasoner, out message, out evidence),
+                SemanticRegionalNameExplainer.TryRegionalName(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Ingredients =>
-                SemanticContextResponder.TryIngredients(request, model, reasoner, out message, out evidence),
+                SemanticIngredientsExplainer.TryIngredients(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.EventOutcomes =>
                 SemanticDefinitionResponder.TryExplainEventOutcomes(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.ContextualRelationRoleQuery =>
-                SemanticContextResponder.TryContextualRelationRoleQuery(request.Subject, request.Concept ?? string.Empty, request.OtherSubject ?? string.Empty, model, reasoner, out message, out evidence),
+                SemanticContextualRelationRoleExplainer.TryContextualRelationRoleQuery(request.Subject, request.Concept ?? string.Empty, request.OtherSubject ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.ProductionLocationReasons =>
-                SemanticContextResponder.TryExplainProductionLocationReasons(request.Subject, request.OtherSubject ?? string.Empty, model, reasoner, out message, out evidence),
+                SemanticProductionLocationReasonsExplainer.TryExplainProductionLocationReasons(request.Subject, request.OtherSubject ?? string.Empty, model, reasoner, out message, out evidence),
             _ => SemanticResponseFormatting.Fail(out message, out evidence)
         };
     }
