@@ -41,7 +41,7 @@ public static class SemanticProgramFactMapper
         var parity = facts.FirstOrDefault(candidate => candidate.Id == ParityFilterFactId);
         if (parity is not null)
         {
-            if (!SemanticLoopFactProjector.TryCreateParityFilter(parity, facts, exampleData, out var filterProgram, out error))
+            if (!SemanticParityFilterProjector.TryCreateParityFilter(parity, facts, exampleData, out var filterProgram, out error))
             {
                 return false;
             }
@@ -154,7 +154,7 @@ public static class SemanticProgramFactMapper
         var rangeLoop = facts.FirstOrDefault(candidate => candidate.Id == RangeLoopFactId);
         if (rangeLoop is not null)
         {
-            if (!SemanticLoopFactProjector.TryCreateRangeLoop(rangeLoop, out var rangeProgram, out error))
+            if (!SemanticRangeLoopProjector.TryCreateRangeLoop(rangeLoop, out var rangeProgram, out error))
             {
                 return false;
             }
@@ -166,7 +166,7 @@ public static class SemanticProgramFactMapper
         var collectionLoop = facts.FirstOrDefault(candidate => candidate.Id == CollectionLoopFactId);
         if (collectionLoop is not null)
         {
-            if (!SemanticLoopFactProjector.TryCreateCollectionLoop(collectionLoop, exampleData, out var loopProgram, out error))
+            if (!SemanticCollectionLoopProjector.TryCreateCollectionLoop(collectionLoop, exampleData, out var loopProgram, out error))
             {
                 return false;
             }

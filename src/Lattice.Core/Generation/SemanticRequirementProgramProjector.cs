@@ -46,7 +46,7 @@ internal static class SemanticRequirementProgramProjector
             return false;
         }
 
-        if (!SemanticLoopFactProjector.TryProjectAccumulations(facts, exampleData, declarations, out error))
+        if (!SemanticAccumulationFactProjector.TryProjectAccumulations(facts, exampleData, declarations, out error))
         {
             return false;
         }
