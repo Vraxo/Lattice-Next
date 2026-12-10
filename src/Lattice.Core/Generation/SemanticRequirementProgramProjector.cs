@@ -61,7 +61,7 @@ internal static class SemanticRequirementProgramProjector
             return false;
         }
 
-        if (!SemanticStatementFactProjector.TryProjectImportsAndApiCalls(facts, events, ref eventOrder, out error))
+        if (!SemanticImportApiFactProjector.TryProjectImportsAndApiCalls(facts, events, ref eventOrder, out error))
         {
             return false;
         }
@@ -75,17 +75,17 @@ internal static class SemanticRequirementProgramProjector
             }
         }
 
-        if (!SemanticStatementFactProjector.TryProjectAssignments(facts, events, ref eventOrder, out error))
+        if (!SemanticAssignmentFactProjector.TryProjectAssignments(facts, events, ref eventOrder, out error))
         {
             return false;
         }
 
-        if (!SemanticStatementFactProjector.TryProjectOutputs(facts, events, ref eventOrder, out var branchSeparatorPosition, out error))
+        if (!SemanticOutputFactProjector.TryProjectOutputs(facts, events, ref eventOrder, out var branchSeparatorPosition, out error))
         {
             return false;
         }
 
-        if (!SemanticStatementFactProjector.TryProjectCapturedOutput(facts, declarations, events, ref eventOrder))
+        if (!SemanticOutputFactProjector.TryProjectCapturedOutput(facts, declarations, events, ref eventOrder))
         {
             return false;
         }
