@@ -12,6 +12,8 @@ internal sealed class ReplReviewAttributeCommand(
     ILatticeSession session,
     ConversationContext conversationContext)
 {
+    private const string AttributeCommandName = ":review-attribute";
+
     internal async ValueTask<bool> TryHandleAttributeAsync(string input)
     {
         var arguments = ReplCommandSupport.GetArguments(input, AttributeCommandName);

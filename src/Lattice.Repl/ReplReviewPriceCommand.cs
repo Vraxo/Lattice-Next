@@ -12,6 +12,8 @@ internal sealed class ReplReviewPriceCommand(
     ILatticeSession session,
     ConversationContext conversationContext)
 {
+    private const string CommandName = ":review-price";
+
     internal async ValueTask<bool> TryHandleAsync(string input)
     {
         if (!ReplCommandSupport.IsCommand(input, CommandName))
