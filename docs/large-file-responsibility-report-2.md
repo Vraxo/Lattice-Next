@@ -367,6 +367,42 @@ Suggested order (least risk first, biggest size win first within risk): **5 → 
 9 → 10**. Light items (3, 6, 9) are optional; they reduce lines but arguably trade cohesion for
 line count.
 
+Executed in the order **1 → 2 → 4 → 5 → 6 → 7 → 8** by area (Runtime, Language, Generation,
+Reasoning, LmStudio) so each commit stayed reviewable on its own.
+
+## Execution record (all eight splits completed)
+
+One commit per split, all on one PR (#738) so CI compiled and tested every step. `Build & test`
+(.NET 11.0.x, `Build solution` + `Test`) passed on the final state of each split:
+
+| # | Split | Before → after | New types (lines) | CI |
+|---|-------|----------------|-------------------|----|
+| 1 | `LatticeRuntimeQuestionProcessor` | 431 → 300 | `EnumerationRemainderQuestionResponder` (152) | pass 1m16s |
+| 2 | `EnglishDescriptionParser` | 514 → 418 (− dead field) | `EnglishTermFactory` (105) | pass 1m11s |
+| 3 | `LceParser` | 432 → 311 | `LceSemanticFactory` (125) | pass 1m02s |
+| 4 | `SequenceGenerator` | 435 → 427 | `SequenceSearchKeys` (18) | pass 1m31s |
+| 5 | `LatticeRuntimeSession` | 424 → 324 | `LatticeRuntimeTurnProcessor` (140), `LatticeSessionStatusProjector` (50) | pass 1m04s |
+| 6 | `ReasoningEngine` | 429 → 355 | `ExistentialQueryEvaluator` (92) | pass after fix, 1m47s |
+| 7 | `SequenceInputFactExtractor` | 417 → 113 | `SequenceInputRuleApplier` (316) | pass after fix, 1m41s |
+| 8 | `LmStudioRuntime` | 416 → 178 | `LmStudioHttpTransport` (215), `LmStudioServerLifecycle` (99) | pass after fix, 1m05s |
+
+Not flagged, and left alone: `SemanticWorldModelQuestionParser` (436) and
+`NativeEnglishPropertyParser` (417).
+
+### Defects caught by CI, and the static checks they motivated
+
+No .NET SDK is available here, so `scripts/verify-csharp-split.py` grew alongside the work. Three
+defects still reached CI, each of a class the script could not then see. The script now checks all
+three, and each was re-tested by deliberately reintroducing the defect:
+
+| Defect (split) | Compiler message | Check added |
+|---|---|---|
+| `ExistentialQueryEvaluator.Ask` kept `public` inside a static class (6) | "cannot declare instance members in a static class" | instance members in static classes |
+| `SequenceInputRuleApplier` used `CultureInfo` without `using System.Globalization;` (7) | "The name 'CultureInfo' does not exist in the current context" | required-using table for non-implicit BCL namespaces |
+| `FindIdentifier` never landed on the transport, and public `ReadChatResponseAsync` vanished from `LmStudioRuntime` (8) | "does not contain a definition for ..." | member-presence check for `Type.Member` references |
+
+Each defect was fixed in a follow-up commit on the same PR; the splits themselves were then green.
+
 ## Verification constraint (read before approving)
 
 **This environment has no .NET SDK and no NuGet path.** `dotnet` is absent from the image, and
@@ -393,6 +429,8 @@ comparison) versus which did not (compile, tests).
   become `internal`/move owner — each such case listed explicitly in the split's report.
 - All user-visible strings, error messages, regex literals, ordinal wordings, evidence ordering,
   probe order and dispatch order byte-identical.
-- No renames beyond what the split requires; no feature changes; dead code (e.g.
-  `ExistentialWitnessNames`, the `InflectThirdPersonSingular` duplicate) left in place and flagged
-  separately rather than folded in.
+- No renames beyond what the split requires; no feature changes.
+- Dead code: `EnglishDescriptionParser.ExistentialWitnessNames` was removed as approved (it was
+  never read). The duplicate `LceParser.InflectThirdPersonSingular` / `EnglishMorphology.
+  InflectThirdPersonSingular` pair is still present and is left for a separate, test-backed
+  cleanup.
