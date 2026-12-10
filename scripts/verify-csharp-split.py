@@ -238,6 +238,51 @@ BCL_NAMES = {
 
 BCL_SUFFIXES = ("Exception", "Attribute", "Comparer", "Collection", "Extensions")
 
+# Namespaces the projects import implicitly (ImplicitUsings=enable) plus the file's own namespace:
+# anything else must appear in a `using` directive for the type to compile.
+IMPLICIT_NAMESPACES = {
+    "System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http",
+    "System.Threading", "System.Threading.Tasks",
+}
+
+# BCL names whose namespace is *not* implicit, so a missing using is a compile error.
+BCL_REQUIRED_USING = {
+    "CultureInfo": "System.Globalization",
+    "NumberStyles": "System.Globalization",
+    "ImmutableArray": "System.Collections.Immutable",
+    "ImmutableDictionary": "System.Collections.Immutable",
+    "ImmutableList": "System.Collections.Immutable",
+    "ImmutableHashSet": "System.Collections.Immutable",
+    "JsonDocument": "System.Text.Json",
+    "JsonElement": "System.Text.Json",
+    "JsonValueKind": "System.Text.Json",
+    "JsonException": "System.Text.Json",
+    "Regex": "System.Text.RegularExpressions",
+    "RegexOptions": "System.Text.RegularExpressions",
+    "Func": "System",
+    "Action": "System",
+    "Lazy": "System",
+    "TimeSpan": "System",
+    "DateTime": "System",
+    "Guid": "System",
+    "Environment": "System",
+    "Math": "System",
+    "Array": "System",
+    "Enum": "System",
+    "Convert": "System",
+    "Console": "System",
+    "Stopwatch": "System.Diagnostics",
+    "HttpClient": "System.Net.Http",
+    "HttpRequestMessage": "System.Net.Http",
+    "HttpResponseMessage": "System.Net.Http",
+    "HttpRequestException": "System.Net.Http",
+    "HttpStatusCode": "System.Net",
+    "HttpMethod": "System.Net.Http",
+    "HttpCompletionOption": "System.Net.Http",
+    "Encoding": "System.Text",
+    "TextWriter": "System.IO",
+}
+
 
 def is_bcl(name):
     return (name in BCL_NAMES
@@ -322,6 +367,10 @@ def main(argv):
         locals_ = local_names(tree, src)
         for name, line in type_positions(tree, src) + static_call_targets(tree, src):
             if name in KEYWORDS or name in locals_:
+                continue
+            required = BCL_REQUIRED_USING.get(name)
+            if required and not any(u == required or u.startswith(required + ".") for u in usings):
+                unresolved.append((name, line, f"needs `using {required};`", ""))
                 continue
             if name in index and visible(namespace, usings, index[name][0]):
                 continue
