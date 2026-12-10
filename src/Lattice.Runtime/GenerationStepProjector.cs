@@ -19,7 +19,7 @@ internal static class GenerationStepProjector
     /// Reads one ordered list of steps from a relation. The order is the order the assertions declare them in,
     /// so no stored sequence number has to agree with the declarations.
     /// </summary>
-    private static bool TryReadSteps(
+    internal static bool TryReadSteps(
         SemanticWorldModel model,
         SemanticWorldModelReasoner reasoner,
         string subject,
@@ -50,7 +50,7 @@ internal static class GenerationStepProjector
     /// names the family of the effect it wants; the block it sits in is what makes that effect indented, so the
     /// knowledge never spells a depth and the same family serves every depth that has one.
     /// </summary>
-    private static bool TryAddSteps(
+    internal static bool TryAddSteps(
         SemanticWorldModel model,
         SemanticWorldModelReasoner reasoner,
         ImmutableArray<(SemanticRelationAssertion Assertion, SemanticConcept Step)> steps,
