@@ -122,13 +122,13 @@ public sealed class LceParser
         if (universalMatch.Success)
         {
             var variable = new VariableTerm(new SemanticIdentifier("x"));
-            var premises = CreateUniversalPremises(
+            var premises = LceSemanticFactory.CreateUniversalPremises(
                 universalMatch.Groups["description"].Value,
                 variable);
             SemanticFormula premise = premises.Length == 1
                 ? premises[0]
                 : new Conjunction(premises.Cast<SemanticFormula>().ToImmutableArray());
-            var supertype = CreatePredicate(universalMatch.Groups["supertype"].Value, variable);
+            var supertype = LceSemanticFactory.CreatePredicate(universalMatch.Groups["supertype"].Value, variable);
             var implication = new Implication(premise, supertype);
             var meaning = new UniversalQuantification(variable, implication);
 
@@ -140,17 +140,17 @@ public sealed class LceParser
         if (universalRelationMatch.Success)
         {
             var variable = new VariableTerm(new SemanticIdentifier("x"));
-            var premises = CreateUniversalPremises(
+            var premises = LceSemanticFactory.CreateUniversalPremises(
                 universalRelationMatch.Groups["description"].Value,
                 variable);
             SemanticFormula premise = premises.Length == 1
                 ? premises[0]
                 : new Conjunction(premises.Cast<SemanticFormula>().ToImmutableArray());
             var conclusion = new PredicateApplication(
-                CreateIdentifier(universalRelationMatch.Groups["predicate"].Value),
+                LceSemanticFactory.CreateIdentifier(universalRelationMatch.Groups["predicate"].Value),
                 ImmutableArray.Create<SemanticTerm>(
                     variable,
-                    CreateSubjectTerm(universalRelationMatch.Groups["object"].Value)));
+                    LceSemanticFactory.CreateSubjectTerm(universalRelationMatch.Groups["object"].Value)));
             var meaning = new UniversalQuantification(
                 variable,
                 new Implication(premise, conclusion));
@@ -165,7 +165,7 @@ public sealed class LceParser
 
         if (existentialAssertionMatch.Success)
         {
-            var meaning = CreateExistentialFormula(
+            var meaning = LceSemanticFactory.CreateExistentialFormula(
                 existentialAssertionMatch.Groups["description"].Value,
                 null);
 
@@ -176,7 +176,7 @@ public sealed class LceParser
 
         if (indefiniteAssertionMatch.Success)
         {
-            var meaning = CreateExistentialFormula(
+            var meaning = LceSemanticFactory.CreateExistentialFormula(
                 indefiniteAssertionMatch.Groups["description"].Value,
                 indefiniteAssertionMatch.Groups["property"].Value);
 
@@ -187,9 +187,9 @@ public sealed class LceParser
 
         if (pronounAssertionMatch.Success)
         {
-            var meaning = CreatePredicate(
+            var meaning = LceSemanticFactory.CreatePredicate(
                 pronounAssertionMatch.Groups["concept"].Value,
-                CreateUnresolvedReference());
+                LceSemanticFactory.CreateUnresolvedReference());
 
             return ParseResult.Success(new SemanticUtterance(UtteranceKind.Assertion, meaning, originalSource));
         }
@@ -198,9 +198,9 @@ public sealed class LceParser
 
         if (assertionMatch.Success)
         {
-            var meaning = CreatePredicate(
+            var meaning = LceSemanticFactory.CreatePredicate(
                 assertionMatch.Groups["concept"].Value,
-                CreateSubjectTerm(assertionMatch.Groups["individual"].Value));
+                LceSemanticFactory.CreateSubjectTerm(assertionMatch.Groups["individual"].Value));
 
             return ParseResult.Success(new SemanticUtterance(UtteranceKind.Assertion, meaning, originalSource));
         }
@@ -209,9 +209,9 @@ public sealed class LceParser
 
         if (propertyAssertionMatch.Success)
         {
-            var meaning = CreatePredicate(
+            var meaning = LceSemanticFactory.CreatePredicate(
                 propertyAssertionMatch.Groups["property"].Value,
-                CreateSubjectTerm(propertyAssertionMatch.Groups["individual"].Value));
+                LceSemanticFactory.CreateSubjectTerm(propertyAssertionMatch.Groups["individual"].Value));
 
             return ParseResult.Success(new SemanticUtterance(UtteranceKind.Assertion, meaning, originalSource));
         }
@@ -220,12 +220,12 @@ public sealed class LceParser
 
         if (relationAssertionMatch.Success)
         {
-            var meaning = CreateRelationPredicate(
+            var meaning = LceSemanticFactory.CreateRelationPredicate(
                 relationAssertionMatch.Groups["predicate"].Value,
                 relationAssertionMatch.Groups["individual"].Value,
                 relationAssertionMatch.Groups["object"].Value);
 
-            if (HasMultipleUnresolvedReferences(meaning))
+            if (LceSemanticFactory.HasMultipleUnresolvedReferences(meaning))
             {
                 return ParseResult.Failure(
                     "Relational sentences currently support only one 'it' reference at a time.");
@@ -238,7 +238,7 @@ public sealed class LceParser
 
         if (existentialQuestionMatch.Success)
         {
-            var meaning = CreateExistentialFormula(
+            var meaning = LceSemanticFactory.CreateExistentialFormula(
                 existentialQuestionMatch.Groups["description"].Value,
                 null);
 
@@ -255,9 +255,9 @@ public sealed class LceParser
 
         if (pronounQuestionMatch.Success)
         {
-            var meaning = CreatePredicate(
+            var meaning = LceSemanticFactory.CreatePredicate(
                 pronounQuestionMatch.Groups["concept"].Value,
-                CreateUnresolvedReference());
+                LceSemanticFactory.CreateUnresolvedReference());
 
             return ParseResult.Success(new SemanticUtterance(UtteranceKind.Question, meaning, originalSource));
         }
@@ -266,9 +266,9 @@ public sealed class LceParser
 
         if (questionMatch.Success)
         {
-            var meaning = CreatePredicate(
+            var meaning = LceSemanticFactory.CreatePredicate(
                 questionMatch.Groups["concept"].Value,
-                CreateSubjectTerm(questionMatch.Groups["individual"].Value));
+                LceSemanticFactory.CreateSubjectTerm(questionMatch.Groups["individual"].Value));
 
             return ParseResult.Success(new SemanticUtterance(UtteranceKind.Question, meaning, originalSource));
         }
@@ -277,9 +277,9 @@ public sealed class LceParser
 
         if (propertyQuestionMatch.Success)
         {
-            var meaning = CreatePredicate(
+            var meaning = LceSemanticFactory.CreatePredicate(
                 propertyQuestionMatch.Groups["property"].Value,
-                CreateSubjectTerm(propertyQuestionMatch.Groups["individual"].Value));
+                LceSemanticFactory.CreateSubjectTerm(propertyQuestionMatch.Groups["individual"].Value));
 
             return ParseResult.Success(new SemanticUtterance(UtteranceKind.Question, meaning, originalSource));
         }
@@ -288,12 +288,12 @@ public sealed class LceParser
 
         if (relationQuestionMatch.Success)
         {
-            var meaning = CreateRelationPredicate(
-                InflectThirdPersonSingular(relationQuestionMatch.Groups["predicate"].Value),
+            var meaning = LceSemanticFactory.CreateRelationPredicate(
+                LceSemanticFactory.InflectThirdPersonSingular(relationQuestionMatch.Groups["predicate"].Value),
                 relationQuestionMatch.Groups["individual"].Value,
                 relationQuestionMatch.Groups["object"].Value);
 
-            if (HasMultipleUnresolvedReferences(meaning))
+            if (LceSemanticFactory.HasMultipleUnresolvedReferences(meaning))
             {
                 return ParseResult.Failure(
                     "Relational sentences currently support only one 'it' reference at a time.");
@@ -308,125 +308,4 @@ public sealed class LceParser
 
     public TextParseResult ParseText(string? input) =>
         LceTextParser.Parse(this, input);
-
-
-
-
-
-
-
-
-
-    private static ExistentialQuantification CreateExistentialFormula(
-        string description,
-        string? additionalProperty)
-    {
-        var variable = new VariableTerm(new SemanticIdentifier("x"));
-        var predicates = description
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(word => CreatePredicate(word, variable))
-            .ToImmutableArray();
-
-        var conditions = additionalProperty is null
-            ? predicates
-            : predicates.Add(CreatePredicate(additionalProperty, variable));
-
-        SemanticFormula body = conditions.Length == 1
-            ? conditions[0]
-            : new Conjunction(conditions.Cast<SemanticFormula>().ToImmutableArray());
-
-        return new ExistentialQuantification(variable, body);
-    }
-
-    private static ImmutableArray<PredicateApplication> CreateUniversalPremises(
-        string description,
-        VariableTerm variable) =>
-        description
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(word => CreatePredicate(word, variable))
-            .ToImmutableArray();
-
-    private static PredicateApplication CreatePredicate(string predicate, SemanticTerm argument) =>
-        new(
-            CreateIdentifier(predicate),
-            ImmutableArray.Create(argument));
-
-    private static PredicateApplication CreateRelationPredicate(
-        string predicate,
-        string individual,
-        string objectValue) =>
-        new(
-            CreateIdentifier(predicate),
-            ImmutableArray.Create<SemanticTerm>(
-                CreateRelationSubjectTerm(individual),
-                CreateRelationObjectTerm(objectValue)));
-
-    private static SemanticTerm CreateRelationSubjectTerm(string value) =>
-        value is "It" or "it"
-            ? CreateUnresolvedReference()
-            : CreateSubjectTerm(value);
-
-    private static SemanticTerm CreateRelationObjectTerm(string value) =>
-        value == "it"
-            ? CreateUnresolvedReference()
-            : CreateSubjectTerm(value);
-
-    private static bool HasMultipleUnresolvedReferences(PredicateApplication predicate) =>
-        predicate.Arguments.Count(argument => argument is UnresolvedReferenceTerm) > 1;
-
-    private static string InflectThirdPersonSingular(string verb)
-    {
-        if (verb is "have" or "do" or "go")
-        {
-            return verb switch
-            {
-                "have" => "has",
-                "do" => "does",
-                "go" => "goes",
-                _ => verb
-            };
-        }
-
-        if (verb.Length > 1 &&
-            verb[^1] == 'y' &&
-            verb[^2] is not ('a' or 'e' or 'i' or 'o' or 'u'))
-        {
-            return $"{verb[..^1]}ies";
-        }
-
-        if (verb.EndsWith("s", StringComparison.Ordinal) ||
-            verb.EndsWith("x", StringComparison.Ordinal) ||
-            verb.EndsWith("z", StringComparison.Ordinal) ||
-            verb.EndsWith("ch", StringComparison.Ordinal) ||
-            verb.EndsWith("sh", StringComparison.Ordinal) ||
-            verb.EndsWith("o", StringComparison.Ordinal))
-        {
-            return $"{verb}es";
-        }
-
-        return $"{verb}s";
-    }
-
-    private static SemanticTerm CreateSubjectTerm(string value)
-    {
-        if (!value.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
-        {
-            return new IndividualTerm(CreateIdentifier(value));
-        }
-
-        var words = value[4..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var modifiers = words[..^1]
-            .Select(CreateIdentifier)
-            .ToImmutableArray();
-
-        return new DescriptiveIndividualTerm(
-            CreateIdentifier(words[^1]),
-            modifiers);
-    }
-
-    private static UnresolvedReferenceTerm CreateUnresolvedReference() =>
-        new(new SemanticIdentifier("it"));
-
-    private static SemanticIdentifier CreateIdentifier(string value) =>
-        new(value.ToLowerInvariant());
 }

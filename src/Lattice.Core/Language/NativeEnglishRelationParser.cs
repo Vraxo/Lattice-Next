@@ -17,7 +17,7 @@ internal static class NativeEnglishRelationParser
             !EnglishGrammarTokens.Is(tokens[3], "that") ||
             !EnglishGrammarTokens.IsCapitalized(tokens[4]) ||
             !EnglishMorphology.IsThirdPersonVerb(tokens[5]) ||
-            !EnglishDescriptionParser.TryCreateIndividual(tokens[0], allowPronoun: false, out var patient))
+            !EnglishTermFactory.TryCreateIndividual(tokens[0], allowPronoun: false, out var patient))
         {
             return false;
         }
@@ -65,13 +65,13 @@ internal static class NativeEnglishRelationParser
                 continue;
             }
 
-            if (!EnglishDescriptionParser.TryCreateSubjectTerm(
+            if (!EnglishTermFactory.TryCreateSubjectTerm(
                     tokens,
                     patientStart,
                     patientEnd,
                     allowPronoun: false,
                     out var patient) ||
-                !EnglishDescriptionParser.TryCreateSubjectTerm(
+                !EnglishTermFactory.TryCreateSubjectTerm(
                     tokens,
                     participleIndex + 2,
                     tokens.Length,
@@ -105,13 +105,13 @@ internal static class NativeEnglishRelationParser
                 !EnglishGrammarTokens.Is(tokens[auxiliaryIndex + 1], "not") ||
                 !EnglishGrammarTokens.IsLowerWord(tokens[auxiliaryIndex + 2]) ||
                 !EnglishRelationLexicon.IsBaseRelationVerb(tokens[auxiliaryIndex + 2]) ||
-                !EnglishDescriptionParser.TryCreateSubjectTerm(
+                !EnglishTermFactory.TryCreateSubjectTerm(
                     tokens,
                     0,
                     auxiliaryIndex,
                     allowPronoun: true,
                     out var subject) ||
-                !EnglishDescriptionParser.TryCreateObjectTerm(
+                !EnglishTermFactory.TryCreateObjectTerm(
                     tokens,
                     auxiliaryIndex + 3,
                     tokens.Length,
@@ -155,13 +155,13 @@ internal static class NativeEnglishRelationParser
             if (!EnglishGrammarTokens.Is(tokens[negationIndex], "not") ||
                 !EnglishGrammarTokens.IsLowerWord(tokens[verbIndex]) ||
                 !EnglishRelationLexicon.IsBaseRelationVerb(tokens[verbIndex]) ||
-                !EnglishDescriptionParser.TryCreateSubjectTerm(
+                !EnglishTermFactory.TryCreateSubjectTerm(
                     tokens,
                     1,
                     negationIndex,
                     allowPronoun: true,
                     out var subject) ||
-                !EnglishDescriptionParser.TryCreateObjectTerm(
+                !EnglishTermFactory.TryCreateObjectTerm(
                     tokens,
                     verbIndex + 1,
                     tokens.Length,
@@ -196,8 +196,8 @@ internal static class NativeEnglishRelationParser
         for (var verbIndex = 1; verbIndex < tokens.Length - 1; verbIndex++)
         {
             if (!EnglishMorphology.IsThirdPersonVerb(tokens[verbIndex]) ||
-                !EnglishDescriptionParser.TryCreateSubjectTerm(tokens, 0, verbIndex, allowPronoun: true, out var subject) ||
-                !EnglishDescriptionParser.TryCreateObjectTerm(tokens, verbIndex + 1, tokens.Length, out var relationObject) ||
+                !EnglishTermFactory.TryCreateSubjectTerm(tokens, 0, verbIndex, allowPronoun: true, out var subject) ||
+                !EnglishTermFactory.TryCreateObjectTerm(tokens, verbIndex + 1, tokens.Length, out var relationObject) ||
                 HasMultipleUnresolvedReferences(subject, relationObject))
             {
                 continue;
@@ -233,8 +233,8 @@ internal static class NativeEnglishRelationParser
                 EnglishGrammarTokens.IsReservedIndividualTerm(verb) ||
                 EnglishGrammarTokens.Is(verb, "be") ||
                 EnglishGrammarTokens.Is(verb, "exist") ||
-                !EnglishDescriptionParser.TryCreateSubjectTerm(tokens, 1, verbIndex, allowPronoun: true, out var subject) ||
-                !EnglishDescriptionParser.TryCreateObjectTerm(tokens, verbIndex + 1, tokens.Length, out var relationObject) ||
+                !EnglishTermFactory.TryCreateSubjectTerm(tokens, 1, verbIndex, allowPronoun: true, out var subject) ||
+                !EnglishTermFactory.TryCreateObjectTerm(tokens, verbIndex + 1, tokens.Length, out var relationObject) ||
                 HasMultipleUnresolvedReferences(subject, relationObject))
             {
                 continue;

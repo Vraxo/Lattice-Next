@@ -236,15 +236,15 @@ public static class SequenceGenerator
             {
                 completed = completed
                     .OrderByDescending(state => state.Score)
-                    .ThenBy(state => BuildTokenKey(state.Tokens), StringComparer.Ordinal)
+                    .ThenBy(state => SequenceSearchKeys.ForTokens(state.Tokens), StringComparer.Ordinal)
                     .Take(request.BeamWidth * 4)
                     .ToList();
             }
 
             frontier = next
                 .OrderByDescending(state => state.Score)
-                .ThenBy(state => BuildTokenKey(state.Tokens), StringComparer.Ordinal)
-                .ThenBy(state => BuildPendingKey(state.Pending), StringComparer.Ordinal)
+                .ThenBy(state => SequenceSearchKeys.ForTokens(state.Tokens), StringComparer.Ordinal)
+                .ThenBy(state => SequenceSearchKeys.ForPending(state.Pending), StringComparer.Ordinal)
                 .Take(request.BeamWidth)
                 .ToList();
         }
@@ -264,7 +264,7 @@ public static class SequenceGenerator
 
         var best = completed
             .OrderByDescending(state => state.Score)
-            .ThenBy(state => BuildTokenKey(state.Tokens), StringComparer.Ordinal)
+            .ThenBy(state => SequenceSearchKeys.ForTokens(state.Tokens), StringComparer.Ordinal)
             .First();
 
         var searchLimitReached = steps >= request.MaxSteps &&
@@ -357,14 +357,14 @@ public static class SequenceGenerator
             {
                 completed = completed
                     .OrderByDescending(state => state.Score)
-                    .ThenBy(state => BuildTokenKey(state.Tokens), StringComparer.Ordinal)
+                    .ThenBy(state => SequenceSearchKeys.ForTokens(state.Tokens), StringComparer.Ordinal)
                     .Take(request.BeamWidth * 4)
                     .ToList();
             }
 
             frontier = next
                 .OrderByDescending(state => state.Score)
-                .ThenBy(state => BuildTokenKey(state.Tokens), StringComparer.Ordinal)
+                .ThenBy(state => SequenceSearchKeys.ForTokens(state.Tokens), StringComparer.Ordinal)
                 .Take(request.BeamWidth)
                 .ToList();
         }
@@ -379,7 +379,7 @@ public static class SequenceGenerator
 
         var best = completed
             .OrderByDescending(state => state.Score)
-            .ThenBy(state => BuildTokenKey(state.Tokens), StringComparer.Ordinal)
+            .ThenBy(state => SequenceSearchKeys.ForTokens(state.Tokens), StringComparer.Ordinal)
             .First();
 
         result = new SequenceGenerationResult(
@@ -424,12 +424,4 @@ public static class SequenceGenerator
         return symbol.Kind == SequenceSymbolKind.Terminal ||
             !string.IsNullOrWhiteSpace(symbol.Value);
     }
-
-    private static string BuildTokenKey(ImmutableArray<string> tokens) =>
-        string.Join("\u001f", tokens);
-
-    private static string BuildPendingKey(ImmutableArray<SequenceSymbol> symbols) =>
-        string.Join(
-            "\u001f",
-            symbols.Select(symbol => $"{(int)symbol.Kind}:{symbol.Value}"));
 }
