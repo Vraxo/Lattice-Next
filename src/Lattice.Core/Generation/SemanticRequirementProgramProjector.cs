@@ -34,17 +34,17 @@ internal static class SemanticRequirementProgramProjector
             return false;
         }
 
-        if (!SemanticFileFactProjector.TryProjectSerializationRoundTrips(facts, declarations, out error))
+        if (!SerializationRoundTripProjector.TryProjectSerializationRoundTrips(facts, declarations, out error))
         {
             return false;
         }
 
-        if (!SemanticFileFactProjector.TryProjectDirectoryListings(facts, declarations, out error))
+        if (!DirectoryListingProjector.TryProjectDirectoryListings(facts, declarations, out error))
         {
             return false;
         }
 
-        if (!SemanticFileFactProjector.TryProjectFileLines(facts, declarations, out error))
+        if (!FileLinesProjector.TryProjectFileLines(facts, declarations, out error))
         {
             return false;
         }
