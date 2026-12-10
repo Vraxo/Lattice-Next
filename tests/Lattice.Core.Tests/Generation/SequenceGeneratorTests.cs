@@ -139,7 +139,7 @@ public sealed class SequenceGeneratorTests
     [Fact]
     public void Continues_a_sequence_from_a_trained_format_agnostic_token_model()
     {
-        Assert.True(SequenceTokenModel.TryTrain(
+        Assert.True(SequenceTokenTrainer.TryTrain(
             ImmutableArray.Create(
                 ImmutableArray.Create("the ", "cat"),
                 ImmutableArray.Create("the ", "cat"),

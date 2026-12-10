@@ -219,7 +219,7 @@ public sealed class KnowledgePackLoader
         JsonElement element,
         out ObjectiveConditionValue? value,
         out string? error) =>
-        KnowledgePackAttributeParser.TryParseTypedAttributeValue(element, out value, out error);
+        KnowledgeAttributeValueParser.TryParseTypedAttributeValue(element, out value, out error);
 
 
 

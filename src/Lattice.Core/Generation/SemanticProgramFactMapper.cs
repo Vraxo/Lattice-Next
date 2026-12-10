@@ -41,7 +41,7 @@ public static class SemanticProgramFactMapper
         var parity = facts.FirstOrDefault(candidate => candidate.Id == ParityFilterFactId);
         if (parity is not null)
         {
-            if (!SemanticLoopFactProjector.TryCreateParityFilter(parity, facts, exampleData, out var filterProgram, out error))
+            if (!SemanticParityFilterProjector.TryCreateParityFilter(parity, facts, exampleData, out var filterProgram, out error))
             {
                 return false;
             }
@@ -93,10 +93,10 @@ public static class SemanticProgramFactMapper
 
         // A dictionary mapping is a whole function, so it is projected on its own.
         var mapping = facts.FirstOrDefault(candidate =>
-            candidate.Id == DictionaryMappingFactId && SemanticDictionaryFactProjector.IsCompleteDictionaryMapping(candidate));
+            candidate.Id == DictionaryMappingFactId && DictionaryMappingProjector.IsCompleteDictionaryMapping(candidate));
         if (mapping is not null)
         {
-            if (!SemanticDictionaryFactProjector.TryCreateDictionaryMapping(mapping, exampleData, out var mappingProgram, out error))
+            if (!DictionaryMappingProjector.TryCreateDictionaryMapping(mapping, exampleData, out var mappingProgram, out error))
             {
                 return false;
             }
@@ -109,7 +109,7 @@ public static class SemanticProgramFactMapper
         var dictionaryLiteral = facts.FirstOrDefault(candidate => candidate.Id == DictionaryLiteralFactId);
         if (dictionaryLiteral is not null)
         {
-            if (!SemanticDictionaryFactProjector.TryCreateDictionaryIteration(dictionaryLiteral, out var dictionaryProgram, out error))
+            if (!DictionaryLiteralIterationProjector.TryCreateDictionaryIteration(dictionaryLiteral, out var dictionaryProgram, out error))
             {
                 return false;
             }
@@ -136,7 +136,7 @@ public static class SemanticProgramFactMapper
         var dictionaryIteration = facts.FirstOrDefault(candidate => candidate.Id == DictionaryIterationFactId);
         if (dictionaryIteration is not null)
         {
-            if (!SemanticDictionaryFactProjector.TryCreateDeclaredDictionaryIteration(
+            if (!DeclaredDictionaryIterationProjector.TryCreateDeclaredDictionaryIteration(
                     dictionaryIteration,
                     exampleData,
                     out var iterationProgram,
@@ -154,7 +154,7 @@ public static class SemanticProgramFactMapper
         var rangeLoop = facts.FirstOrDefault(candidate => candidate.Id == RangeLoopFactId);
         if (rangeLoop is not null)
         {
-            if (!SemanticLoopFactProjector.TryCreateRangeLoop(rangeLoop, out var rangeProgram, out error))
+            if (!SemanticRangeLoopProjector.TryCreateRangeLoop(rangeLoop, out var rangeProgram, out error))
             {
                 return false;
             }
@@ -166,7 +166,7 @@ public static class SemanticProgramFactMapper
         var collectionLoop = facts.FirstOrDefault(candidate => candidate.Id == CollectionLoopFactId);
         if (collectionLoop is not null)
         {
-            if (!SemanticLoopFactProjector.TryCreateCollectionLoop(collectionLoop, exampleData, out var loopProgram, out error))
+            if (!SemanticCollectionLoopProjector.TryCreateCollectionLoop(collectionLoop, exampleData, out var loopProgram, out error))
             {
                 return false;
             }
