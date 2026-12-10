@@ -37,6 +37,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
     private readonly ToolObservationSemanticEvidenceRegistrar toolObservationEvidenceRegistrar;
     private readonly AcceptanceCriteriaWorkflow acceptanceCriteriaWorkflow = new();
     private readonly LatticeStatementResolver statementResolver;
+    private readonly LatticeRuntimeTurnProcessor turnProcessor;
     private bool isDisposed;
 
     public LatticeRuntimeSession()
@@ -71,6 +72,14 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
             reasoningEngine,
             semanticWorldModel,
             semanticWorldModelReasoner);
+        turnProcessor = new LatticeRuntimeTurnProcessor(
+            parser,
+            semanticWorldModel,
+            semanticWorldModelReasoner,
+            questionProcessor,
+            objectiveWorkflow,
+            acceptanceCriteriaWorkflow,
+            statementResolver);
     }
 
 
@@ -90,7 +99,7 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
                     LatticeTurnResult.Rejected("The session has been closed."));
             }
 
-            return ValueTask.FromResult(Process(input));
+            return ValueTask.FromResult(turnProcessor.Process(input));
         }
     }
 
@@ -289,28 +298,17 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var evaluation = activeObjective is null
-                ? null
-                : objectiveEvaluator.Evaluate(activeObjective, knowledgeBase);
-
-            return ValueTask.FromResult(new LatticeSessionStatus(
-                knowledgeBase.Facts.Count,
-                knowledgeBase.Rules.Count,
-                conversationContext.KnownIndividualCount,
-                loadedPacks.Count)
-            {
-                ActiveObjective = activeObjective?.Goal,
-                ActiveObjectiveSource = activeObjectiveSource,
-                PendingInformationName = pendingObjectiveCondition?.Name,
-                PendingInformationPrompt = pendingObjectiveCondition?.MissingValuePrompt,
-                ObjectiveEvaluation = evaluation is null ? null : LatticeRuntimeSessionObjectiveMapper.MapObjectiveEvaluation(evaluation),
-                ObjectiveExplanation = evaluation is null ? null : ObjectiveEvaluationFormatter.Format(evaluation),
-                SemanticConceptCount = semanticWorldModel.Concepts.Length,
-                SemanticRelationCount = semanticWorldModel.Relations.Length,
-                SemanticDataAssertionCount = semanticWorldModel.DataAssertions.Length,
-                AcceptanceCriteriaEvaluation = acceptanceCriteriaWorkflow.Evaluate(
-                    toolObservationEvidenceRegistrar)
-            });
+            return ValueTask.FromResult(LatticeSessionStatusProjector.Create(
+                knowledgeBase,
+                objectiveEvaluator,
+                conversationContext,
+                loadedPacks,
+                activeObjective,
+                activeObjectiveSource,
+                pendingObjectiveCondition,
+                semanticWorldModel,
+                acceptanceCriteriaWorkflow,
+                toolObservationEvidenceRegistrar));
         }
     }
 
@@ -322,103 +320,5 @@ internal sealed class LatticeRuntimeSession : ILatticeSession, ILatticeToolObser
         }
 
         return ValueTask.CompletedTask;
-    }
-
-    private LatticeTurnResult Process(string input)
-    {
-        if (KnowledgeDrivenGenerationResponder.TryGenerate(input, out var generated, out var genericCriterionCandidates))
-        {
-            acceptanceCriteriaWorkflow.SetCandidates(genericCriterionCandidates);
-            return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
-        }
-
-        if (SemanticGameGenerationResponder.TryGenerate(input, semanticWorldModel, semanticWorldModelReasoner,
-                out generated, out var gameCriterionCandidates))
-        {
-            acceptanceCriteriaWorkflow.SetCandidates(gameCriterionCandidates);
-            return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
-        }
-
-        var parseResult = parser.ParseText(input);
-
-        if (!parseResult.IsSuccess)
-        {
-            return LatticeTurnResult.Rejected(
-                parseResult.Error ?? "Input could not be parsed.");
-        }
-
-        var results = ImmutableArray.CreateBuilder<LatticeUtteranceResult>(
-            parseResult.Utterances.Length);
-
-        for (var index = 0; index < parseResult.Utterances.Length; index++)
-        {
-            var parsedUtterance = parseResult.Utterances[index];
-            var deferObjectiveEvaluation = parseResult.Utterances
-                .Skip(index + 1)
-                .Any(IsObjectiveUpdate);
-
-            results.Add(ProcessUtterance(parsedUtterance, deferObjectiveEvaluation));
-        }
-
-        return LatticeTurnResult.Completed(results.ToImmutable());
-    }
-
-    private static bool IsObjectiveUpdate(SemanticUtterance utterance) =>
-        utterance.Kind is UtteranceKind.ObjectiveCandidateInformation
-            or UtteranceKind.ObjectiveInformation
-            or UtteranceKind.ObjectiveConditionUpdate;
-
-    private LatticeUtteranceResult ProcessUtterance(
-        SemanticUtterance parsedUtterance,
-        bool deferObjectiveEvaluation)
-    {
-        if (parsedUtterance.Kind == UtteranceKind.TaskRequest &&
-            parsedUtterance.Meaning is TaskRequestFormula taskRequest)
-        {
-            return ProcessTaskRequest(parsedUtterance, taskRequest);
-        }
-
-        if (questionProcessor.TryDispatch(parsedUtterance) is { } dispatched)
-        {
-            return dispatched;
-        }
-
-        if (objectiveWorkflow.TryProcess(parsedUtterance, deferObjectiveEvaluation) is { } objectiveResult)
-        {
-            return objectiveResult;
-        }
-
-        return statementResolver.Resolve(parsedUtterance);
-    }
-
-    private LatticeUtteranceResult ProcessTaskRequest(
-        SemanticUtterance utterance,
-        TaskRequestFormula request)
-    {
-        if (!TaskRequestResponder.TryRespond(
-            request,
-            semanticWorldModel,
-            semanticWorldModelReasoner,
-            out var message,
-            out var evidence,
-            out var generatedArtifact))
-        {
-            return new LatticeUtteranceResult(
-                LatticeUtteranceResultKind.InformationUnavailable,
-                "I don't have enough structured knowledge to complete this request.",
-                SemanticFormatter.Format(utterance));
-        }
-
-        return new LatticeUtteranceResult(
-            LatticeUtteranceResultKind.TaskCompleted,
-            message,
-            SemanticFormatter.Format(utterance),
-            SupportingEvidence: evidence.IsDefault
-                ? ImmutableArray<LatticeEvidence>.Empty
-                : evidence,
-            OpposingEvidence: ImmutableArray<LatticeEvidence>.Empty)
-        {
-            GeneratedArtifact = generatedArtifact
-        };
     }
 }
