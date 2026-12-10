@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using static Lattice.Core.Generation.SemanticFactValueReader;
 
 namespace Lattice.Core.Generation;
 
@@ -13,7 +14,7 @@ internal static class RequirementBlockAssembler
     private const string WhileFactId = "program.requirement.while";
     private const string ConditionValueId = "condition";
 
-    private static bool TryCollectLoopBlocks(
+    internal static bool TryCollectLoopBlocks(
         ImmutableArray<SequenceSemanticFact> facts,
         List<RequirementBlock> blocks,
         out string? error)
@@ -81,7 +82,7 @@ internal static class RequirementBlockAssembler
     }
 
     /// <summary>Builds all scoped bodies innermost first, rejecting overlapping non-nested spans.</summary>
-    private static bool TryProjectRequestBlocks(
+    internal static bool TryProjectRequestBlocks(
         List<RequirementBlock> blocks,
         int? separator,
         ImmutableArray<RequirementEvent>.Builder events,
@@ -137,7 +138,7 @@ internal static class RequirementBlockAssembler
         return true;
     }
 
-    private static IEnumerable<RequirementEvent> Ordered(IEnumerable<RequirementEvent> events) =>
+    internal static IEnumerable<RequirementEvent> Ordered(IEnumerable<RequirementEvent> events) =>
         events
             .OrderBy(item => item.Position)
             .ThenBy(item => item.Order);
