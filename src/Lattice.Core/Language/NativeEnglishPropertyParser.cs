@@ -15,7 +15,7 @@ internal static class NativeEnglishPropertyParser
             !EnglishGrammarTokens.IsCapitalized(tokens[0]) ||
             EnglishGrammarTokens.Is(tokens[0], "It") ||
             !EnglishGrammarTokens.Is(tokens[1], "is") ||
-            !EnglishDescriptionParser.TryCreateIndividual(
+            !EnglishTermFactory.TryCreateIndividual(
                 tokens[0],
                 allowPronoun: false,
                 out var individual))
@@ -109,7 +109,7 @@ internal static class NativeEnglishPropertyParser
             EnglishGrammarTokens.Is(tokens[0], "It") ||
             !EnglishGrammarTokens.Is(tokens[1], "is") ||
             !EnglishGrammarTokens.Is(tokens[2], "not") ||
-            !EnglishDescriptionParser.TryCreateIndividual(tokens[0], allowPronoun: false, out var individual))
+            !EnglishTermFactory.TryCreateIndividual(tokens[0], allowPronoun: false, out var individual))
         {
             return false;
         }
@@ -164,7 +164,7 @@ internal static class NativeEnglishPropertyParser
             !EnglishGrammarTokens.IsCapitalized(tokens[1]) ||
             EnglishGrammarTokens.Is(tokens[1], "It") ||
             !EnglishGrammarTokens.Is(tokens[2], "not") ||
-            !EnglishDescriptionParser.TryCreateIndividual(tokens[1], allowPronoun: false, out var individual) ||
+            !EnglishTermFactory.TryCreateIndividual(tokens[1], allowPronoun: false, out var individual) ||
             !TryParseNegatedPredicate(tokens, 3, tokens.Length, out var predicate))
         {
             return false;
@@ -209,7 +209,7 @@ internal static class NativeEnglishPropertyParser
         for (var copulaIndex = 2; copulaIndex < tokens.Length - 1; copulaIndex++)
         {
             if (!EnglishGrammarTokens.Is(tokens[copulaIndex], "is") ||
-                !EnglishDescriptionParser.TryCreateDefiniteDescription(tokens, 0, copulaIndex, out var description) ||
+                !EnglishTermFactory.TryCreateDefiniteDescription(tokens, 0, copulaIndex, out var description) ||
                 !TryParseSingleProperty(tokens, copulaIndex + 1, tokens.Length, out var property))
             {
                 continue;
@@ -226,7 +226,7 @@ internal static class NativeEnglishPropertyParser
             EnglishGrammarTokens.IsCapitalized(tokens[0]) &&
             !EnglishGrammarTokens.Is(tokens[0], "It") &&
             EnglishGrammarTokens.Is(tokens[1], "is") &&
-            EnglishDescriptionParser.TryCreateIndividual(
+            EnglishTermFactory.TryCreateIndividual(
                 tokens[0],
                 allowPronoun: false,
                 out var individual) &&
@@ -255,7 +255,7 @@ internal static class NativeEnglishPropertyParser
         utterance = null;
 
         if (tokens.Length < 4 || !EnglishGrammarTokens.Is(tokens[0], "Is") ||
-            !EnglishDescriptionParser.TryCreateDefiniteDescription(tokens, 1, tokens.Length - 2, out var description) ||
+            !EnglishTermFactory.TryCreateDefiniteDescription(tokens, 1, tokens.Length - 2, out var description) ||
             !EnglishGrammarTokens.IsLowerWord(tokens[^1]) ||
             EnglishGrammarTokens.IsReservedIndividualTerm(tokens[^1]))
         {
@@ -280,7 +280,7 @@ internal static class NativeEnglishPropertyParser
             !EnglishGrammarTokens.Is(tokens[0], "Is") ||
             !EnglishGrammarTokens.IsCapitalized(tokens[1]) ||
             EnglishGrammarTokens.Is(tokens[1], "It") ||
-            !EnglishDescriptionParser.TryCreateIndividual(
+            !EnglishTermFactory.TryCreateIndividual(
                 tokens[1],
                 allowPronoun: false,
                 out var individual) ||

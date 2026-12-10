@@ -105,6 +105,9 @@ def type_positions(tree, src: bytes):
                                   "nullable_type", "array_type", "predefined_type"):
                     found.extend(collect_names(child, src))
         elif kind == "generic_name":
+            # `Foo.Bar<T>(...)` is a generic *method* name, not a type reference.
+            if node.parent is not None and node.parent.type == "member_access_expression":
+                continue
             name = first_identifier(node, src)
             if name:
                 found.append((name, node.start_point[0] + 1))
@@ -146,6 +149,16 @@ def local_names(tree, src: bytes):
         if node.type == "identifier" and node.parent is not None and node.parent.type in (
                 "argument", "assignment_expression", "simple_assignment_expression"):
             names.add(src[node.start_byte:node.end_byte].decode())
+    # method names are not types, even when matched as `Name(...)`; excluding them keeps the
+    # resolution check to genuine type/static-target positions.
+    for node in walk(tree.root_node):
+        if node.type in ("invocation_expression",):
+            for child in node.children:
+                if child.type in ("identifier", "generic_name"):
+                    n = first_identifier(child, src)
+                    if n:
+                        names.add(n)
+                    break
     # named arguments, LINQ lambdas and deconstruction add a few more; collect every identifier
     # that is directly a lambda parameter or a `name:` label.
     for node in walk(tree.root_node):

@@ -315,6 +315,6 @@ internal static class NativeEnglishQuantifierParser
             predicate = verb.ToLowerInvariant();
         }
 
-        return EnglishDescriptionParser.TryCreateObjectTerm(tokens, verbIndex + 1, end, out relationObject);
+        return EnglishTermFactory.TryCreateObjectTerm(tokens, verbIndex + 1, end, out relationObject);
     }
 }
