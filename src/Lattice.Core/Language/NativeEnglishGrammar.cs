@@ -23,7 +23,7 @@ internal static class NativeEnglishGrammar
         if (terminal == '?')
         {
             return NativeEnglishInformationQuestionParser.TryParseDefinitionQuestion(tokens, sourceText, out utterance) ||
-                NativeEnglishQuantifierParser.TryParseUniversalQuestion(tokens, sourceText, out utterance) ||
+                NativeEnglishUniversalQuestionParser.TryParseUniversalQuestion(tokens, sourceText, out utterance) ||
                 NativeEnglishExistentialParser.TryParseExistenceQuestion(tokens, sourceText, out utterance) ||
                 NativeEnglishClassMembershipParser.TryParseClassMembershipQuestion(tokens, sourceText, out utterance) ||
                 NativeEnglishPropertyQuestionParser.TryParseNegatedNamedPredicateQuestion(tokens, sourceText, out utterance) ||
@@ -35,7 +35,7 @@ internal static class NativeEnglishGrammar
         }
 
         return NativeEnglishExistentialParser.TryParseExistentialAssertion(tokens, sourceText, out utterance) ||
-            NativeEnglishQuantifierParser.TryParseQuantifiedRule(tokens, sourceText, out utterance) ||
+            NativeEnglishQuantifiedRuleParser.TryParseQuantifiedRule(tokens, sourceText, out utterance) ||
             NativeEnglishClassMembershipParser.TryParseClassMembershipAssertion(tokens, sourceText, out utterance) ||
             NativeEnglishPropertyAssertionParser.TryParseCoordinatedNamedPredicateAssertion(tokens, sourceText, out utterance) ||
             NativeEnglishPropertyAssertionParser.TryParseNegatedNamedPredicateAssertion(tokens, sourceText, out utterance) ||
