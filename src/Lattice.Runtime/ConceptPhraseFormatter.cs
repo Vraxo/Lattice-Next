@@ -72,4 +72,20 @@ internal static class ConceptPhraseFormatter
 
     internal static string DisplayIdentifier(string identifier) =>
         identifier.Replace('-', ' ');
+
+    internal static string? DescribeConditions(
+        ImmutableArray<PredicateApplication> conditions)
+    {
+        if (conditions.IsDefaultOrEmpty)
+        {
+            return null;
+        }
+
+        var labels = conditions
+            .Select(condition => DisplayIdentifier(condition.Predicate.Value))
+            .ToArray();
+        var head = labels[^1];
+        var modifiers = labels.Take(labels.Length - 1);
+        return string.Join(" ", modifiers.Append(head));
+    }
 }

@@ -63,4 +63,6 @@ internal static class ConceptKnowledgeEvidenceMapper
     internal static string GetEvidenceKey(LatticeEvidence evidence) =>
         $"{evidence.Kind}:{evidence.Polarity}:{string.Join(";", evidence.Sources.Select(source => $"{source.Kind}:{source.SourceId}:{source.SourceText}"))}";
 
+    internal static string GetFactKey(ProofNode proof) =>
+        $"{proof.Predicate.Predicate.Value}:{string.Join("|", proof.Predicate.Arguments)}:{proof.Polarity}";
 }

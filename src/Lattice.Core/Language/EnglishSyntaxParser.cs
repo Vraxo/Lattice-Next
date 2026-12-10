@@ -9,18 +9,6 @@ namespace Lattice.Core.Language;
 /// </summary>
 internal static class EnglishSyntaxParser
 {
-    private static readonly HashSet<string> AdditionalVerbs = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "create", "define", "generate", "build", "write", "print", "display", "show", "output", "say",
-        "explain", "recommend", "plan", "learn", "start", "operate", "set", "accept", "report"
-    };
-
-    private static readonly HashSet<string> Prepositions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "about", "as", "at", "by", "for", "from", "in", "into", "of", "on",
-        "through", "to", "using", "with", "without"
-    };
-
     private static readonly HashSet<string> RelativeMarkers = new(StringComparer.OrdinalIgnoreCase)
     {
         "that", "which", "who", "whom", "whose"
@@ -57,7 +45,7 @@ internal static class EnglishSyntaxParser
             return false;
         }
 
-        var verbIndexes = FindVerbIndexes(tokens);
+        var verbIndexes = EnglishVerbRecognizer.FindVerbIndexes(tokens);
         if (verbIndexes.Count == 0)
         {
             return false;
@@ -105,13 +93,13 @@ internal static class EnglishSyntaxParser
 
             var subject = kind is EnglishClauseKind.Relative or EnglishClauseKind.Infinitive
                 ? null
-                : TryCreateNounPhrase(source, tokens, subjectStart, subjectEnd);
+                : EnglishPhraseParser.TryCreateNounPhrase(source, tokens, subjectStart, subjectEnd);
 
             var objectStart = verbIndex + 1;
-            var firstPreposition = FindNextPreposition(tokens, objectStart, clauseEnd + 1);
+            var firstPreposition = EnglishPhraseParser.FindNextPreposition(tokens, objectStart, clauseEnd + 1);
             var objectEnd = firstPreposition >= 0 ? firstPreposition : clauseEnd + 1;
-            var objectPhrase = TryCreateNounPhrase(source, tokens, objectStart, objectEnd);
-            var prepositionalPhrases = ParsePrepositionalPhrases(
+            var objectPhrase = EnglishPhraseParser.TryCreateNounPhrase(source, tokens, objectStart, objectEnd);
+            var prepositionalPhrases = EnglishPhraseParser.ParsePrepositionalPhrases(
                 source,
                 tokens,
                 firstPreposition,
@@ -129,7 +117,7 @@ internal static class EnglishSyntaxParser
 
             clauses.Add(new EnglishClause(
                 kind,
-                GetBaseVerb(tokens[verbIndex].Value),
+                EnglishVerbRecognizer.GetBaseVerb(tokens[verbIndex].Value),
                 subject,
                 objectPhrase,
                 prepositionalPhrases,
@@ -145,69 +133,6 @@ internal static class EnglishSyntaxParser
         syntax = new EnglishSentenceSyntax(tokens, clauses.ToImmutable());
         return true;
     }
-
-    private static List<int> FindVerbIndexes(ImmutableArray<EnglishToken> tokens)
-    {
-        var indexes = new List<int>();
-
-        for (var index = 0; index < tokens.Length; index++)
-        {
-            if (TryGetBaseVerb(tokens[index].Value, out _))
-            {
-                indexes.Add(index);
-            }
-        }
-
-        return indexes;
-    }
-
-    private static bool TryGetBaseVerb(string value, out string baseVerb)
-    {
-        if (Prepositions.Contains(value))
-        {
-            baseVerb = string.Empty;
-            return false;
-        }
-
-        foreach (var candidate in AdditionalVerbs)
-        {
-            if (MatchesVerbForm(value, candidate))
-            {
-                baseVerb = candidate;
-                return true;
-            }
-        }
-
-        foreach (var candidate in EnglishLexicon.BaseRelationVerbs)
-        {
-            if (MatchesVerbForm(value, candidate))
-            {
-                baseVerb = candidate;
-                return true;
-            }
-        }
-
-        baseVerb = string.Empty;
-        return false;
-    }
-
-    private static bool MatchesVerbForm(string value, string baseVerb)
-    {
-        if (value.Equals(baseVerb, StringComparison.OrdinalIgnoreCase) ||
-            value.Equals(EnglishMorphology.InflectThirdPersonSingular(baseVerb), StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        var gerund = baseVerb.EndsWith("e", StringComparison.OrdinalIgnoreCase)
-            ? $"{baseVerb[..^1]}ing"
-            : $"{baseVerb}ing";
-
-        return value.Equals(gerund, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string GetBaseVerb(string value) =>
-        TryGetBaseVerb(value, out var baseVerb) ? baseVerb : value.ToLowerInvariant();
 
     private static int FindClauseMarker(
         ImmutableArray<EnglishToken> tokens,
@@ -269,98 +194,5 @@ internal static class EnglishSyntaxParser
         }
 
         return EnglishClauseKind.Subordinate;
-    }
-
-    private static int FindNextPreposition(
-        ImmutableArray<EnglishToken> tokens,
-        int start,
-        int end)
-    {
-        for (var index = start; index < end; index++)
-        {
-            if (Prepositions.Contains(tokens[index].Value))
-            {
-                return index;
-            }
-        }
-
-        return -1;
-    }
-
-    private static ImmutableArray<EnglishPrepositionalPhrase> ParsePrepositionalPhrases(
-        string source,
-        ImmutableArray<EnglishToken> tokens,
-        int firstPreposition,
-        int end)
-    {
-        if (firstPreposition < 0)
-        {
-            return ImmutableArray<EnglishPrepositionalPhrase>.Empty;
-        }
-
-        var phrases = ImmutableArray.CreateBuilder<EnglishPrepositionalPhrase>();
-        var index = firstPreposition;
-
-        while (index < end)
-        {
-            if (!Prepositions.Contains(tokens[index].Value))
-            {
-                index++;
-                continue;
-            }
-
-            var objectStart = index + 1;
-            var nextPreposition = FindNextPreposition(tokens, objectStart, end);
-            var objectEnd = nextPreposition >= 0 ? nextPreposition : end;
-            var objectPhrase = TryCreateNounPhrase(source, tokens, objectStart, objectEnd);
-
-            if (objectPhrase is not null)
-            {
-                phrases.Add(new EnglishPrepositionalPhrase(
-                    tokens[index].Value.ToLowerInvariant(),
-                    objectPhrase,
-                    index,
-                    objectEnd));
-            }
-
-            index = objectEnd;
-        }
-
-        return phrases.ToImmutable();
-    }
-
-    private static EnglishNounPhrase? TryCreateNounPhrase(
-        string source,
-        ImmutableArray<EnglishToken> tokens,
-        int start,
-        int end)
-    {
-        if (start >= end)
-        {
-            return null;
-        }
-
-        var determiner = tokens[start].Value.ToLowerInvariant() is "a" or "an" or "the"
-            ? tokens[start].Value.ToLowerInvariant()
-            : null;
-        var headToken = tokens[end - 1];
-        var modifiers = tokens
-            .Skip(start)
-            .Take(end - start - 1)
-            .Where((_, index) => !(index == 0 && determiner is not null))
-            .Select(token => token.Value)
-            .ToImmutableArray();
-
-        var text = start + 1 == end && headToken.IsQuoted
-            ? headToken.Value
-            : source[tokens[start].Start..(headToken.Start + headToken.Length)].Trim();
-
-        return new EnglishNounPhrase(
-            text,
-            headToken.Value,
-            determiner,
-            modifiers,
-            start,
-            end - 1);
     }
 }

@@ -48,13 +48,13 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.WhyClassification =>
                 SemanticTypeWhyExplainer.TryWhy(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.CapabilityExplanation =>
-                SemanticExplanationResponder.TryExplainCapability(request.Subject, request.Concept ?? string.Empty, request.OtherSubject, model, reasoner, out message, out evidence),
+                SemanticCapabilityExplainer.TryExplainCapability(request.Subject, request.Concept ?? string.Empty, request.OtherSubject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Ability =>
-                SemanticExplanationResponder.TryExplainAbility(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
+                SemanticAbilityExplainer.TryExplainAbility(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Mechanism =>
                 SemanticMechanismExplainer.TryExplainMechanism(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Causes =>
-                SemanticExplanationResponder.TryExplainCauses(request.Subject, model, reasoner, out message, out evidence),
+                SemanticCausesExplainer.TryExplainCauses(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Compare =>
                 SemanticComparisonResponder.TryCompare(request.Subject, request.OtherSubject ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.SamplingParameters =>
@@ -68,7 +68,7 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.ContributionQuery =>
                 SemanticContributionQuery.TryContributionQuery(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.WhyHarmful =>
-                SemanticExplanationResponder.TryExplainHarmfulness(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
+                SemanticHarmfulnessExplainer.TryExplainHarmfulness(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.BeginnerGuidance =>
                 SemanticGuidanceResponder.TryBeginnerGuidance(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.CreativeIdeas =>

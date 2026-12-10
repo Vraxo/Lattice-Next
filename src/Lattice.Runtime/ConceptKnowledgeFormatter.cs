@@ -5,10 +5,6 @@ using Lattice.Core.Semantics;
 
 namespace Lattice.Runtime;
 
-internal sealed record ConceptKnowledgeExplanation(
-    string Message,
-    ImmutableArray<LatticeEvidence> Evidence);
-
 internal static class ConceptKnowledgeFormatter
 {
     private const int MaximumDepth = 8;
@@ -83,7 +79,7 @@ internal static class ConceptKnowledgeFormatter
                 fact.Predicate.Arguments[0] == subject &&
                 !ConceptPhraseFormatter.IsConceptIdentity(fact.Predicate, subject))
             .OrderBy(fact => fact.Predicate.Predicate.Value, StringComparer.Ordinal)
-            .DistinctBy(GetFactKey)
+            .DistinctBy(ConceptKnowledgeEvidenceMapper.GetFactKey)
             .ToArray();
 
         var directRelations = facts
@@ -93,10 +89,10 @@ internal static class ConceptKnowledgeFormatter
                 fact.Predicate.Arguments[0] == subject &&
                 fact.Predicate.Arguments[1] is IndividualTerm)
             .OrderBy(fact => fact.Predicate.Predicate.Value, StringComparer.Ordinal)
-            .DistinctBy(GetFactKey)
+            .DistinctBy(ConceptKnowledgeEvidenceMapper.GetFactKey)
             .ToArray();
 
-        var applicableRules = GetApplicableRules(subjectName, rules);
+        var applicableRules = ConceptKnowledgeRuleSelector.GetApplicableRules(subjectName, rules);
         var existentialRules = applicableRules
             .Where(rule => rule.ExistentialConclusion is not null)
             .ToArray();
@@ -124,7 +120,7 @@ internal static class ConceptKnowledgeFormatter
             foreach (var rule in existentialRules)
             {
                 var existential = rule.ExistentialConclusion!;
-                var descriptor = DescribeConditions(existential.Conditions);
+                var descriptor = ConceptPhraseFormatter.DescribeConditions(existential.Conditions);
                 if (descriptor is null)
                 {
                     continue;
@@ -191,7 +187,7 @@ internal static class ConceptKnowledgeFormatter
             }
 
             var existential = rule.ExistentialConclusion!;
-            var descriptor = DescribeConditions(existential.Conditions);
+            var descriptor = ConceptPhraseFormatter.DescribeConditions(existential.Conditions);
             if (descriptor is null)
             {
                 continue;
@@ -240,7 +236,7 @@ internal static class ConceptKnowledgeFormatter
             return;
         }
 
-        var applicableRules = GetApplicableRules(concept, rules);
+        var applicableRules = ConceptKnowledgeRuleSelector.GetApplicableRules(concept, rules);
         foreach (var rule in applicableRules)
         {
             if (evidence.Count >= MaximumFacts)
@@ -250,7 +246,7 @@ internal static class ConceptKnowledgeFormatter
 
             if (rule.ExistentialConclusion is { } existential)
             {
-                var relatedDescriptor = DescribeConditions(existential.Conditions);
+                var relatedDescriptor = ConceptPhraseFormatter.DescribeConditions(existential.Conditions);
                 if (relatedDescriptor is null)
                 {
                     continue;
@@ -282,41 +278,5 @@ internal static class ConceptKnowledgeFormatter
                 $"Every {ConceptPhraseFormatter.DisplayIdentifier(concept)}{polarity}{ConceptPhraseFormatter.DisplayIdentifier(rule.Conclusion.Predicate.Value)}.");
             evidence.Add(ConceptKnowledgeEvidenceMapper.MapRuleEvidence(rule));
         }
-    }
-
-    private static UniversalRule[] GetApplicableRules(
-        string concept,
-        IReadOnlyList<UniversalRule> rules) =>
-        rules
-            .Where(rule =>
-                rule.Premises.Length == 1 &&
-                rule.NegativePremises.IsDefaultOrEmpty &&
-                rule.RelationalPremises.IsDefaultOrEmpty &&
-                rule.NegativeRelationalPremises.IsDefaultOrEmpty &&
-                rule.Premises[0].Arguments.Length == 1 &&
-                string.Equals(
-                    rule.Premises[0].Predicate.Value,
-                    concept,
-                    StringComparison.OrdinalIgnoreCase))
-            .OrderBy(rule => rule.SourceText, StringComparer.Ordinal)
-            .ToArray();
-
-    private static string GetFactKey(ProofNode proof) =>
-        $"{proof.Predicate.Predicate.Value}:{string.Join("|", proof.Predicate.Arguments)}:{proof.Polarity}";
-
-    private static string? DescribeConditions(
-        ImmutableArray<PredicateApplication> conditions)
-    {
-        if (conditions.IsDefaultOrEmpty)
-        {
-            return null;
-        }
-
-        var labels = conditions
-            .Select(condition => ConceptPhraseFormatter.DisplayIdentifier(condition.Predicate.Value))
-            .ToArray();
-        var head = labels[^1];
-        var modifiers = labels.Take(labels.Length - 1);
-        return string.Join(" ", modifiers.Append(head));
     }
 }
