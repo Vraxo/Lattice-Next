@@ -10,7 +10,7 @@ namespace Lattice.Core.Reasoning;
 /// </summary>
 internal static class ExistentialQueryEvaluator
 {
-    public ReasoningResult Ask(
+    internal static ReasoningResult Ask(
         KnowledgeBase knowledgeBase,
         ExistentialQuantification query)
     {

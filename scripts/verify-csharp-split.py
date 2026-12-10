@@ -264,6 +264,30 @@ def visible(ns, usings, target):
     return False
 
 
+def static_class_violations(tree, src: bytes):
+    """C# rejects instance members in a static class; the compiler caught this, not the split."""
+    problems = []
+    for node in walk(tree.root_node):
+        if node.type != "class_declaration":
+            continue
+        modifiers = [src[c.start_byte:c.end_byte].decode() for c in node.children
+                     if c.type == "modifier"]
+        if "static" not in modifiers:
+            continue
+        name = first_identifier(node, src) or "?"
+        for child in walk(node):
+            if child.type in ("method_declaration", "property_declaration",
+                              "field_declaration", "event_declaration"):
+                mods = [src[c.start_byte:c.end_byte].decode() for c in child.children
+                        if c.type == "modifier"]
+                if "static" in mods or "const" in mods:
+                    continue
+                member = first_identifier(child, src) or "?"
+                problems.append(f"{child.start_point[0] + 1}: {name}.{member} is an instance "
+                                f"member in a static class")
+    return problems
+
+
 def main(argv):
     fs = files()
     bad = 0
@@ -278,6 +302,12 @@ def main(argv):
         tree = parse(f.read_bytes())
         if tree.root_node.has_error:
             print(f"PARSE ERROR: {f.relative_to(ROOT)}")
+            bad += 1
+
+    for f in fs:
+        viol = static_class_violations(parse(f.read_bytes()), f.read_bytes())
+        for v in viol:
+            print(f"STATIC CLASS: {f.relative_to(ROOT)}:{v}")
             bad += 1
 
     index = declared_types(fs)
