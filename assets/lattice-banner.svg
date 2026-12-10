@@ -1,0 +1,158 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="1600"
+  height="600"
+  viewBox="0 0 1600 600"
+  fill="none"
+>
+  <title>Lattice banner</title>
+  <desc>
+    A geometric lattice mark and title-case Lattice wordmark on a deep charcoal
+    background, using lavender, lime, and cyan accents.
+  </desc>
+
+  <defs>
+    <linearGradient id="background" x1="120" y1="30" x2="1500" y2="590" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#39353D" />
+      <stop offset="1" stop-color="#242127" />
+    </linearGradient>
+
+    <linearGradient id="wordmark" x1="650" y1="205" x2="1120" y2="390" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5F1F7" />
+      <stop offset="1" stop-color="#CFC8D4" />
+    </linearGradient>
+
+    <linearGradient
+      id="lavender"
+      x1="51"
+      y1="35"
+      x2="205"
+      y2="123"
+      gradientUnits="userSpaceOnUse"
+    >
+      <stop stop-color="#C3B1FF" />
+      <stop offset="1" stop-color="#9479F4" />
+    </linearGradient>
+
+    <linearGradient
+      id="lime"
+      x1="51"
+      y1="79"
+      x2="128"
+      y2="211"
+      gradientUnits="userSpaceOnUse"
+    >
+      <stop stop-color="#D5F18A" />
+      <stop offset="1" stop-color="#A9D85D" />
+    </linearGradient>
+
+    <linearGradient
+      id="cyan"
+      x1="128"
+      y1="79"
+      x2="205"
+      y2="211"
+      gradientUnits="userSpaceOnUse"
+    >
+      <stop stop-color="#8AE8ED" />
+      <stop offset="1" stop-color="#45BFCF" />
+    </linearGradient>
+
+    <filter
+      id="symbol-shadow"
+      x="34"
+      y="26"
+      width="188"
+      height="202"
+      color-interpolation-filters="sRGB"
+      filterUnits="userSpaceOnUse"
+    >
+      <feGaussianBlur stdDeviation="4" />
+    </filter>
+  </defs>
+
+  <rect
+    width="1600"
+    height="600"
+    rx="36"
+    fill="url(#background)"
+  />
+
+  <rect
+    x="1.5"
+    y="1.5"
+    width="1597"
+    height="597"
+    rx="34.5"
+    stroke="#FFFFFF"
+    stroke-opacity=".055"
+    stroke-width="3"
+  />
+
+  <g transform="translate(145 99) scale(1.65)">
+    <g opacity=".28" filter="url(#symbol-shadow)">
+      <path
+        d="M128 35 205 79 205 167 128 211 51 167V79L128 35Z"
+        stroke="#000000"
+        stroke-width="14"
+        stroke-linejoin="round"
+      />
+    </g>
+
+    <g stroke-linecap="round" stroke-linejoin="round" stroke-width="7">
+      <path
+        d="M128 35 205 79 128 123 51 79Z"
+        fill="url(#lavender)"
+        fill-opacity=".13"
+        stroke="url(#lavender)"
+      />
+      <path
+        d="M51 79 128 123 128 211 51 167Z"
+        fill="url(#lime)"
+        fill-opacity=".13"
+        stroke="url(#lime)"
+      />
+      <path
+        d="M128 123 205 79 205 167 128 211Z"
+        fill="url(#cyan)"
+        fill-opacity=".13"
+        stroke="url(#cyan)"
+      />
+    </g>
+
+    <g stroke-linecap="round" stroke-width="6">
+      <path
+        d="M128 35V79M51 79H128M205 79H128M128 123V79"
+        stroke="url(#lavender)"
+      />
+      <path
+        d="m51 79 38.5 66M128 123 89.5 145M128 211l-38.5-66M51 167l38.5-22"
+        stroke="url(#lime)"
+      />
+      <path
+        d="m205 79-38.5 66M128 123l38.5 22M128 211l38.5-66M205 167l-38.5-22"
+        stroke="url(#cyan)"
+      />
+    </g>
+
+    <g stroke-width="3">
+      <circle cx="128" cy="79" r="8" fill="url(#lavender)" stroke="#302B43" />
+      <circle cx="89.5" cy="145" r="8" fill="url(#lime)" stroke="#29352B" />
+      <circle cx="166.5" cy="145" r="8" fill="url(#cyan)" stroke="#25313A" />
+
+      <circle cx="128" cy="35" r="5" fill="#292A36" stroke="#C3B1FF" />
+      <circle cx="51" cy="79" r="5" fill="#292A36" stroke="#D5F18A" />
+      <circle cx="205" cy="79" r="5" fill="#292A36" stroke="#8AE8ED" />
+      <circle cx="51" cy="167" r="5" fill="#292A36" stroke="#D5F18A" />
+      <circle cx="205" cy="167" r="5" fill="#292A36" stroke="#8AE8ED" />
+      <circle cx="128" cy="211" r="5" fill="#292A36" stroke="#A9D85D" />
+
+      <circle cx="128" cy="123" r="11" fill="#F5F1F7" stroke="#302B43" />
+    </g>
+  </g>
+
+  <path
+    d="m 715.26953,338 h 52.22656 v -12.52344 h -37.78906 v -68.96094 h -14.4375 z m 76.53125,0.92969 c 9.40625,0 14.27344,-3.9375 17.00781,-9.07813 h 0.21875 V 338 h 13.5625 v -39.375 c 0,-12.03125 -8.91406,-19.52344 -23.95312,-19.52344 -15.09375,0 -24.5,7.60156 -25.15625,19.08594 h 13.28906 c 0.38281,-4.86719 4.86719,-8.36719 11.59375,-8.36719 6.61719,0 10.55469,3.5 10.55469,8.42188 v 0.4375 c 0,3.9375 -3.66406,4.10156 -14.38281,5.30468 -11.92188,1.25782 -22.69532,4.48438 -22.69532,17.60938 0,11.53906 8.47657,17.33594 19.96094,17.33594 z m 3.39063,-10.22657 c -6.01563,0 -9.89844,-2.67968 -9.89844,-7.21875 0,-5.25 5.03125,-7.38281 10.9375,-8.25781 5.6875,-0.875 11.04687,-1.75 12.74219,-2.84375 v 6.23438 c 0,6.72656 -4.75782,12.08593 -13.78125,12.08593 z M 863.24609,280.25 H 851.48828 V 264.5 h -13.83594 v 15.75 h -10.0625 v 11.10156 h 10.0625 v 32.10156 c 0,9.89844 5.52344,14.54688 17.28125,14.54688 h 8.3125 v -11.10156 h -5.90625 c -4.48437,0 -5.85156,-1.36719 -5.85156,-5.46875 v -30.07813 h 11.75781 z m 32.72657,0 H 884.21484 V 264.5 h -13.83593 v 15.75 h -10.0625 v 11.10156 h 10.0625 v 32.10156 c 0,9.89844 5.52343,14.54688 17.28125,14.54688 h 8.3125 v -11.10156 h -5.90625 c -4.48438,0 -5.85157,-1.36719 -5.85157,-5.46875 v -30.07813 h 11.75782 z m 6.69531,57.75 h 13.78125 v -57.75 h -13.78125 z m 6.89062,-66.33594 c 4.70313,0 8.25782,-3.39062 8.25782,-7.875 0,-4.42969 -3.55469,-7.82031 -8.25782,-7.82031 -4.70312,0 -8.25781,3.39062 -8.25781,7.82031 0,4.48438 3.55469,7.875 8.25781,7.875 z m 42.67969,67.64844 c 14.60156,0 25.21094,-9.40625 26.19531,-22.03906 h -13.61718 c -1.3125,6.39843 -5.19532,10.55468 -12.41407,10.55468 -9.07812,0 -14.4375,-7.27343 -14.4375,-18.64843 0,-11.42969 5.41407,-18.75782 14.4375,-18.75782 7.16407,0 11.48438,4.32032 12.52344,10.5 h 13.50781 c -1.20312,-12.85156 -11.70312,-21.98437 -26.19531,-21.98437 -16.89844,0 -28.21875,12.41406 -28.21875,30.24219 0,17.82812 11.32031,30.13281 28.21875,30.13281 z m 58.92192,0 c 13.5078,0 24.2265,-7.82031 26.414,-19.14063 h -12.9062 c -1.586,4.92188 -6.2344,8.25782 -13.1797,8.25782 -9.2969,0 -14.65627,-6.28907 -14.98439,-15.69532 h 41.78129 v -3.77343 c 0,-17.71875 -11.0469,-30.02344 -27.6719,-30.02344 -16.18752,0 -27.61721,12.6875 -27.61721,30.24219 0,17.5 10.82813,30.13281 28.16411,30.13281 z m -14.54692,-36.09375 c 0.92969,-8.25781 6.23442,-13.34375 14.21872,-13.34375 7.9844,0 13.3438,5.08594 14.2188,13.34375 z"
+    fill="url(#wordmark)"
+  />
+</svg>

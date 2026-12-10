@@ -1,5 +1,9 @@
 # Lattice
 
+<p align="center">
+  <img src="assets/lattice-banner.svg" alt="Lattice" width="100%">
+</p>
+
 Lattice is an experiment in building a **tool-independent symbolic conversational intelligence**.
 
 Its central purpose is to understand meaning, maintain context, reason over knowledge, form goals, and decide what to do. Programming is intended to be an early area of application—not Lattice's identity.
