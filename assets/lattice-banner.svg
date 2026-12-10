@@ -6,10 +6,7 @@
   fill="none"
 >
   <title>Lattice banner</title>
-  <desc>
-    A symmetrical vertical diamond circuit mark and white Lattice wordmark
-    on a charcoal background.
-  </desc>
+  <desc>A white vertical diamond outline and white Lattice wordmark on a charcoal background.</desc>
 
   <rect
     width="1600"
@@ -29,34 +26,12 @@
   />
 
   <g transform="translate(220 70)">
-
-  <path
-    d="M128 18 198 128 128 238 58 128Z"
-    stroke="#FFFFFF"
-    stroke-width="8"
-    stroke-linejoin="round"
-  />
-
-  <g
-    fill="none"
-    stroke="#FFFFFF"
-    stroke-width="6"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  >
-    <path d="M128 48V82" />
-    <path d="M128 82 96 114H78" />
-    <path d="M128 82 160 114H178" />
-    <path d="M128 82V168" />
-    <path d="M128 168 108 188H96" />
-    <path d="M128 168 148 188H160" />
-  </g>
-
-  <g fill="#FFFFFF">
-    <circle cx="78" cy="114" r="6" />
-    <circle cx="178" cy="114" r="6" />
-  </g>
-
+    <path
+      d="M128 18 198 128 128 238 58 128Z"
+      stroke="#FFFFFF"
+      stroke-width="8"
+      stroke-linejoin="round"
+    />
   </g>
 
   <g transform="translate(0 -100)">
