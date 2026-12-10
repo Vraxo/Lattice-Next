@@ -14,6 +14,9 @@ internal static class SequenceGrammarValidator
         out string? error)
     {
         error = null;
+        // Assigned up front so every rejection path leaves the out parameter valid; the caller
+        // only reads the map when this returns true.
+        productions = new Dictionary<string, List<SequenceProduction>>(StringComparer.Ordinal);
 
         if (grammar.Productions.IsDefaultOrEmpty ||
             string.IsNullOrWhiteSpace(request.StartSymbol) ||
@@ -31,7 +34,6 @@ internal static class SequenceGrammarValidator
             return false;
         }
 
-        productions = new Dictionary<string, List<SequenceProduction>>(StringComparer.Ordinal);
         foreach (var production in grammar.Productions)
         {
             if (production is null ||
