@@ -51,7 +51,7 @@ internal static class SemanticCollectionLoopProjector
         [
             new IterationRequirement(
                 itemName,
-                new SemanticListLiteralExpression([.. contents.Items.Select(ToLiteralExpression)]),
+                new SemanticListLiteralExpression([.. contents.Items.Select(SemanticLoopLiteralFactory.ToLiteralExpression)]),
                 [new OutputRequirement(item)])
         ]);
 

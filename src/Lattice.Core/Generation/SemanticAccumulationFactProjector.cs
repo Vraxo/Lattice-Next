@@ -97,7 +97,7 @@ internal static class SemanticAccumulationFactProjector
             itemKind,
             item,
             new SemanticListLiteralExpression(
-                [.. contents.Items.Select(ToLiteralExpression)]),
+                [.. contents.Items.Select(SemanticLoopLiteralFactory.ToLiteralExpression)]),
             SemanticLoopLiteralFactory.ToLiteralExpression(new SemanticCollectionItem(itemKind, initialValue)),
             new SemanticBinaryExpression(
                 SemanticExpressionOperator.Add,

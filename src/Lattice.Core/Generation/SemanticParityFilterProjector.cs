@@ -95,7 +95,7 @@ internal static class SemanticParityFilterProjector
         [
             new IterationRequirement(
                 itemName,
-                new SemanticListLiteralExpression([.. contents.Items.Select(ToLiteralExpression)]),
+                new SemanticListLiteralExpression([.. contents.Items.Select(SemanticLoopLiteralFactory.ToLiteralExpression)]),
                 [
                     new ConditionalRequirement(
                         predicate,
