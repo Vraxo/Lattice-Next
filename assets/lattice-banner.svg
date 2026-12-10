@@ -6,22 +6,162 @@
   fill="none"
 >
   <title>Lattice banner</title>
-  <desc>A white vertical diamond outline and white Lattice wordmark on a charcoal background.</desc>
+  <desc>
+    The white Lattice diamond-circuit emblem and wordmark, framed by restrained
+    violet light trails on a deep charcoal background.
+  </desc>
+
+  <defs>
+    <radialGradient id="violet-atmosphere" cx="82%" cy="48%" r="54%">
+      <stop offset="0" stop-color="#7657C9" stop-opacity=".25" />
+      <stop offset=".48" stop-color="#59418F" stop-opacity=".075" />
+      <stop offset="1" stop-color="#1A1A1D" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="violet-flow" x1="420" y1="390" x2="1580" y2="330" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7254C6" stop-opacity=".12" />
+      <stop offset=".42" stop-color="#B9A1FF" />
+      <stop offset=".72" stop-color="#8C6BE3" />
+      <stop offset="1" stop-color="#CBB9FF" stop-opacity=".28" />
+    </linearGradient>
+
+    <linearGradient id="violet-flow-soft" x1="1250" y1="40" x2="1540" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9678E8" stop-opacity=".08" />
+      <stop offset=".48" stop-color="#BDAAFF" stop-opacity=".85" />
+      <stop offset="1" stop-color="#7657C9" stop-opacity=".08" />
+    </linearGradient>
+
+    <filter
+      id="violet-glow"
+      x="-20%"
+      y="-120%"
+      width="140%"
+      height="340%"
+      color-interpolation-filters="sRGB"
+    >
+      <feGaussianBlur stdDeviation="6" />
+    </filter>
+
+    <filter
+      id="violet-glow-fine"
+      x="-20%"
+      y="-100%"
+      width="140%"
+      height="300%"
+      color-interpolation-filters="sRGB"
+    >
+      <feGaussianBlur stdDeviation="2.2" />
+    </filter>
+  </defs>
 
   <rect
     width="1600"
     height="400"
     rx="24"
-    fill="#303030"
+    fill="#1A1A1D"
   />
+
+  <rect
+    width="1600"
+    height="400"
+    rx="24"
+    fill="url(#violet-atmosphere)"
+  />
+
+  <g fill="none" stroke-linecap="round">
+    <path
+      d="M410 414C555 374 641 354 773 369C906 385 1001 411 1144 363C1290 314 1410 307 1618 350"
+      stroke="#9A7BEF"
+      stroke-width="13"
+      opacity=".28"
+      filter="url(#violet-glow)"
+    />
+    <path
+      d="M410 414C555 374 641 354 773 369C906 385 1001 411 1144 363C1290 314 1410 307 1618 350"
+      stroke="url(#violet-flow)"
+      stroke-width="2"
+      opacity=".96"
+    />
+
+    <path
+      d="M465 430C626 390 692 372 819 386C964 402 1054 428 1204 383C1350 339 1465 337 1620 375"
+      stroke="#9D7DEB"
+      stroke-width="10"
+      opacity=".20"
+      filter="url(#violet-glow)"
+    />
+    <path
+      d="M465 430C626 390 692 372 819 386C964 402 1054 428 1204 383C1350 339 1465 337 1620 375"
+      stroke="url(#violet-flow)"
+      stroke-width="1.5"
+      opacity=".82"
+    />
+
+    <path
+      d="M535 407C677 354 756 346 889 359C1018 372 1103 389 1246 342C1380 299 1491 300 1620 326"
+      stroke="#A78BFF"
+      stroke-width="1.4"
+      opacity=".62"
+    />
+
+    <path
+      d="M1120 400C1240 365 1306 356 1390 366C1472 377 1534 398 1630 384"
+      stroke="#7860C8"
+      stroke-width="1"
+      opacity=".55"
+    />
+  </g>
+
+  <g fill="none" stroke-linecap="round">
+    <path
+      d="M1322 38C1402 57 1432 99 1410 143C1388 189 1424 209 1482 229C1532 247 1571 273 1610 258"
+      stroke="#9B80E6"
+      stroke-width="7"
+      opacity=".12"
+      filter="url(#violet-glow-fine)"
+    />
+    <path
+      d="M1322 38C1402 57 1432 99 1410 143C1388 189 1424 209 1482 229C1532 247 1571 273 1610 258"
+      stroke="url(#violet-flow-soft)"
+      stroke-width="1.5"
+      opacity=".72"
+    />
+    <path
+      d="M1368 32C1440 62 1465 104 1445 148C1425 192 1465 215 1518 237C1563 256 1593 276 1630 277"
+      stroke="#B6A1F2"
+      stroke-width="1.2"
+      opacity=".42"
+    />
+    <path
+      d="M1407 26C1473 63 1493 105 1476 147C1459 188 1496 220 1546 244C1584 263 1604 284 1640 298"
+      stroke="#8A6BD5"
+      stroke-width="1.1"
+      opacity=".34"
+    />
+  </g>
 
   <g transform="translate(220 70)">
     <path
-      d="M128 18 198 128 128 238 58 128Z"
+      d="M128 31 198 128 128 225 58 128Z"
       stroke="#FFFFFF"
-      stroke-width="8"
-      stroke-linejoin="round"
+      stroke-width="7"
+      stroke-linejoin="miter"
     />
+
+    <g
+      stroke="#FFFFFF"
+      stroke-width="3.5"
+      stroke-linecap="square"
+      stroke-linejoin="miter"
+    >
+      <path d="M78 100.286 112 99.026V117.5" />
+      <path d="M178 155.714 144 154.455V130.5" />
+    </g>
+
+    <g fill="#FFFFFF">
+      <circle cx="112" cy="124" r="8" />
+      <circle cx="144" cy="124" r="8" />
+    </g>
   </g>
 
   <g transform="translate(0 -100)">
@@ -30,4 +170,12 @@
       fill="#FFFFFF"
     />
   </g>
+
+  <path
+    d="M716 268H828"
+    stroke="url(#violet-flow)"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    opacity=".82"
+  />
 </svg>
