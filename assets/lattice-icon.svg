@@ -12,17 +12,7 @@
     width="240"
     height="240"
     rx="56"
-    fill="#25292D"
-  />
-
-  <rect
-    x="8.75"
-    y="8.75"
-    width="238.5"
-    height="238.5"
-    rx="55.25"
-    stroke="#3B4146"
-    stroke-width="1.5"
+    fill="#303030"
   />
 
   <path

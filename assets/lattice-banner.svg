@@ -12,17 +12,7 @@
     width="1600"
     height="400"
     rx="24"
-    fill="#25292D"
-  />
-
-  <rect
-    x="1.5"
-    y="1.5"
-    width="1597"
-    height="397"
-    rx="22.5"
-    stroke="#3B4146"
-    stroke-width="2"
+    fill="#303030"
   />
 
   <g transform="translate(220 70)">
