@@ -5,8 +5,8 @@
 >
   <title>Lattice</title>
   <desc>
-    A vertical diamond circuit with two green signal terminals branching from
-    its central trace.
+    A symmetrical vertical diamond containing a white circuit spine with two
+    branching terminal dots.
   </desc>
 
   <rect
@@ -15,7 +15,7 @@
     width="240"
     height="240"
     rx="56"
-    fill="#1E292D"
+    fill="#25292D"
   />
 
   <rect
@@ -24,52 +24,36 @@
     width="238.5"
     height="238.5"
     rx="55.25"
-    stroke="#FFFFFF"
-    stroke-opacity=".07"
+    stroke="#3B4146"
     stroke-width="1.5"
   />
 
 
   <path
-    d="M128 14 222 128 128 242 34 128Z"
-    stroke="#35B7C7"
+    d="M128 18 198 128 128 238 58 128Z"
+    stroke="#FFFFFF"
     stroke-width="8"
     stroke-linejoin="round"
   />
 
-  <path
-    d="M128 53V82"
-    stroke="#35B7C7"
-    stroke-width="6"
-    stroke-linecap="round"
-  />
-
-  <path
-    d="M128 82 96 112H87M128 82 160 112H169"
-    stroke="#79C95C"
+  <g
+    fill="none"
+    stroke="#FFFFFF"
     stroke-width="6"
     stroke-linecap="round"
     stroke-linejoin="round"
-  />
-
-  <g fill="#79C95C">
-    <circle cx="80" cy="112" r="7" />
-    <circle cx="176" cy="112" r="7" />
+  >
+    <path d="M128 48V82" />
+    <path d="M128 82 96 114H78" />
+    <path d="M128 82 160 114H178" />
+    <path d="M128 82V168" />
+    <path d="M128 168 108 188H96" />
+    <path d="M128 168 148 188H160" />
   </g>
 
-  <path
-    d="M128 82V178"
-    stroke="#35B7C7"
-    stroke-width="6"
-    stroke-linecap="round"
-  />
-
-  <path
-    d="M128 178V203"
-    stroke="#D9AA45"
-    stroke-width="6"
-    stroke-linecap="round"
-  />
-  <circle cx="128" cy="212" r="7" fill="#D9AA45" />
+  <g fill="#FFFFFF">
+    <circle cx="78" cy="114" r="6" />
+    <circle cx="178" cy="114" r="6" />
+  </g>
 
 </svg>
