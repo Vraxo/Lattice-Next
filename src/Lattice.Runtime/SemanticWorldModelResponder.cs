@@ -78,7 +78,7 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.TypeInstanceListQuery =>
                 SemanticTypeInstancesQuery.TryListTypeInstances(request.Subject, request.TargetType ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.MaximumDataValue =>
-                SemanticMaximumValueQuery.TryMaximumDataValue(request, model, reasoner, out message, out evidence),
+                SemanticMaximumDataValueQuery.TryMaximumDataValue(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.HighestDataValue =>
                 SemanticHighestDataValueQuery.TryHighestDataValue(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.NotableExamples =>
