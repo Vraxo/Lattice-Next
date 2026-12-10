@@ -46,13 +46,13 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.Definition =>
                 SemanticDefinitionResponder.TryDefinition(request.Concept ?? request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.WhyClassification =>
-                SemanticConceptExplanationResponder.TryWhy(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
+                SemanticTypeWhyExplainer.TryWhy(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.CapabilityExplanation =>
                 SemanticExplanationResponder.TryExplainCapability(request.Subject, request.Concept ?? string.Empty, request.OtherSubject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Ability =>
                 SemanticExplanationResponder.TryExplainAbility(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Mechanism =>
-                SemanticConceptExplanationResponder.TryExplainMechanism(request.Subject, model, reasoner, out message, out evidence),
+                SemanticMechanismExplainer.TryExplainMechanism(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Causes =>
                 SemanticExplanationResponder.TryExplainCauses(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Compare =>
@@ -64,7 +64,7 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.Applications =>
                 SemanticApplicationResponder.TryExplainApplications(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.RequiredKnowledge =>
-                SemanticConceptExplanationResponder.TryExplainRequiredKnowledge(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
+                SemanticRequiredKnowledgeExplainer.TryExplainRequiredKnowledge(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.ContributionQuery =>
                 SemanticDefinitionResponder.TryContributionQuery(request, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.WhyHarmful =>
