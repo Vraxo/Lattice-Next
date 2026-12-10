@@ -77,13 +77,13 @@ public sealed class SemanticWorldModelLoader
             return false;
         }
 
-        if (!SemanticWorldModelStructureLoader.TryCreateConcepts(document, out var concepts, out error))
+        if (!SemanticWorldModelConceptStructureLoader.TryCreateConcepts(document, out var concepts, out error))
         {
             return false;
         }
 
         var conceptMap = concepts.ToDictionary(concept => concept.Id, StringComparer.Ordinal);
-        if (!SemanticWorldModelStructureLoader.TryCreateRelations(document, conceptMap, out var relations, out error))
+        if (!SemanticWorldModelRelationStructureLoader.TryCreateRelations(document, conceptMap, out var relations, out error))
         {
             return false;
         }
@@ -94,7 +94,7 @@ public sealed class SemanticWorldModelLoader
             return false;
         }
 
-        if (!SemanticWorldModelStructureLoader.TryCreateAssertions(
+        if (!SemanticWorldModelAssertionStructureLoader.TryCreateAssertions(
             document,
             conceptMap,
             relationMap,
@@ -125,7 +125,7 @@ public sealed class SemanticWorldModelLoader
             return false;
         }
 
-        if (!SemanticWorldModelStructureLoader.TryCreateLexemes(document, conceptMap, out var lexemes, out error))
+        if (!SemanticWorldModelLexemeStructureLoader.TryCreateLexemes(document, conceptMap, out var lexemes, out error))
         {
             return false;
         }
