@@ -4,7 +4,11 @@
   fill="none"
 >
   <title>Lattice</title>
-  <desc>A sharp, shortened white diamond with two integrated circuit eyes on a charcoal background.</desc>
+  <desc>
+    A wide, sharp diamond with two integrated circuit eyes. Opposing diamond
+    edges and their eye connectors are lavender; the remaining edges and eyes
+    are white, on a dark gray background.
+  </desc>
 
   <rect
     x="8"
@@ -15,25 +19,40 @@
     fill="#303030"
   />
 
-  <path
-    d="M128 31 198 128 128 225 58 128Z"
-    stroke="#FFFFFF"
-    stroke-width="7"
-    stroke-linejoin="miter"
-  />
+  <g transform="translate(128 0) scale(1.2 1) translate(-128 0)">
+    <g>
+      <path
+        d="M128 25.019 202.316 128 193.684 128 128 36.981Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M202.316 128 128 230.981 128 219.019 193.684 128Z"
+        fill="#B9A1FF"
+      />
+      <path
+        d="M128 230.981 53.684 128 62.316 128 128 219.019Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M53.684 128 128 25.019 128 36.981 62.316 128Z"
+        fill="#B9A1FF"
+      />
+    </g>
 
-  <g
-    stroke="#FFFFFF"
-    stroke-width="3.5"
-    stroke-linecap="square"
-    stroke-linejoin="miter"
-  >
-    <path d="M78 100.286 112 99.026V117.5" />
-    <path d="M178 155.714 144 154.455V130.5" />
-  </g>
+    <g
+      fill="none"
+      stroke="#B9A1FF"
+      stroke-width="4.25"
+      stroke-linecap="square"
+      stroke-linejoin="miter"
+    >
+      <path d="M87.6 87 104 102V112.5" />
+      <path d="M177.1 157 152 142V131.5" />
+    </g>
 
-  <g fill="#FFFFFF">
-    <circle cx="112" cy="124" r="8" />
-    <circle cx="144" cy="124" r="8" />
+    <g fill="#FFFFFF">
+      <circle cx="104" cy="122" r="9.5" />
+      <circle cx="152" cy="122" r="9.5" />
+    </g>
   </g>
 </svg>
