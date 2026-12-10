@@ -7,8 +7,7 @@
 >
   <title>Lattice banner</title>
   <desc>
-    The white Lattice infinity emblem with a single central hexagonal
-    opening, paired with the wordmark over a charcoal field and restrained violet waves.
+    The white Lattice infinity emblem and wordmark over a charcoal field, framed by a restrained network of angular circuit traces and hexagonal contacts.
   </desc>
 
   <defs>
@@ -116,81 +115,50 @@
     fill="url(#mark-atmosphere)"
   />
 
-  <g fill="none" stroke-linecap="round">
-    <path
-      d="M408 416C548 376 650 349 773 366C906 385 1003 411 1144 363C1288 314 1410 307 1618 350"
-      stroke="#A78BFF"
-      stroke-width="13"
-      opacity=".24"
-      filter="url(#violet-glow)"
-    />
-    <path
-      d="M408 416C548 376 650 349 773 366C906 385 1003 411 1144 363C1288 314 1410 307 1618 350"
-      stroke="url(#violet-flow)"
-      stroke-width="2"
-      opacity=".96"
-    />
 
-    <path
-      d="M456 432C614 393 704 369 819 384C964 403 1054 428 1204 383C1350 339 1465 337 1620 375"
-      stroke="#9D7DEB"
-      stroke-width="10"
-      opacity=".18"
-      filter="url(#violet-glow)"
-    />
-    <path
-      d="M456 432C614 393 704 369 819 384C964 403 1054 428 1204 383C1350 339 1465 337 1620 375"
-      stroke="url(#violet-flow)"
-      stroke-width="1.5"
-      opacity=".84"
-    />
+  <!-- A restrained circuit network: orthogonal traces and hexagonal contacts. -->
+  <g
+    fill="none"
+    stroke="#8F7ACB"
+    stroke-width="1.6"
+    stroke-linecap="square"
+    stroke-linejoin="round"
+    opacity=".42"
+  >
+    <path d="M1216 -12V28L1248 60H1340L1364 84V136H1460L1484 160V208H1612" />
+    <path d="M1332 -12V20L1354 42H1438L1460 64V104H1548L1572 128V176H1612" />
+    <path d="M1364 136H1402V174L1424 196H1504V232H1612" />
 
-    <path
-      d="M520 411C670 357 756 346 889 359C1018 372 1103 389 1246 342C1380 299 1491 300 1620 326"
-      stroke="#B6A1FF"
-      stroke-width="1.35"
-      opacity=".58"
-    />
-    <path
-      d="M1050 420C1190 385 1270 355 1370 360C1472 366 1534 398 1630 384"
-      stroke="#8067D1"
-      stroke-width="1"
-      opacity=".54"
-    />
-    <path
-      d="M650 435C770 404 836 392 945 402C1064 413 1125 424 1254 402C1396 378 1515 378 1630 405"
-      stroke="#A58AEF"
-      stroke-width="1"
-      opacity=".40"
-    />
+    <path d="M1060 412V376L1090 346H1220L1244 322V286H1344L1368 262H1480L1504 238V214H1612" />
+    <path d="M1210 412V388L1234 364H1362L1386 340V308H1478L1500 286H1612" />
+    <path d="M1244 322V360L1266 382H1322" />
+    <path d="M1368 262V230L1390 208H1460" />
   </g>
 
-  <g fill="none" stroke-linecap="round">
-    <path
-      d="M1320 22C1400 45 1434 86 1410 132C1387 178 1420 201 1480 224C1530 243 1572 267 1615 256"
-      stroke="#A88DF5"
-      stroke-width="7"
-      opacity=".10"
-      filter="url(#violet-glow-fine)"
-    />
-    <path
-      d="M1320 22C1400 45 1434 86 1410 132C1387 178 1420 201 1480 224C1530 243 1572 267 1615 256"
-      stroke="url(#violet-flow-soft)"
-      stroke-width="1.5"
-      opacity=".74"
-    />
-    <path
-      d="M1367 18C1438 48 1467 91 1446 137C1425 182 1461 207 1517 234C1562 255 1594 276 1632 280"
-      stroke="#B6A1F2"
-      stroke-width="1.15"
-      opacity=".40"
-    />
-    <path
-      d="M1407 16C1473 52 1497 95 1476 140C1455 184 1494 216 1546 242C1583 260 1605 285 1642 300"
-      stroke="#8A6BD5"
-      stroke-width="1.05"
-      opacity=".30"
-    />
+  <g
+    fill="none"
+    stroke="#B9A1FF"
+    stroke-width="2"
+    stroke-linecap="square"
+    stroke-linejoin="round"
+    opacity=".58"
+  >
+    <path d="M1248 60H1340" />
+    <path d="M1460 64V104H1548" />
+    <path d="M1090 346H1220" />
+    <path d="M1386 340V308H1478" />
+  </g>
+
+  <g fill="#1A191E" stroke="#A991E8" stroke-width="1.6" opacity=".76">
+    <path d="M1248 51L1256 55.5V64.5L1248 69L1240 64.5V55.5Z" />
+    <path d="M1460 95L1468 99.5V108.5L1460 113L1452 108.5V99.5Z" />
+    <path d="M1368 253L1376 257.5V266.5L1368 271L1360 266.5V257.5Z" />
+    <path d="M1386 331L1394 335.5V344.5L1386 349L1378 344.5V335.5Z" />
+  </g>
+
+  <g fill="#B9A1FF" opacity=".58">
+    <path d="M1340 56L1347 60L1340 64L1333 60Z" />
+    <path d="M1478 304L1485 308L1478 312L1471 308Z" />
   </g>
 
   <g transform="translate(220 62.4) scale(2.15)" mask="url(#infinity-center-hole)">
