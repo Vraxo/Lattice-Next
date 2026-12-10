@@ -154,7 +154,7 @@ internal static class RequirementPlanner
 
                     break;
                 case AccumulationRequirement accumulation:
-                    if (!CollectionPlanner.TryPlanAccumulation(accumulation, depth, defined, pack, pipeline, planned, out error))
+                    if (!AccumulationPlanner.TryPlanAccumulation(accumulation, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
@@ -189,7 +189,7 @@ internal static class RequirementPlanner
 
                     break;
                 case DictionaryIterationRequirement dictionaryIteration:
-                    if (!CollectionPlanner.TryPlanDictionaryIteration(
+                    if (!DictionaryIterationPlanner.TryPlanDictionaryIteration(
                             dictionaryIteration,
                             depth,
                             defined,
@@ -203,7 +203,7 @@ internal static class RequirementPlanner
 
                     break;
                 case FilterRequirement filter:
-                    if (!CollectionPlanner.TryPlanCollectionExpression(
+                    if (!CollectionExpressionPlanner.TryPlanCollectionExpression(
                             filter.ResultName,
                             filter.ItemName,
                             filter.Source,
@@ -223,7 +223,7 @@ internal static class RequirementPlanner
 
                     break;
                 case DictionaryMapRequirement dictionaryMap:
-                    if (!CollectionPlanner.TryPlanDictionaryMap(
+                    if (!DictionaryMapPlanner.TryPlanDictionaryMap(
                             dictionaryMap,
                             depth,
                             defined,
@@ -237,7 +237,7 @@ internal static class RequirementPlanner
 
                     break;
                 case MapRequirement map:
-                    if (!CollectionPlanner.TryPlanCollectionExpression(
+                    if (!CollectionExpressionPlanner.TryPlanCollectionExpression(
                             map.ResultName,
                             map.ItemName,
                             map.Source,
@@ -257,7 +257,7 @@ internal static class RequirementPlanner
 
                     break;
                 case SortRequirement sort:
-                    if (!CollectionPlanner.TryPlanSort(sort, depth, defined, pack, pipeline, planned, out error))
+                    if (!SortPlanner.TryPlanSort(sort, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
