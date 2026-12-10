@@ -40,8 +40,8 @@ internal static class TaskRequestResponder
                 ? TaskLearningResponder.TryPlanLearningPath(request, model, reasoner, out message, out evidence)
                 : TaskTravelResponder.TryPlanRoadTrip(request, model, reasoner, out message, out evidence),
             TaskRequestAction.Explain => TryExplain(request, model, reasoner, out message, out evidence),
-            TaskRequestAction.Brainstorm => TaskExplorationResponder.TryBrainstormUses(request, model, reasoner, out message, out evidence),
-            TaskRequestAction.Explore => TaskExplorationResponder.TryExploreHobby(request, model, reasoner, out message, out evidence),
+            TaskRequestAction.Brainstorm => BrainstormUsesExplainer.TryBrainstormUses(request, model, reasoner, out message, out evidence),
+            TaskRequestAction.Explore => HobbyExplorationExplainer.TryExploreHobby(request, model, reasoner, out message, out evidence),
             _ => TaskRequestResponderHelpers.Fail(out message, out evidence)
         };
     }
