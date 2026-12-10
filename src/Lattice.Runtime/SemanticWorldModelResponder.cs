@@ -58,11 +58,11 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.Compare =>
                 SemanticComparisonResponder.TryCompare(request.Subject, request.OtherSubject ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.SamplingParameters =>
-                SemanticApplicationResponder.TryExplainSamplingParameters(request.Subject, request.OtherSubject ?? string.Empty, request.TargetType ?? string.Empty, model, reasoner, out message, out evidence),
+                SemanticSamplingParametersExplainer.TryExplainSamplingParameters(request.Subject, request.OtherSubject ?? string.Empty, request.TargetType ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.WhyUse =>
-                SemanticApplicationResponder.TryWhyUse(request.Subject, model, reasoner, out message, out evidence),
+                SemanticWhyUseExplainer.TryWhyUse(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.Applications =>
-                SemanticApplicationResponder.TryExplainApplications(request.Subject, model, reasoner, out message, out evidence),
+                SemanticApplicationsExplainer.TryExplainApplications(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.RequiredKnowledge =>
                 SemanticRequiredKnowledgeExplainer.TryExplainRequiredKnowledge(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.ContributionQuery =>
