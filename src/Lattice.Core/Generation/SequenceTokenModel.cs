@@ -234,7 +234,7 @@ public sealed class SequenceTokenModel
         !string.IsNullOrEmpty(token) &&
         token.Length <= MaximumTokenLength;
 
-    private sealed record TokenDistribution(
+    internal sealed record TokenDistribution(
         ImmutableDictionary<string, long> Counts,
         long Total);
 }
