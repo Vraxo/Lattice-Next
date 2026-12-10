@@ -7,8 +7,8 @@
 >
   <title>Lattice banner</title>
   <desc>
-    The white Lattice diamond-circuit emblem and wordmark against a deep
-    charcoal field with restrained violet light and flowing circuit-like waves.
+    The white Lattice infinity emblem with a single central hexagonal
+    opening, paired with the wordmark over a charcoal field and restrained violet waves.
   </desc>
 
   <defs>
@@ -77,6 +77,21 @@
       <stop offset=".48" stop-color="#C4B0FF" />
       <stop offset="1" stop-color="#8E70E0" stop-opacity=".18" />
     </linearGradient>
+    <mask
+      id="infinity-center-hole"
+      x="0"
+      y="0"
+      width="128"
+      height="128"
+      maskUnits="userSpaceOnUse"
+      maskContentUnits="userSpaceOnUse"
+    >
+      <rect width="128" height="128" fill="#FFFFFF" />
+      <path
+        d="M 64 59.7 L 67.7 61.85 L 67.7 66.15 L 64 68.3 L 60.3 66.15 L 60.3 61.85 Z"
+        fill="#000000"
+      />
+    </mask>
   </defs>
 
   <rect
@@ -178,41 +193,15 @@
     />
   </g>
 
-  <g transform="translate(220 70)">
-    <g>
-      <path
-        d="M128 25.019 217.179 128 206.421 128 128 36.981Z"
-        fill="#FFFFFF"
-      />
-      <path
-        d="M217.179 128 128 230.981 128 219.019 206.421 128Z"
-        fill="#B9A1FF"
-      />
-      <path
-        d="M128 230.981 38.821 128 49.579 128 128 219.019Z"
-        fill="#FFFFFF"
-      />
-      <path
-        d="M38.821 128 128 25.019 128 36.981 49.579 128Z"
-        fill="#B9A1FF"
-      />
-    </g>
-
-    <g
+  <g transform="translate(220 62.4) scale(2.15)" mask="url(#infinity-center-hole)">
+    <path
+      d="M 18 64 L 34 43 H 48 L 64 64 L 80 43 H 94 L 110 64 L 94 85 H 80 L 64 64 L 48 85 H 34 Z"
       fill="none"
-      stroke="#B9A1FF"
-      stroke-width="4.25"
+      stroke="#FFFFFF"
+      stroke-width="9"
       stroke-linecap="square"
       stroke-linejoin="miter"
-    >
-      <path d="M79.52 87 99.2 102V112.5" />
-      <path d="M186.92 157 156.8 142V131.5" />
-    </g>
-  
-    <g fill="#FFFFFF">
-      <circle cx="99.2" cy="122" r="9.5" />
-      <circle cx="156.8" cy="122" r="9.5" />
-    </g>
+    />
   </g>
 
   <g transform="translate(0 -100)">
