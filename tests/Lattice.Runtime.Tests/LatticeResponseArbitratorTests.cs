@@ -124,6 +124,25 @@ public sealed class LatticeResponseArbitratorTests
     }
 
     [Fact]
+    public void Rejects_undefined_truth_values()
+    {
+        var candidates = new[]
+        {
+            Candidate("session-knowledge-base", (LatticeTruthValue)999)
+        };
+
+        var succeeded = LatticeResponseArbitrator.TryArbitrateTruthQuestion(
+            Meaning,
+            candidates,
+            out var result,
+            out var error);
+
+        Assert.False(succeeded);
+        Assert.Null(result);
+        Assert.Contains("incompatible", error!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Rejects_candidates_for_a_different_question()
     {
         var candidates = new[]
