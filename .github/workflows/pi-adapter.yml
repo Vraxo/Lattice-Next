@@ -6,20 +6,12 @@ on:
     paths:
       - "integrations/pi/**"
       - "integrations/shared/**"
-      - "tools/**"
-      - "src/Lattice.Core/**"
-      - "src/Lattice.Runtime/**"
-      - "src/Lattice.Server/**"
       - ".github/workflows/pi-adapter.yml"
   pull_request:
     branches: [main]
     paths:
       - "integrations/pi/**"
       - "integrations/shared/**"
-      - "tools/client-*/**"
-      - "src/Lattice.Core/**"
-      - "src/Lattice.Runtime/**"
-      - "src/Lattice.Server/**"
       - ".github/workflows/pi-adapter.yml"
   workflow_dispatch:
 

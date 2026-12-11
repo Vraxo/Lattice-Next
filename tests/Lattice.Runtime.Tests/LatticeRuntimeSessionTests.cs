@@ -6,7 +6,46 @@ namespace Lattice.Runtime.Tests;
 
 public sealed class LatticeRuntimeSessionTests
 {
-    [Fact]
+    [Theory]
+    [InlineData("Hi.", "Hello! What would you like to work on?", "conversation.greeting")]
+    [InlineData("hello", "Hello! What would you like to work on?", "conversation.greeting")]
+    [InlineData("Hey, Lattice!", "Hello! What would you like to work on?", "conversation.greeting")]
+    [InlineData("Good morning.", "Hello! What would you like to work on?", "conversation.greeting")]
+    [InlineData("How are you?", "I'm here and ready to help. What would you like to work on?", "conversation.greeting")]
+    [InlineData("Thanks!", "You're welcome!", "conversation.gratitude")]
+    [InlineData("Thank you, Lattice.", "You're welcome!", "conversation.gratitude")]
+    [InlineData("Bye.", "Goodbye! I'll be here when you need me.", "conversation.farewell")]
+    public async Task Responds_to_basic_conversational_intents_without_sending_them_to_the_LCE_parser(
+        string input,
+        string expectedMessage,
+        string expectedMeaning)
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+
+        var result = await session.SubmitAsync(input);
+
+        Assert.Equal(LatticeTurnStatus.Completed, result.Status);
+        var response = Assert.Single(result.Utterances);
+        Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, response.Kind);
+        Assert.Equal(expectedMessage, response.Message);
+        Assert.Equal(expectedMeaning, response.Meaning);
+    }
+
+    [Theory]
+    [InlineData("Fido is probably a dog.")]
+    [InlineData("Make me a sandwich.")]
+    public async Task Keeps_unrecognized_input_on_the_existing_semantic_processing_path(string input)
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+
+        var result = await session.SubmitAsync(input);
+
+        Assert.Equal(LatticeTurnStatus.Rejected, result.Status);
+        Assert.Contains("LCE 0.9", result.Error);
+    }
+
     public async Task Generates_assignment_and_output_through_the_runtime_semantic_path()
     {
         var client = new LatticeRuntimeClient();
