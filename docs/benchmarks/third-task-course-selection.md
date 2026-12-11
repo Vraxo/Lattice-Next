@@ -4,7 +4,7 @@
 
 This benchmark checks whether Lattice can transfer the same objective, candidate-evidence, preference, and temporal mechanisms to a materially different domain. It is a synthetic course-selection scenario, not a live class directory. No course names, prices, schedules, or travel details describe real providers.
 
-Use the ordinary session/runtime path and the canonical TOON scenario pack at `data/scenarios/ceramics-course-candidates.toon`. Do not add a ceramics-specific parser, command, evaluator, schema, or recommendation rule.
+Use the ordinary session/runtime path and the canonical TOON scenario pack at `evaluation/scenarios/ceramics-course-candidates.toon`. Do not add a ceramics-specific parser, command, evaluator, schema, or recommendation rule.
 
 ## User request
 

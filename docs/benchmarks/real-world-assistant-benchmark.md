@@ -4,7 +4,7 @@
 
 This is a small, curated development seed for measuring general language understanding and assistant usefulness. It is **not** a statistically representative sample and is **not** a held-out accuracy benchmark.
 
-The current source file is [`assistant-benchmark-v1.json`](../../data/benchmarks/assistant-benchmark-v1.json). It contains 40 source prompts:
+The current source file is [`assistant-benchmark-v1.json`](../../evaluation/benchmarks/assistant-benchmark-v1.json). It contains 40 source prompts:
 
 | Source | Records | Share |
 |---|---:|---:|
@@ -15,7 +15,7 @@ The current source file is [`assistant-benchmark-v1.json`](../../data/benchmarks
 
 The source mix is deliberately disclosed: Dolly accounts for three quarters of the current set. The JSON currently marks 37 records with `substantive_answer_reviewed: true`; 3 records remain unreviewed. This marker is a limited coverage-review field, not a complete semantic or factual quality score. The dataset status remains `candidate-seed-not-frozen`.
 
-Synthetic controlled variations are stored separately in [`assistant-benchmark-diagnostics-v1.json`](../../data/benchmarks/assistant-benchmark-diagnostics-v1.json). Never combine diagnostic counts with source-prompt counts.
+Synthetic controlled variations are stored separately in [`assistant-benchmark-diagnostics-v1.json`](../../evaluation/benchmarks/assistant-benchmark-diagnostics-v1.json). Never combine diagnostic counts with source-prompt counts.
 
 ## Sources and provenance
 

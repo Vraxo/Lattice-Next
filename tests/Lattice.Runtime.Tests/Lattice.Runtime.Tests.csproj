@@ -20,13 +20,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="../../data/scenarios/ceramics-course-candidates.toon"
+    <None Include="../../evaluation/scenarios/ceramics-course-candidates.toon"
           Link="ceramics-course-candidates.toon"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../data/scenarios/laptop-candidates.toon"
+    <None Include="../../evaluation/scenarios/laptop-candidates.toon"
           Link="laptop-candidates.toon"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../data/scenarios/day-out-candidates.toon"
+    <None Include="../../evaluation/scenarios/day-out-candidates.toon"
           Link="day-out-candidates.toon"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

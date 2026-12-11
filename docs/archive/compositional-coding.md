@@ -8,7 +8,7 @@
 
 Measure whether Lattice can understand programming concepts, construct programs compositionally, and combine independently learned Python and Blender knowledge on tasks for which no task-specific solution has been supplied.
 
-The coding track is separate from the general assistant benchmark. Its initial benchmark is `data/benchmarks/coding-benchmark-v1.json` (30 prompts: 8 Python fundamentals, 8 compositional Python, 6 Blender foundations, and 8 unseen cross-domain holdouts).
+The coding track is separate from the general assistant benchmark. Its initial benchmark is `evaluation/benchmarks/coding-benchmark-v1.json` (30 prompts: 8 Python fundamentals, 8 compositional Python, 6 Blender foundations, and 8 unseen cross-domain holdouts).
 
 ## Architectural principle: one sequence generator
 

@@ -18,7 +18,7 @@ internal sealed record BenchmarkOptions(
           dotnet run --project tools/Lattice.Assistant.Benchmark -- [options]
 
         Options:
-          --benchmark <path>  Benchmark JSON (default: data/benchmarks/assistant-benchmark-v1.json).
+          --benchmark <path>  Benchmark JSON (default: evaluation/benchmarks/assistant-benchmark-v1.json).
           --json <path>       JSON report (default: artifacts/assistant-benchmark-results.json).
           --markdown <path>   Markdown report (default: artifacts/assistant-benchmark-results.md).
           --repeat <count>    Fresh-session repetitions per prompt (default: 1).
@@ -40,7 +40,7 @@ internal sealed record BenchmarkOptions(
     {
         options = null;
         error = null;
-        var benchmarkPath = "data/benchmarks/assistant-benchmark-v1.json";
+        var benchmarkPath = "evaluation/benchmarks/assistant-benchmark-v1.json";
         var jsonOutputPath = "artifacts/assistant-benchmark-results.json";
         var markdownOutputPath = "artifacts/assistant-benchmark-results.md";
         var repeat = 1;
