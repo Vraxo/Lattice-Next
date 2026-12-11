@@ -261,18 +261,11 @@ internal sealed class TuiScreen : IDisposable
 
         foreach (var message in messages)
         {
-            var contentLines = message.Content.Split('\n');
-            var maximumBubbleWidth = Math.Max(12, Math.Min(88, console.Profile.Width - 4));
-            var contentWidth = contentLines.Length == 0
-                ? 0
-                : contentLines.Max(line => line.Length);
-            var bubbleWidth = Math.Min(maximumBubbleWidth, Math.Max(24, contentWidth + 4));
             var bubble = new Panel(new Markup(Markup.Escape(message.Content)))
                 .Header(message.IsUser ? "[bold green]you[/]" : "[bold cyan]Lattice[/]")
                 .Border(BoxBorder.Rounded)
                 .BorderColor(message.IsUser ? Color.Green : Color.DarkCyan)
                 .Padding(1, 0)
-                .Width(bubbleWidth)
                 .Expand(false);
 
             conversationLines.Add(message.IsUser
