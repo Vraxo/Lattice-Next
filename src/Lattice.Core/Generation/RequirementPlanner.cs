@@ -98,42 +98,42 @@ internal static class RequirementPlanner
 
                     break;
                 case FileWriteRequirement fileWrite:
-                    if (!IoPlanner.TryPlanFileWrite(fileWrite, depth, defined, pack, pipeline, planned, out error))
+                    if (!FileWritePlanner.TryPlanFileWrite(fileWrite, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case SerializeRequirement serialize:
-                    if (!IoPlanner.TryPlanSerialize(serialize, depth, defined, pack, pipeline, planned, out error))
+                    if (!SerializePlanner.TryPlanSerialize(serialize, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case DeserializeRequirement deserialize:
-                    if (!IoPlanner.TryPlanDeserialize(deserialize, depth, defined, pack, pipeline, planned, out error))
+                    if (!DeserializePlanner.TryPlanDeserialize(deserialize, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case DirectoryListingRequirement listing:
-                    if (!IoPlanner.TryPlanDirectoryListing(listing, depth, defined, pack, pipeline, planned, out error))
+                    if (!DirectoryListingPlanner.TryPlanDirectoryListing(listing, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case ImportRequirement import:
-                    if (!IoPlanner.TryPlanImport(import, depth, defined, pack, pipeline, planned, out error))
+                    if (!ImportPlanner.TryPlanImport(import, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
 
                     break;
                 case FileReadRequirement fileRead:
-                    if (!IoPlanner.TryPlanFileRead(fileRead, depth, defined, pack, pipeline, planned, out error))
+                    if (!FileReadPlanner.TryPlanFileRead(fileRead, depth, defined, pack, pipeline, planned, out error))
                     {
                         return false;
                     }
