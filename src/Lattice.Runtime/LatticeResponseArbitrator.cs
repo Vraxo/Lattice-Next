@@ -42,10 +42,15 @@ internal static class LatticeResponseArbitrator
             }
 
             var response = candidate.Response;
-            if (response?.TruthValue is null ||
-                !LatticeResponseValidator.TryValidateQuestionAnswer(expectedMeaning, response, out _))
+            if (response?.TruthValue is null)
             {
-                error = $"Responder '{candidate.ResponderId}' returned an incompatible or unsupported response.";
+                error = $"Responder '{candidate.ResponderId}' returned an incompatible response.";
+                return false;
+            }
+
+            if (!LatticeResponseValidator.TryValidateQuestionAnswer(expectedMeaning, response, out var validationError))
+            {
+                error = $"Responder '{candidate.ResponderId}' failed validation: {validationError}";
                 return false;
             }
 
