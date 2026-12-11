@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/Lattice.Core/Lattice.Core.csproj" />
-    <ProjectReference Include="../../src/Lattice.Translators.LmStudio/Lattice.Translators.LmStudio.csproj" />
+    <ProjectReference Include="../../../src/Lattice.Core/Lattice.Core.csproj" />
+    <ProjectReference Include="../../../src/Lattice.Translators.LmStudio/Lattice.Translators.LmStudio.csproj" />
   </ItemGroup>
 </Project>

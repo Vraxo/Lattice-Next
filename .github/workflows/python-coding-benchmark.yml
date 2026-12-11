@@ -5,14 +5,14 @@ on:
   push:
     branches: [main]
     paths:
-      - "tools/Lattice.Coding.Benchmark/**"
+      - "evaluation/runners/Lattice.Coding.Benchmark/**"
       - "src/Lattice.Core/Language/**"
       - "tests/Lattice.Runtime.Tests/PythonProgramGenerationTests.cs"
       - "evaluation/benchmarks/coding-benchmark-v1.json"
       - ".github/workflows/python-coding-benchmark.yml"
   pull_request:
     paths:
-      - "tools/Lattice.Coding.Benchmark/**"
+      - "evaluation/runners/Lattice.Coding.Benchmark/**"
       - "evaluation/benchmarks/coding-benchmark-v1.json"
       - ".github/workflows/python-coding-benchmark.yml"
 
@@ -39,7 +39,7 @@ jobs:
           python-version: "3.12"
 
       - name: Run Python coding benchmark
-        run: dotnet run --project tools/Lattice.Coding.Benchmark --configuration Release
+        run: dotnet run --project evaluation/runners/Lattice.Coding.Benchmark --configuration Release
 
       - name: Publish benchmark evidence
         uses: actions/upload-artifact@v4

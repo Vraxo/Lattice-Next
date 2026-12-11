@@ -13,15 +13,15 @@ Run the configured LM Studio translator against the repository's natural-languag
 From the repository root:
 
 ```powershell
-dotnet run --project tools/Lattice.Translator.Evaluation -- --repeat 5
+dotnet run --project evaluation/runners/Lattice.Translator.Evaluation -- --repeat 5
 ```
 
 Options:
 
 ```powershell
-dotnet run --project tools/Lattice.Translator.Evaluation -- --category unsupported --repeat 10
-dotnet run --project tools/Lattice.Translator.Evaluation -- --config .\lattice.config.json --output .\artifacts\gemma-results.json
-dotnet run --project tools/Lattice.Translator.Evaluation -- --help
+dotnet run --project evaluation/runners/Lattice.Translator.Evaluation -- --category unsupported --repeat 10
+dotnet run --project evaluation/runners/Lattice.Translator.Evaluation -- --config .\lattice.config.json --output .\artifacts\gemma-results.json
+dotnet run --project evaluation/runners/Lattice.Translator.Evaluation -- --help
 ```
 
 The default benchmark is `tests/Lattice.Core.Tests/Intelligence/translator-benchmark.json`. The default output is `translator-evaluation-results.json`. The process exits 0 only when all executed cases match their expected canonical meaning or safely abstain; it exits 1 for evaluation failures and 2 for configuration/invocation errors. Ctrl+C writes the results collected so far.

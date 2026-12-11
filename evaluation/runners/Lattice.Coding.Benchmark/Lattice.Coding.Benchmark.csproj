@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/Lattice.Runtime/Lattice.Runtime.csproj" />
+    <ProjectReference Include="../../../src/Lattice.Runtime/Lattice.Runtime.csproj" />
   </ItemGroup>
 </Project>

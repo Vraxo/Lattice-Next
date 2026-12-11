@@ -112,8 +112,8 @@ Benchmark, and the LM Studio translators.
 | `Lattice.Assistant.Benchmark` and its scheduled workflow | **not run**: needs a live model endpoint, which this environment does not provide |
 | external page/evidence review tests | pass against their recorded fixtures; the suite needs no network |
 
-The only recorded unavailability is the assistant benchmark: a scheduled, model-backed tool
-(`tools/Lattice.Assistant.Benchmark`), outside the build-and-test job. Every migrated capability is covered by the
+The only recorded unavailability is the assistant benchmark: a scheduled, model-backed evaluation runner
+(`evaluation/runners/Lattice.Assistant.Benchmark`), outside the build-and-test job. Every migrated capability is covered by the
 deterministic fixtures above, so acceptance does not depend on it.
 
 ## 15.11 — one planning mechanism, one emitter

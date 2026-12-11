@@ -12,7 +12,7 @@ Run the curated assistant prompt set through Lattice's production CLI without ma
 From the repository root:
 
 ```powershell
-dotnet run --project tools/Lattice.Assistant.Benchmark
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark
 ```
 
 By default, this runs all source prompts once, each in a fresh session. It writes:
@@ -38,12 +38,12 @@ The benchmark job is separate from the build/test job and depends on it succeedi
 ## Options
 
 ```powershell
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --help
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --repeat 5
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --category classification
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --layer real-world-instruction
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --id dolly-001 --id dolly-002
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --repeat 5 --fail-on-unhandled
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --help
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --repeat 5
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --category classification
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --layer real-world-instruction
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --id dolly-001 --id dolly-002
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --repeat 5 --fail-on-unhandled
 ```
 
 The repeat count must be between 1 and 100. The default is one. Every repetition creates a new CLI session, so knowledge and conversation state never leak between cases.

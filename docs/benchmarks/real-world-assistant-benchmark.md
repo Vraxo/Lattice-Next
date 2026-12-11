@@ -40,7 +40,7 @@ Do not collapse these into one score. Report category-level results and failure 
 Run the current source set through the production CLI-backed runner:
 
 ```powershell
-dotnet run --project tools/Lattice.Assistant.Benchmark
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark
 ```
 
 The runner uses a fresh CLI session for each prompt repetition and writes:
@@ -51,11 +51,11 @@ The runner uses a fresh CLI session for each prompt repetition and writes:
 Useful options:
 
 ```powershell
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --repeat 5
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --category classification
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --layer real-world-instruction
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --id dolly-001 --id dolly-002
-dotnet run --project tools/Lattice.Assistant.Benchmark -- --repeat 5 --fail-on-unhandled
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --repeat 5
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --category classification
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --layer real-world-instruction
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --id dolly-001 --id dolly-002
+dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- --repeat 5 --fail-on-unhandled
 ```
 
 The runner reports handling, answered utterances, marked substantive answers, stability, and latency. **Handled** means the CLI completed the turn; it does not mean the request was understood or answered well. **Answered** records a `QuestionAnswered` response; it does not prove factual correctness. The substantive-answer marker is a manually maintained coverage indicator, not a semantic rubric or accuracy score. The source benchmark currently has no full criterion-level human-reviewed quality rubric.

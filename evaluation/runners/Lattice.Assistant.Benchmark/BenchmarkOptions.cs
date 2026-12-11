@@ -15,7 +15,7 @@ internal sealed record BenchmarkOptions(
         Lattice assistant benchmark
 
         Usage:
-          dotnet run --project tools/Lattice.Assistant.Benchmark -- [options]
+          dotnet run --project evaluation/runners/Lattice.Assistant.Benchmark -- [options]
 
         Options:
           --benchmark <path>  Benchmark JSON (default: evaluation/benchmarks/assistant-benchmark-v1.json).
