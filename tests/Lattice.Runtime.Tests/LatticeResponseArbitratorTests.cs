@@ -13,8 +13,8 @@ public sealed class LatticeResponseArbitratorTests
     {
         var candidates = new[]
         {
-            Candidate("semantic-world-model", LatticeTruthValue.True, Evidence(LatticeEvidencePolarity.Positive, "Foundational fish classification.")),
-            Candidate("session-knowledge-base", LatticeTruthValue.False, Evidence(LatticeEvidencePolarity.Negative, "Tope is not a fish."))
+            Candidate("semantic-world-model", LatticeTruthValue.True, supportingEvidence: Evidence(LatticeEvidencePolarity.Positive, "Foundational fish classification.")),
+            Candidate("session-knowledge-base", LatticeTruthValue.False, opposingEvidence: Evidence(LatticeEvidencePolarity.Negative, "Tope is not a fish."))
         };
 
         var succeeded = LatticeResponseArbitrator.TryArbitrateTruthQuestion(
@@ -63,7 +63,7 @@ public sealed class LatticeResponseArbitratorTests
         var candidates = new[]
         {
             Candidate("semantic-world-model", LatticeTruthValue.True, Evidence(LatticeEvidencePolarity.Positive, "Foundational fish classification.")),
-            Candidate("session-knowledge-base", LatticeTruthValue.True, Evidence(LatticeEvidencePolarity.Positive, "Tope is a fish."))
+            Candidate("session-knowledge-base", LatticeTruthValue.True, supportingEvidence: Evidence(LatticeEvidencePolarity.Positive, "Tope is a fish."))
         };
 
         var succeeded = LatticeResponseArbitrator.TryArbitrateTruthQuestion(
@@ -97,6 +97,30 @@ public sealed class LatticeResponseArbitratorTests
         Assert.Equal(LatticeTruthValue.Unknown, result!.TruthValue);
         Assert.Empty(result.SupportingEvidence);
         Assert.Empty(result.OpposingEvidence);
+    }
+
+    [Fact]
+    public void Accepts_a_both_candidate_only_with_both_evidence_polarities()
+    {
+        var candidates = new[]
+        {
+            Candidate(
+                "combined-reasoner",
+                LatticeTruthValue.Both,
+                supportingEvidence: Evidence(LatticeEvidencePolarity.Positive, "Tope is a fish."),
+                opposingEvidence: Evidence(LatticeEvidencePolarity.Negative, "Tope is not a fish."))
+        };
+
+        var succeeded = LatticeResponseArbitrator.TryArbitrateTruthQuestion(
+            Meaning,
+            candidates,
+            out var result,
+            out var error);
+
+        Assert.True(succeeded, error);
+        Assert.Equal(LatticeTruthValue.Both, result!.TruthValue);
+        Assert.Single(result.SupportingEvidence);
+        Assert.Single(result.OpposingEvidence);
     }
 
     [Fact]
@@ -142,7 +166,7 @@ public sealed class LatticeResponseArbitratorTests
     {
         var candidates = new[]
         {
-            Candidate("session-knowledge-base", LatticeTruthValue.True, Evidence(LatticeEvidencePolarity.Negative, "Tope is not a fish."))
+            Candidate("session-knowledge-base", LatticeTruthValue.True, supportingEvidence: Evidence(LatticeEvidencePolarity.Negative, "Tope is not a fish."))
         };
 
         var succeeded = LatticeResponseArbitrator.TryArbitrateTruthQuestion(
@@ -201,15 +225,16 @@ public sealed class LatticeResponseArbitratorTests
     private static (string ResponderId, LatticeUtteranceResult Response) Candidate(
         string responderId,
         LatticeTruthValue truthValue,
-        LatticeEvidence? evidence = null,
+        LatticeEvidence? supportingEvidence = null,
+        LatticeEvidence? opposingEvidence = null,
         string? meaning = null)
     {
-        var supporting = (truthValue is LatticeTruthValue.True or LatticeTruthValue.Both) && evidence is not null
-            ? ImmutableArray.Create(evidence!)
-            : ImmutableArray<LatticeEvidence>.Empty;
-        var opposing = (truthValue is LatticeTruthValue.False or LatticeTruthValue.Both) && evidence is not null
-            ? ImmutableArray.Create(evidence!)
-            : ImmutableArray<LatticeEvidence>.Empty;
+        var supporting = supportingEvidence is null
+            ? ImmutableArray<LatticeEvidence>.Empty
+            : ImmutableArray.Create(supportingEvidence);
+        var opposing = opposingEvidence is null
+            ? ImmutableArray<LatticeEvidence>.Empty
+            : ImmutableArray.Create(opposingEvidence);
 
         return (
             responderId,
