@@ -70,9 +70,9 @@ internal static class SemanticWorldModelResponder
             SemanticWorldModelQuestionKind.WhyHarmful =>
                 SemanticHarmfulnessExplainer.TryExplainHarmfulness(request.Subject, request.Concept ?? string.Empty, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.BeginnerGuidance =>
-                SemanticGuidanceResponder.TryBeginnerGuidance(request.Subject, model, reasoner, out message, out evidence),
+                BeginnerGuidanceResponder.TryBeginnerGuidance(request.Subject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.CreativeIdeas =>
-                SemanticGuidanceResponder.TryCreativeIdeas(request.Subject, request.OtherSubject, model, reasoner, out message, out evidence),
+                CreativeIdeasResponder.TryCreativeIdeas(request.Subject, request.OtherSubject, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.ListExamples =>
                 SemanticExamplesQuery.TryListExamples(request.Subject, request.Limit, model, reasoner, out message, out evidence),
             SemanticWorldModelQuestionKind.TypeInstanceListQuery =>

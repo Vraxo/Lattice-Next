@@ -37,12 +37,12 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
             switch (requirement)
             {
                 case SortRequirement sort:
-                    AddSort(sort.ResultName, sort.Descending, nodePath, nameof(SortRequirement), functionName, candidates);
+                    AcceptanceCriterionCandidateFactory.AddSort(sort.ResultName, sort.Descending, nodePath, nameof(SortRequirement), functionName, candidates);
                     VisitExpression(sort.Source, nodePath + ".Source", functionName, candidates);
                     VisitExpression(sort.Key, nodePath + ".Key", functionName, candidates);
                     break;
                 case FilterRequirement filter:
-                    AddFilter(filter.ResultName, nodePath, nameof(FilterRequirement), functionName, candidates);
+                    AcceptanceCriterionCandidateFactory.AddFilter(filter.ResultName, nodePath, nameof(FilterRequirement), functionName, candidates);
                     VisitExpression(filter.Source, nodePath + ".Source", functionName, candidates);
                     VisitExpression(filter.Predicate, nodePath + ".Predicate", functionName, candidates);
                     break;
@@ -167,12 +167,12 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
         switch (expression)
         {
             case SemanticSortExpression sort:
-                AddSort(functionName ?? "program", sort.Descending, path, nameof(SemanticSortExpression), functionName, candidates);
+                AcceptanceCriterionCandidateFactory.AddSort(functionName ?? "program", sort.Descending, path, nameof(SemanticSortExpression), functionName, candidates);
                 VisitExpression(sort.Source, path + ".Source", functionName, candidates);
                 VisitExpression(sort.Key, path + ".Key", functionName, candidates);
                 break;
             case SemanticFilterExpression filter:
-                AddFilter(functionName ?? "program", path, nameof(SemanticFilterExpression), functionName, candidates);
+                AcceptanceCriterionCandidateFactory.AddFilter(functionName ?? "program", path, nameof(SemanticFilterExpression), functionName, candidates);
                 VisitExpression(filter.Source, path + ".Source", functionName, candidates);
                 VisitExpression(filter.Predicate, path + ".Predicate", functionName, candidates);
                 break;
@@ -247,50 +247,5 @@ public static class ProgramRequirementAcceptanceCriteriaFactory
                     VisitExpression(api.Arguments[index], $"{path}.Arguments[{index}]", functionName, candidates);
                 break;
         }
-    }
-
-    private static void AddSort(
-        string resultName,
-        bool descending,
-        string sourcePath,
-        string sourceType,
-        string? functionName,
-        ImmutableArray<AcceptanceCriterionCandidate>.Builder candidates)
-    {
-        var direction = descending ? "descending" : "ascending";
-        var description = sourceType == nameof(SortRequirement)
-            ? $"The result collection '{resultName}' is ordered in {direction} order by its declared key."
-            : functionName is null
-                ? $"The program sorts its values in {direction} order by the declared key."
-                : $"The function '{functionName}' returns values sorted in {direction} order by the declared key.";
-        candidates.Add(new AcceptanceCriterionCandidate(
-            new AcceptanceCriterion(CreateId("sort", sourcePath), description, Kind: AcceptanceCriterionKind.Sorting),
-            SourceRequirementPath: sourcePath,
-            SourceRequirementType: sourceType));
-    }
-
-    private static void AddFilter(
-        string resultName,
-        string sourcePath,
-        string sourceType,
-        string? functionName,
-        ImmutableArray<AcceptanceCriterionCandidate>.Builder candidates)
-    {
-        var description = sourceType == nameof(FilterRequirement)
-            ? $"The result collection '{resultName}' contains only source items that satisfy its declared predicate."
-            : functionName is null
-                ? "The program filters its source to items that satisfy the declared predicate."
-                : $"The function '{functionName}' returns only items that satisfy its declared predicate.";
-        candidates.Add(new AcceptanceCriterionCandidate(
-            new AcceptanceCriterion(CreateId("filter", sourcePath), description, Kind: AcceptanceCriterionKind.Filtering),
-            SourceRequirementPath: sourcePath,
-            SourceRequirementType: sourceType));
-    }
-
-    private static string CreateId(string kind, string sourcePath)
-    {
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sourcePath)))
-            .ToLowerInvariant()[..10];
-        return $"program-{kind}-{hash}";
     }
 }
