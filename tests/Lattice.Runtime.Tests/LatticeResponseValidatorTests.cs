@@ -74,7 +74,7 @@ public sealed class LatticeResponseValidatorTests
             LatticeUtteranceResultKind.QuestionAnswered,
             "A fish is an aquatic vertebrate.",
             Meaning,
-            SupportingEvidence: Evidence(LatticeEvidencePolarity.Positive, "Fish are aquatic vertebrates."));
+            SupportingEvidence: ImmutableArray.Create(Evidence(LatticeEvidencePolarity.Positive, "Fish are aquatic vertebrates.")));
 
         var succeeded = LatticeResponseValidator.TryValidateQuestionAnswer(
             Meaning,
@@ -213,7 +213,7 @@ public sealed class LatticeResponseValidatorTests
         var response = new LatticeUtteranceResult(
             LatticeUtteranceResultKind.QuestionAnswered,
             Meaning: Meaning,
-            SupportingEvidence: Evidence(LatticeEvidencePolarity.Positive, "Tope is a fish."));
+            SupportingEvidence: ImmutableArray.Create(Evidence(LatticeEvidencePolarity.Positive, "Tope is a fish.")));
 
         var succeeded = LatticeResponseValidator.TryValidateQuestionAnswer(
             Meaning,
@@ -284,8 +284,8 @@ public sealed class LatticeResponseValidatorTests
             OpposingEvidence: opposing);
     }
 
-    private static ImmutableArray<LatticeEvidence> Evidence(LatticeEvidencePolarity polarity, string sourceText) =>
-        ImmutableArray.Create(new LatticeEvidence(
+    private static LatticeEvidence Evidence(LatticeEvidencePolarity polarity, string sourceText) =>
+        new(
             LatticeEvidenceKind.Asserted,
             polarity,
             ImmutableArray.Create(new LatticeEvidenceSource(
@@ -293,5 +293,5 @@ public sealed class LatticeResponseValidatorTests
                 sourceText,
                 null,
                 null)),
-            ImmutableArray<LatticeEvidence>.Empty));
+            ImmutableArray<LatticeEvidence>.Empty);
 }
