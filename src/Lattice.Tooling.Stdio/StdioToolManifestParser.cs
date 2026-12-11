@@ -46,13 +46,6 @@ internal static class StdioToolManifestParser
                 return false;
             }
 
-            if (!StdioManifestJson.TryGetInteger(root, "protocolVersion", out var protocolVersion) ||
-                protocolVersion != 1)
-            {
-                error = $"Tool manifest '{manifestPath}' uses an unsupported protocol version.";
-                return false;
-            }
-
             if (!StdioManifestJson.TryGetString(root, "command", out var command) ||
                 !StdioManifestArguments.TryGetArguments(root, out var arguments) ||
                 !ClientToolManifestParser.TryLoadDescriptor(

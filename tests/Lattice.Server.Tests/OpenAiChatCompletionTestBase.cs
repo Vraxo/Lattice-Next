@@ -18,10 +18,6 @@ public abstract class OpenAiChatCompletionTestBase
             {
                 builder.WebHost.UseTestServer();
                 builder.Configuration["LATTICE_SERVER_API_KEY"] = "test-secret";
-                var repositoryRoot = System.IO.Path.GetFullPath(
-                    System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../"));
-                builder.Configuration["LATTICE_TOOLS_DIR"] = System.IO.Path.Combine(repositoryRoot, "tools");
-                builder.Configuration["LATTICE_CLIENT_TOOLS_DIR"] = System.IO.Path.Combine(repositoryRoot, "client-tools");
 
                 if (toolsDirectory is not null)
                 {

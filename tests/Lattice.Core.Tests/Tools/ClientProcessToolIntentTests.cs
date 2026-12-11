@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Lattice.Core.Intelligence;
 using Xunit;
 
