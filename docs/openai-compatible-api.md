@@ -46,7 +46,8 @@ These function contracts are host-neutral:
 
 - `run_command` accepts a command and optional timeout. The client chooses its process runner and approval policy.
 - Workspace functions are exposed individually: `read_file`, `create_file`, `edit_file`, `delete_file`, `move_file`, `list_directory`, `find_files`, `search_files`, and `create_directory`. The client maps each to its own workspace APIs and permissions.
-- `test_diagnostics` consumes the previous process result and can return one unambiguous workspace-relative `path` for a failing .NET test.\n- `test_results` consumes the previous process result and can assess a complete, unambiguous .NET test summary, returning counts and a test-criterion assessment without claiming that the whole application goal is verified.
+- `test_diagnostics` consumes the previous process result and can return one unambiguous workspace-relative `path` for a failing .NET test.
+- `test_results` consumes the previous process result and can assess a complete, unambiguous .NET test summary, returning counts and a test-criterion assessment without claiming that the whole application goal is verified.
 
 A client can implement these functions with native APIs, an external tool server, or another agent harness. Lattice Core and the server do not know which implementation is used. A client adapter may translate these generic function calls to its own native process, workspace, and approval APIs. Lattice does not require or identify any particular client.
 
