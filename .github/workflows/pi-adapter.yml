@@ -16,7 +16,7 @@ on:
     paths:
       - "integrations/pi/**"
       - "integrations/shared/**"
-      - "tools/client-*/**"
+      - "tools/**"
       - "src/Lattice.Core/**"
       - "src/Lattice.Runtime/**"
       - "src/Lattice.Server/**"

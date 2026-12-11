@@ -694,13 +694,14 @@ function registerPiWorkspaceTools(pi) {
     { name: "create_directory", label: "Create Directory", description: "Create a workspace directory after explicit approval.", parameters: Type.Object({ path: Type.String({ maxLength: 4096 }) }), mutation: true },
   ];
   for (const definition of definitions) {
+    const { native, mutation, ...toolDefinition } = definition;
     pi.registerTool({
-      ...definition,
+      ...toolDefinition,
       promptSnippet: "Use " + definition.name + " for its specific workspace operation.",
-      annotations: { readOnlyHint: definition.native && ["read_file", "list_directory", "find_files", "search_files"].includes(definition.name), destructiveHint: !definition.native, openWorldHint: false },
+      annotations: { readOnlyHint: native && ["read_file", "list_directory", "find_files", "search_files"].includes(definition.name), destructiveHint: !native, openWorldHint: false },
       async execute(_toolCallId, params, signal, _onUpdate, ctx) {
         try {
-          if (definition.mutation) return await executeWorkspaceMutation(definition.name, params, signal, ctx);
+          if (mutation) return await executeWorkspaceMutation(definition.name, params, signal, ctx);
           if (signal?.aborted) return { content: [{ type: "text", text: "Workspace operation cancelled." }], details: { status: "cancelled" } };
           if (typeof ctx?.executeTool !== "function" || !Array.isArray(ctx?.tools)) throw new Error("This host adapter does not expose nested workspace execution.");
           const call = buildPiWorkspaceCall(definition.name, params);
