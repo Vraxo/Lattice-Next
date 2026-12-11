@@ -7,6 +7,7 @@ This directory contains the maintained product, architecture, language, reasonin
 - [Product vision](vision.md) — the goal of compounding, reusable capabilities.
 - [Architecture](architecture.md) — boundaries between language, semantics, reasoning, knowledge, tools, and frontends.
 - [Reasoning](reasoning.md) — the current symbolic reasoning and world-model capabilities, evidence rules, and known limits.
+- [Response candidate arbitration](response-arbitration.md) — typed arbitration of independent, evidence-backed answers.
 - [Language](language.md) — LCE 0.9 and the supported native-English grammar.
 
 ## Core concepts
