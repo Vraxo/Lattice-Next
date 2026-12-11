@@ -118,13 +118,7 @@ await using (runtimeSession)
         ? "In-process runtime"
         : $"HTTP · {options.ServerUrl}";
 
-    using var screen = new TuiScreen(
-        runtimeLabel,
-        configurationStore.Path,
-        string.IsNullOrWhiteSpace(latticeConfiguration.LmStudio.ModelKey)
-            ? "Not configured"
-            : latticeConfiguration.LmStudio.ModelKey,
-        registeredTools.Count);
+    using var screen = new TuiScreen(runtimeLabel);
 
     TuiInput.SetReader(screen.ReadPrompt);
 
@@ -224,7 +218,6 @@ await using (runtimeSession)
                     latticeConfiguration = translationCommands.Configuration;
                     translationService = translationCommands.TranslationService;
                     toolAccess.UpdateConfiguration(latticeConfiguration);
-                    screen.UpdateTranslator(latticeConfiguration.LmStudio.ModelKey);
                 }
                 else if (await TuiKnowledgePackCommand.TryHandleAsync(input, runtimeSession))
                 {

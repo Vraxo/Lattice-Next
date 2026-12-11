@@ -8,28 +8,18 @@ internal sealed class TuiScreen : IDisposable
 {
     private readonly IAnsiConsole console;
     private readonly string runtimeLabel;
-    private readonly string configurationPath;
     private readonly List<(bool IsUser, string Content)> messages = [];
     private readonly List<string> history = [];
-    private string translatorLabel;
     private string statusLabel = "Ready";
-    private int toolCount;
     private int scrollOffset;
     private bool hasDrawn;
     private bool disposed;
     private readonly bool alternateScreen;
     private readonly bool previousTreatControlCAsInput;
 
-    public TuiScreen(
-        string runtimeLabel,
-        string configurationPath,
-        string translatorLabel,
-        int toolCount)
+    public TuiScreen(string runtimeLabel)
     {
         this.runtimeLabel = runtimeLabel;
-        this.configurationPath = configurationPath;
-        this.translatorLabel = translatorLabel;
-        this.toolCount = toolCount;
 
         console = AnsiConsole.Create(new AnsiConsoleSettings
         {
@@ -69,14 +59,6 @@ internal sealed class TuiScreen : IDisposable
     public void SetStatus(string status)
     {
         statusLabel = status;
-        Draw("Message", string.Empty, 0);
-    }
-
-    public void UpdateTranslator(string modelKey)
-    {
-        translatorLabel = string.IsNullOrWhiteSpace(modelKey)
-            ? "Not configured"
-            : modelKey;
         Draw("Message", string.Empty, 0);
     }
 
@@ -274,64 +256,51 @@ internal sealed class TuiScreen : IDisposable
 
     private void Draw(string prompt, string input, int cursor)
     {
-        var visibleLineCount = Math.Max(3, console.Profile.Height - 12);
+        var visibleLineCount = Math.Max(3, console.Profile.Height - 10);
         var conversationLines = new List<IRenderable>();
 
         foreach (var message in messages)
         {
-            var contentLines = message.Content.Split('\n');
-            var label = message.IsUser
-                ? "[bold green]you ›[/]"
-                : "[bold cyan]Lattice ›[/]";
+            var bubble = new Panel(new Markup(Markup.Escape(message.Content)))
+                .Header(message.IsUser ? "[bold green]you[/]" : "[bold cyan]Lattice[/]")
+                .Border(BoxBorder.Rounded)
+                .BorderColor(message.IsUser ? Color.Green : Color.DarkCyan)
+                .Padding(1, 0);
 
-            for (var index = 0; index < contentLines.Length; index++)
-            {
-                var escapedLine = Markup.Escape(contentLines[index]);
-                conversationLines.Add(index == 0
-                    ? new Markup($"{label} {escapedLine}")
-                    : new Markup($"[dim]  {escapedLine}[/]"));
-            }
+            conversationLines.Add(message.IsUser
+                ? Align.Right(bubble)
+                : Align.Left(bubble));
         }
 
         var end = Math.Max(0, conversationLines.Count - scrollOffset);
         var start = Math.Max(0, end - visibleLineCount);
-        var visibleLines = conversationLines.Skip(start).Take(end - start).ToArray();
+        var visibleMessages = conversationLines.Skip(start).Take(end - start).ToArray();
 
-        IRenderable conversationContent = visibleLines.Length == 0
-            ? new Markup("[dim]Your session is ready. Enter a statement, question, or :help to see commands.[/]")
-            : new Rows(visibleLines);
+        IRenderable conversationContent = visibleMessages.Length == 0
+            ? new Align(
+                new Markup("[dim]Your session is ready. Enter a statement, question, or :help to see commands.[/]"),
+                HorizontalAlignment.Center,
+                VerticalAlignment.Middle)
+            : new Rows(visibleMessages);
 
-        var conversationPanel = new Panel(conversationContent)
-            .Header("Conversation")
-            .Border(BoxBorder.Rounded)
-            .BorderColor(Color.Grey)
-            .Padding(1, 0);
+        var inputLineCount = input.Split('\n')
+            .Sum(line => Math.Max(1, (int)Math.Ceiling((double)Math.Max(1, line.Length) / Math.Max(1, console.Profile.Width - 8))));
+        var maximumInputHeight = Math.Max(5, console.Profile.Height / 2);
+        var inputHeight = Math.Clamp(5 + inputLineCount - 1, 5, maximumInputHeight);
 
         var root = new Layout("Root")
             .SplitRows(
                 new Layout("Header").Size(3),
                 new Layout("Body").Ratio(1),
-                new Layout("Input").Size(Math.Clamp(5 + input.Count(character => character == '\n'), 5, 9)),
+                new Layout("Input").Size(inputHeight),
                 new Layout("Footer").Size(1));
 
         root["Header"].Update(
-            new Panel(new Markup($"[bold cyan]Lattice[/] [dim]· symbolic workspace[/] [grey] {Markup.Escape(runtimeLabel)}[/]"))
+            new Panel(new Markup($"[bold cyan]Lattice[/] [dim]· symbolic workspace[/] [grey] {Markup.Escape(runtimeLabel)}[/] [dim]· {Markup.Escape(statusLabel)}[/]"))
                 .Border(BoxBorder.None)
                 .Padding(0, 0));
 
-        if (console.Profile.Width >= 110)
-        {
-            root["Body"].SplitColumns(
-                new Layout("Conversation").Ratio(1),
-                new Layout("Sidebar").Size(29));
-
-            root["Conversation"].Update(conversationPanel);
-            root["Sidebar"].Update(CreateSidebar());
-        }
-        else
-        {
-            root["Body"].Update(conversationPanel);
-        }
+        root["Body"].Update(conversationContent);
 
         var cursorInput = input.Insert(Math.Clamp(cursor, 0, input.Length), "▏");
         var inputContent = new Rows(
@@ -343,7 +312,8 @@ internal sealed class TuiScreen : IDisposable
                 .Header("Input")
                 .Border(BoxBorder.Rounded)
                 .BorderColor(Color.Green)
-                .Padding(1, 0));
+                .Padding(1, 0)
+                .Expand());
 
         root["Footer"].Update(
             new Markup("[dim]Enter send · Shift+Enter newline · ↑↓ history · PgUp/PgDn scroll · Ctrl+A/E start/end · Ctrl+C quit[/]"));
@@ -366,31 +336,6 @@ internal sealed class TuiScreen : IDisposable
 
         Console.Out.Flush();
         hasDrawn = true;
-    }
-
-    private IRenderable CreateSidebar()
-    {
-        var content = new Rows(
-            new Markup("[bold]SESSION[/]"),
-            new Markup($"[dim]Runtime[/]\n[cyan]{Markup.Escape(runtimeLabel)}[/]"),
-            new Rule(),
-            new Markup($"[dim]Translator[/]\n[cyan]{Markup.Escape(translatorLabel)}[/]"),
-            new Rule(),
-            new Markup($"[dim]Tools[/]\n[cyan]{toolCount} registered[/]"),
-            new Rule(),
-            new Markup("[bold]LOCAL CONFIG[/]"),
-            new Markup($"[dim]{Markup.Escape(configurationPath)}[/]"),
-            new Rule(),
-            new Markup("[bold]KEYS[/]"),
-            new Markup("[dim]Enter   Send\nShift+Enter  New line\n↑ / ↓   History\nPgUp/PgDn  Scroll\nCtrl+C  Quit[/]"),
-            new Rule(),
-            new Markup("[dim]Use :help for commands.[/]"));
-
-        return new Panel(content)
-            .Header("Workspace")
-            .Border(BoxBorder.Rounded)
-            .BorderColor(Color.Grey)
-            .Padding(1, 0);
     }
 
     private static void TrySetCursorVisible(bool visible)
