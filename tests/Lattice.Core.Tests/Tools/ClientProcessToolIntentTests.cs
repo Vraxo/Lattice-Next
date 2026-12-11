@@ -18,14 +18,14 @@ public sealed class ClientProcessToolIntentTests
     {
         var descriptor = Assert.Single(
             BundledToolTestSupport.DiscoverAllTools(),
-            tool => tool.Descriptor.Id == "lattice_process").Descriptor;
+            tool => tool.Descriptor.Id == "run_command").Descriptor;
 
         var recognizers = descriptor.Intents.Select(
             definition => new ManifestToolIntentRecognizer(descriptor, definition));
         var resolution = new ToolIntentResolver(recognizers).Resolve(input);
 
         Assert.True(resolution.IsResolved, $"No unambiguous process intent matched: {input}");
-        Assert.Equal("lattice_process", resolution.Intent!.ToolId);
+        Assert.Equal("run_command", resolution.Intent!.ToolId);
 
         using var arguments = JsonDocument.Parse(resolution.Intent.ArgumentsJson);
         Assert.Equal(expectedCommand, arguments.RootElement.GetProperty("command").GetString());

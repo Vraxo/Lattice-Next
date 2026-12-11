@@ -6,7 +6,7 @@ on:
     paths:
       - "integrations/pi/**"
       - "integrations/shared/**"
-      - "tools/client-*/**"
+      - "tools/**"
       - "src/Lattice.Core/**"
       - "src/Lattice.Runtime/**"
       - "src/Lattice.Server/**"
@@ -65,7 +65,7 @@ jobs:
 
       - name: Check adapter syntax
         run: |
-          node --input-type=module --check < integrations/pi/lattice-workspace.js
+          node --input-type=module --check < integrations/pi/client-tools.js
           node --check integrations/pi/process-runner.mjs
           node --check integrations/pi/process-runner.test.mjs
           node --check integrations/pi/rpc-integration.test.mjs

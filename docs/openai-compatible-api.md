@@ -44,9 +44,9 @@ Tool manifests can set `clientOnly: true`. Local CLI discovery skips those entri
 
 These function contracts are host-neutral:
 
-- `lattice_process` accepts a command and optional timeout. The client chooses its process runner and approval policy.
-- `lattice_workspace` accepts a read, write, edit, search, find, or list operation. The client maps it to its own workspace APIs and permissions.
-- `lattice_test_diagnostics` consumes the previous process result and can return one unambiguous workspace-relative `path` for a failing .NET test.\n- `lattice_test_results` consumes the previous process result and can assess a complete, unambiguous .NET test summary, returning counts and a test-criterion assessment without claiming that the whole application goal is verified.
+- `run_command` accepts a command and optional timeout. The client chooses its process runner and approval policy.
+- Workspace functions are exposed individually: `read_file`, `create_file`, `edit_file`, `delete_file`, `move_file`, `list_directory`, `find_files`, `search_files`, and `create_directory`. The client maps each to its own workspace APIs and permissions.
+- `test_diagnostics` consumes the previous process result and can return one unambiguous workspace-relative `path` for a failing .NET test.\n- `test_results` consumes the previous process result and can assess a complete, unambiguous .NET test summary, returning counts and a test-criterion assessment without claiming that the whole application goal is verified.
 
 A client can implement these functions with native APIs, an external tool server, or another agent harness. Lattice Core and the server do not know which implementation is used. A client adapter may translate these generic function calls to its own native process, workspace, and approval APIs. Lattice does not require or identify any particular client.
 
@@ -54,13 +54,13 @@ A client can implement these functions with native APIs, an external tool server
 
 ### Save supported generated programs
 
-The `lattice_save_generated_program` and `lattice_run_generated_program` functions are host-neutral client capabilities. `Lattice.Server` advertises their `clientOnly` manifests, but it does not save files or execute programs. Any connected OpenAI tool-calling client can implement them using its own workspace, process, and approval APIs. A client adapter implements these operations using its own workspace, process, and approval APIs. Lattice only advertises the generic function contract and consumes the returned observation.
+The `save_generated_program` and `run_generated_program` functions are host-neutral client capabilities. `Lattice.Server` advertises their `clientOnly` manifests, but it does not save files or execute programs. Any connected OpenAI tool-calling client can implement them using its own workspace, process, and approval APIs. A client adapter implements these operations using its own workspace, process, and approval APIs. Lattice only advertises the generic function contract and consumes the returned observation.
 
-For supported Python requests such as `Write Pong in Python.`, Lattice resolves the matching manifest intent and returns a `lattice_save_generated_program` function call. The manifest uses explicit language-specific patterns; requests such as `Write a poem in English.` do not match this save capability. The client implementation calls the Lattice session API to obtain its structured generated artifact, asks the user to approve the save, and writes the artifact as a new file in the current workspace root. A client adapter should use the artifact's suggested filename and exclusive creation; it should not overwrite existing files. The function result is returned to Lattice through the ordinary OpenAI tool-result round trip, so Lattice's final response reflects the client-reported result.
+For supported Python requests such as `Write Pong in Python.`, Lattice resolves the matching manifest intent and returns a `save_generated_program` function call. The manifest uses explicit language-specific patterns; requests such as `Write a poem in English.` do not match this save capability. The client implementation calls the Lattice session API to obtain its structured generated artifact, asks the user to approve the save, and writes the artifact as a new file in the current workspace root. A client adapter should use the artifact's suggested filename and exclusive creation; it should not overwrite existing files. The function result is returned to Lattice through the ordinary OpenAI tool-result round trip, so Lattice's final response reflects the client-reported result.
 
 ### Run newly generated programs
 
-The `lattice_run_generated_program` client-only function matches explicit `run {subject} in python` and `run {subject} in javascript` requests. Lattice's embedded sequence-generation route selects the Python or JavaScript pack from the requested language and returns a structured artifact. A client saves that artifact after approval, then asks separately before running it with `python` or `node` (without a shell) in its workspace root. The client adapter implements those operations with its native process and workspace APIs. Execution has a 120-second runtime limit and captures at most 2 KiB each from stdout and stderr. It does not install dependencies or create a sandbox.
+The `run_generated_program` client-only function matches explicit `run {subject} in python` and `run {subject} in javascript` requests. Lattice's embedded sequence-generation route selects the Python or JavaScript pack from the requested language and returns a structured artifact. A client saves that artifact after approval, then asks separately before running it with `python` or `node` (without a shell) in its workspace root. The client adapter implements those operations with its native process and workspace APIs. Execution has a 120-second runtime limit and captures at most 2 KiB each from stdout and stderr. It does not install dependencies or create a sandbox.
 
 The client confirmation warns that generated code executes with the current user's operating-system permissions and can access local files and the network. A user who declines execution keeps the saved file but no program is started. Before asking to run the saved file, the extension checks Python with the standard-library AST parser or JavaScript with `node --check`; neither check executes the program. It then performs best-effort static module inspection: Python imports are read from the AST and checked with `importlib.util.find_spec`, while JavaScript literal `import`, re-export, and `require()` references are scanned and checked with Node's module resolver. Conditional and dynamic references may be missed, the JavaScript scan may produce false positives, and a resolvable module may still fail when used. The checker never imports generated code and never installs dependencies. Unresolved names are shown before execution approval and returned as sourced observations.
 
@@ -125,7 +125,7 @@ A client may attach an optional `lattice` object to a Chat Completions request:
     "mappings": [
       {
         "criterionId": "tests-pass",
-        "toolId": "lattice_test_results",
+        "toolId": "test_results",
         "attributeName": "verification-assessment",
         "satisfiedValue": { "kind": "String", "text": "passed" },
         "failedValue": { "kind": "String", "text": "failed" },

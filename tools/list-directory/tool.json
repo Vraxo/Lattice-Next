@@ -1,0 +1,66 @@
+{
+  "protocolVersion": 1,
+  "id": "list_directory",
+  "name": "List Directory",
+  "description": "List a workspace directory.",
+  "command": "python",
+  "arguments": [
+    "main.py"
+  ],
+  "inputs": [
+    {
+      "name": "path",
+      "description": "Workspace-relative path.",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "permissions": [
+    "read"
+  ],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "list files in {path:text}",
+      "arguments": {
+        "path": "$path"
+      },
+      "response": "The workspace directory listing returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "list directory {path:text}",
+      "arguments": {
+        "path": "$path"
+      },
+      "response": "The workspace directory listing returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    }
+  ]
+}

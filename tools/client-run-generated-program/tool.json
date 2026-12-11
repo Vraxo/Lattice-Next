@@ -1,7 +1,7 @@
 {
   "protocolVersion": 1,
-  "id": "lattice_run_generated_program",
-  "name": "lattice_run_generated_program",
+  "id": "run_generated_program",
+  "name": "Run Generated Program",
   "description": "Ask Lattice to generate a supported Python program, save it after approval, then run it after a separate approval. The connected client owns execution and must disclose that it uses the current user's permissions.",
   "command": "python",
   "arguments": [

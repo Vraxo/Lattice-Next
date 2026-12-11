@@ -67,7 +67,7 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
                                 type = "function",
                                 function = new
                                 {
-                                    name = "lattice_process",
+                                    name = "run_command",
                                     arguments = processArguments
                                 }
                             }
@@ -77,7 +77,7 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
                     {
                         role = "tool",
                         tool_call_id = "call_process",
-                        name = "lattice_process",
+                        name = "run_command",
                         content = processResult
                     },
                     new { role = "user", content = "assess test results for the latest run" },
@@ -93,7 +93,7 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
                                 type = "function",
                                 function = new
                                 {
-                                    name = "lattice_test_results",
+                                    name = "test_results",
                                     arguments = testArguments
                                 }
                             }
@@ -103,7 +103,7 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
                     {
                         role = "tool",
                         tool_call_id = "call_test_results",
-                        name = "lattice_test_results",
+                        name = "test_results",
                         content = testResult
                     }
                 },
@@ -114,7 +114,7 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
                         type = "function",
                         function = new
                         {
-                            name = "lattice_test_results",
+                            name = "test_results",
                             parameters = new
                             {
                                 type = "object",
@@ -146,7 +146,7 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
                         new
                         {
                             criterionId = "tests-pass",
-                            toolId = "lattice_test_results",
+                            toolId = "test_results",
                             attributeName = "verification-assessment",
                             satisfiedValue = new { kind = "String", text = "passed" },
                             failedValue = new { kind = "String", text = "failed" },

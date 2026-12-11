@@ -1,7 +1,7 @@
 {
   "protocolVersion": 1,
-  "id": "lattice_save_generated_program",
-  "name": "lattice_save_generated_program",
+  "id": "save_generated_program",
+  "name": "Save Generated Program",
   "description": "Generate a supported program with Lattice and save the exact generated source as a new file in the connected client's workspace. The client must ask before writing.",
   "command": "python",
   "arguments": [

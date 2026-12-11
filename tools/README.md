@@ -14,7 +14,15 @@ tools/
   client-generated-program/   # client-only function contract
   client-run-generated-program/ # client-only function contract
   client-process/             # client-only function contract
-  client-workspace/           # client-only function contract
+  read-file/                  # client-only function contract
+  create-file/                # client-only function contract
+  edit-file/                  # client-only function contract
+  delete-file/                # client-only function contract
+  move-file/                  # client-only function contract
+  list-directory/              # client-only function contract
+  find-files/                  # client-only function contract
+  search-files/                # client-only function contract
+  create-directory/            # client-only function contract
   client-test-diagnostics/    # client-only function contract
   client-test-results/        # client-only function contract
 ```
@@ -34,13 +42,13 @@ The calculator and unit converter are ordinary external tools, not C# implementa
 
 To use these bundled examples, install Python 3 and make its `python` command available on `PATH`. The calculator, unit converter, and page fetcher have no pip dependencies. Install the web-search dependency once from the repository root with `python -m pip install -r tools/web-search/requirements.txt`. Web search uses public search pages and may be rate-limited or temporarily unavailable; it does not require an API key or a separate search server.
 
-The `client-process` manifest advertises the generic `lattice_process` function. It accepts a command and optional timeout; it does not name a shell, execution API, or agent framework. A connected client chooses its local process runner, applies its own approval policy, and returns a structured process result. A client adapter maps this contract to its own process API, displays the command and working directory for approval according to its policy, and returns exit status, duration, stdout, and truncation metadata. Commands run with the user's account permissions and are not assumed to be sandboxed.
+The `client-process` manifest advertises the generic `run_command` function. It accepts a command and optional timeout; it does not name a shell, execution API, or agent framework. A connected client chooses its local process runner, applies its own approval policy, and returns a structured process result. A client adapter maps this contract to its own process API, displays the command and working directory for approval according to its policy, and returns exit status, duration, stdout, and truncation metadata. Commands run with the user's account permissions and are not assumed to be sandboxed.
 
-The `client-workspace` manifest advertises the generic `lattice_workspace` function for read, write, edit, grep, find, and list operations. The connected client implements these operations with its own workspace tools and permission policy. A client adapter maps these operations to its native file tools; another host can provide a different implementation without changing Lattice or the manifest. Workspace reads may return a generic relative `path` field that a subsequent manifest intent can bind through `$previous.path`.
+The workspace manifests advertise separate functions: `read_file`, `create_file`, `edit_file`, `delete_file`, `move_file`, `list_directory`, `find_files`, `search_files`, and `create_directory`. Each has a focused schema and intent set. The connected client executes the operations using its own workspace APIs and permission policy. File creation, deletion, moves, and directory creation require explicit approval; create and move refuse to overwrite existing destinations. Workspace reads return a relative `path` field that later intents can bind through `$previous.path`.
 
-The `client-test-diagnostics` manifest advertises a read-only `lattice_test_diagnostics` function. It consumes typed process-result fields from the immediately preceding call and parses bounded .NET test output. It returns a `path` only when exactly one failing test and one workspace-relative stack-trace location can be established. Log contents are treated as untrusted data and are never executed or followed as instructions. The shared parser lives under `integrations/shared`; a client adapter supplies its current workspace directory and verifies the canonical path before returning it.
+The `client-test-diagnostics` manifest advertises a read-only `test_diagnostics` function. It consumes typed process-result fields from the immediately preceding call and parses bounded .NET test output. It returns a `path` only when exactly one failing test and one workspace-relative stack-trace location can be established. Log contents are treated as untrusted data and are never executed or followed as instructions. The shared parser lives under `integrations/shared`; a client adapter supplies its current workspace directory and verifies the canonical path before returning it.
 
-The `client-test-results` manifest advertises a read-only `lattice_test_results` function. It consumes the immediately preceding generic process result and assesses bounded .NET test summaries when exactly one recognized summary is present, counts are consistent, output is complete, and process metadata agrees. It distinguishes passed, failed, partially passed (with skipped tests), and inconclusive runs. A passing test suite is evidence only for that suite; the result always leaves the overall application goal unverified. The shared parser lives under `integrations/shared`; client adapters map the function to the host-neutral contract.
+The `client-test-results` manifest advertises a read-only `test_results` function. It consumes the immediately preceding generic process result and assesses bounded .NET test summaries when exactly one recognized summary is present, counts are consistent, output is complete, and process metadata agrees. It distinguishes passed, failed, partially passed (with skipped tests), and inconclusive runs. A passing test suite is evidence only for that suite; the result always leaves the overall application goal unverified. The shared parser lives under `integrations/shared`; client adapters map the function to the host-neutral contract.
 
 The `client-generated-program` and `client-run-generated-program` manifests expose optional client-side functions for saving and running generated programs. Their names and argument schemas are host-neutral. A connected client must implement the function and provide its own workspace, execution, and approval behavior. A client adapter performs these actions through its native workspace and process tools. The server only advertises these functions; it never writes files or executes generated source itself. Generated programs run with the user's OS permissions and are not sandboxed.
 
