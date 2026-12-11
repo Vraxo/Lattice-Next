@@ -12,9 +12,6 @@ on:
     paths:
       - "integrations/pi/**"
       - "integrations/shared/**"
-      - "src/Lattice.Core/**"
-      - "src/Lattice.Runtime/**"
-      - "src/Lattice.Server/**"
       - ".github/workflows/pi-adapter.yml"
   workflow_dispatch:
 
