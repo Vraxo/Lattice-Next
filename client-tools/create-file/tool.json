@@ -1,0 +1,47 @@
+{
+  "protocolVersion": 1,
+  "id": "create_file",
+  "name": "Create File",
+  "description": "Create a new workspace file without overwriting an existing file.",
+  "inputs": [
+    {
+      "name": "path",
+      "description": "Workspace-relative path.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "content",
+      "description": "Complete file content.",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "permissions": [
+    "write"
+  ],
+  "intents": [
+    {
+      "pattern": "create file {path:text} with content {content:text}",
+      "arguments": {
+        "path": "$path",
+        "content": "$content"
+      },
+      "response": "The workspace write operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    }
+  ]
+}

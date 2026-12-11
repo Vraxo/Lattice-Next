@@ -21,7 +21,18 @@ public abstract class OpenAiChatCompletionTestBase
 
                 if (toolsDirectory is not null)
                 {
-                    builder.Configuration["LATTICE_TOOLS_DIR"] = toolsDirectory;
+                    var manifests = Directory.Exists(toolsDirectory)
+                        ? Directory.EnumerateFiles(toolsDirectory, "tool.json", SearchOption.AllDirectories)
+                        : Enumerable.Empty<string>();
+                    var containsClientContract = manifests.Any(path =>
+                    {
+                        using var manifest = JsonDocument.Parse(File.ReadAllText(path));
+                        return !manifest.RootElement.TryGetProperty("command", out _);
+                    });
+
+                    builder.Configuration[containsClientContract
+                        ? "LATTICE_CLIENT_TOOLS_DIR"
+                        : "LATTICE_TOOLS_DIR"] = toolsDirectory;
                 }
             });
 
@@ -52,8 +63,6 @@ public abstract class OpenAiChatCompletionTestBase
                   "id": "test-suite.verifier",
                   "name": "Test suite verifier",
                   "description": "Reports one bounded test-suite claim.",
-                  "command": "python",
-                  "arguments": ["main.py"],
                   "inputs": [
                     {
                       "name": "criterionId",
@@ -63,7 +72,6 @@ public abstract class OpenAiChatCompletionTestBase
                     }
                   ],
                   "permissions": [],
-                  "clientOnly": true,
                   "verificationCapabilities": [
                     {
                       "id": "test-suite-summary",
@@ -85,10 +93,6 @@ public abstract class OpenAiChatCompletionTestBase
                   ]
                 }
                 """);
-
-            File.WriteAllText(
-                System.IO.Path.Combine(toolPath.FullName, "main.py"),
-                "raise SystemExit(99)  # The server must never execute this client-only tool.");
         }
 
         public string Path { get; }
@@ -176,14 +180,11 @@ public abstract class OpenAiChatCompletionTestBase
                   "id": "save_generated_program",
                   "name": "save_generated_program",
                   "description": "Client-only generated program writer.",
-                  "command": "python",
-                  "arguments": ["main.py"],
                   "inputs": [
                     { "name": "subject", "description": "Program subject.", "type": "string", "required": true },
                     { "name": "language", "description": "Target language.", "type": "string", "required": true }
                   ],
                   "permissions": ["write"],
-                  "clientOnly": true,
                   "intents": [
                     {
                       "pattern": "write {subject:text} in python",
@@ -193,10 +194,6 @@ public abstract class OpenAiChatCompletionTestBase
                   ]
                 }
                 """);
-
-            File.WriteAllText(
-                System.IO.Path.Combine(toolPath.FullName, "main.py"),
-                "# Client-side tools are never executed by Lattice.Server.");
         }
 
         public string Path { get; }
@@ -228,15 +225,12 @@ public abstract class OpenAiChatCompletionTestBase
                   "id": "run_generated_program",
                   "name": "run_generated_program",
                   "description": "Client-only generated program runner.",
-                  "command": "python",
-                  "arguments": ["main.py"],
                   "inputs": [
                     { "name": "subject", "description": "Program subject.", "type": "string", "required": true },
                     { "name": "language", "description": "Target language.", "type": "string", "required": true },
                     { "name": "expectedOutput", "description": "Expected output.", "type": "string", "required": false }
                   ],
                   "permissions": ["write"],
-                  "clientOnly": true,
                   "observationBindings": [
                     { "property": "status", "subject": "generated-program-run", "attribute": "execution-status", "type": "string", "freshnessSeconds": 300 },
                     { "property": "fileName", "subject": "generated-program-run", "attribute": "file-name", "type": "string", "freshnessSeconds": 300 },
@@ -325,10 +319,6 @@ public abstract class OpenAiChatCompletionTestBase
                   ]
                 }
                 """);
-
-            File.WriteAllText(
-                System.IO.Path.Combine(toolPath.FullName, "main.py"),
-                "raise SystemExit(99)  # The server must never execute this client-only tool.");
         }
 
         public string Path { get; }
