@@ -45,6 +45,11 @@ internal static class LatticeResponseArbitrator
             if (response is null ||
                 response.Kind != LatticeUtteranceResultKind.QuestionAnswered ||
                 response.TruthValue is null ||
+                response.TruthValue is not (
+                    LatticeTruthValue.True or
+                    LatticeTruthValue.False or
+                    LatticeTruthValue.Both or
+                    LatticeTruthValue.Unknown) ||
                 !string.Equals(response.Meaning, expectedMeaning, StringComparison.Ordinal))
             {
                 error = $"Responder '{candidate.ResponderId}' returned an incompatible response.";
