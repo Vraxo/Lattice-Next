@@ -632,6 +632,7 @@ test(
     const nativeTools = [READ_FILE_TOOL, EDIT_FILE_TOOL, CREATE_FILE_TOOL, "delete_file", "move_file", "list_directory", "find_files", "search_files", "create_directory", "read", "edit", "grep", "find", "ls"];
     const { workspace, piRpc, cleanup, getServerOutput } = await startPiRpcHost(
       nativeTools.join(","),
+      request => ["Create file?", "Create directory?", "Move file?", "Delete file?"].includes(request.title),
     );
 
     try {
