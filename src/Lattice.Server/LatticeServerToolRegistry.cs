@@ -18,18 +18,12 @@ internal sealed class LatticeServerToolRegistry
             toolsDirectory = Path.Combine(Environment.CurrentDirectory, "tools");
         }
 
-        var clientToolsDirectory = configuration["LATTICE_CLIENT_TOOLS_DIR"];
-        if (string.IsNullOrWhiteSpace(clientToolsDirectory))
-        {
-            clientToolsDirectory = Path.Combine(Environment.CurrentDirectory, "client-tools");
-        }
-
         if (!StdioToolProvider.TryDiscover(toolsDirectory, out var externalTools, out var externalError))
         {
             throw new InvalidOperationException(externalError ?? "The configured external tools could not be discovered.");
         }
 
-        if (!ClientToolProvider.TryDiscover(clientToolsDirectory, out var clientDescriptors, out var clientError))
+        if (!ClientToolProvider.TryDiscover(toolsDirectory, out var clientDescriptors, out var clientError))
         {
             throw new InvalidOperationException(clientError ?? "The configured client tools could not be discovered.");
         }

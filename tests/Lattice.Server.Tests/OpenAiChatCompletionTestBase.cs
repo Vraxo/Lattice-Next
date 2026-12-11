@@ -21,22 +21,10 @@ public abstract class OpenAiChatCompletionTestBase
                 var repositoryRoot = System.IO.Path.GetFullPath(
                     System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../"));
                 builder.Configuration["LATTICE_TOOLS_DIR"] = System.IO.Path.Combine(repositoryRoot, "tools");
-                builder.Configuration["LATTICE_CLIENT_TOOLS_DIR"] = System.IO.Path.Combine(repositoryRoot, "client-tools");
 
                 if (toolsDirectory is not null)
                 {
-                    var manifests = Directory.Exists(toolsDirectory)
-                        ? Directory.EnumerateFiles(toolsDirectory, "tool.json", SearchOption.AllDirectories)
-                        : Enumerable.Empty<string>();
-                    var containsClientContract = manifests.Any(path =>
-                    {
-                        using var manifest = JsonDocument.Parse(File.ReadAllText(path));
-                        return !manifest.RootElement.TryGetProperty("command", out _);
-                    });
-
-                    builder.Configuration[containsClientContract
-                        ? "LATTICE_CLIENT_TOOLS_DIR"
-                        : "LATTICE_TOOLS_DIR"] = toolsDirectory;
+                    builder.Configuration["LATTICE_TOOLS_DIR"] = toolsDirectory;
                 }
             });
 

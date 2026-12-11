@@ -111,9 +111,8 @@ public sealed class StdioToolProviderTests
 
             var externalDiscovery = StdioToolProvider.TryDiscover(root, out var externalTools, out var externalError);
 
-            Assert.False(externalDiscovery);
+            Assert.True(externalDiscovery, externalError);
             Assert.Empty(externalTools);
-            Assert.Contains("command", externalError, StringComparison.OrdinalIgnoreCase);
 
             var clientDiscovery = ClientToolProvider.TryDiscover(root, out var descriptors, out var clientError);
 

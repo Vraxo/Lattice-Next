@@ -1,8 +1,8 @@
-# External tools
+# Tools
 
-This directory contains executable tools. Each tool folder contains a `tool.json` manifest, an executable entry point, and any dependencies required by that tool.
+This is the single tool catalogue. Each tool folder contains a `tool.json` manifest and any files required by its executor. A manifest with `command` is an external process; a descriptor without `command` is executed by the connected client.
 
-The stdio provider discovers tools one directory level below this directory. Discovery validates manifests but does not start processes. A process starts only when the tool is invoked.
+The providers discover tool manifests one directory level below this directory. Discovery validates manifests but does not start processes. A process starts only when the tool is invoked.
 
 Set `LATTICE_TOOLS_DIR` to use a different external-tool root. External manifests declare `command` and optional fixed `arguments`, plus their model-facing inputs, permissions, intents, observation bindings, and verification capabilities.
 
@@ -15,4 +15,4 @@ The bundled examples are ordinary external processes:
 
 Install Python 3 and make `python` available on `PATH`. The calculator, unit converter, and page fetcher use the standard library. Web search requires the dependency in `tools/web-search/requirements.txt`.
 
-For the separate client-executed function contracts, see [client-tools](../client-tools/README.md). External tools and client tools are discovered independently; the stdio provider never loads client contracts.
+Client-executed function contracts live alongside process tools. The connected client implements them using its own APIs; Lattice advertises their descriptors but does not execute them.

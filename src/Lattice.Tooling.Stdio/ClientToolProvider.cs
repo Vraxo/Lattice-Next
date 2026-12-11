@@ -7,22 +7,36 @@ public static class ClientToolProvider
 {
     private const string ManifestFileName = "tool.json";
 
+    private static bool HasCommand(string manifestPath)
+    {
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifestPath));
+            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("command", out _);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return true;
+        }
+    }
+
     public static bool TryDiscover(
-        string clientToolsDirectory,
+        string toolsDirectory,
         out IReadOnlyList<ToolDescriptor> descriptors,
         out string? error)
     {
         descriptors = Array.Empty<ToolDescriptor>();
         error = null;
-        if (string.IsNullOrWhiteSpace(clientToolsDirectory))
+        if (string.IsNullOrWhiteSpace(toolsDirectory))
         {
-            error = "The client tools directory must be specified.";
+            error = "The tools directory must be specified.";
             return false;
         }
 
         try
         {
-            var rootDirectory = Path.GetFullPath(clientToolsDirectory);
+            var rootDirectory = Path.GetFullPath(toolsDirectory);
             if (!Directory.Exists(rootDirectory))
             {
                 return true;
@@ -38,6 +52,11 @@ public static class ClientToolProvider
                     continue;
                 }
 
+                if (HasCommand(manifestPath))
+                {
+                    continue;
+                }
+
                 if (!ClientToolManifestParser.TryLoadDescriptor(manifestPath, out var descriptor, out error))
                 {
                     return false;
@@ -45,7 +64,7 @@ public static class ClientToolProvider
 
                 if (!identifiers.Add(descriptor!.Id))
                 {
-                    error = $"More than one client tool uses ID '{descriptor.Id}'.";
+                    error = $"More than one tool uses ID '{descriptor.Id}'.";
                     return false;
                 }
 
@@ -57,7 +76,7 @@ public static class ClientToolProvider
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            error = "The configured client tools directory could not be read.";
+            error = "The configured tools directory could not be read.";
             return false;
         }
     }
