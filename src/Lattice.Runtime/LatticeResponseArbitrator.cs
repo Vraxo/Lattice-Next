@@ -96,9 +96,14 @@ internal static class LatticeResponseArbitrator
         LatticeEvidencePolarity expectedPolarity,
         bool required)
     {
-        if (evidence.IsDefaultOrEmpty)
+        if (required != !evidence.IsDefaultOrEmpty)
         {
-            return !required;
+            return false;
+        }
+
+        if (!required)
+        {
+            return true;
         }
 
         return evidence.All(item =>
@@ -114,11 +119,7 @@ internal static class LatticeResponseArbitrator
             return false;
         }
 
-        if (!evidence.Sources.IsDefaultOrEmpty &&
-            evidence.Sources.Any(source =>
-                source is not null &&
-                (!string.IsNullOrWhiteSpace(source.SourceText) ||
-                 !string.IsNullOrWhiteSpace(source.SourceId))))
+        if (!evidence.Sources.IsDefaultOrEmpty)
         {
             return evidence.Sources.All(source =>
                 source is not null &&
