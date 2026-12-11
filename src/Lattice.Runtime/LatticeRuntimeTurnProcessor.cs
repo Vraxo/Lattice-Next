@@ -55,6 +55,11 @@ internal sealed class LatticeRuntimeTurnProcessor
             return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
         }
 
+        if (ConversationalIntentResponder.TryRespond(input, out var conversationalResponse))
+        {
+            return LatticeTurnResult.Completed(ImmutableArray.Create(conversationalResponse!));
+        }
+
         var parseResult = this.parser.ParseText(input);
 
         if (!parseResult.IsSuccess)
