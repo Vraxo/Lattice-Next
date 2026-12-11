@@ -249,7 +249,7 @@ public sealed class LatticeResponseValidatorTests
             LatticeUtteranceResultKind.QuestionAnswered,
             "Tope is a fish.",
             Meaning,
-            SupportingEvidence: Evidence(LatticeEvidencePolarity.Positive, "Tope is a fish."))
+            SupportingEvidence: ImmutableArray.Create(Evidence(LatticeEvidencePolarity.Positive, "Tope is a fish.")))
         {
             GeneratedArtifact = new LatticeGeneratedArtifact("answer.py", "python", "print('fish')")
         };
