@@ -23,7 +23,7 @@ internal static class LatticeResponseValidator
             !string.Equals(response.Meaning, expectedMeaning, StringComparison.Ordinal) ||
             response.GeneratedArtifact is not null)
         {
-            error = "The response does not match the expected question.";
+            error = "The response is incompatible with the expected question.";
             return false;
         }
 
@@ -35,7 +35,7 @@ internal static class LatticeResponseValidator
                     LatticeTruthValue.Both or
                     LatticeTruthValue.Unknown))
             {
-                error = "The response contains an unsupported truth value.";
+                error = "The response contains an incompatible truth value.";
                 return false;
             }
 
@@ -58,7 +58,7 @@ internal static class LatticeResponseValidator
                     LatticeEvidencePolarity.Negative,
                     requiresOpposition))
             {
-                error = "The truth value is not supported by matching sourced evidence.";
+                error = "The truth value is not supported by matching evidence provenance.";
                 return false;
             }
 
