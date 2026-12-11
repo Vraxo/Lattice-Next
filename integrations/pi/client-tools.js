@@ -698,7 +698,7 @@ function registerPiWorkspaceTools(pi) {
     pi.registerTool({
       ...toolDefinition,
       promptSnippet: "Use " + definition.name + " for its specific workspace operation.",
-      annotations: { readOnlyHint: native && ["read_file", "list_directory", "find_files", "search_files"].includes(definition.name), destructiveHint: !native, openWorldHint: false },
+      annotations: { readOnlyHint: ["read_file", "list_directory", "find_files", "search_files"].includes(definition.name), destructiveHint: ["create_file", "edit_file", "delete_file", "move_file", "create_directory"].includes(definition.name), openWorldHint: false },
       async execute(_toolCallId, params, signal, _onUpdate, ctx) {
         try {
           if (mutation) return await executeWorkspaceMutation(definition.name, params, signal, ctx);
