@@ -57,7 +57,7 @@ internal static class ConversationalIntentResponder
 
     private static string Normalize(string input)
     {
-        var words = input.Trim().TrimEnd('.', '!', '?', ',').Split(
+        var words = input.Trim().TrimEnd('.', '!', '?').Replace(',', ' ').Split(
             (char[]?)null,
             StringSplitOptions.RemoveEmptyEntries);
 
