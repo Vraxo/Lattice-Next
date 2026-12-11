@@ -68,6 +68,8 @@ Adding, removing, or replacing a provider must not require changes to cognition.
 
 The REPL, genuine CLI, GUI, and remote clients should consume this same contract. Transport-specific clients and server adapters belong outside both the contract and Core.
 
+For unary membership questions that overlap between the shared semantic world model and the session knowledge base, Runtime evaluates both as typed response candidates and combines their positive/negative evidence. Contradictions remain explicit as Both; unsupported claims cannot win by response order. See [response candidate arbitration](response-arbitration.md) for the initial scope and limits.
+
 ### REPL
 
 The REPL is one frontend. It gathers interactive input and presents responses, but it is not a privileged path into Lattice's application behavior. As additional frontends or a hosted runtime are introduced, they must use the same public client contract. The REPL may use an in-process client when it hosts the runtime itself or a remote client when connecting to another host.
