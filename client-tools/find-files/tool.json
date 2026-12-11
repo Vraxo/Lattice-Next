@@ -1,0 +1,47 @@
+{
+  "protocolVersion": 1,
+  "id": "find_files",
+  "name": "Find Files",
+  "description": "Find workspace files matching a glob pattern.",
+  "inputs": [
+    {
+      "name": "path",
+      "description": "Workspace-relative path.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "pattern",
+      "description": "Glob or search pattern.",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "permissions": [
+    "read"
+  ],
+  "intents": [
+    {
+      "pattern": "find files matching {pattern:text} in {path:text}",
+      "arguments": {
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "The workspace find operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    }
+  ]
+}

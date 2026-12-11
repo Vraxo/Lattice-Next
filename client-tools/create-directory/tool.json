@@ -1,0 +1,26 @@
+{
+  "protocolVersion": 1,
+  "id": "create_directory",
+  "name": "Create Directory",
+  "description": "Create a workspace directory after explicit approval.",
+  "inputs": [
+    {
+      "name": "path",
+      "description": "Workspace-relative path.",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "permissions": [
+    "write"
+  ],
+  "intents": [
+    {
+      "pattern": "create directory {path:text}",
+      "arguments": {
+        "path": "$path"
+      },
+      "response": "Workspace operation result: {result}"
+    }
+  ]
+}

@@ -31,21 +31,20 @@ internal static class BundledToolTestSupport
             executionTimeout: TimeSpan.FromSeconds(10));
     }
 
-    public static IReadOnlyList<ITool> DiscoverAllTools()
+    public static IReadOnlyList<ToolDescriptor> DiscoverAllClientToolDescriptors()
     {
-        var toolsDirectory = Path.Combine(FindRepositoryRoot(), "tools");
-        var discovered = StdioToolProvider.TryDiscover(
-            toolsDirectory,
-            out var tools,
-            out var error,
-            includeClientOnly: true);
+        var clientToolsDirectory = Path.Combine(FindRepositoryRoot(), "client-tools");
+        var discovered = ClientToolProvider.TryDiscover(
+            clientToolsDirectory,
+            out var descriptors,
+            out var error);
 
         if (!discovered)
         {
-            throw new InvalidOperationException(error ?? "All bundled tools could not be discovered.");
+            throw new InvalidOperationException(error ?? "All bundled client tool contracts could not be discovered.");
         }
 
-        return tools;
+        return descriptors;
     }
 
     private static string FindRepositoryRoot()

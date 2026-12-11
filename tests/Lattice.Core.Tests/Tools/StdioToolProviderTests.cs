@@ -79,7 +79,7 @@ public sealed class StdioToolProviderTests
     }
 
     [Fact]
-    public void Excludes_client_only_tools_from_local_discovery_but_includes_them_for_server_clients()
+    public void Client_contracts_are_discovered_separately_from_external_processes()
     {
         var root = CreateTemporaryDirectory();
 
@@ -92,14 +92,11 @@ public sealed class StdioToolProviderTests
                 id = "client-save",
                 name = "Client save",
                 description = "A capability executed only by a connected client.",
-                command = "python",
-                arguments = new[] { "main.py" },
                 inputs = new[]
                 {
                     new { name = "subject", description = "Program subject.", type = "string", required = true }
                 },
                 permissions = new[] { "write" },
-                clientOnly = true,
                 intents = new[]
                 {
                     new
@@ -111,23 +108,20 @@ public sealed class StdioToolProviderTests
                 }
             });
             WriteManifest(toolDirectory, manifest);
-            File.WriteAllText(Path.Combine(toolDirectory, "main.py"), "# client-side only");
 
-            var localDiscovery = StdioToolProvider.TryDiscover(root, out var localTools, out var localError);
+            var externalDiscovery = StdioToolProvider.TryDiscover(root, out var externalTools, out var externalError);
 
-            Assert.True(localDiscovery, localError);
-            Assert.Empty(localTools);
+            Assert.False(externalDiscovery);
+            Assert.Empty(externalTools);
+            Assert.Contains("command", externalError, StringComparison.OrdinalIgnoreCase);
 
-            var serverDiscovery = StdioToolProvider.TryDiscover(
-                root,
-                out var serverTools,
-                out var serverError,
-                includeClientOnly: true);
+            var clientDiscovery = ClientToolProvider.TryDiscover(root, out var descriptors, out var clientError);
 
-            Assert.True(serverDiscovery, serverError);
-            var tool = Assert.Single(serverTools);
-            Assert.Equal("client-save", tool.Descriptor.Id);
-            Assert.Equal(ToolPermission.Write, tool.Descriptor.RequiredPermissions);
+            Assert.True(clientDiscovery, clientError);
+            var descriptor = Assert.Single(descriptors);
+            Assert.Equal("client-save", descriptor.Id);
+            Assert.Equal(ToolPermission.Write, descriptor.RequiredPermissions);
+            Assert.Empty(Directory.EnumerateFiles(toolDirectory, "main.py"));
         }
         finally
         {

@@ -1,0 +1,26 @@
+{
+  "protocolVersion": 1,
+  "id": "delete_file",
+  "name": "Delete File",
+  "description": "Delete a workspace file after explicit approval.",
+  "inputs": [
+    {
+      "name": "path",
+      "description": "Workspace-relative path.",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "permissions": [
+    "write"
+  ],
+  "intents": [
+    {
+      "pattern": "delete file {path:text}",
+      "arguments": {
+        "path": "$path"
+      },
+      "response": "Workspace operation result: {result}"
+    }
+  ]
+}
