@@ -209,7 +209,7 @@ await using (runtimeSession)
                 Ansi = AnsiSupport.No,
                 ColorSystem = ColorSystemSupport.NoColors,
                 Interactive = InteractionSupport.No,
-                Out = output
+                Out = new AnsiConsoleOutput(output)
             });
             AnsiConsole.Console = capturedConsole;
 

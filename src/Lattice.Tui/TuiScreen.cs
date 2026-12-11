@@ -35,7 +35,7 @@ internal sealed class TuiScreen : IDisposable
         {
             Ansi = AnsiSupport.Detect,
             ColorSystem = ColorSystemSupport.Detect,
-            Out = Console.Out
+            Out = new AnsiConsoleOutput(Console.Out)
         });
 
         previousTreatControlCAsInput = Console.TreatControlCAsInput;
