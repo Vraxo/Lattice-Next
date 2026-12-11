@@ -55,17 +55,17 @@ var turn = await session.SubmitAsync("Fido is a dog. Is Fido a dog?");
 
 The session API and result types are the same as the in-process runtime. Session state is held in server memory; sessions are lost when the host stops, and idle-session expiration and durable persistence are not included in this first hosted slice.
 
-## Use the REPL with a remote server
+## Use the TUI with a remote server
 
-The interactive REPL defaults to the in-process runtime. Select the hosted runtime at startup with:
+The interactive TUI defaults to the in-process runtime. Select the hosted runtime at startup with:
 
 ```sh
-dotnet run --project src/Lattice.Repl -- --server http://127.0.0.1:5080
+dotnet run --project src/Lattice.Tui -- --server http://127.0.0.1:5080
 ```
 
-Set `LATTICE_SERVER_API_KEY` in the REPL process environment when the server requires bearer-token authentication. The REPL uses the same session contract in either mode; `:load`, `:status`, and ordinary statements/questions operate on the selected session.
+Set `LATTICE_SERVER_API_KEY` in the TUI process environment when the server requires bearer-token authentication. The TUI uses the same session contract in either mode; `:load`, `:status`, and ordinary statements/questions operate on the selected session.
 
-External tools, tool permissions, and LM Studio translation remain local to the REPL machine. They are composed by the frontend and are not installed on or executed by the remote server.
+External tools, tool permissions, and LM Studio translation remain local to the TUI machine. They are composed by the frontend and are not installed on or executed by the remote server.
 
 The OpenAI-compatible Chat Completions endpoint accepts the standard assistant `tool_calls` history followed by matching `role: "tool"` result messages. A tool result must reference a preceding call ID and a function present in the server's discovered manifest. Accepted results are retained as sourced `ToolObservation` values for the deterministic manifest intent resolver. During chronological conversation replay, explicitly bound fresh string properties can also enter the active objective evaluation when their declared subject is an existing candidate and their attribute is requested by a text-valued objective condition. The evidence retains the tool ID, function name, call ID, retrieval time, and freshness deadline as an `ExternalObservation`; it is not treated as a user assertion or instruction. Numeric bindings can satisfy monetary objective conditions only when the manifest explicitly declares a matching `currencySymbol`; other numeric values can satisfy `AtMost` conditions only when the manifest declares an exact matching `unit`; values are never converted between units. Boolean bindings can satisfy explicit boolean objective conditions when the declared attribute matches and the value is compared by exact equality. The server does not execute the client's function. The server test suite now exercises a complete two-call client round trip: it reads both returned call IDs and arguments, simulates the client's execution, sends both matching tool results with the original assistant tool-call message, and verifies that the next request resolves against the latest observation. This verifies the wire-protocol exchange, not a live third-party client integration.
 

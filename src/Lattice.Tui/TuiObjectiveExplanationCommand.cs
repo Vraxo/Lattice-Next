@@ -1,9 +1,9 @@
 using Lattice.Client;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplObjectiveExplanationCommand(ILatticeSession session)
+internal sealed class TuiObjectiveExplanationCommand(ILatticeSession session)
 {
     public async ValueTask<bool> TryHandleAsync(string input)
     {

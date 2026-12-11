@@ -3,39 +3,39 @@ using Lattice.Core.Context;
 using Lattice.Core.Intelligence;
 using Lattice.Translators.LmStudio;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplSessionCommands
+internal sealed class TuiSessionCommands
 {
-    private readonly ReplPermissionCommands permissionCommands;
-    private readonly ReplToolCommands toolCommands;
-    private readonly ReplCandidateEvidenceCommands candidateEvidenceCommands;
-    private readonly ReplStatusCommand statusCommand;
-    private readonly ReplObjectiveExplanationCommand objectiveExplanationCommand;
-    private readonly ReplToolIntentCommand toolIntentCommand;
+    private readonly TuiPermissionCommands permissionCommands;
+    private readonly TuiToolCommands toolCommands;
+    private readonly TuiCandidateEvidenceCommands candidateEvidenceCommands;
+    private readonly TuiStatusCommand statusCommand;
+    private readonly TuiObjectiveExplanationCommand objectiveExplanationCommand;
+    private readonly TuiToolIntentCommand toolIntentCommand;
 
-    public ReplSessionCommands(
-        ReplToolAccess toolAccess,
+    public TuiSessionCommands(
+        TuiToolAccess toolAccess,
         ConversationContext conversationContext,
         ILatticeSession session,
         ToolIntentResolver toolIntentResolver,
         LmStudioConfigurationStore configurationStore,
         bool configurationLoaded,
-        ReplTranslationCommands translationCommands)
+        TuiTranslationCommands translationCommands)
     {
-        permissionCommands = new ReplPermissionCommands(
+        permissionCommands = new TuiPermissionCommands(
             toolAccess,
             configurationStore,
             configurationLoaded,
             translationCommands);
-        toolCommands = new ReplToolCommands(toolAccess, conversationContext, translationCommands);
-        candidateEvidenceCommands = new ReplCandidateEvidenceCommands(session, conversationContext);
-        statusCommand = new ReplStatusCommand(
+        toolCommands = new TuiToolCommands(toolAccess, conversationContext, translationCommands);
+        candidateEvidenceCommands = new TuiCandidateEvidenceCommands(session, conversationContext);
+        statusCommand = new TuiStatusCommand(
             session,
             toolAccess,
             translationCommands);
-        objectiveExplanationCommand = new ReplObjectiveExplanationCommand(session);
-        toolIntentCommand = new ReplToolIntentCommand(
+        objectiveExplanationCommand = new TuiObjectiveExplanationCommand(session);
+        toolIntentCommand = new TuiToolIntentCommand(
             toolAccess,
             conversationContext,
             toolIntentResolver,

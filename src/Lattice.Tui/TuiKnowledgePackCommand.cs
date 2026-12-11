@@ -1,9 +1,9 @@
 using Lattice.Client;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal static class ReplKnowledgePackCommand
+internal static class TuiKnowledgePackCommand
 {
     public static async ValueTask<bool> TryHandleAsync(
         string input,

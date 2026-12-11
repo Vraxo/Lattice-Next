@@ -2,9 +2,9 @@ using Lattice.Core.Tools;
 using Lattice.Translators.LmStudio;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplToolAccess
+internal sealed class TuiToolAccess
 {
     private readonly IReadOnlyList<ITool> registeredTools;
     private readonly ToolPermission grantedPermissions;
@@ -13,7 +13,7 @@ internal sealed class ReplToolAccess
     private LatticeConfiguration latticeConfiguration;
     private ToolRegistry toolRegistry;
 
-    public ReplToolAccess(
+    public TuiToolAccess(
         IReadOnlyList<ITool> registeredTools,
         ToolPermission grantedPermissions,
         LmStudioConfigurationStore configurationStore,
@@ -121,7 +121,7 @@ internal sealed class ReplToolAccess
                 AnsiConsole.MarkupLine($"[dim]{Markup.Escape(string.Join("; ", descriptions))}.[/]");
                 AnsiConsole.Markup(
                     "[yellow][[a]] Always allow / [[y]] This session / [[N]] Deny: [/]");
-                var acceptance = Console.ReadLine()?.Trim();
+                var acceptance = TuiInput.ReadLine()?.Trim();
 
                 if (string.Equals(acceptance, "a", StringComparison.OrdinalIgnoreCase))
                 {

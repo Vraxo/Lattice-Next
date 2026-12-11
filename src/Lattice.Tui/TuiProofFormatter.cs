@@ -2,9 +2,9 @@ using System.Collections.Immutable;
 using Lattice.Client;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal static class ReplProofFormatter
+internal static class TuiProofFormatter
 {
     public static void WriteProofGroup(
         string heading,

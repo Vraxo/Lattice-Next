@@ -1,26 +1,26 @@
 using Lattice.Client;
 using Lattice.Core.Context;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplCandidateEvidenceCommands(
+internal sealed class TuiCandidateEvidenceCommands(
     ILatticeSession session,
     ConversationContext conversationContext)
 {
     private const string CommandName = ":review-price";
     private const string AttributeCommandName = ":review-attribute";
 
-    private readonly ReplReviewPriceCommand price = new(session, conversationContext);
-    private readonly ReplReviewAttributeCommand attribute = new(session, conversationContext);
+    private readonly TuiReviewPriceCommand price = new(session, conversationContext);
+    private readonly TuiReviewAttributeCommand attribute = new(session, conversationContext);
 
     public async ValueTask<bool> TryHandleAsync(string input)
     {
-        if (ReplCommandSupport.IsCommand(input, AttributeCommandName))
+        if (TuiCommandSupport.IsCommand(input, AttributeCommandName))
         {
             return await attribute.TryHandleAttributeAsync(input);
         }
 
-        if (!ReplCommandSupport.IsCommand(input, CommandName))
+        if (!TuiCommandSupport.IsCommand(input, CommandName))
         {
             return false;
         }

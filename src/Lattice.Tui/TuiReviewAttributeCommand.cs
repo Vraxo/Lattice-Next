@@ -6,9 +6,9 @@ using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplReviewAttributeCommand(
+internal sealed class TuiReviewAttributeCommand(
     ILatticeSession session,
     ConversationContext conversationContext)
 {
@@ -16,10 +16,10 @@ internal sealed class ReplReviewAttributeCommand(
 
     internal async ValueTask<bool> TryHandleAttributeAsync(string input)
     {
-        var arguments = ReplCommandSupport.GetArguments(input, AttributeCommandName);
+        var arguments = TuiCommandSupport.GetArguments(input, AttributeCommandName);
         if (string.IsNullOrWhiteSpace(arguments))
         {
-            ReplCommandSupport.WriteError($"Usage: {AttributeCommandName} {{\"candidate\":\"Fernbank\",\"attributeName\":\"opening-hours\",\"value\":{{\"type\":\"timeWindow\",\"start\":\"08:00\",\"end\":\"18:00\"}},\"excerpt\":\"Fernbank is open from 08:00 to 18:00.\"}}");
+            TuiCommandSupport.WriteError($"Usage: {AttributeCommandName} {{\"candidate\":\"Fernbank\",\"attributeName\":\"opening-hours\",\"value\":{{\"type\":\"timeWindow\",\"start\":\"08:00\",\"end\":\"18:00\"}},\"excerpt\":\"Fernbank is open from 08:00 to 18:00.\"}}");
             return true;
         }
 
@@ -27,7 +27,7 @@ internal sealed class ReplReviewAttributeCommand(
         if (observation is null ||
             !string.Equals(observation.ToolId, "web-page-fetch", StringComparison.OrdinalIgnoreCase))
         {
-            ReplCommandSupport.WriteError("Fetch a public page with the web-page-fetch tool first. Only its latest observation can be reviewed.");
+            TuiCommandSupport.WriteError("Fetch a public page with the web-page-fetch tool first. Only its latest observation can be reviewed.");
             return true;
         }
 
@@ -36,13 +36,13 @@ internal sealed class ReplReviewAttributeCommand(
                 out var page,
                 out var pageError))
         {
-            ReplCommandSupport.WriteError(pageError ?? "The latest page observation could not be read.");
+            TuiCommandSupport.WriteError(pageError ?? "The latest page observation could not be read.");
             return true;
         }
 
         if (!TryParseAttributeRequest(arguments, out var request, out var requestError))
         {
-            ReplCommandSupport.WriteError(requestError ?? "The review request is invalid.");
+            TuiCommandSupport.WriteError(requestError ?? "The review request is invalid.");
             return true;
         }
 
@@ -55,7 +55,7 @@ internal sealed class ReplReviewAttributeCommand(
                 out var evidence,
                 out var evidenceError))
         {
-            ReplCommandSupport.WriteError(evidenceError ?? "The reviewed candidate attribute evidence could not be created.");
+            TuiCommandSupport.WriteError(evidenceError ?? "The reviewed candidate attribute evidence could not be created.");
             return true;
         }
 
@@ -72,7 +72,7 @@ internal sealed class ReplReviewAttributeCommand(
         AnsiConsole.WriteLine("Fetched text is untrusted. Check the page, typed value, and exact excerpt before accepting this claim.");
         AnsiConsole.Markup("[yellow]Type accept to add this evidence, or anything else to cancel: [/]" );
 
-        if (!string.Equals(Console.ReadLine()?.Trim(), "accept", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(TuiInput.ReadLine()?.Trim(), "accept", StringComparison.OrdinalIgnoreCase))
         {
             AnsiConsole.MarkupLine("[dim]Review cancelled; no candidate evidence was changed.[/]");
             AnsiConsole.WriteLine();
@@ -82,7 +82,7 @@ internal sealed class ReplReviewAttributeCommand(
         var result = await session.AddReviewedCandidateAttributeEvidenceAsync(evidence);
         if (!result.IsSuccess)
         {
-            ReplCommandSupport.WriteError(result.Error ?? "The reviewed candidate attribute evidence was rejected.");
+            TuiCommandSupport.WriteError(result.Error ?? "The reviewed candidate attribute evidence was rejected.");
             return true;
         }
 
