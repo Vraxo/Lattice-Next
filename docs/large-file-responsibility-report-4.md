@@ -254,3 +254,51 @@ This sandbox has no .NET SDK and no network route to the .NET CDN or NuGet, so `
 - A **CI run per split** on this branch (`workflow_dispatch` of `.github/workflows/ci.yml`), which
   provides the actual Release build and full `dotnet test` result. The CI result, not this document,
   is the build-and-test verdict.
+
+---
+
+## Status: applied
+
+All five approved files were decomposed, one per commit, in the approved order. Each commit was
+pushed and then verified by a full CI run on this branch (`.github/workflows/ci.yml`,
+`workflow_dispatch`: Release build of `Lattice.slnx` plus the complete `dotnet test` suite).
+
+| File | Before | After | Commit | New types | CI run |
+|------|--------|-------|--------|-----------|--------|
+| `SemanticGuidanceResponder.cs` | 300 | — (deleted) | `2e9e26a` | `CreativeIdeasResponder` (92), `BusinessIdeasResponder` (95), `BeginnerGuidanceResponder` (128) | [48733837860](https://github.com/Vraxo/Lattice-Next/actions/runs/48733837860) success |
+| `LatticeRuntimeQuestionProcessor.cs` | 300 | 66 | `0e6c3a6` | `QuestionFormulaResponder` (262) | [48734144325](https://github.com/Vraxo/Lattice-Next/actions/runs/48734144325) success |
+| `LatticeCli.cs` | 301 | 189 | `3d17ac7` | `CliOutputWriter` (90), `CliUsage` (33) | [48734475126](https://github.com/Vraxo/Lattice-Next/actions/runs/48734475126) success |
+| `ProgramRequirementAcceptanceCriteriaFactory.cs` | 296 | 251 | `d99cba3` | `AcceptanceCriterionCandidateFactory` (54) | [48734741156](https://github.com/Vraxo/Lattice-Next/actions/runs/48734741156) success |
+| `SemanticWorldModelDefinitionLoader.cs` | 304 | 185 | `bd4527b` | `SemanticClassExpressionValidator` (125) | [48734972958](https://github.com/Vraxo/Lattice-Next/actions/runs/48734972958) success |
+
+Baseline before the first split: [48733550781](https://github.com/Vraxo/Lattice-Next/actions/runs/48733550781)
+success on `49f04ac` (report only), so every split diff is measured against a green build.
+
+Behaviour preservation: every moved method body is byte-identical apart from the access modifier the
+new home requires (`internal` where a call now crosses a type boundary) and the qualified call sites.
+No member was renamed, no logic edited.
+
+Call-site churn, in full:
+
+- `SemanticWorldModelResponder.cs` lines 73 and 75 now name the two new responders.
+- `LatticeRuntimeQuestionProcessor.TryDispatch` delegates its seven handlers to `answerResponder`.
+- `LatticeCli` calls `CliOutputWriter.WriteOutput` (5 sites) and `CliUsage.GetUsage` (4 sites).
+- `ProgramRequirementAcceptanceCriteriaFactory` calls the criterion factory (4 sites).
+- `SemanticWorldModelDefinitionLoader` calls `SemanticClassExpressionValidator.TryCreateExpression` (1 site).
+
+`SemanticWorldModelQuestionParser`, `SemanticProgram`, `LceParser`, `ObjectiveResponseSections` and
+`ConditionalPlanner` were left alone as analysed above. The largest file in the tree is still
+`SemanticWorldModelQuestionParser.cs` at 378 lines, and the new top 10 now reaches down to 288 lines
+(`RequirementPlanner`, `KnowledgeAttributeValueParser`).
+
+### Verification notes
+
+- `scripts/verify-csharp-split.py` reported `OK` for every changed file and on the whole tree
+  (`parsed 642 files, 822 declared types` at the end).
+- Two findings from that script are **pre-existing allowlist gaps, not defects from this round**, and
+  were confirmed by running it against the pre-split file at `HEAD`:
+  `Assembly` in `LatticeCli.cs` (kept code, unchanged) and `SHA256` in
+  `ProgramRequirementAcceptanceCriteriaFactory.cs` (moved code, unchanged). Both are BCL types the
+  script does not know; neither is a repo declaration that moved.
+- `scripts/check-host-neutrality.py` passed after every split.
+- The actual compile-and-test verdict for each split is the CI run listed above, not this document.
