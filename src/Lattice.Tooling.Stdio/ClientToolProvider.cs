@@ -28,7 +28,7 @@ public static class ClientToolProvider
     {
         descriptors = Array.Empty<ToolDescriptor>();
         error = null;
-        if (string.IsNullOrWhiteSpace(clientToolsDirectory))
+        if (string.IsNullOrWhiteSpace(toolsDirectory))
         {
             error = "The tools directory must be specified.";
             return false;
@@ -36,7 +36,7 @@ public static class ClientToolProvider
 
         try
         {
-            var rootDirectory = Path.GetFullPath(clientToolsDirectory);
+            var rootDirectory = Path.GetFullPath(toolsDirectory);
             if (!Directory.Exists(rootDirectory))
             {
                 return true;
@@ -52,7 +52,7 @@ public static class ClientToolProvider
                     continue;
                 }
 
-                if (!HasCommand(manifestPath))
+                if (HasCommand(manifestPath))
                 {
                     continue;
                 }

@@ -40,7 +40,7 @@ Without `LATTICE_SERVER_API_KEY`, the server accepts loopback connections only. 
 
 ## Client-executed tool contracts
 
-Client-executed functions live under `tools/`, separately from executable processes in `tools/`. Each client-tool folder contains a `tool.json` descriptor only: no `command`, `arguments`, `main.py`, or executable entry point. The server's client-tool provider parses descriptors without creating an `ITool`; it combines them with external-tool descriptors for function advertisement and intent resolution. The server never executes client functions. The connected client receives a function call, performs the operation with its own capabilities and approval policy, then returns the tool result.
+Client-executed functions live alongside process tools under `tools/`. Each client-executed tool folder contains a `tool.json` descriptor only: no `command`, `arguments`, `main.py`, or executable entry point. The server's client-tool provider parses descriptors without creating an `ITool`; it combines them with external-tool descriptors for function advertisement and intent resolution. The server never executes client functions. The connected client receives a function call, performs the operation with its own capabilities and approval policy, then returns the tool result.
 
 These function contracts are host-neutral:
 
