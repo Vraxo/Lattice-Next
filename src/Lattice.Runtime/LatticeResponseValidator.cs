@@ -58,7 +58,7 @@ internal static class LatticeResponseValidator
                     LatticeEvidencePolarity.Negative,
                     requiresOpposition))
             {
-                error = "The truth value is not supported by matching evidence provenance.";
+                error = "The truth value is not supported by matching sourced evidence provenance.";
                 return false;
             }
 
