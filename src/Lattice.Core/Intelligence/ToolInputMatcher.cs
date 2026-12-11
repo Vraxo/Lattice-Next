@@ -187,7 +187,7 @@ internal static class ToolInputMatcher
         }
 
         if (inputIndex >= inputTokens.Count ||
-            !TryReadSlot(NormalizeToken(inputTokens[inputIndex]), part.SlotType!, out var value))
+            !ToolSlotValueReader.TryReadSlot(NormalizeToken(inputTokens[inputIndex]), part.SlotType!, out var value))
         {
             return;
         }
@@ -269,45 +269,6 @@ internal static class ToolInputMatcher
             optionalMatches));
     }
 
-    private static bool TryReadSlot(
-        string token,
-        string type,
-        out object? value)
-    {
-        value = null;
-
-        switch (type)
-        {
-            case "number":
-                if (!decimal.TryParse(
-                    token,
-                    NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                    CultureInfo.InvariantCulture,
-                    out var number))
-                {
-                    return false;
-                }
-
-                value = number;
-                return true;
-
-            case "word":
-                if (!token.All(char.IsLetter))
-                {
-                    return false;
-                }
-
-                value = token;
-                return true;
-
-            case "text":
-                value = token;
-                return true;
-
-            default:
-                return false;
-        }
-    }
 
     private static string NormalizeToken(string token) =>
         token.TrimEnd(',', '.', '?', '!', ';', ':');
