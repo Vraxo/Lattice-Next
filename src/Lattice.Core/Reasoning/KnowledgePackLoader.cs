@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Lattice.Core.Knowledge;
 using Lattice.Core.Language;
 using Lattice.Core.Semantics;
 
@@ -36,6 +37,7 @@ public sealed class KnowledgePackLoader
 
         try
         {
+            json = KnowledgeDocumentDecoder.DecodeToJsonIfNeeded(json);
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
 
@@ -209,7 +211,7 @@ public sealed class KnowledgePackLoader
         }
         catch (JsonException)
         {
-            error = "The knowledge pack is not valid JSON.";
+            error = "The knowledge pack is not valid TOON or JSON.";
             return false;
         }
     }
