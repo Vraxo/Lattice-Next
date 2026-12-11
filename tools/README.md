@@ -1,47 +1,25 @@
 # External tools
 
-Place each external capability in its own direct subdirectory:
+The repository currently has two kinds of model-facing capability manifests. They share the same manifest format and OpenAI function catalogue, but they have different execution owners:
+
+- **External tools** contain a real executable implementation (currently Python). Lattice's stdio provider starts that process when the tool is invoked.
+- **Client-only capabilities** declare a function for an OpenAI-compatible client to implement with its own process, workspace, and approval APIs. The server advertises the function but never runs its placeholder `main.py`.
 
 ```text
 tools/
-  README.md
-  calculator/
-    tool.json
-    main.py
-  unit-converter/
-    tool.json
-    main.py
-  web-search/
-    tool.json
-    main.py
-    requirements.txt
-    test_main.py
-  web-page-fetch/
-    tool.json
-    main.py
-    test_main.py
-    README.md
-  client-generated-program/
-    tool.json
-    main.py
-    test_main.py
-  client-run-generated-program/
-    tool.json
-    main.py
-    test_main.py
-  client-process/
-    tool.json
-    main.py
-  client-workspace/
-    tool.json
-    main.py
-  client-test-diagnostics/
-    tool.json
-    main.py
-  example-tool/
-    tool.json
-    main.py
+  calculator/                 # external Python tool
+  unit-converter/             # external Python tool
+  web-search/                 # external Python tool
+  web-page-fetch/             # external Python tool
+  client-generated-program/   # client-only function contract
+  client-run-generated-program/ # client-only function contract
+  client-process/             # client-only function contract
+  client-workspace/           # client-only function contract
+  client-test-diagnostics/    # client-only function contract
+  client-test-results/        # client-only function contract
 ```
+
+A `clientOnly: true` manifest is a function contract, not a Python tool implementation. Its `main.py` is a fail-closed placeholder retained for manifest/protocol compatibility; it deliberately does not perform the operation. The connected client must return the actual tool result.
 
 Lattice reads tool manifests when the host starts. It does not execute tools during discovery. A tool starts only when selected and invoked. The default discovery root is `./tools`, relative to the CLI's working directory. Set `LATTICE_TOOLS_DIR` to use another root. Manifests may declare `"clientOnly": true`: local CLI discovery skips these capabilities, while `Lattice.Server` includes them in its OpenAI function catalogue. The server never executes a client-only function. Any connected OpenAI tool-calling client can implement the advertised function using its own process, filesystem, approval, or other host APIs. Lattice Core and the server know only the generic function schema, arguments, and tool-result observations; they do not depend on or identify any agent harness.
 

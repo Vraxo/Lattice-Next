@@ -10,11 +10,11 @@ Each `ITool` exposes a `ToolDescriptor` containing a stable ID, display name, de
 
 ## Bundled example capabilities
 
-The repository includes three example capabilities under `tools/`. They are ordinary external processes discovered from their manifests, not tool implementations compiled into `Lattice.Core` or `Lattice.Cli`:
+The repository includes four self-contained external capabilities under `tools/`. They are ordinary external processes discovered from their manifests, not tool implementations compiled into `Lattice.Core` or `Lattice.Cli`:
 
 - `calculator`: exact decimal addition, subtraction, multiplication, and division, implemented in Python.
 - `unit-converter`: converts length (mm, cm, m, km), mass (mg, g, kg), volume (ml, l), and time (s, min, h), implemented in Python.
-- `web-search`: uses DDGS to query public search providers without requiring an account, API key, or user-hosted service; returns timestamped search results with source URLs, domains, and snippets. It requires the `read` permission, which the CLI can remember per tool.
+- `web-search`: uses DDGS to query public search providers without requiring an account, API key, or user-hosted service; returns timestamped search results with source URLs, domains, and snippets. It requires the `read` permission, which the CLI can remember per tool.\n- `web-page-fetch`: retrieves bounded text from public HTML/plain-text pages with URL, DNS/IP, redirect, content-type, and size checks. It requires the `read` permission.
 
 All three use the same manifest, stdio protocol, generic registry, permission checks, and execution limits as community tools. The calculator and unit converter use only the Python standard library. Web search uses the pinned `ddgs` dependency listed in `tools/web-search/requirements.txt`; it queries public search-provider pages through the library's automatic backend selection, so no API key or user-hosted service is needed. Public providers may rate-limit or block automated requests, and search results are not guaranteed to be available at all times. Install the dependency once with `python -m pip install -r tools/web-search/requirements.txt` from the repository root. The bundled examples require Python 3 with a `python` executable on `PATH`; Lattice Core and the stdio provider do not depend on Python.
 
