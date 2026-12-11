@@ -160,13 +160,7 @@ internal sealed class LatticeStatementResolver
         return new LatticeUtteranceResult(
             LatticeUtteranceResultKind.QuestionAnswered,
             Meaning: SemanticFormatter.Format(utterance),
-            TruthValue: answer.TruthValue switch
-            {
-                TruthValue.True => LatticeTruthValue.True,
-                TruthValue.False => LatticeTruthValue.False,
-                TruthValue.Both => LatticeTruthValue.Both,
-                _ => LatticeTruthValue.Unknown
-            },
+            TruthValue: MapTruthValue(answer.TruthValue),
             SupportingEvidence: answer.Proofs.Select(LatticeRuntimeSessionObjectiveMapper.MapEvidence).ToImmutableArray(),
             OpposingEvidence: answer.ContradictingProofs.Select(LatticeRuntimeSessionObjectiveMapper.MapEvidence).ToImmutableArray());
     }
