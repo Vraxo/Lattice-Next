@@ -1,8 +1,8 @@
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal static class ReplHelp
+internal static class TuiHelp
 {
     public static void Write()
     {

@@ -1,13 +1,13 @@
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed record ReplOptions(string? ServerUrl, bool ShowHelp)
+internal sealed record TuiOptions(string? ServerUrl, bool ShowHelp)
 {
     public const string Usage = """
-        Lattice.Repl — interactive Lattice frontend
+        Lattice.Tui — interactive terminal interface
 
         Usage:
-          lattice-repl [--server <url>]
-          lattice-repl --help
+          lattice-tui [--server <url>]
+          lattice-tui --help
 
         Options:
           --server <url>  Use a Lattice HTTP server instead of the in-process runtime.
@@ -19,7 +19,7 @@ internal sealed record ReplOptions(string? ServerUrl, bool ShowHelp)
 
     public static bool TryParse(
         IReadOnlyList<string> arguments,
-        out ReplOptions? options,
+        out TuiOptions? options,
         out string? error)
     {
         options = null;
@@ -65,7 +65,7 @@ internal sealed record ReplOptions(string? ServerUrl, bool ShowHelp)
             }
         }
 
-        options = new ReplOptions(serverUrl, showHelp);
+        options = new TuiOptions(serverUrl, showHelp);
         return true;
     }
 }

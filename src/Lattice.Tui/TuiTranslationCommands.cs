@@ -3,26 +3,26 @@ using Lattice.Core.Semantics;
 using Lattice.Translators.LmStudio;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplTranslationCommands
+internal sealed class TuiTranslationCommands
 {
     private readonly LmStudioConfigurationStore configurationStore;
     private readonly LmStudioRuntime lmStudioRuntime;
     private readonly Func<LmStudioConfiguration, SemanticTranslationService?> createTranslationService;
     private readonly Action<string> reportStatus;
-    private readonly ReplUtteranceProcessor utteranceProcessor;
+    private readonly TuiUtteranceProcessor utteranceProcessor;
     private LatticeConfiguration configuration;
     private SemanticTranslationService? translationService;
 
-    public ReplTranslationCommands(
+    public TuiTranslationCommands(
         LatticeConfiguration configuration,
         SemanticTranslationService? translationService,
         LmStudioConfigurationStore configurationStore,
         LmStudioRuntime lmStudioRuntime,
         Func<LmStudioConfiguration, SemanticTranslationService?> createTranslationService,
         Action<string> reportStatus,
-        ReplUtteranceProcessor utteranceProcessor)
+        TuiUtteranceProcessor utteranceProcessor)
     {
         this.configuration = configuration;
         this.translationService = translationService;
@@ -113,7 +113,7 @@ internal sealed class ReplTranslationCommands
                 }
 
                 AnsiConsole.Markup("[yellow]Select a model number, or press Enter to cancel: [/]");
-                var selection = Console.ReadLine();
+                var selection = TuiInput.ReadLine();
 
                 if (!int.TryParse(selection, out var selectedIndex) ||
                     selectedIndex < 1 ||
@@ -183,7 +183,7 @@ internal sealed class ReplTranslationCommands
                 AnsiConsole.MarkupLine("[bold cyan]Lattice[/] [dim]› Proposed meaning (not yet accepted):[/]");
                 AnsiConsole.WriteLine(FormatCandidate(candidate));
                 AnsiConsole.Markup("[yellow]Accept and process this interpretation? [[y/N]] [/]");
-                var acceptance = Console.ReadLine();
+                var acceptance = TuiInput.ReadLine();
 
                 if (string.Equals(acceptance?.Trim(), "y", StringComparison.OrdinalIgnoreCase))
                 {
@@ -208,7 +208,7 @@ internal sealed class ReplTranslationCommands
                 }
 
                 AnsiConsole.Markup("[yellow]Choose a candidate number, or press Enter to cancel: [/]");
-                var selection = Console.ReadLine();
+                var selection = TuiInput.ReadLine();
 
                 if (int.TryParse(selection, out var selectedIndex) &&
                     selectedIndex >= 1 &&

@@ -1,3 +1,4 @@
+using System.Text;
 using Lattice.Client;
 using Lattice.Client.Http;
 using Lattice.Core.Context;
@@ -9,21 +10,27 @@ using Lattice.Runtime;
 using Lattice.Tooling.Stdio;
 using Lattice.Translators.LmStudio;
 using Spectre.Console;
-using Lattice.Repl;
+using Lattice.Tui;
 
-Console.OutputEncoding = System.Text.Encoding.UTF8;
+Console.OutputEncoding = Encoding.UTF8;
 
-if (!ReplOptions.TryParse(args, out var options, out var optionError))
+if (!TuiOptions.TryParse(args, out var options, out var optionError))
 {
     Console.Error.WriteLine(optionError);
-    Console.Error.WriteLine(ReplOptions.Usage);
+    Console.Error.WriteLine(TuiOptions.Usage);
     return 64;
 }
 
 if (options!.ShowHelp)
 {
-    Console.WriteLine(ReplOptions.Usage);
+    Console.WriteLine(TuiOptions.Usage);
     return 0;
+}
+
+if (Console.IsInputRedirected || Console.IsOutputRedirected)
+{
+    Console.Error.WriteLine("Lattice.Tui requires an interactive terminal. Use Lattice.Cli for piped or scripted input.");
+    return 64;
 }
 
 using var serverHttpClient = options.ServerUrl is null
@@ -33,6 +40,7 @@ using var serverHttpClient = options.ServerUrl is null
         BaseAddress = new Uri(options.ServerUrl.TrimEnd('/') + "/"),
         Timeout = Timeout.InfiniteTimeSpan
     };
+
 ILatticeClient runtimeClient = serverHttpClient is null
     ? new LatticeRuntimeClient()
     : new HttpLatticeClient(
@@ -63,12 +71,13 @@ await using (runtimeSession)
     {
         latticeConfiguration = new LatticeConfiguration();
     }
+
     using var lmStudioHttpClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
     var lmStudioRuntime = new LmStudioRuntime(
         lmStudioHttpClient,
         latticeConfiguration.LmStudio);
     var translationService = CreateTranslationService(latticeConfiguration.LmStudio);
-    var utteranceProcessor = new ReplUtteranceProcessor(runtimeSession);
+    var utteranceProcessor = new TuiUtteranceProcessor(runtimeSession);
     var conversationContext = new ConversationContext();
     var configuredToolsDirectory = Environment.GetEnvironmentVariable("LATTICE_TOOLS_DIR");
     var toolsDirectory = ResolveToolsDirectory(configuredToolsDirectory);
@@ -91,13 +100,9 @@ await using (runtimeSession)
         {
             grantedPermissions = parsedPermissions;
         }
-        else
-        {
-            Console.WriteLine("LATTICE_TOOL_PERMISSIONS is invalid; no external tool permissions were granted.");
-        }
     }
 
-    var toolAccess = new ReplToolAccess(
+    var toolAccess = new TuiToolAccess(
         registeredTools,
         grantedPermissions,
         configurationStore,
@@ -109,7 +114,21 @@ await using (runtimeSession)
             definition => new ManifestToolIntentRecognizer(tool.Descriptor, definition)));
     var toolIntentResolver = new ToolIntentResolver(intentRecognizers);
 
-    var translationCommands = new ReplTranslationCommands(
+        var runtimeLabel = options.ServerUrl is null
+        ? "In-process runtime"
+        : $"HTTP · {options.ServerUrl}";
+
+    using var screen = new TuiScreen(
+        runtimeLabel,
+        configurationStore.Path,
+        string.IsNullOrWhiteSpace(latticeConfiguration.LmStudio.ModelKey)
+            ? "Not configured"
+            : latticeConfiguration.LmStudio.ModelKey,
+        registeredTools.Count);
+
+    TuiInput.SetReader(screen.ReadPrompt);
+
+    var translationCommands = new TuiTranslationCommands(
         latticeConfiguration,
         translationService,
         configurationStore,
@@ -118,7 +137,7 @@ await using (runtimeSession)
         ReportLmStudioStatus,
         utteranceProcessor);
 
-    var sessionCommands = new ReplSessionCommands(
+    var sessionCommands = new TuiSessionCommands(
         toolAccess,
         conversationContext,
         runtimeSession,
@@ -127,88 +146,113 @@ await using (runtimeSession)
         configurationLoaded,
         translationCommands);
 
-    AnsiConsole.MarkupLine("[bold cyan]Lattice[/]");
-    AnsiConsole.MarkupLine("[dim]Symbolic intelligence · LCE 0.9[/]");
-    AnsiConsole.MarkupLine("[dim]Enter LCE or supported English sentences directly; use :translate for model-assisted interpretation beyond native coverage.[/]");
-    AnsiConsole.MarkupLine($"[dim]Runtime: {(options.ServerUrl is null ? "in-process" : $"HTTP · {Markup.Escape(options.ServerUrl)}")}[/]");
-    AnsiConsole.MarkupLine($"[dim]Local configuration: {configurationStore.Path}[/]");
-    AnsiConsole.MarkupLine($"[dim]External tools directory: {Markup.Escape(toolsDirectory)}[/]");
+    var startup = new List<string>
+    {
+        "Symbolic intelligence · LCE 0.9",
+        "Enter LCE or supported English statements and questions directly.",
+        "Use :translate for model-assisted interpretation beyond native coverage.",
+        $"Runtime: {runtimeLabel}",
+        $"Local configuration: {configurationStore.Path}",
+        $"External tools: {registeredTools.Count} registered in {toolsDirectory}"
+    };
 
     if (!configurationLoaded)
     {
-        AnsiConsole.MarkupLine("[yellow]LM Studio configuration could not be loaded; using defaults until setup is saved.[/]");
-        AnsiConsole.WriteLine(configurationError ?? "The local configuration is invalid.");
+        startup.Add($"LM Studio configuration could not be loaded; defaults are in use. {configurationError}");
     }
 
     if (translationService is null)
     {
-        AnsiConsole.MarkupLine("[dim]Local translator not configured. Run :translator setup to choose an installed model.[/]");
+        startup.Add("Local translator is not configured. Run :translator setup to choose an installed model.");
     }
     else
     {
-        AnsiConsole.MarkupLine($"[dim]Local translator configured: {latticeConfiguration.LmStudio.ModelKey}.[/]");
+        startup.Add($"Local translator configured: {latticeConfiguration.LmStudio.ModelKey}.");
     }
+
     if (!externalToolsDiscovered)
     {
-        AnsiConsole.MarkupLine("[yellow]External tools could not be discovered; no external capabilities were loaded.[/]");
-        AnsiConsole.WriteLine(toolDiscoveryError ?? "Tool discovery failed.");
+        startup.Add($"External tool discovery failed: {toolDiscoveryError ?? "Unknown error."}");
     }
-    else if (registeredTools.Count > 0)
+    else if (registeredTools.Count == 0)
     {
-        AnsiConsole.MarkupLine($"[dim]Discovered {registeredTools.Count} external tool(s).[/]");
+        startup.Add($"No external tools were discovered in '{toolsDirectory}'.");
     }
-    else
+
+    screen.AddAssistant(string.Join(Environment.NewLine, startup));
+
+    try
     {
-        AnsiConsole.MarkupLine(
-            $"[yellow]No external tools were discovered in '{Markup.Escape(toolsDirectory)}'. Check that tool folders and their tool.json manifests are present.[/]");
+        while (true)
+        {
+            var line = screen.ReadTurn();
+
+            if (line is null || string.Equals(line.Trim(), ":quit", StringComparison.OrdinalIgnoreCase))
+            {
+                break;
+            }
+
+            var input = line.Trim();
+
+            if (input.Length == 0)
+            {
+                continue;
+            }
+
+            screen.AddUser(input);
+            screen.SetStatus("Working");
+
+            using var output = new StringWriter();
+            var previousConsole = AnsiConsole.Console;
+            var capturedConsole = AnsiConsole.Create(new AnsiConsoleSettings
+            {
+                Ansi = AnsiSupport.No,
+                ColorSystem = ColorSystemSupport.NoColors,
+                Interactive = InteractionSupport.No,
+                Out = new AnsiConsoleOutput(output)
+            });
+            AnsiConsole.Console = capturedConsole;
+
+            try
+            {
+                if (string.Equals(input, ":help", StringComparison.OrdinalIgnoreCase))
+                {
+                    TuiHelp.Write();
+                }
+                else if (await translationCommands.TryHandleAsync(input))
+                {
+                    latticeConfiguration = translationCommands.Configuration;
+                    translationService = translationCommands.TranslationService;
+                    toolAccess.UpdateConfiguration(latticeConfiguration);
+                    screen.UpdateTranslator(latticeConfiguration.LmStudio.ModelKey);
+                }
+                else if (await TuiKnowledgePackCommand.TryHandleAsync(input, runtimeSession))
+                {
+                }
+                else if (await sessionCommands.TryHandleAsync(input))
+                {
+                }
+                else
+                {
+                    await utteranceProcessor.ProcessAsync(input);
+                }
+            }
+            catch (Exception exception)
+            {
+                AnsiConsole.MarkupLine($"[bold red]Lattice ›[/] {Markup.Escape(exception.Message)}");
+            }
+            finally
+            {
+                AnsiConsole.Console = previousConsole;
+            }
+
+            screen.AddAssistant(output.ToString());
+            screen.SetStatus("Ready");
+        }
     }
-    AnsiConsole.WriteLine();
-
-    while (true)
+    finally
     {
-        AnsiConsole.Markup("[bold green]you[/] [dim]›[/] ");
-
-        var line = ReplInputReader.ReadTurn();
-
-        if (line is null || string.Equals(line.Trim(), ":quit", StringComparison.OrdinalIgnoreCase))
-        {
-            AnsiConsole.MarkupLine("[dim]Session ended.[/]");
-            break;
-        }
-
-        var input = line.Trim();
-
-        if (input.Length == 0)
-        {
-            continue;
-        }
-
-        if (string.Equals(input, ":help", StringComparison.OrdinalIgnoreCase))
-        {
-            ReplHelp.Write();
-            continue;
-        }
-
-        if (await translationCommands.TryHandleAsync(input))
-        {
-            latticeConfiguration = translationCommands.Configuration;
-            translationService = translationCommands.TranslationService;
-            toolAccess.UpdateConfiguration(latticeConfiguration);
-            continue;
-        }
-
-        if (await ReplKnowledgePackCommand.TryHandleAsync(input, runtimeSession))
-        {
-            continue;
-        }
-
-        if (await sessionCommands.TryHandleAsync(input))
-        {
-            continue;
-        }
-
-        await utteranceProcessor.ProcessAsync(input);
-        AnsiConsole.WriteLine();
+        TuiInput.Clear();
     }
 
     SemanticTranslationService? CreateTranslationService(LmStudioConfiguration configuration) =>

@@ -5,7 +5,7 @@
   <Project Path="src\Lattice.Core\Lattice.Core.csproj" />
   <Project Path="src\Lattice.Tooling.Stdio\Lattice.Tooling.Stdio.csproj" />
   <Project Path="src\Lattice.Translators.LmStudio\Lattice.Translators.LmStudio.csproj" />
-  <Project Path="src\Lattice.Repl\Lattice.Repl.csproj" />
+  <Project Path="src\Lattice.Tui\Lattice.Tui.csproj" />
   <Project Path="src\Lattice.Server\Lattice.Server.csproj" />
   <Project Path="src\Lattice.Cli\Lattice.Cli.csproj" />
   <Project Path="tests\Lattice.Core.Tests\Lattice.Core.Tests.csproj" />

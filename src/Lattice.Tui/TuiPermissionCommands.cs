@@ -2,13 +2,13 @@ using Lattice.Core.Tools;
 using Lattice.Translators.LmStudio;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplPermissionCommands(
-    ReplToolAccess toolAccess,
+internal sealed class TuiPermissionCommands(
+    TuiToolAccess toolAccess,
     LmStudioConfigurationStore configurationStore,
     bool configurationLoaded,
-    ReplTranslationCommands translationCommands)
+    TuiTranslationCommands translationCommands)
 {
     public async ValueTask<bool> TryHandleAsync(string input)
     {
@@ -30,7 +30,7 @@ internal sealed class ReplPermissionCommands(
                     StringComparer.OrdinalIgnoreCase))
                 {
                     AnsiConsole.MarkupLine(
-                        $"    {Markup.Escape(pair.Key)} — {Markup.Escape(ReplToolAccess.FormatPermissionNames(pair.Value))}");
+                        $"    {Markup.Escape(pair.Key)} — {Markup.Escape(TuiToolAccess.FormatPermissionNames(pair.Value))}");
                 }
             }
 
@@ -43,14 +43,14 @@ internal sealed class ReplPermissionCommands(
                     StringComparer.OrdinalIgnoreCase))
                 {
                     AnsiConsole.MarkupLine(
-                        $"    {Markup.Escape(pair.Key)} — {Markup.Escape(ReplToolAccess.FormatPermissionNames(pair.Value))}");
+                        $"    {Markup.Escape(pair.Key)} — {Markup.Escape(TuiToolAccess.FormatPermissionNames(pair.Value))}");
                 }
             }
 
             if (toolAccess.GrantedPermissions != ToolPermission.None)
             {
                 AnsiConsole.MarkupLine(
-                    $"  [cyan]Environment pre-grants[/] {Markup.Escape(ReplToolAccess.FormatPermissionNames(toolAccess.GrantedPermissions))}");
+                    $"  [cyan]Environment pre-grants[/] {Markup.Escape(TuiToolAccess.FormatPermissionNames(toolAccess.GrantedPermissions))}");
             }
 
             AnsiConsole.MarkupLine("  [dim]Use :permissions revoke <tool-id> to forget a remembered approval.[/]");

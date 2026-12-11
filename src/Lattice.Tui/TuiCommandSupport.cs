@@ -1,11 +1,11 @@
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
 /// <summary>
 /// Shared command-line parsing and error printing for the candidate evidence review commands.
 /// </summary>
-internal static class ReplCommandSupport
+internal static class TuiCommandSupport
 {
     internal static bool IsCommand(string input, string commandName) =>
         input.Equals(commandName, StringComparison.OrdinalIgnoreCase) ||

@@ -1,9 +1,9 @@
 using Lattice.Client;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplUtteranceProcessor(ILatticeSession session)
+internal sealed class TuiUtteranceProcessor(ILatticeSession session)
 {
     public async ValueTask ProcessAsync(string input)
     {
@@ -78,10 +78,10 @@ internal sealed class ReplUtteranceProcessor(ILatticeSession session)
                 break;
         }
 
-        ReplProofFormatter.WriteProofGroup(
+        TuiProofFormatter.WriteProofGroup(
             "Evidence supporting the answer:",
             utterance.SupportingEvidence);
-        ReplProofFormatter.WriteProofGroup(
+        TuiProofFormatter.WriteProofGroup(
             "Evidence opposing the answer:",
             utterance.OpposingEvidence);
     }

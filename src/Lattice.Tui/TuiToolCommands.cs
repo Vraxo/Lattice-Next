@@ -2,12 +2,12 @@ using Lattice.Core.Context;
 using Lattice.Core.Tools;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplToolCommands(
-    ReplToolAccess toolAccess,
+internal sealed class TuiToolCommands(
+    TuiToolAccess toolAccess,
     ConversationContext conversationContext,
-    ReplTranslationCommands translationCommands)
+    TuiTranslationCommands translationCommands)
 {
     public async ValueTask<bool> TryHandleAsync(string input)
     {

@@ -2,13 +2,13 @@ using Lattice.Core.Context;
 using Lattice.Core.Intelligence;
 using Spectre.Console;
 
-namespace Lattice.Repl;
+namespace Lattice.Tui;
 
-internal sealed class ReplToolIntentCommand(
-    ReplToolAccess toolAccess,
+internal sealed class TuiToolIntentCommand(
+    TuiToolAccess toolAccess,
     ConversationContext conversationContext,
     ToolIntentResolver toolIntentResolver,
-    ReplTranslationCommands translationCommands)
+    TuiTranslationCommands translationCommands)
 {
     private const int MaximumToolIntentSteps = 8;
 
