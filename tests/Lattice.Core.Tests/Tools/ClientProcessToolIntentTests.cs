@@ -17,8 +17,8 @@ public sealed class ClientProcessToolIntentTests
         int expectedTimeoutSeconds)
     {
         var descriptor = Assert.Single(
-            BundledToolTestSupport.DiscoverAllTools(),
-            tool => tool.Descriptor.Id == "run_command").Descriptor;
+            BundledToolTestSupport.DiscoverAllClientToolDescriptors(),
+            descriptor => descriptor.Id == "run_command";
 
         var recognizers = descriptor.Intents.Select(
             definition => new ManifestToolIntentRecognizer(descriptor, definition));
