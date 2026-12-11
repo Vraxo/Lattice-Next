@@ -139,7 +139,7 @@ public sealed class LatticeResponseArbitratorTests
 
         Assert.False(succeeded);
         Assert.Null(result);
-        Assert.Contains("incompatible", error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("incompatible", error!, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class LatticeResponseArbitratorTests
 
         Assert.False(succeeded);
         Assert.Null(result);
-        Assert.Contains("provenance", error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("provenance", error!, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public sealed class LatticeResponseArbitratorTests
 
         Assert.False(succeeded);
         Assert.Null(result);
-        Assert.Contains("unique", error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("unique", error!, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -231,10 +231,10 @@ public sealed class LatticeResponseArbitratorTests
     {
         var supporting = supportingEvidence is null
             ? ImmutableArray<LatticeEvidence>.Empty
-            : ImmutableArray.Create(supportingEvidence);
+            : ImmutableArray.Create(supportingEvidence!);
         var opposing = opposingEvidence is null
             ? ImmutableArray<LatticeEvidence>.Empty
-            : ImmutableArray.Create(opposingEvidence);
+            : ImmutableArray.Create(opposingEvidence!);
 
         return (
             responderId,
