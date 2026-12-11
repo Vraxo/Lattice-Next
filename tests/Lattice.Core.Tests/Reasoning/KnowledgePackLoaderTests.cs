@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Lattice.Core.Knowledge;
 using Lattice.Core.Language;
 using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
@@ -702,6 +703,36 @@ public sealed class KnowledgePackLoaderTests
     }
 
     [Fact]
+    public void Loads_canonical_toon_packs_with_typed_candidate_attributes()
+    {
+        const string toon = """
+            formatVersion: 1
+            id: toon-candidate-pack
+            name: TOON candidate pack
+            claims: []
+            attributes[1]:
+              - subject: "Fernbank"
+                name: "total-cost"
+                value:
+                  type: money
+                  amount: 6
+                  currencySymbol: "$"
+                sourceText: "Fernbank costs six dollars including entry and fares."
+            """;
+        var knowledgeBase = new KnowledgeBase();
+
+        var loaded = loader.TryLoadAndAdd(toon, knowledgeBase, out var pack, out var error);
+
+        Assert.True(loaded, error);
+        Assert.Equal("toon-candidate-pack", pack!.Id);
+        Assert.Equal(1, pack.AttributeCount);
+        var attribute = Assert.Single(knowledgeBase.Attributes);
+        Assert.Equal("Fernbank", attribute.Subject.Value);
+        Assert.Equal(new ObjectiveMoneyValue(6m, "$"), attribute.Value);
+        Assert.Equal("toon-candidate-pack", Assert.Single(attribute.Sources).SourceId);
+    }
+
+    [Fact]
     public void Rejects_malformed_json_without_changing_the_knowledge_base()
     {
         var knowledgeBase = new KnowledgeBase();
@@ -709,7 +740,7 @@ public sealed class KnowledgePackLoaderTests
         var loaded = loader.TryLoadAndAdd("{ invalid", knowledgeBase, out _, out var error);
 
         Assert.False(loaded);
-        Assert.Equal("The knowledge pack is not valid JSON.", error);
+        Assert.Equal("The knowledge pack is not valid TOON or JSON.", error);
         Assert.Empty(knowledgeBase.Facts);
         Assert.Empty(knowledgeBase.Rules);
     }
