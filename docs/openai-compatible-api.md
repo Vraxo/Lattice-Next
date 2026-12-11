@@ -10,7 +10,7 @@ From the repository root:
 dotnet run --project src/Lattice.Server -- --urls http://127.0.0.1:5000
 ```
 
-The server discovers executable external-tool manifests from `tools/` and client-executed function contracts from `client-tools/`, relative to its current working directory. Set `LATTICE_TOOLS_DIR` and `LATTICE_CLIENT_TOOLS_DIR` independently to override those roots.
+The server discovers all tool manifests from the single `tools/` catalogue, relative to its current working directory. Set `LATTICE_TOOLS_DIR` to override that root. Process manifests declare `command`; client-executed manifests omit it.
 
 The endpoints are:
 
@@ -40,7 +40,7 @@ Without `LATTICE_SERVER_API_KEY`, the server accepts loopback connections only. 
 
 ## Client-executed tool contracts
 
-Client-executed functions live under `client-tools/`, separately from executable processes in `tools/`. Each client-tool folder contains a `tool.json` descriptor only: no `command`, `arguments`, `main.py`, or executable entry point. The server's client-tool provider parses descriptors without creating an `ITool`; it combines them with external-tool descriptors for function advertisement and intent resolution. The server never executes client functions. The connected client receives a function call, performs the operation with its own capabilities and approval policy, then returns the tool result.
+Client-executed functions live under `tools/`, separately from executable processes in `tools/`. Each client-tool folder contains a `tool.json` descriptor only: no `command`, `arguments`, `main.py`, or executable entry point. The server's client-tool provider parses descriptors without creating an `ITool`; it combines them with external-tool descriptors for function advertisement and intent resolution. The server never executes client functions. The connected client receives a function call, performs the operation with its own capabilities and approval policy, then returns the tool result.
 
 These function contracts are host-neutral:
 
@@ -55,7 +55,7 @@ A client can implement these functions with native APIs, an external tool server
 
 ### Save supported generated programs
 
-The `save_generated_program` and `run_generated_program` functions are host-neutral client capabilities. `Lattice.Server` advertises their descriptors from `client-tools/`, but it does not save files or execute programs. Any connected OpenAI tool-calling client can implement them using its own workspace, process, and approval APIs. A client adapter implements these operations using its own workspace, process, and approval APIs. Lattice only advertises the generic function contract and consumes the returned observation.
+The `save_generated_program` and `run_generated_program` functions are host-neutral client capabilities. `Lattice.Server` advertises their descriptors from `tools/`, but it does not save files or execute programs. Any connected OpenAI tool-calling client can implement them using its own workspace, process, and approval APIs. A client adapter implements these operations using its own workspace, process, and approval APIs. Lattice only advertises the generic function contract and consumes the returned observation.
 
 For supported Python requests such as `Write Pong in Python.`, Lattice resolves the matching manifest intent and returns a `save_generated_program` function call. The manifest uses explicit language-specific patterns; requests such as `Write a poem in English.` do not match this save capability. The client implementation calls the Lattice session API to obtain its structured generated artifact, asks the user to approve the save, and writes the artifact as a new file in the current workspace root. A client adapter should use the artifact's suggested filename and exclusive creation; it should not overwrite existing files. The function result is returned to Lattice through the ordinary OpenAI tool-result round trip, so Lattice's final response reflects the client-reported result.
 

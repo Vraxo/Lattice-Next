@@ -37,13 +37,12 @@ public sealed class ClientToolProviderTests
             out var descriptors,
             out var error);
 
-        Assert.False(discovered);
+        Assert.True(discovered, error);
         Assert.Empty(descriptors);
-        Assert.Contains("execution fields", error, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void External_provider_rejects_client_contract_without_a_command()
+    public void External_provider_skips_client_contracts()
     {
         using var directory = new TemporaryManifestDirectory(CreateManifest());
 
@@ -52,9 +51,8 @@ public sealed class ClientToolProviderTests
             out var tools,
             out var error);
 
-        Assert.False(discovered);
+        Assert.True(discovered, error);
         Assert.Empty(tools);
-        Assert.Contains("command", error, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string CreateManifest() =>
