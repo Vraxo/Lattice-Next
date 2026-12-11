@@ -676,9 +676,9 @@ public sealed class ManifestToolIntentRecognizerTests
             readObservation);
         Assert.True(editResolution.IsResolved);
         var edit = editResolution.Intent!;
-        Assert.Equal("edit_file", edit.ToolId)
+        Assert.Equal("edit_file", edit.ToolId);
         using var editArguments = JsonDocument.Parse(edit.ArgumentsJson);
-                Assert.Equal("tests/ParserTests.cs", editArguments.RootElement.GetProperty("path").GetString());
+        Assert.Equal("tests/ParserTests.cs", editArguments.RootElement.GetProperty("path").GetString());
         Assert.Equal(oldText, editArguments.RootElement.GetProperty("oldText").GetString());
         Assert.Equal(newText, editArguments.RootElement.GetProperty("newText").GetString());
         Assert.Empty(edit.ArgumentSources);
