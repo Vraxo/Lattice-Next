@@ -265,8 +265,7 @@ internal sealed class TuiScreen : IDisposable
                 .Header(message.IsUser ? "[bold green]you[/]" : "[bold cyan]Lattice[/]")
                 .Border(BoxBorder.Rounded)
                 .BorderColor(message.IsUser ? Color.Green : Color.DarkCyan)
-                .Padding(1, 0)
-                .Expand(false);
+                .Padding(1, 0);
 
             conversationLines.Add(message.IsUser
                 ? Align.Right(bubble)
