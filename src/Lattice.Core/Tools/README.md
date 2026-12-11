@@ -20,11 +20,9 @@ All four use the same manifest, stdio protocol, generic registry, permission che
 
 ## Client-executed function contracts
 
-The separate `client-tools/` directory contains function descriptors advertised by `Lattice.Server` and executed by the connected client. These descriptors are not `ITool` implementations and are never passed to `ToolRegistry` or the stdio process runner.
+All tool contracts live under the single `tools/` catalogue. Each manifest includes the same model-facing descriptor metadata. Process tools declare `command` and optional fixed `arguments`; client-executed tools omit `command` and are implemented by the connected host. The server advertises both kinds, but only process tools are passed to the stdio runner. Client operations are executed through the connected client's workspace, process, permission, and approval APIs.
 
-A client-tool directory contains only a `tool.json` descriptor. It has no `command`, `arguments`, `main.py`, or executable entry point. The server's `ClientToolProvider` parses these manifests into `ToolDescriptor` values; the server combines those descriptors with external-tool descriptors when building the model-facing function registry. The client performs the operation through its own workspace, process, permission, and approval APIs, then returns the result through the ordinary tool-result protocol.
-
-Set `LATTICE_CLIENT_TOOLS_DIR` to override the default `./client-tools` root. `LATTICE_TOOLS_DIR` continues to configure executable external tools only. The stdio provider rejects client contracts rather than silently skipping or executing them.
+Set `LATTICE_TOOLS_DIR` to override the default `./tools` root. There is no separate client-tool directory or environment variable.
 
 ## External process provider
 

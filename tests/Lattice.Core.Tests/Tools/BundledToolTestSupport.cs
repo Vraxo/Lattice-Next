@@ -33,9 +33,9 @@ internal static class BundledToolTestSupport
 
     public static IReadOnlyList<ToolDescriptor> DiscoverAllClientToolDescriptors()
     {
-        var clientToolsDirectory = Path.Combine(FindRepositoryRoot(), "client-tools");
+        var toolsDirectory = Path.Combine(FindRepositoryRoot(), "tools");
         var discovered = ClientToolProvider.TryDiscover(
-            clientToolsDirectory,
+            toolsDirectory,
             out var descriptors,
             out var error);
 
