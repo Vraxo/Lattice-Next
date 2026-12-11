@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Lattice.Core.Intelligence;
 using Xunit;
 
@@ -18,7 +17,7 @@ public sealed class ClientProcessToolIntentTests
     {
         var descriptor = Assert.Single(
             BundledToolTestSupport.DiscoverAllClientToolDescriptors(),
-            descriptor => descriptor.Id == "run_command";
+            item => item.Id == "run_command");
 
         var recognizers = descriptor.Intents.Select(
             definition => new ManifestToolIntentRecognizer(descriptor, definition));
