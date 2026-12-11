@@ -173,8 +173,8 @@ public abstract class OpenAiChatCompletionTestBase
                 """
                 {
                   "protocolVersion": 1,
-                  "id": "lattice_save_generated_program",
-                  "name": "lattice_save_generated_program",
+                  "id": "save_generated_program",
+                  "name": "save_generated_program",
                   "description": "Client-only generated program writer.",
                   "command": "python",
                   "arguments": ["main.py"],
@@ -225,8 +225,8 @@ public abstract class OpenAiChatCompletionTestBase
                 """
                 {
                   "protocolVersion": 1,
-                  "id": "lattice_run_generated_program",
-                  "name": "lattice_run_generated_program",
+                  "id": "run_generated_program",
+                  "name": "run_generated_program",
                   "description": "Client-only generated program runner.",
                   "command": "python",
                   "arguments": ["main.py"],

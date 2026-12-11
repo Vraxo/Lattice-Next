@@ -1,7 +1,7 @@
 {
   "protocolVersion": 1,
-  "id": "lattice_process",
-  "name": "Process Execution",
+  "id": "run_command",
+  "name": "Run Command",
   "description": "Run one command in the caller's current workspace. The connected client executes it using its configured process runner, timeout, and approval policy; command execution is not assumed to be sandboxed.",
   "command": "python",
   "arguments": [

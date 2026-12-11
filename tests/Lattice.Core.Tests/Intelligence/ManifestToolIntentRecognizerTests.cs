@@ -523,7 +523,7 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.Equal(7m, exitCode);
 
         Assert.True(ToolObservationReference.TryResolve(
-            new ToolObservation("lattice_test_diagnostics", """{"status":"diagnosed","path":"tests/ParserTests.cs"}"""),
+            new ToolObservation("test_diagnostics", """{"status":"diagnosed","path":"tests/ParserTests.cs"}"""),
             "previous.path",
             out var path));
         Assert.Equal("tests/ParserTests.cs", path);
@@ -536,20 +536,20 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.Equal("src/FailureTarget.cs", workspacePath);
 
         Assert.True(ToolObservationReference.TryResolve(
-            new ToolObservation("lattice_process", """{"truncated":false}"""),
+            new ToolObservation("run_command", """{"truncated":false}"""),
             "previous.truncated",
             out var truncated));
         Assert.Equal(false, truncated);
         Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation("lattice_test_diagnostics", """{"status":"diagnosed","path":42}"""),
+            new ToolObservation("test_diagnostics", """{"status":"diagnosed","path":42}"""),
             "previous.path",
             out _));
         Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation("lattice_test_diagnostics", """{"status":"diagnosed","path":"../outside.cs"}"""),
+            new ToolObservation("test_diagnostics", """{"status":"diagnosed","path":"../outside.cs"}"""),
             "previous.path",
             out _));
         Assert.False(ToolObservationReference.TryResolve(
-            new ToolObservation("lattice_test_diagnostics", """{"status":"diagnosed","path":"C:\\outside.cs"}"""),
+            new ToolObservation("test_diagnostics", """{"status":"diagnosed","path":"C:\\outside.cs"}"""),
             "previous.path",
             out _));
         Assert.True(ToolObservationReference.TryResolve(
@@ -570,7 +570,7 @@ public sealed class ManifestToolIntentRecognizerTests
                 new ToolIntentBinding(null, commandValue.RootElement.Clone())),
             "Test command: {result}");
         var runner = new ToolDescriptor(
-            "lattice_process",
+            "run_command",
             "Process Execution",
             "Runs one command in the caller's workspace.",
             ImmutableArray.Create(new ToolInputDescriptor(
@@ -586,7 +586,7 @@ public sealed class ManifestToolIntentRecognizerTests
                 .Add("truncated", new ToolIntentBinding("previous.truncated", null)),
             "Diagnostics: {result}");
         var diagnostics = new ToolDescriptor(
-            "lattice_test_diagnostics",
+            "test_diagnostics",
             "Test Diagnostics",
             "Parses a bounded failing test report.",
             ImmutableArray.Create(
@@ -602,42 +602,45 @@ public sealed class ManifestToolIntentRecognizerTests
                 "path",
                 new ToolIntentBinding("previous.path", null)),
             "Source: {result}");
-        using var editOperationValue = JsonDocument.Parse("\"edit\"");
+        var readFile = new ToolDescriptor(
+            "read_file",
+            "Read File",
+            "Read a workspace file.",
+            ImmutableArray.Create(new ToolInputDescriptor("path", "Workspace-relative file path.", ToolInputType.String)),
+            Intents: ImmutableArray.Create(readDefinition));
         var editDefinition = new ToolIntentDefinition(
             "edit file {path:text} replacing {oldText:text} with {newText:text}",
             ImmutableDictionary<string, ToolIntentBinding>.Empty
-                .Add("operation", new ToolIntentBinding(null, editOperationValue.RootElement.Clone()))
                 .Add("path", new ToolIntentBinding("path", null))
                 .Add("oldText", new ToolIntentBinding("oldText", null))
                 .Add("newText", new ToolIntentBinding("newText", null)),
-            "Workspace edit: {result}");
-        var workspace = new ToolDescriptor(
-            "lattice_workspace",
-            "Workspace",
-            "Reads and edits files in the caller's workspace.",
+            "File edit: {result}");
+        var editFile = new ToolDescriptor(
+            "edit_file",
+            "Edit File",
+            "Replace exact text in a workspace file.",
             ImmutableArray.Create(
-                new ToolInputDescriptor("operation", "Workspace operation.", ToolInputType.String),
                 new ToolInputDescriptor("path", "Workspace-relative file path.", ToolInputType.String),
                 new ToolInputDescriptor("oldText", "Exact existing text.", ToolInputType.String),
                 new ToolInputDescriptor("newText", "Replacement text.", ToolInputType.String)),
-            Intents: ImmutableArray.Create(readDefinition, editDefinition));
+            Intents: ImmutableArray.Create(editDefinition));
 
-        var resolver = CreateResolver([runner, diagnostics, workspace]);
+        var resolver = CreateResolver([runner, diagnostics, readFile, editFile]);
         const string oldText = "throw new InvalidOperationException(\"not implemented\");";
         const string newText = "return left + right;";
         var resolution = resolver.Resolve(
             "Run dotnet tests, then diagnose test failure now, then read previous file now.");
 
         Assert.True(resolution.IsResolved);
-        Assert.Equal("lattice_process", resolution.Intent!.ToolId);
+        Assert.Equal("run_command", resolution.Intent!.ToolId);
 
         var diagnose = resolution.Intent.Continue!(new ToolObservation(
-            "lattice_process",
+            "run_command",
             """{"stdout":"failed Sample.Tests.ParserTests.Rejects_unknown_selector (1ms)","status":"failed","exitCode":1,"truncated":false}""",
             "call_test_run",
-            "lattice_process"));
+            "run_command"));
         Assert.NotNull(diagnose);
-        Assert.Equal("lattice_test_diagnostics", diagnose!.ToolId);
+        Assert.Equal("test_diagnostics", diagnose!.ToolId);
         using (var arguments = JsonDocument.Parse(diagnose.ArgumentsJson))
         {
             Assert.Contains(
@@ -649,12 +652,12 @@ public sealed class ManifestToolIntentRecognizerTests
         }
 
         var read = diagnose.Continue!(new ToolObservation(
-            "lattice_test_diagnostics",
+            "test_diagnostics",
             """{"status":"diagnosed","path":"tests/ParserTests.cs","sourceLine":42}""",
             "call_test_diagnose",
-            "lattice_test_diagnostics"));
+            "test_diagnostics"));
         Assert.NotNull(read);
-        Assert.Equal("lattice_workspace", read!.ToolId);
+        Assert.Equal("read_file", read!.ToolId);
         using var readArguments = JsonDocument.Parse(read.ArgumentsJson);
         Assert.Equal(
             "tests/ParserTests.cs",
@@ -664,19 +667,18 @@ public sealed class ManifestToolIntentRecognizerTests
         Assert.Equal("call_test_diagnose", argumentSource.ToolCallId);
 
         var readObservation = new ToolObservation(
-            "lattice_workspace",
-            """{"status":"completed","operation":"read","path":"tests/ParserTests.cs","output":"source","truncated":false}""",
+            "read_file",
+            """{"status":"completed","path":"tests/ParserTests.cs","output":"source","truncated":false}""",
             "call_workspace_read",
-            "lattice_workspace");
+            "read_file");
         var editResolution = resolver.Resolve(
             "Edit file tests/ParserTests.cs replacing " + oldText + " with " + newText + ".",
             readObservation);
         Assert.True(editResolution.IsResolved);
         var edit = editResolution.Intent!;
-        Assert.Equal("lattice_workspace", edit.ToolId);
+        Assert.Equal("edit_file", edit.ToolId)
         using var editArguments = JsonDocument.Parse(edit.ArgumentsJson);
-        Assert.Equal("edit", editArguments.RootElement.GetProperty("operation").GetString());
-        Assert.Equal("tests/ParserTests.cs", editArguments.RootElement.GetProperty("path").GetString());
+                Assert.Equal("tests/ParserTests.cs", editArguments.RootElement.GetProperty("path").GetString());
         Assert.Equal(oldText, editArguments.RootElement.GetProperty("oldText").GetString());
         Assert.Equal(newText, editArguments.RootElement.GetProperty("newText").GetString());
         Assert.Empty(edit.ArgumentSources);

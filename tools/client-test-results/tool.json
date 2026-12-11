@@ -1,10 +1,12 @@
 {
   "protocolVersion": 1,
-  "id": "lattice_test_results",
+  "id": "test_results",
   "name": "Test Run Assessment",
   "description": "Assess bounded .NET or Python unittest output from the immediately preceding process result. Return explicit test counts and a test-criterion assessment; never infer that the whole application goal is verified.",
   "command": "python",
-  "arguments": ["main.py"],
+  "arguments": [
+    "main.py"
+  ],
   "inputs": [
     {
       "name": "output",
@@ -45,19 +47,27 @@
       "response": "Test-run assessment: {result}",
       "responseCases": [
         {
-          "when": {"verificationAssessment": "passed"},
+          "when": {
+            "verificationAssessment": "passed"
+          },
           "response": "All reported tests passed. This verifies only the reported test suite, not the overall application goal. Evidence: {result}"
         },
         {
-          "when": {"verificationAssessment": "failed"},
+          "when": {
+            "verificationAssessment": "failed"
+          },
           "response": "The reported test suite failed. Inspect the failure evidence before changing source. Evidence: {result}"
         },
         {
-          "when": {"verificationAssessment": "partial"},
+          "when": {
+            "verificationAssessment": "partial"
+          },
           "response": "The executed tests passed, but some tests were skipped or marked as expected failures. The test criterion is only partially verified. Evidence: {result}"
         },
         {
-          "when": {"verificationAssessment": "inconclusive"},
+          "when": {
+            "verificationAssessment": "inconclusive"
+          },
           "response": "The test run could not be verified from complete, consistent evidence. Do not claim that the tests or application passed. Evidence: {result}"
         }
       ]

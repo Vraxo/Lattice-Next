@@ -196,7 +196,7 @@ Allow one manifest-declared tool result to drive a follow-up call to a different
 
 Keep Lattice independent of the client, agent, or execution harness. The server advertises ordinary OpenAI function schemas; the connected client implements them using its own process, workspace, and approval APIs. A host-specific adapter is optional and is not a dependency of Core, the server, or the manifests.
 
-- [x] Define generic client-only manifests: `lattice_process`, `lattice_workspace`, and `lattice_test_diagnostics`.
+- [x] Define generic client-only manifests: `run_command`, focused workspace functions, and `test_diagnostics`.
 - [x] Keep process arguments host-neutral: command and timeout only; the client chooses its own process runner.
 - [x] Use generic workspace operations and a typed `$previous.path` result for cross-tool read/edit continuations.
 - [x] Remove tool-ID and host-specific status checks from Core's typed path-reference resolver.

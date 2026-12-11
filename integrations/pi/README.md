@@ -55,7 +55,7 @@ When the Lattice OpenAI-compatible provider resolves a supported request such as
 Write Pong in Python.
 ```
 
-it can return a `lattice_save_generated_program` function call. Pi runs this extension's client-side tool. The extension:
+it can return a `save_generated_program` function call. Pi runs this extension's client-side tool. The extension:
 
 1. Creates a short-lived Lattice session and submits the corresponding generation request.
 2. Requires exactly one structured `generatedArtifact` from the runtime.
@@ -95,9 +95,9 @@ Pi provides the runtime packages used by the extension; no separate npm installa
 
 ## Adapt the generic process capability
 
-The Lattice server advertises the host-neutral `lattice_process` function from `tools/client-process`. Its schema contains only a command and optional timeout; it has no Pi, Bash, or PowerShell field. The model asks for a process operation, and each connected client decides how to execute it.
+The Lattice server advertises the host-neutral `run_command` function from `tools/client-process`. Its schema contains only a command and optional timeout; it has no Pi, Bash, or PowerShell field. The model asks for a process operation, and each connected client decides how to execute it.
 
-This adapter maps `lattice_process` to a native Pi process tool available in the current session (Bash when available, otherwise PowerShell). Before every invocation, Pi displays the exact command, workspace directory, and timeout and asks for a one-time confirmation. A declined or unavailable process call is not retried through another runner. The default timeout is 120 seconds; the maximum is 300 seconds. Returned output is capped at 20 KiB and includes status, exit code, duration, and truncation metadata.
+This adapter maps `run_command` to a native Pi process tool available in the current session (Bash when available, otherwise PowerShell). Before every invocation, Pi displays the exact command, workspace directory, and timeout and asks for a one-time confirmation. A declined or unavailable process call is not retried through another runner. The default timeout is 120 seconds; the maximum is 300 seconds. Returned output is capped at 20 KiB and includes status, exit code, duration, and truncation metadata.
 
 Example request:
 
@@ -109,7 +109,7 @@ Commands run with the user's current OS account, can read or modify accessible f
 
 ## Adapt the generic workspace capability
 
-The server advertises the host-neutral `lattice_workspace` function from `tools/client-workspace`. Its operations are read, write, edit, grep, find, and list. This adapter maps those operations to Pi's native `read`, `write`, `edit`, `grep`, `find`, and `ls` tools using Pi's nested tool API. Pi performs native argument validation and applies its own file permissions; Lattice never accesses local workspace paths on the server.
+The server advertises focused workspace functions from individual manifests: `read_file`, `create_file`, `edit_file`, `delete_file`, `move_file`, `list_directory`, `find_files`, `search_files`, and `create_directory`. Read, edit, list, find, and search map to Pi's native file tools. Create, delete, move, and directory creation are implemented by this adapter and require one-time confirmation. Creation and moves refuse to overwrite existing files. Lattice.Server never accesses local workspace paths.
 
 Examples:
 
@@ -126,11 +126,11 @@ Nested arguments are capped at 7 KiB and returned text at 24 KiB; image payloads
 
 ## Adapt generic test diagnostics
 
-The server advertises `lattice_test_diagnostics` from `tools/client-test-diagnostics`. It consumes typed output, status, exit code, and truncation fields from the immediately preceding process result. The shared parser lives in `integrations/shared/test-diagnostics.mjs`; it knows about .NET test output, but it does not depend on Pi or any host API. It returns a generic relative `path` only when one failing test and one unambiguous in-workspace source location can be established. Multiple failures, incomplete output, and outside-workspace locations stop the workflow.
+The server advertises `test_diagnostics` from `tools/client-test-diagnostics`. It consumes typed output, status, exit code, and truncation fields from the immediately preceding process result. The shared parser lives in `integrations/shared/test-diagnostics.mjs`; it knows about .NET test output, but it does not depend on Pi or any host API. It returns a generic relative `path` only when one failing test and one unambiguous in-workspace source location can be established. Multiple failures, incomplete output, and outside-workspace locations stop the workflow.
 
-This adapter supplies the current workspace directory and verifies the returned path against its real location. A connected client without Pi can provide the same diagnostics function using the shared parser and its own workspace root.\n\n## Adapt generic test result assessment\n\nThe server advertises `lattice_test_results` from `tools/client-test-results`. It consumes typed output, status, exit code, and truncation fields from the immediately preceding process result. The shared parser in `integrations/shared/test-results.mjs` recognizes bounded .NET VSTest and Microsoft Testing Platform summaries and checks that the counts are internally consistent. It reports passed, failed, partial (skipped tests), or inconclusive evidence. The Pi adapter maps the generic function to this shared parser; it does not add test-result semantics to Lattice Core or the server.\n\nA passed result verifies only the reported test suite. It deliberately keeps `goalAssessment` as `unverified`; broader application verification still requires acceptance criteria and supporting evidence for the requested behavior.
+This adapter supplies the current workspace directory and verifies the returned path against its real location. A connected client without Pi can provide the same diagnostics function using the shared parser and its own workspace root.\n\n## Adapt generic test result assessment\n\nThe server advertises `test_results` from `tools/client-test-results`. It consumes typed output, status, exit code, and truncation fields from the immediately preceding process result. The shared parser in `integrations/shared/test-results.mjs` recognizes bounded .NET VSTest and Microsoft Testing Platform summaries and checks that the counts are internally consistent. It reports passed, failed, partial (skipped tests), or inconclusive evidence. The Pi adapter maps the generic function to this shared parser; it does not add test-result semantics to Lattice Core or the server.\n\nA passed result verifies only the reported test suite. It deliberately keeps `goalAssessment` as `unverified`; broader application verification still requires acceptance criteria and supporting evidence for the requested behavior.
 
-After inspection, a model can propose a specific source edit and call `lattice_workspace` with `operation: "edit"`; it can then read the file back and call `lattice_process` to rerun tests. There is deliberately no composite repair function and no Pi-specific repair intent in Lattice. The model chooses the next generic function based on the actual tool results, while the connected host remains responsible for its own file and process approvals.
+After inspection, a model can propose a specific source edit and call `edit_file`; it can then read the file back and call `run_command` to rerun tests. There is deliberately no composite repair function and no Pi-specific repair intent in Lattice. The model chooses the next generic function based on the actual tool results, while the connected host remains responsible for its own file and process approvals.
 
 
 ## Run

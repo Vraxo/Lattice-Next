@@ -1,6 +1,6 @@
 {
   "protocolVersion": 1,
-  "id": "lattice_test_diagnostics",
+  "id": "test_diagnostics",
   "name": "Test Failure Diagnostics",
   "description": "Parse bounded .NET test output only when the immediately preceding process failed with a non-zero exit and complete output. Return one workspace-relative path only when one failing test and one unambiguous in-workspace source location can be identified.",
   "command": "python",

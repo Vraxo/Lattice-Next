@@ -18,12 +18,14 @@ import test from "node:test";
 const REPOSITORY_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const PI_EXECUTABLE = resolve(REPOSITORY_ROOT, "node_modules", ".bin", "pi");
 const PI_EXTENSION = resolve(REPOSITORY_ROOT, "integrations/pi/lattice-workspace.js");
-const SAVE_TOOL = "lattice_save_generated_program";
-const RUN_TOOL = "lattice_run_generated_program";
-const WORKSPACE_TOOL = "lattice_workspace";
-const PROCESS_TOOL = "lattice_process";
-const DIAGNOSTICS_TOOL = "lattice_test_diagnostics";
-const TEST_RESULTS_TOOL = "lattice_test_results";
+const SAVE_TOOL = "save_generated_program";
+const RUN_TOOL = "run_generated_program";
+const READ_FILE_TOOL = "read_file";
+const EDIT_FILE_TOOL = "edit_file";
+const CREATE_FILE_TOOL = "create_file";
+const PROCESS_TOOL = "run_command";
+const DIAGNOSTICS_TOOL = "test_diagnostics";
+const TEST_RESULTS_TOOL = "test_results";
 const SAVE_CONFIRMATION = "Save generated program?";
 const RUN_CONFIRMATION = "Run generated program?";
 const PROCESS_CONFIRMATION = "Run process command?";
@@ -627,7 +629,7 @@ test(
   "real Pi RPC mode delegates Lattice workspace requests to native Pi file tools",
   { timeout: 180_000 },
   async () => {
-    const nativeTools = [WORKSPACE_TOOL, "read", "write", "edit", "grep", "find", "ls"];
+    const nativeTools = [READ_FILE_TOOL, EDIT_FILE_TOOL, CREATE_FILE_TOOL, "read", "edit", "grep", "find", "ls"];
     const { workspace, piRpc, cleanup, getServerOutput } = await startPiRpcHost(
       nativeTools.join(","),
     );
@@ -639,7 +641,7 @@ test(
         "utf8",
       );
 
-      async function submitAndGetToolResult(prompt, expectedOperation, expectedFailure = false) {
+      async function submitAndGetToolResult(prompt, expectedToolName, expectedFailure = false) {
         const before = await piRpc.command("get_messages");
         const previousMessages = before.data?.messages;
         assert.ok(Array.isArray(previousMessages), "Pi did not return the messages before the workspace request.");
@@ -664,7 +666,7 @@ test(
           message =>
             message.role === "assistant" &&
             Array.isArray(message.content) &&
-            message.content.some(part => part.type === "toolCall" && part.name === WORKSPACE_TOOL),
+            message.content.some(part => part.type === "toolCall" && part.name === expectedToolName),
         );
         assert.ok(
           assistantToolMessage,
@@ -675,9 +677,9 @@ test(
         );
 
         const toolCall = assistantToolMessage.content.find(
-          part => part.type === "toolCall" && part.name === WORKSPACE_TOOL,
+          part => part.type === "toolCall" && part.name === READ_FILE_TOOL,
         );
-        assert.equal(toolCall.arguments.operation, expectedOperation);
+        assert.equal(toolCall.name, expectedToolName);
 
         const toolResult = messages.find(
           message => message.role === "toolResult" && message.toolCallId === toolCall.id,
@@ -688,13 +690,13 @@ test(
         return { toolCall, toolResult, messages };
       }
 
-      const read = await submitAndGetToolResult("read file README.md", "read");
+      const read = await submitAndGetToolResult("read file README.md", READ_FILE_TOOL);
       assert.equal(read.toolCall.arguments.path, "README.md");
       assert.match(getPiMessageText(read.toolResult), /ORIGINAL MARKER/);
 
       const edit = await submitAndGetToolResult(
         "edit file README.md replacing ORIGINAL MARKER with REVISED MARKER",
-        "edit",
+        EDIT_FILE_TOOL,
       );
       assert.equal(edit.toolCall.arguments.path, "README.md");
       assert.equal(edit.toolCall.arguments.oldText, "ORIGINAL MARKER");
@@ -1434,8 +1436,10 @@ test(
     try {
       for (const toolDirectory of [
         "client-process",
-        "client-workspace",
         "client-test-diagnostics",
+        "client-test-results",
+        "read-file",
+        "edit-file",
       ]) {
         const targetDirectory = join(toolsDirectory, toolDirectory);
         await mkdir(targetDirectory, { recursive: true });
@@ -1454,7 +1458,7 @@ test(
         'dotnet test --project "Repair.Tests.csproj" --configuration Release --verbosity quiet';
       const confirmations = [];
       host = await startPiRpcHost(
-        ["bash", "read", "edit", PROCESS_TOOL, DIAGNOSTICS_TOOL, WORKSPACE_TOOL].join(","),
+        ["bash", "read", "edit", PROCESS_TOOL, DIAGNOSTICS_TOOL, READ_FILE_TOOL, EDIT_FILE_TOOL].join(","),
         async (request) => {
           assert.equal(request.title, PROCESS_CONFIRMATION);
           confirmations.push(request);
@@ -1600,11 +1604,10 @@ test(
       assert.equal(diagnosticReport.sourceLine, 7);
 
       const inspected = await submitPrompt("Read previous file now");
-      assert.deepEqual(inspected.toolCalls.map(call => call.name), [WORKSPACE_TOOL],
+      assert.deepEqual(inspected.toolCalls.map(call => call.name), [READ_FILE_TOOL],
         "The workspace read should consume the generic previous path field.");
       const readCall = inspected.toolCalls[0];
-      assert.equal(readCall.arguments.operation, "read");
-      assert.equal(readCall.arguments.path, "src/MathHelper.cs");
+            assert.equal(readCall.arguments.path, "src/MathHelper.cs");
       const readResult = getResult(readCall, inspected.messages);
       const readReport = JSON.parse(getPiMessageText(readResult));
       assert.equal(readReport.status, "completed");
@@ -1618,23 +1621,21 @@ test(
       );
       assert.deepEqual(
         edited.toolCalls.map(call => call.name),
-        [WORKSPACE_TOOL],
+        [READ_FILE_TOOL],
         "A model-proposed change should use the ordinary generic workspace edit function. Messages: " +
           JSON.stringify(edited.messages),
       );
       const editCall = edited.toolCalls[0];
-      assert.equal(editCall.arguments.operation, "edit");
-      assert.equal(editCall.arguments.path, "src/MathHelper.cs");
+            assert.equal(editCall.arguments.path, "src/MathHelper.cs");
       assert.equal(editCall.arguments.oldText, oldText);
       assert.equal(editCall.arguments.newText, newText);
       const editResult = getResult(editCall, edited.messages);
       assert.equal(editResult.isError, false, getPiMessageText(editResult));
 
       const reread = await submitPrompt("Read file src/MathHelper.cs");
-      assert.deepEqual(reread.toolCalls.map(call => call.name), [WORKSPACE_TOOL]);
+      assert.deepEqual(reread.toolCalls.map(call => call.name), [READ_FILE_TOOL]);
       const rereadCall = reread.toolCalls[0];
-      assert.equal(rereadCall.arguments.operation, "read");
-      const rereadResult = getResult(rereadCall, reread.messages);
+            const rereadResult = getResult(rereadCall, reread.messages);
       const rereadReport = JSON.parse(getPiMessageText(rereadResult));
       assert.equal(rereadReport.status, "completed");
       assert.ok(rereadReport.output.includes(newText));

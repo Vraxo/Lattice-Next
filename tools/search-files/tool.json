@@ -1,0 +1,102 @@
+{
+  "protocolVersion": 1,
+  "id": "search_files",
+  "name": "Search Files",
+  "description": "Search workspace file contents.",
+  "command": "python",
+  "arguments": [
+    "main.py"
+  ],
+  "inputs": [
+    {
+      "name": "path",
+      "description": "Workspace-relative path.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "pattern",
+      "description": "Glob or search pattern.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "glob",
+      "description": "Optional glob filter.",
+      "type": "string",
+      "required": false
+    }
+  ],
+  "permissions": [
+    "read"
+  ],
+  "clientOnly": true,
+  "intents": [
+    {
+      "pattern": "search for {pattern:text} in {path:text}",
+      "arguments": {
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "The workspace search operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "search code for {pattern:text} in {path:text}",
+      "arguments": {
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "The workspace search operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    },
+    {
+      "pattern": "search files for {pattern:text} in {path:text}",
+      "arguments": {
+        "pattern": "$pattern",
+        "path": "$path"
+      },
+      "response": "The workspace search operation returned: {result}",
+      "responseCases": [
+        {
+          "when": {
+            "status": "completed"
+          },
+          "response": "The workspace operation completed. Result: {result}"
+        },
+        {
+          "when": {
+            "status": "failed"
+          },
+          "response": "The workspace operation failed. Inspect the returned error and output before deciding what to do next. Result: {result}"
+        }
+      ]
+    }
+  ]
+}

@@ -33,7 +33,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                         type = "function",
                         function = new
                         {
-                            name = "lattice_save_generated_program",
+                            name = "save_generated_program",
                             parameters = new
                             {
                                 type = "object",
@@ -56,7 +56,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
 
         Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
         Assert.Equal(
-            "lattice_save_generated_program",
+            "save_generated_program",
             toolCall.GetProperty("function").GetProperty("name").GetString());
 
         using var arguments = JsonDocument.Parse(
@@ -77,7 +77,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                     {
                         role = "tool",
                         tool_call_id = toolCall.GetProperty("id").GetString(),
-                        name = "lattice_save_generated_program",
+                        name = "save_generated_program",
                         content = "Saved pong.py"
                     }
                 },
@@ -88,7 +88,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                         type = "function",
                         function = new
                         {
-                            name = "lattice_save_generated_program",
+                            name = "save_generated_program",
                             parameters = new
                             {
                                 type = "object",
@@ -138,7 +138,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                         type = "function",
                         function = new
                         {
-                            name = "lattice_save_generated_program",
+                            name = "save_generated_program",
                             parameters = new
                             {
                                 type = "object",
@@ -174,7 +174,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                         type = "function",
                         function = new
                         {
-                            name = "lattice_save_generated_program",
+                            name = "save_generated_program",
                             parameters = new
                             {
                                 type = "object",
@@ -220,7 +220,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                         type = "function",
                         function = new
                         {
-                            name = "lattice_run_generated_program",
+                            name = "run_generated_program",
                             parameters = new
                             {
                                 type = "object",
@@ -244,7 +244,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
         Assert.Equal("tool_calls", choice.GetProperty("finish_reason").GetString());
         var toolCall = Assert.Single(choice.GetProperty("message").GetProperty("tool_calls").EnumerateArray());
         Assert.Equal(
-            "lattice_run_generated_program",
+            "run_generated_program",
             toolCall.GetProperty("function").GetProperty("name").GetString());
         using var arguments = JsonDocument.Parse(
             toolCall.GetProperty("function").GetProperty("arguments").GetString()!);
@@ -267,7 +267,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                         type = "function",
                         function = new
                         {
-                            name = "lattice_run_generated_program",
+                            name = "run_generated_program",
                             parameters = new
                             {
                                 type = "object",
@@ -319,7 +319,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                         type = "function",
                         function = new
                         {
-                            name = "lattice_run_generated_program",
+                            name = "run_generated_program",
                             parameters = new
                             {
                                 type = "object",
@@ -367,7 +367,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                 type = "function",
                 function = new
                 {
-                    name = "lattice_run_generated_program",
+                    name = "run_generated_program",
                     parameters = new
                     {
                         type = "object",
@@ -402,7 +402,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
 
         Assert.Equal("tool_calls", firstChoice.GetProperty("finish_reason").GetString());
         Assert.Equal(
-            "lattice_run_generated_program",
+            "run_generated_program",
             toolCall.GetProperty("function").GetProperty("name").GetString());
 
         using var arguments = JsonDocument.Parse(
@@ -442,7 +442,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                     {
                         role = "tool",
                         tool_call_id = callId,
-                        name = "lattice_run_generated_program",
+                        name = "run_generated_program",
                         content = executionReport
                     }
                 },
@@ -497,7 +497,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                     {
                         role = "tool",
                         tool_call_id = callId,
-                        name = "lattice_run_generated_program",
+                        name = "run_generated_program",
                         content = failedExecutionReport
                     }
                 },
@@ -549,7 +549,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                     {
                         role = "tool",
                         tool_call_id = callId,
-                        name = "lattice_run_generated_program",
+                        name = "run_generated_program",
                         content = failedAcceptanceReport
                     }
                 },
@@ -592,7 +592,7 @@ public sealed class OpenAiToolCallResolverTests : OpenAiChatCompletionTestBase
                         type = "function",
                         function = new
                         {
-                            name = "lattice_run_generated_program",
+                            name = "run_generated_program",
                             parameters = new
                             {
                                 type = "object",
