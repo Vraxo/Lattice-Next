@@ -11,6 +11,7 @@ internal sealed class TuiScreen : IDisposable
     private readonly List<(bool IsUser, string Content)> messages = [];
     private readonly List<string> history = [];
     private string translatorLabel;
+    private string statusLabel = "Ready";
     private int toolCount;
     private int scrollOffset;
     private bool hasDrawn;
@@ -62,6 +63,12 @@ internal sealed class TuiScreen : IDisposable
         {
             AddMessage(false, content.TrimEnd());
         }
+    }
+
+    public void SetStatus(string status)
+    {
+        statusLabel = status;
+        Draw("Message", string.Empty, 0);
     }
 
     public void UpdateTranslator(string modelKey)

@@ -200,6 +200,7 @@ await using (runtimeSession)
             }
 
             screen.AddUser(input);
+            screen.SetStatus("Working");
 
             using var output = new StringWriter();
             var previousConsole = AnsiConsole.Console;
@@ -246,6 +247,7 @@ await using (runtimeSession)
             }
 
             screen.AddAssistant(output.ToString());
+            screen.SetStatus("Ready");
         }
     }
     finally
