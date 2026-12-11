@@ -629,7 +629,7 @@ test(
   "real Pi RPC mode delegates Lattice workspace requests to native Pi file tools",
   { timeout: 180_000 },
   async () => {
-    const nativeTools = [READ_FILE_TOOL, EDIT_FILE_TOOL, CREATE_FILE_TOOL, "read", "edit", "grep", "find", "ls"];
+    const nativeTools = [READ_FILE_TOOL, EDIT_FILE_TOOL, CREATE_FILE_TOOL, "delete_file", "move_file", "list_directory", "find_files", "search_files", "create_directory", "read", "edit", "grep", "find", "ls"];
     const { workspace, piRpc, cleanup, getServerOutput } = await startPiRpcHost(
       nativeTools.join(","),
     );
@@ -734,6 +734,29 @@ test(
       assert.equal(write.toolCall.arguments.content, "hello from Lattice");
       assert.equal(await readFile(join(workspace, "NOTES.txt"), "utf8"), "hello from Lattice");
 
+      const overwrite = await submitAndGetToolResult(
+        "create file NOTES.txt with content overwritten",
+        CREATE_FILE_TOOL,
+        true,
+      );
+      assert.ok(overwrite.toolResult.isError);
+      assert.equal(await readFile(join(workspace, "NOTES.txt"), "utf8"), "hello from Lattice");
+
+      const directory = await submitAndGetToolResult("create directory archive", "create_directory");
+      assert.match(getPiMessageText(directory.toolResult), /Created directory archive/);
+
+      const moved = await submitAndGetToolResult(
+        "move file NOTES.txt to archive/NOTES.txt",
+        "move_file",
+      );
+      assert.match(getPiMessageText(moved.toolResult), /Moved file to archive/);
+      assert.equal(await readFile(join(workspace, "archive", "NOTES.txt"), "utf8"), "hello from Lattice");
+      await assert.rejects(readFile(join(workspace, "NOTES.txt"), "utf8"));
+
+      const deleted = await submitAndGetToolResult("delete file archive/NOTES.txt", "delete_file");
+      assert.match(getPiMessageText(deleted.toolResult), /Deleted archive/);
+      await assert.rejects(readFile(join(workspace, "archive", "NOTES.txt"), "utf8"));
+
       const missingRead = await submitAndGetToolResult(
         "read file missing.txt",
         READ_FILE_TOOL,
@@ -744,8 +767,14 @@ test(
       assert.ok(finalAssistant, "Lattice did not return a final response for the failed workspace operation.");
       assert.match(getPiMessageText(finalAssistant), /workspace operation failed/i);
 
-      assert.equal(piRpc.confirmations.length, 1);
-      assert.equal(piRpc.confirmations[0].title, "Create file?");
+      assert.equal(piRpc.confirmations.length, 5);
+      assert.deepEqual(piRpc.confirmations.map(request => request.title), [
+        "Create file?",
+        "Create file?",
+        "Create directory?",
+        "Move file?",
+        "Delete file?",
+      ]);
       console.log(
         "Pi RPC workspace bridge passed: Lattice invoked focused read, edit, search, find, list, and create-file tools.",
       );
@@ -1622,7 +1651,7 @@ test(
       );
       assert.deepEqual(
         edited.toolCalls.map(call => call.name),
-        [READ_FILE_TOOL],
+        [EDIT_FILE_TOOL],
         "A model-proposed change should use the ordinary generic workspace edit function. Messages: " +
           JSON.stringify(edited.messages),
       );

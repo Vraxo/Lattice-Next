@@ -198,7 +198,7 @@ Keep Lattice independent of the client, agent, or execution harness. The server 
 
 - [x] Define generic client-only manifests: `run_command`, focused workspace functions, and `test_diagnostics`.
 - [x] Keep process arguments host-neutral: command and timeout only; the client chooses its own process runner.
-- [x] Use generic workspace operations and a typed `$previous.path` result for cross-tool read/edit continuations.
+- [x] Use focused workspace function contracts and a typed `$previous.path` result for cross-tool read/edit continuations.
 - [x] Remove tool-ID and host-specific status checks from Core's typed path-reference resolver.
 - [x] Move the bounded .NET test-output parser to `integrations/shared`; it returns a workspace-relative `path` and does not depend on a host API.
 - [x] Remove the composite repair-proposal executor. The model composes ordinary diagnostics, workspace read/edit, read-back, and process functions using actual tool results.
