@@ -200,6 +200,30 @@ public sealed class LatticeResponseArbitratorTests
     }
 
     [Fact]
+    public void Rejects_evidence_without_a_source_or_sourced_premise()
+    {
+        var evidence = new LatticeEvidence(
+            LatticeEvidenceKind.Derived,
+            LatticeEvidencePolarity.Positive,
+            ImmutableArray<LatticeEvidenceSource>.Empty,
+            ImmutableArray<LatticeEvidence>.Empty);
+        var candidates = new[]
+        {
+            Candidate("session-knowledge-base", LatticeTruthValue.True, supportingEvidence: evidence)
+        };
+
+        var succeeded = LatticeResponseArbitrator.TryArbitrateTruthQuestion(
+            Meaning,
+            candidates,
+            out var result,
+            out var error);
+
+        Assert.False(succeeded);
+        Assert.Null(result);
+        Assert.Contains("provenance", error!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Rejects_duplicate_responder_identities()
     {
         var candidates = new[]
