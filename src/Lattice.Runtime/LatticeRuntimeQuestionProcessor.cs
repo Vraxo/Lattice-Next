@@ -38,7 +38,8 @@ internal sealed class LatticeRuntimeQuestionProcessor
             return null;
         }
 
-        return utterance.Meaning switch
+        var expectedMeaning = SemanticFormatter.Format(utterance);
+        var response = utterance.Meaning switch
         {
             EnumerationRemainderQuestionFormula enumerationRemainder =>
                 EnumerationRemainderQuestionResponder.Process(
@@ -62,5 +63,20 @@ internal sealed class LatticeRuntimeQuestionProcessor
                 answerResponder.ProcessDefinitionQuestion(utterance, definition),
             _ => null
         };
+
+        if (response?.Kind != LatticeUtteranceResultKind.QuestionAnswered)
+        {
+            return response;
+        }
+
+        if (LatticeResponseValidator.TryValidateQuestionAnswer(expectedMeaning, response, out _))
+        {
+            return response;
+        }
+
+        return new LatticeUtteranceResult(
+            LatticeUtteranceResultKind.InformationUnavailable,
+            "I couldn't validate enough sourced evidence to answer that question.",
+            expectedMeaning);
     }
 }
