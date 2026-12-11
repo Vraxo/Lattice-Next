@@ -119,17 +119,24 @@ internal static class LatticeResponseArbitrator
             return false;
         }
 
-        if (!evidence.Sources.IsDefaultOrEmpty)
+        var hasSources = !evidence.Sources.IsDefaultOrEmpty;
+        var hasPremises = !evidence.Premises.IsDefaultOrEmpty;
+
+        if (!hasSources && !hasPremises)
         {
-            return evidence.Sources.All(source =>
-                source is not null &&
-                (!string.IsNullOrWhiteSpace(source.SourceText) ||
-                 !string.IsNullOrWhiteSpace(source.SourceId)));
+            return false;
         }
 
-        return !evidence.Premises.IsDefaultOrEmpty &&
-            evidence.Premises.All(premise =>
-                premise is not null &&
-                HasProvenance(premise, depth + 1));
+        if (hasSources && !evidence.Sources.All(source =>
+                source is not null &&
+                (!string.IsNullOrWhiteSpace(source.SourceText) ||
+                 !string.IsNullOrWhiteSpace(source.SourceId))))
+        {
+            return false;
+        }
+
+        return !hasPremises || evidence.Premises.All(premise =>
+            premise is not null &&
+            HasProvenance(premise, depth + 1));
     }
 }
