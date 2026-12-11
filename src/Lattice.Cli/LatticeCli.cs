@@ -1,7 +1,4 @@
-using System.Collections.Immutable;
 using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Lattice.Client;
 using Lattice.Client.Http;
 using Lattice.Runtime;
@@ -17,11 +14,6 @@ public static class LatticeCli
     private const int InputOutputErrorExitCode = 66;
     private const int CancelledExitCode = 130;
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() }
-    };
 
     public static async Task<int> RunAsync(
         string[] arguments,
@@ -34,13 +26,13 @@ public static class LatticeCli
         if (!CliOptions.TryParse(arguments, out var options, out var parseError))
         {
             standardError.WriteLine(parseError);
-            standardError.WriteLine(GetUsage());
+            standardError.WriteLine(CliUsage.GetUsage());
             return UsageErrorExitCode;
         }
 
         if (options!.ShowHelp)
         {
-            standardOutput.WriteLine(GetUsage());
+            standardOutput.WriteLine(CliUsage.GetUsage());
             return SuccessExitCode;
         }
 
@@ -56,7 +48,7 @@ public static class LatticeCli
             !standardInputIsRedirected)
         {
             standardError.WriteLine("No input was provided.");
-            standardError.WriteLine(GetUsage());
+            standardError.WriteLine(CliUsage.GetUsage());
             return UsageErrorExitCode;
         }
 
@@ -73,7 +65,7 @@ public static class LatticeCli
             if (string.IsNullOrWhiteSpace(input))
             {
                 standardError.WriteLine("Input is empty.");
-                standardError.WriteLine(GetUsage());
+                standardError.WriteLine(CliUsage.GetUsage());
                 return UsageErrorExitCode;
             }
 
@@ -98,7 +90,7 @@ public static class LatticeCli
 
                 if (!loaded.IsSuccess)
                 {
-                    WriteOutput(
+                    CliOutputWriter.WriteOutput(
                         options,
                         standardOutput,
                         standardError,
@@ -119,7 +111,7 @@ public static class LatticeCli
                     LatticeUtteranceResultKind.StatementRejected or
                     LatticeUtteranceResultKind.UnsupportedQuestion));
 
-            WriteOutput(
+            CliOutputWriter.WriteOutput(
                 options,
                 standardOutput,
                 standardError,
@@ -138,7 +130,7 @@ public static class LatticeCli
         }
         catch (IOException exception)
         {
-            WriteOutput(
+            CliOutputWriter.WriteOutput(
                 options,
                 standardOutput,
                 standardError,
@@ -151,7 +143,7 @@ public static class LatticeCli
         }
         catch (UnauthorizedAccessException exception)
         {
-            WriteOutput(
+            CliOutputWriter.WriteOutput(
                 options,
                 standardOutput,
                 standardError,
@@ -164,7 +156,7 @@ public static class LatticeCli
         }
         catch (HttpRequestException exception)
         {
-            WriteOutput(
+            CliOutputWriter.WriteOutput(
                 options,
                 standardOutput,
                 standardError,
@@ -194,108 +186,4 @@ public static class LatticeCli
 
         return await standardInput.ReadToEndAsync(cancellationToken);
     }
-
-    private static void WriteOutput(
-        CliOptions options,
-        TextWriter standardOutput,
-        TextWriter standardError,
-        bool success,
-        Guid? sessionId,
-        IReadOnlyList<LatticeKnowledgePackResult> loadedPacks,
-        LatticeTurnResult? turn,
-        string? error)
-    {
-        if (options.Format == "json")
-        {
-            standardOutput.WriteLine(JsonSerializer.Serialize(
-                new
-                {
-                    Success = success,
-                    SessionId = sessionId,
-                    LoadedPacks = loadedPacks,
-                    Turn = NormalizeTurn(turn),
-                    Error = error
-                },
-                JsonOptions));
-            return;
-        }
-
-        foreach (var pack in loadedPacks)
-        {
-            standardOutput.WriteLine($"Loaded knowledge pack: {pack.Name} ({pack.ClaimCount} claims).");
-        }
-
-        if (turn is not null)
-        {
-            CliTextFormatter.WriteTurn(turn, standardOutput, standardError);
-        }
-
-        if (turn is null && !string.IsNullOrWhiteSpace(error))
-        {
-            standardError.WriteLine(error);
-        }
-    }
-
-    private static LatticeTurnResult? NormalizeTurn(LatticeTurnResult? turn)
-    {
-        if (turn is null)
-        {
-            return null;
-        }
-
-        return turn with
-        {
-            Utterances = turn.Utterances.Select(utterance => utterance with
-            {
-                SupportingEvidence = NormalizeEvidence(utterance.SupportingEvidence),
-                OpposingEvidence = NormalizeEvidence(utterance.OpposingEvidence)
-            }).ToImmutableArray()
-        };
-    }
-
-    private static ImmutableArray<LatticeEvidence> NormalizeEvidence(
-        ImmutableArray<LatticeEvidence> evidence)
-    {
-        if (evidence.IsDefaultOrEmpty)
-        {
-            return ImmutableArray<LatticeEvidence>.Empty;
-        }
-
-        return evidence.Select(item => item with
-        {
-            Sources = item.Sources.IsDefault
-                ? ImmutableArray<LatticeEvidenceSource>.Empty
-                : item.Sources,
-            Premises = NormalizeEvidence(item.Premises)
-        }).ToImmutableArray();
-    }
-
-    private static string GetUsage() =>
-        """
-        Lattice.Cli — non-interactive Lattice client
-
-        Usage:
-          lattice [options] <input>
-          lattice [options] --input-file <path>
-          command | lattice [options]
-
-        Options:
-          --load-pack <path>   Load a version 1 knowledge pack (repeatable).
-          --input-file <path>  Read the turn from a file.
-          --server <url>       Use a Lattice HTTP server instead of the local runtime.
-          --format <format>    Output format: json (default) or text.
-          --help, -h           Show this help.
-          --version            Show the assembly version.
-          --                   Treat remaining arguments as input text.
-
-        Set LATTICE_SERVER_API_KEY when the server requires bearer-token authentication.
-
-        Exit codes:
-          0    Turn completed; every utterance was handled.
-          2    Input was rejected or an utterance needs clarification.
-          3    A knowledge pack failed validation.
-          64   Invalid command-line usage.
-          66   An input, knowledge-pack file, or server request failed.
-          130  Operation cancelled.
-        """;
 }
