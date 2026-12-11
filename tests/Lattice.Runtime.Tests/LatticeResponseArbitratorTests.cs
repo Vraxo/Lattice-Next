@@ -183,10 +183,10 @@ public sealed class LatticeResponseArbitratorTests
         LatticeEvidence? evidence = null,
         string? meaning = null)
     {
-        var supporting = truthValue is LatticeTruthValue.True or LatticeTruthValue.Both && evidence is not null
-            ? ImmutableArray.Create(evidence)
+        var supporting = (truthValue is LatticeTruthValue.True or LatticeTruthValue.Both) && evidence is not null
+            ? ImmutableArray.Create(evidence!)
             : ImmutableArray<LatticeEvidence>.Empty;
-        var opposing = truthValue is LatticeTruthValue.False or LatticeTruthValue.Both && evidence is not null
+        var opposing = (truthValue is LatticeTruthValue.False or LatticeTruthValue.Both) && evidence is not null
             ? ImmutableArray.Create(evidence)
             : ImmutableArray<LatticeEvidence>.Empty;
 
