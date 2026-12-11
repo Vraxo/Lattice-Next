@@ -6,7 +6,6 @@ namespace Lattice.Runtime.Tests;
 
 public sealed class LatticeRuntimeSessionTests
 {
-    [Fact]
     [Theory]
     [InlineData("Hi.", "Hello! What would you like to work on?", "conversation.greeting")]
     [InlineData("hello", "Hello! What would you like to work on?", "conversation.greeting")]
