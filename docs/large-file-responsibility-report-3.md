@@ -296,3 +296,32 @@ This sandbox has no .NET SDK and no network route to the .NET CDN or NuGet
   Baseline on `main` `77ccd67`: `parsed 619 files, 799 declared types`, `OK`.
 - Manual diff review that moved code is byte-identical apart from access modifiers and call sites.
 - CI (`.github/workflows/ci.yml`: Release build, full `dotnet test`) once pushed.
+
+---
+
+## Status: applied
+
+All seven flagged files were decomposed, one per commit, in the suggested order.
+
+| File | Before | After | Commit | New types |
+|------|--------|-------|--------|-----------|
+| `IoPlanner.cs` | 319 | — (deleted) | `79f94c8` | `ImportPlanner`, `DirectoryListingPlanner`, `FileWritePlanner`, `FileReadPlanner`, `SerializePlanner`, `DeserializePlanner`, `StreamRequirementValidator` |
+| `EnglishDescriptionParser.cs` | 418 | 239 | `c7bd9e1` | `EnglishRelativeRelationParser` |
+| `LmStudioSemanticsTranslator.cs` | 314 | 102 | `ff84cb2` | `LmStudioSemanticsPrompt`, `LmStudioChatResponseReader`, `LmStudioTranslationResponseParser` |
+| `SemanticGameGenerationResponder.cs` | 314 | 94 | `e4dbc75` | `PygameControlBindings`, `GameRuntimeEntryPointBuilder`, `RuntimeIdentifier` |
+| `SequenceInputFactValidator.cs` | 337 | 94 | `41e8e72` | `SequenceInputFactRuleValidator` |
+| `SequenceInputRuleApplier.cs` | 316 | 147 | `f10815c` | `SequenceInputRuleCaptureApplier` |
+| `ToolInputMatcher.cs` | 314 | 275 | `99ef3cc` | `ToolSlotValueReader` |
+
+`SemanticWorldModelQuestionParser` (378), `SemanticProgram` (319) and `LceParser` (311) were left
+alone as agreed; the largest file in the tree is now 378 lines.
+
+Every moved method is byte-identical apart from the access modifier its new home requires and the
+qualified call sites (verified by comparing the pre-split line ranges against the new files with
+whitespace and comments normalized). Verification ran after each split:
+`scripts/verify-csharp-split.py` reported `OK` on every changed file and on the whole tree
+(`parsed 635 files, 815 declared types` at the end), and `scripts/check-host-neutrality.py` passes.
+
+No `dotnet build` or `dotnet test` was possible in this environment: the .NET SDK is absent and no
+network route to the .NET CDN or NuGet exists. CI is the first place the code is actually compiled,
+so the CI result — not this document — is the build-and-test verdict.
