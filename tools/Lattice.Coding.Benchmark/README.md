@@ -1,6 +1,6 @@
 # Lattice Python coding benchmark runner
 
-Run the 16 Python tasks in `data/benchmarks/coding-benchmark-v1.json` through the in-process production runtime:
+Run the 16 Python tasks in `evaluation/benchmarks/coding-benchmark-v1.json` through the in-process production runtime:
 
 ```powershell
 dotnet run --project tools/Lattice.Coding.Benchmark

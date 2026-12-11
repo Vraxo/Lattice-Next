@@ -8,12 +8,12 @@ on:
       - "tools/Lattice.Coding.Benchmark/**"
       - "src/Lattice.Core/Language/**"
       - "tests/Lattice.Runtime.Tests/PythonProgramGenerationTests.cs"
-      - "data/benchmarks/coding-benchmark-v1.json"
+      - "evaluation/benchmarks/coding-benchmark-v1.json"
       - ".github/workflows/python-coding-benchmark.yml"
   pull_request:
     paths:
       - "tools/Lattice.Coding.Benchmark/**"
-      - "data/benchmarks/coding-benchmark-v1.json"
+      - "evaluation/benchmarks/coding-benchmark-v1.json"
       - ".github/workflows/python-coding-benchmark.yml"
 
 permissions:

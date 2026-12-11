@@ -2,7 +2,7 @@ using System.Text.Json;
 using Lattice.Client;
 using Lattice.Runtime;
 
-const string benchmarkPath = "data/benchmarks/coding-benchmark-v1.json";
+const string benchmarkPath = "evaluation/benchmarks/coding-benchmark-v1.json";
 var outputDirectory = Path.Combine("artifacts");
 Directory.CreateDirectory(outputDirectory);
 

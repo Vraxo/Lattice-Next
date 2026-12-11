@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\data\scenarios\day-out-candidates.toon"
+    <None Include="..\..\evaluation\scenarios\day-out-candidates.toon"
           Link="day-out-candidates.toon"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -11,7 +11,7 @@ Candidates:
 
 ## Supplied candidate evidence
 
-The deliberately sparse TOON scenario pack is `data/scenarios/laptop-candidates.toon`.
+The deliberately sparse TOON scenario pack is `evaluation/scenarios/laptop-candidates.toon`.
 
 - All three names are candidate records; the pack does not provide prices.
 - Cedar 14 has an upgrade path.
