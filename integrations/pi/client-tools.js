@@ -252,7 +252,7 @@ function buildPiWorkspaceCall(toolName, params) {
 
 async function resolveWorkspaceTarget(ctx, value, allowMissing = false) {
   const raw = requiredWorkspaceText(value, "path");
-  if (isAbsolute(raw) || raw.split(/[\\\\/]/).includes("..") || /[\\x00-\\x1f]/.test(raw)) throw new Error("Workspace paths must be relative and cannot traverse outside the workspace.");
+  if (isAbsolute(raw) || raw.split(/[\\/]/).includes("..") || /[\x00-\x1f]/.test(raw)) throw new Error("Workspace paths must be relative and cannot traverse outside the workspace.");
   const workspace = await realpath(resolve(ctx.cwd));
   const target = resolve(workspace, raw);
   const rel = relative(workspace, target);

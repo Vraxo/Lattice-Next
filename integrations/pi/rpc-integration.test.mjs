@@ -17,7 +17,7 @@ import test from "node:test";
 
 const REPOSITORY_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const PI_EXECUTABLE = resolve(REPOSITORY_ROOT, "node_modules", ".bin", "pi");
-const PI_EXTENSION = resolve(REPOSITORY_ROOT, "integrations/pi/lattice-workspace.js");
+const PI_EXTENSION = resolve(REPOSITORY_ROOT, "integrations/pi/client-tools.js");
 const SAVE_TOOL = "save_generated_program";
 const RUN_TOOL = "run_generated_program";
 const READ_FILE_TOOL = "read_file";
@@ -677,7 +677,7 @@ test(
         );
 
         const toolCall = assistantToolMessage.content.find(
-          part => part.type === "toolCall" && part.name === READ_FILE_TOOL,
+          part => part.type === "toolCall" && part.name === expectedToolName,
         );
         assert.equal(toolCall.name, expectedToolName);
 
@@ -703,12 +703,12 @@ test(
       assert.equal(edit.toolCall.arguments.newText, "REVISED MARKER");
       assert.match(getPiMessageText(edit.toolResult), /Successfully replaced 1 block/);
 
-      const reread = await submitAndGetToolResult("read file README.md", "read");
+      const reread = await submitAndGetToolResult("read file README.md", READ_FILE_TOOL);
       assert.match(getPiMessageText(reread.toolResult), /REVISED MARKER/);
 
       const grep = await submitAndGetToolResult(
         "search for REVISED MARKER in README.md",
-        "grep",
+        "search_files",
       );
       assert.equal(grep.toolCall.arguments.pattern, "REVISED MARKER");
       assert.equal(grep.toolCall.arguments.path, "README.md");
@@ -716,19 +716,19 @@ test(
 
       const find = await submitAndGetToolResult(
         "find files matching *.md in ./",
-        "find",
+        "find_files",
       );
       assert.equal(find.toolCall.arguments.pattern, "*.md");
       assert.equal(find.toolCall.arguments.path, "./");
       assert.match(getPiMessageText(find.toolResult), /README\.md/);
 
-      const list = await submitAndGetToolResult("list files in ./", "list");
+      const list = await submitAndGetToolResult("list files in ./", "list_directory");
       assert.equal(list.toolCall.arguments.path, "./");
       assert.match(getPiMessageText(list.toolResult), /README\.md/);
 
       const write = await submitAndGetToolResult(
-        "write file NOTES.txt with content hello from Lattice",
-        "write",
+        "create file NOTES.txt with content hello from Lattice",
+        CREATE_FILE_TOOL,
       );
       assert.equal(write.toolCall.arguments.path, "NOTES.txt");
       assert.equal(write.toolCall.arguments.content, "hello from Lattice");
@@ -736,7 +736,7 @@ test(
 
       const missingRead = await submitAndGetToolResult(
         "read file missing.txt",
-        "read",
+        READ_FILE_TOOL,
         true,
       );
       assert.match(getPiMessageText(missingRead.toolResult), /"status":"failed"/);
@@ -744,9 +744,10 @@ test(
       assert.ok(finalAssistant, "Lattice did not return a final response for the failed workspace operation.");
       assert.match(getPiMessageText(finalAssistant), /workspace operation failed/i);
 
-      assert.equal(piRpc.confirmations.length, 0);
+      assert.equal(piRpc.confirmations.length, 1);
+      assert.equal(piRpc.confirmations[0].title, "Create file?");
       console.log(
-        "Pi RPC workspace bridge passed: Lattice invoked Pi read, edit, grep, find, ls, and write tools.",
+        "Pi RPC workspace bridge passed: Lattice invoked focused read, edit, search, find, list, and create-file tools.",
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

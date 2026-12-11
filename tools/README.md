@@ -14,7 +14,15 @@ tools/
   client-generated-program/   # client-only function contract
   client-run-generated-program/ # client-only function contract
   client-process/             # client-only function contract
-  client-workspace/           # client-only function contract
+  read-file/                  # client-only function contract
+  create-file/                # client-only function contract
+  edit-file/                  # client-only function contract
+  delete-file/                # client-only function contract
+  move-file/                  # client-only function contract
+  list-directory/              # client-only function contract
+  find-files/                  # client-only function contract
+  search-files/                # client-only function contract
+  create-directory/            # client-only function contract
   client-test-diagnostics/    # client-only function contract
   client-test-results/        # client-only function contract
 ```
