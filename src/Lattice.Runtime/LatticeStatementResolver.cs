@@ -83,20 +83,55 @@ internal sealed class LatticeStatementResolver
 
         if (utterance.Meaning is PredicateApplication membershipQuery &&
             membershipQuery.Arguments.Length == 1 &&
-            membershipQuery.Arguments[0] is IndividualTerm individual &&
-            SemanticWorldModelResponder.TryAskMembership(
-                individual.Identifier.Value,
-                membershipQuery.Predicate.Value,
-                semanticWorldModel,
-                semanticWorldModelReasoner,
-                out var membershipEvidence))
+            membershipQuery.Arguments[0] is IndividualTerm individual)
         {
+            var meaning = SemanticFormatter.Format(utterance);
+            var candidates = new List<(string ResponderId, LatticeUtteranceResult Response)>();
+
+            if (SemanticWorldModelResponder.TryAskMembership(
+                    individual.Identifier.Value,
+                    membershipQuery.Predicate.Value,
+                    semanticWorldModel,
+                    semanticWorldModelReasoner,
+                    out var membershipEvidence))
+            {
+                candidates.Add((
+                    "semantic-world-model",
+                    new LatticeUtteranceResult(
+                        LatticeUtteranceResultKind.QuestionAnswered,
+                        Meaning: meaning,
+                        TruthValue: LatticeTruthValue.True,
+                        SupportingEvidence: membershipEvidence)));
+            }
+
+            var knowledgeAnswer = reasoningEngine.Ask(knowledgeBase, membershipQuery);
+            candidates.Add((
+                "session-knowledge-base",
+                new LatticeUtteranceResult(
+                    LatticeUtteranceResultKind.QuestionAnswered,
+                    Meaning: meaning,
+                    TruthValue: MapTruthValue(knowledgeAnswer.TruthValue),
+                    SupportingEvidence: knowledgeAnswer.Proofs
+                        .Select(LatticeRuntimeSessionObjectiveMapper.MapEvidence)
+                        .ToImmutableArray(),
+                    OpposingEvidence: knowledgeAnswer.ContradictingProofs
+                        .Select(LatticeRuntimeSessionObjectiveMapper.MapEvidence)
+                        .ToImmutableArray())));
+
+            if (!LatticeResponseArbitrator.TryArbitrateTruthQuestion(
+                    meaning,
+                    candidates,
+                    out var response,
+                    out _))
+            {
+                return new LatticeUtteranceResult(
+                    LatticeUtteranceResultKind.InformationUnavailable,
+                    "I couldn't reconcile the available evidence for this question.",
+                    meaning);
+            }
+
             conversationContext.Observe(utterance);
-            return new LatticeUtteranceResult(
-                LatticeUtteranceResultKind.QuestionAnswered,
-                Meaning: SemanticFormatter.Format(utterance),
-                TruthValue: LatticeTruthValue.True,
-                SupportingEvidence: membershipEvidence);
+            return response!;
         }
 
         var answer = utterance.Meaning switch
@@ -135,6 +170,15 @@ internal sealed class LatticeStatementResolver
             SupportingEvidence: answer.Proofs.Select(LatticeRuntimeSessionObjectiveMapper.MapEvidence).ToImmutableArray(),
             OpposingEvidence: answer.ContradictingProofs.Select(LatticeRuntimeSessionObjectiveMapper.MapEvidence).ToImmutableArray());
     }
+
+    private static LatticeTruthValue MapTruthValue(TruthValue truthValue) =>
+        truthValue switch
+        {
+            TruthValue.True => LatticeTruthValue.True,
+            TruthValue.False => LatticeTruthValue.False,
+            TruthValue.Both => LatticeTruthValue.Both,
+            _ => LatticeTruthValue.Unknown
+        };
 
     private static string GetClarificationMessage(ReferenceResolutionStatus status) =>
         status switch
