@@ -58,6 +58,27 @@ public sealed class LatticeResponseArbitratorTests
     }
 
     [Fact]
+    public void Retains_all_supporting_evidence_from_agreeing_responders()
+    {
+        var candidates = new[]
+        {
+            Candidate("semantic-world-model", LatticeTruthValue.True, Evidence(LatticeEvidencePolarity.Positive, "Foundational fish classification.")),
+            Candidate("session-knowledge-base", LatticeTruthValue.True, Evidence(LatticeEvidencePolarity.Positive, "Tope is a fish."))
+        };
+
+        var succeeded = LatticeResponseArbitrator.TryArbitrateTruthQuestion(
+            Meaning,
+            candidates,
+            out var result,
+            out var error);
+
+        Assert.True(succeeded, error);
+        Assert.Equal(LatticeTruthValue.True, result!.TruthValue);
+        Assert.Equal(2, result.SupportingEvidence.Length);
+        Assert.Empty(result.OpposingEvidence);
+    }
+
+    [Fact]
     public void Returns_unknown_when_no_candidate_has_evidence()
     {
         var candidates = new[]
@@ -187,7 +208,7 @@ public sealed class LatticeResponseArbitratorTests
             ? ImmutableArray.Create(evidence!)
             : ImmutableArray<LatticeEvidence>.Empty;
         var opposing = (truthValue is LatticeTruthValue.False or LatticeTruthValue.Both) && evidence is not null
-            ? ImmutableArray.Create(evidence)
+            ? ImmutableArray.Create(evidence!)
             : ImmutableArray<LatticeEvidence>.Empty;
 
         return (
