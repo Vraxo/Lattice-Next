@@ -271,10 +271,10 @@ public sealed class LatticeResponseValidatorTests
     {
         var supporting = supportingEvidence is null
             ? ImmutableArray<LatticeEvidence>.Empty
-            : ImmutableArray.Create(supportingEvidence);
+            : ImmutableArray.Create(supportingEvidence!);
         var opposing = opposingEvidence is null
             ? ImmutableArray<LatticeEvidence>.Empty
-            : ImmutableArray.Create(opposingEvidence);
+            : ImmutableArray.Create(opposingEvidence!);
 
         return new LatticeUtteranceResult(
             LatticeUtteranceResultKind.QuestionAnswered,
