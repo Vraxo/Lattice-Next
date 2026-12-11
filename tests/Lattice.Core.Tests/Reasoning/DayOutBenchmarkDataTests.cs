@@ -228,7 +228,7 @@ public sealed class DayOutBenchmarkDataTests
 
     private static KnowledgeBase LoadCandidates()
     {
-        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "day-out-candidates.json"));
+        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "day-out-candidates.toon"));
         var knowledgeBase = new KnowledgeBase();
         Assert.True(new KnowledgePackLoader().TryLoadAndAdd(json, knowledgeBase, out _, out var error), error);
         return knowledgeBase;

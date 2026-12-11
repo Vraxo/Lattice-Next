@@ -250,7 +250,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
 
@@ -322,7 +322,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
 
@@ -418,7 +418,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
 
@@ -958,7 +958,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await File.ReadAllTextAsync(
-            Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json"),
+            Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon"),
             TestContext.Current.CancellationToken);
 
         var loaded = await session.LoadKnowledgePackAsync(pack, TestContext.Current.CancellationToken);
@@ -1069,7 +1069,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await File.ReadAllTextAsync(
-            Path.Combine(AppContext.BaseDirectory, "day-out-candidates.json"),
+            Path.Combine(AppContext.BaseDirectory, "day-out-candidates.toon"),
             TestContext.Current.CancellationToken);
 
         var loaded = await session.LoadKnowledgePackAsync(pack, TestContext.Current.CancellationToken);
@@ -1222,7 +1222,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
 
@@ -1262,7 +1262,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
 
@@ -1300,7 +1300,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
 
@@ -1441,7 +1441,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
 
@@ -1488,7 +1488,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(
@@ -1513,7 +1513,7 @@ public sealed class ObjectiveSessionTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ceramics-course-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ceramics-course-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
 

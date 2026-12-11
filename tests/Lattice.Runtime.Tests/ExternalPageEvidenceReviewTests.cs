@@ -160,7 +160,7 @@ public sealed class ExternalPageEvidenceReviewTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(
@@ -380,7 +380,7 @@ public sealed class ExternalPageEvidenceReviewTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(
@@ -518,7 +518,7 @@ public sealed class ExternalPageEvidenceReviewTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(
@@ -577,7 +577,7 @@ public sealed class ExternalPageEvidenceReviewTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(
@@ -631,7 +631,7 @@ public sealed class ExternalPageEvidenceReviewTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(
@@ -721,7 +721,7 @@ public sealed class ExternalPageEvidenceReviewTests
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
         var pack = await session.LoadKnowledgePackAsync(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.json")),
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "laptop-candidates.toon")),
             TestContext.Current.CancellationToken);
         Assert.True(pack.IsSuccess, pack.Error);
         await session.SubmitAsync(

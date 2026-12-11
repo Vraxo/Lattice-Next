@@ -1,6 +1,6 @@
 # Knowledge packs
 
-Knowledge packs are declarative, versioned JSON data. Version 1 supports ordinary LCE assertions and typed candidate attributes. Loading validates the complete pack before adding any of its contents to a knowledge base.
+Knowledge packs are declarative, versioned data. Version 1 supports ordinary LCE assertions and typed candidate attributes. Checked-in packs use TOON v4.4 as their canonical authoring format; the loader also accepts JSON for external inputs and compatibility. Both encodings pass through the same strict validation before any contents are added to a knowledge base.
 
 ## Version 1 structure
 
@@ -32,48 +32,36 @@ Supported value forms:
 
 Example:
 
-```json
-{
-  "formatVersion": 1,
-  "id": "day-out-candidates",
-  "name": "Day out candidates",
-  "claims": [],
-  "attributes": [
-    {
-      "subject": "Fernbank Nature Reserve",
-      "name": "total-cost",
-      "value": {
-        "type": "money",
-        "amount": 6,
-        "currencySymbol": "$"
-      },
-      "sourceText": "Benchmark calculation: $6 return fare plus $0 entry; the user brings lunch."
-    },
-    {
-      "subject": "Fernbank Nature Reserve",
-      "name": "tags",
-      "value": {
-        "type": "textSet",
-        "values": ["quiet", "outdoors"]
-      },
-      "sourceText": "Fernbank is usually quiet and outdoors."
-    }
-  ]
-}
+```toon
+formatVersion: 1
+id: day-out-candidates
+name: Day out candidates
+claims: []
+attributes[2]:
+  - subject: "Fernbank Nature Reserve"
+    name: total-cost
+    value:
+      type: money
+      amount: 6
+      currencySymbol: "$"
+    sourceText: "Benchmark calculation: $6 return fare plus $0 entry; the user brings lunch."
+  - subject: "Fernbank Nature Reserve"
+    name: tags
+    value:
+      type: textSet
+      values[2]: quiet,outdoors
+    sourceText: "Fernbank is usually quiet and outdoors."
 ```
 
 A derived value can refer to other attributes on the same subject. For example:
 
-```json
-{
-  "subject": "Fernbank Nature Reserve",
-  "name": "total-cost",
-  "value": {
-    "type": "sum",
-    "attributes": ["return-transport-cost", "entry-cost"]
-  },
-  "sourceText": "The total outing cost is the return transport cost plus the entry cost."
-}
+```toon
+subject: "Fernbank Nature Reserve"
+name: total-cost
+value:
+  type: sum
+  attributes[2]: return-transport-cost,entry-cost
+sourceText: "The total outing cost is the return transport cost plus the entry cost."
 ```
 
 Sums resolve lazily when an objective uses the derived attribute. Money components must use the same currency; duration components produce a duration. Nested sums are supported with a bounded depth. Missing components remain Unknown, conflicting component values remain Conflicting, and incompatible types, currencies, cycles, or arithmetic overflow remain Unknown.
@@ -84,14 +72,14 @@ For `textSet`, `values` records explicitly supported tags and `excludedValues` r
 
 Typed attributes can be loaded through the same versioned pack path as LCE claims. The objective evaluator can compare money, text exclusions/equality, preference tags with explicit positive/negative evidence, and temporal feasibility. A candidate may supply a `temporalPlan` attribute: an ordered list of stages that reference duration attributes and optionally allowed start-time sets and availability windows. The user's `CanFit` time-window condition supplies the earliest start and latest finish; the evaluator combines that window with each candidate's plan and checks whether at least one complete sequence fits. The plan and all referenced attributes are retained as evidence. Missing attributes remain Unknown; conflicting values remain Conflicting. The current implementation uses same-day `TimeOnly` values and does not model overnight sequences.
 
-The complete synthetic day-out dataset is in `data/knowledge-packs/day-out-candidates.json`. It includes all four candidates, cost components and derived total-cost expressions, access and activity durations, qualitative tags, opening windows, and the supplied bus timetables. Unspecified facilities and services are represented by missing attributes, not invented values. The total-cost expressions sum the supplied return fare and entry cost; they are not hardcoded totals.
+The complete synthetic day-out dataset is in `data/scenarios/day-out-candidates.toon`. It includes all four candidates, cost components and derived total-cost expressions, access and activity durations, qualitative tags, opening windows, and the supplied bus timetables. Unspecified facilities and services are represented by missing attributes, not invented values. The total-cost expressions sum the supplied return fare and entry cost; they are not hardcoded totals.
 
 Pack unloading, replacement, persistence, candidate ranking, and planning are not implemented.
 
 
 ## Foundational semantic world model
 
-The runtime embeds `knowledge/core-semantic-world-model.json`. This is the **only** default store for foundational concepts and world knowledge. It is separate from the version 1 task/candidate pack loader described above.
+The runtime embeds and composes the canonical TOON modules under `knowledge/domains/`. This is the **only** default store for foundational concepts and world knowledge. It is separate from the version 1 task/candidate pack loader described above.
 
 The semantic model format currently contains:
 
@@ -105,29 +93,26 @@ The semantic model format currently contains:
 
 Example type definition:
 
-```json
-{
-  "concept": "keyboard-instrument",
-  "parents": ["musical-instrument"],
-  "conditions": [
-    { "relation": "has-playing-interface", "targetType": "keyboard-interface" }
-  ],
-  "sourceText": "Evidence supporting this curated definition."
-}
+```toon
+definitions[1]:
+  - concept: keyboard-instrument
+    definitionKind: defined
+    necessaryConditions[1]:
+      - relation: has-playing-interface
+        targetType: keyboard-interface
+    sufficientExpression:
+      kind: some
+      relation: has-playing-interface
+      targetType: keyboard-interface
 ```
 
-The text in `sourceText` is provenance only. The meaning is the declared parent and relation condition; no explanatory paragraph is stored or retrieved as the definition.
+The meaning is carried by the declared definition kind and class expression; explanatory prose is not stored or retrieved as the definition.
 
 A relation assertion records structure independently of its wording:
 
-```json
-{
-  "subject": "piano",
-  "relation": "has-playing-interface",
-  "object": "piano-keyboard",
-  "sourceText": "Yamaha instrument documentation supports this assertion.",
-  "sourceUrl": "https://www.yamaha.com/en/musical_instrument_guide/piano/"
-}
+```toon
+relationAssertions[1]{subject,relation,object}:
+  piano,has-playing-interface,piano-keyboard
 ```
 
 An individual may satisfy several definitions at once. A piano qualifies as a keyboard instrument through its playing interface and as a struck-string instrument through its sound-production mechanism. Those are independent semantic dimensions, not mutually exclusive labels.
@@ -149,4 +134,4 @@ The current class-expression reasoner supports type inheritance, positive existe
 
 The existing version 1 knowledge-pack format remains supported for candidate/objective data, including money, durations, text and text-set fields. Such values describe a task candidate or user-supplied preference; they are not foundational definitions or world-model facts. Foundational concepts, causal mechanisms, classifications, examples, and reference-catalogue meaning belong in the typed semantic model.
 
-The semantic model loader rejects unknown fields and unsupported data-property value kinds. In particular, it does not accept free-text definition/description fields or text-valued semantic properties. Source text and source URLs remain allowed only as provenance metadata for assertions and definitions.
+The semantic model loader rejects unknown fields and unsupported data-property value kinds. The foundational ontology stores semantic structure rather than explanatory prose or citation metadata; external evidence and retrieval metadata belong in a separate evidence/ingestion layer.
