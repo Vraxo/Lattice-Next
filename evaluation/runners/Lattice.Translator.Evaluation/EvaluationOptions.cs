@@ -12,7 +12,7 @@ public sealed record EvaluationOptions(
         Lattice translator evaluation
 
         Usage:
-          dotnet run --project tools/Lattice.Translator.Evaluation -- [options]
+          dotnet run --project evaluation/runners/Lattice.Translator.Evaluation -- [options]
 
         Options:
           --config <path>       Lattice config (default: ./lattice.config.json)

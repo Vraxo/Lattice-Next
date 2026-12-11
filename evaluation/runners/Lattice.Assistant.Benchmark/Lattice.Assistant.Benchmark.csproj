@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Lattice.Cli/Lattice.Cli.csproj" />
+    <ProjectReference Include="../../../src/Lattice.Cli/Lattice.Cli.csproj" />
   </ItemGroup>
 
 </Project>

@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../tools/Lattice.Assistant.Benchmark/Lattice.Assistant.Benchmark.csproj" />
+    <ProjectReference Include="../../evaluation/runners/Lattice.Assistant.Benchmark/Lattice.Assistant.Benchmark.csproj" />
   </ItemGroup>
 
 </Project>

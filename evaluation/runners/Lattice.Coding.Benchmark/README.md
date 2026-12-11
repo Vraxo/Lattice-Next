@@ -3,7 +3,7 @@
 Run the 16 Python tasks in `evaluation/benchmarks/coding-benchmark-v1.json` through the in-process production runtime:
 
 ```powershell
-dotnet run --project tools/Lattice.Coding.Benchmark
+dotnet run --project evaluation/runners/Lattice.Coding.Benchmark
 ```
 
 The runner creates a fresh session for each exact benchmark prompt, extracts the generated Python block, and checks syntax with `python -m py_compile`. It performs a bounded smoke execution in an isolated temporary directory only for tasks whose benchmark definition sets `executionRequired` to `true`; other tasks are reported as syntax-valid but not executed.
