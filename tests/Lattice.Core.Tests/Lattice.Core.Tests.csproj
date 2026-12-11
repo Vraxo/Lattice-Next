@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <None Include="..\..\data\knowledge-packs\day-out-candidates.json"
-          Link="day-out-candidates.json"
+          Link="day-out-candidates.toon"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
