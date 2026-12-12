@@ -364,7 +364,7 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
                     "test-suite-summary",
                     resultKind,
                     criterionKinds.IsDefault
-                        ? [AcceptanceCriterionKind.TestSuite]
+                        ? ImmutableArray.Create(AcceptanceCriterionKind.TestSuite)
                         : criterionKinds,
                     "criterionId",
                     "outcome",
