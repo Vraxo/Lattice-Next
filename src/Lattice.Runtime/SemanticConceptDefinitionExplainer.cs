@@ -112,8 +112,13 @@ internal static class SemanticConceptDefinitionExplainer
 
         if (specificTypes.Length > 0)
         {
-            clauses.Add(
-                $"{individual.Label} is {JoinConditions(specificTypes.Select(DescribeTypeMembership).ToArray())}.");
+            var typePhrases = specificTypes
+                .Select(type => DescribeTypeMembership(type!))
+                .ToArray();
+            clauses.Add(EnglishSentenceRealizer.Realize(
+                new EnglishCopularClause(
+                    new EnglishNounPhrase(individual.Label, EnglishDeterminer.None),
+                    EnglishNounPhrase.Coordinate(typePhrases))));
             sources.AddRange(specificTypes.SelectMany(type =>
                 reasoner.GetMembershipEvidence(individual.Id, type!.Id)));
         }
@@ -157,13 +162,10 @@ internal static class SemanticConceptDefinitionExplainer
         return true;
     }
 
-    private static string DescribeTypeMembership(SemanticConcept type)
-    {
-        if (type.Id == "open-source-software")
-        {
-            return type.Label;
-        }
-
-        return IndefinitePhrase(type.Label);
-    }
+    private static EnglishNounPhrase DescribeTypeMembership(SemanticConcept type) =>
+        new(
+            type.Label,
+            type.Id == "open-source-software"
+                ? EnglishDeterminer.None
+                : EnglishDeterminer.Indefinite);
 }
