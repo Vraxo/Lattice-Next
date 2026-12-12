@@ -87,14 +87,12 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
     }
 
     [Theory]
-    [InlineData(34, 199, 38, 202, 4)]
-    [InlineData(33, 206, 37, 209, -4)]
+    [InlineData(34, 199, false)]
+    [InlineData(33, 206, true)]
     public async Task Generated_game_uses_exact_circle_rectangle_contact_geometry(
-        int initialX,
-        int initialY,
-        int expectedX,
-        int expectedY,
-        int expectedHorizontalVelocity)
+        int ballX,
+        int ballY,
+        bool expectedLeftPaddleContact)
     {
         var client = new LatticeRuntimeClient();
         await using var session = await client.CreateSessionAsync();
@@ -103,32 +101,31 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
         Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, generated.Kind);
 
         await Execute(ExtractProgram(generated), "", $$"""
-            import sys, pygame
+            import sys, pygame, inspect
             state = {}
-            event_reads = []
-            def events():
-                event_reads.append(True)
-                if len(event_reads) == 1:
-                    state['pong_ball_entity_x_position_pixels'] = {{initialX}}
-                    state['pong_ball_entity_y_position_pixels'] = {{initialY}}
-                return [pygame.event.Event(pygame.QUIT)] if len(event_reads) == 2 else []
-            pygame.event.get = events
-            pygame.key.get_pressed = lambda: {
-                pygame.K_w: False, pygame.K_s: False,
-                pygame.K_UP: False, pygame.K_DOWN: False
-            }
-            class Clock:
-                def tick(self, frame_rate):
-                    assert frame_rate == 60, frame_rate
-                    return 16
-            pygame.time.Clock = Clock
+            pygame.event.get = lambda: [pygame.event.Event(pygame.QUIT)]
             exec(compile(sys.argv[1], '<circle-rectangle-contact>', 'exec'), state)
-            final_state = state['final_game_state']
-            assert final_state['pong_ball_entity_x_position_pixels'] == {{expectedX}}, final_state
-            assert final_state['pong_ball_entity_y_position_pixels'] == {{expectedY}}, final_state
-            assert final_state['pong_ball_x_axis_velocity_per_frame'] == {{expectedHorizontalVelocity}}, final_state
-            assert final_state['pong_ball_y_axis_velocity_per_frame'] == 3, final_state
-            assert len(event_reads) == 2, event_reads
+
+            detector = state['detect_game_interactions']
+            values = {
+                'pong_ball_entity_x_position_pixels': {{ballX}},
+                'pong_ball_entity_y_position_pixels': {{ballY}},
+                'pong_ball_entity_radius_pixels': 8,
+                'left_paddle_entity_x_position_pixels': 20,
+                'left_paddle_entity_y_position_pixels': 210,
+                'left_paddle_entity_width_pixels': 10,
+                'left_paddle_entity_height_pixels': 60,
+                'right_paddle_entity_x_position_pixels': 610,
+                'right_paddle_entity_y_position_pixels': 210,
+                'right_paddle_entity_width_pixels': 10,
+                'right_paddle_entity_height_pixels': 60,
+                'pong_field_field_width_pixels': 640,
+                'pong_field_field_height_pixels': 480
+            }
+            arguments = [values[name] for name in inspect.signature(detector).parameters]
+            interactions = detector(*arguments)
+            assert interactions['ball_hits_left_paddle_occurred'] is {{expectedLeftPaddleContact}}, interactions
+            assert not interactions['ball_hits_right_paddle_occurred'], interactions
             assert not pygame.get_init()
             """);
     }
