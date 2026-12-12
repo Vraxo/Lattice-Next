@@ -1,74 +1,30 @@
 """Experimental symbolic sequence engine and active language learners."""
-
 from .composition import UnpointedComposition
-from .conversation_session import (
-    ConversationResolution,
-    ConversationSession,
-    DialogueQuestion,
-    ReferenceBinding,
-)
+from .conversation_session import ConversationResolution, ConversationSession, DialogueQuestion, ReferenceBinding
 from .dialogue import SequenceDialogue
 from .engine import SequenceEngine
 from .fragment_session import UnpointedFragment, UnpointedFragmentSession
+from .inference import Atom, InferenceEngine, Rule, parse_atom
 from .relation_session import RelationAnswer, RelationFact, RelationQuestion, RelationalDialogueSession
-from .learning import (
-    ActiveLanguageLearner,
-    Construction,
-    Interpretation,
-    Question,
-)
+from .learning import ActiveLanguageLearner, Construction, Interpretation, Question
 from .state import Fact, Query, SymbolicState, UnsupportedInputError
 from .stream import TokenStream
 from .tokens import Token, render, tokenize
 from .tools import ToolCallError, ToolRegistry, ToolResult
-from .unpointed import (
-    UnpointedConstruction,
-    UnpointedInterpretation,
-    UnpointedLanguageLearner,
-    UnpointedObservation,
-    UnpointedQuestion,
-)
+from .unpointed import UnpointedConstruction, UnpointedInterpretation, UnpointedLanguageLearner, UnpointedObservation, UnpointedQuestion
 from .unpointed_dialogue import UnpointedSequenceDialogue
 from .unpointed_session import UnpointedMultiSession
 from .world import EntityState, Observation, Scene
 
 __all__ = [
-    "ActiveLanguageLearner",
-    "Construction",
-    "ConversationResolution",
-    "ConversationSession",
-    "DialogueQuestion",
-    "EntityState",
-    "Fact",
-    "Interpretation",
-    "Observation",
-    "Query",
-    "Question",
-    "ReferenceBinding",
-    "RelationAnswer",
-    "RelationFact",
-    "RelationQuestion",
-    "RelationalDialogueSession",
-    "Scene",
-    "SequenceDialogue",
-    "SequenceEngine",
-    "SymbolicState",
-    "Token",
-    "TokenStream",
-    "ToolCallError",
-    "ToolRegistry",
-    "ToolResult",
-    "UnpointedComposition",
-    "UnpointedConstruction",
-    "UnpointedFragment",
-    "UnpointedFragmentSession",
-    "UnpointedInterpretation",
-    "UnpointedLanguageLearner",
-    "UnpointedMultiSession",
-    "UnpointedObservation",
-    "UnpointedQuestion",
-    "UnpointedSequenceDialogue",
-    "UnsupportedInputError",
-    "render",
-    "tokenize",
+    "ActiveLanguageLearner", "Atom", "Construction", "ConversationResolution",
+    "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "InferenceEngine",
+    "Interpretation", "Observation", "Query", "Question", "ReferenceBinding",
+    "RelationAnswer", "RelationFact", "RelationQuestion", "RelationalDialogueSession",
+    "Rule", "Scene", "SequenceDialogue", "SequenceEngine", "SymbolicState", "Token",
+    "TokenStream", "ToolCallError", "ToolRegistry", "ToolResult", "UnpointedComposition",
+    "UnpointedConstruction", "UnpointedFragment", "UnpointedFragmentSession",
+    "UnpointedInterpretation", "UnpointedLanguageLearner", "UnpointedMultiSession",
+    "UnpointedObservation", "UnpointedQuestion", "UnpointedSequenceDialogue",
+    "UnsupportedInputError", "parse_atom", "render", "tokenize",
 ]
