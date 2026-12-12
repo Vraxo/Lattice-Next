@@ -53,6 +53,48 @@ public sealed class EnglishSentenceRealizerTests
     }
 
     [Fact]
+    public void Realizes_an_active_relation_from_subject_verb_and_object()
+    {
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("Steve Urkel", EnglishDeterminer.None),
+            "appears in",
+            new EnglishNounPhrase("Family Matters", EnglishDeterminer.None));
+
+        Assert.Equal(
+            "Steve Urkel appears in Family Matters.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
+    public void Inflects_the_verb_phrase_for_a_plural_subject()
+    {
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase(
+                "players",
+                EnglishDeterminer.Definite,
+                EnglishGrammaticalNumber.Plural),
+            "watches over",
+            new EnglishNounPhrase("field", EnglishDeterminer.Definite));
+
+        Assert.Equal(
+            "The players watch over the field.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
+    public void Realizes_relational_facts_with_structured_definite_phrases()
+    {
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("piano action", EnglishDeterminer.Definite),
+            "actuates",
+            new EnglishNounPhrase("piano hammers", EnglishDeterminer.Definite));
+
+        Assert.Equal(
+            "The piano action actuates the piano hammers.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
     public void Realizes_negation_as_a_grammatical_feature()
     {
         var clause = new EnglishCopularClause(
