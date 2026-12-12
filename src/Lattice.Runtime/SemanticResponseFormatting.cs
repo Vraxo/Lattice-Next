@@ -105,22 +105,6 @@ internal static class SemanticResponseFormatting
             ? $"{relation.Verb} {Indefinite(targetLabel)} {targetLabel}"
             : $"{relation.Verb} {Indefinite(targetLabel)} {targetLabel} {relation.ObjectRole}";
 
-    internal static string InflectPluralSubjectVerb(string verbPhrase)
-    {
-        var separator = verbPhrase.IndexOf(' ');
-        var verb = separator < 0 ? verbPhrase : verbPhrase[..separator];
-        var remainder = separator < 0 ? string.Empty : verbPhrase[separator..];
-        var baseVerb = verb switch
-        {
-            "has" => "have",
-            "does" => "do",
-            _ when verb.EndsWith("ies", StringComparison.Ordinal) => $"{verb[..^3]}y",
-            _ when verb.EndsWith("s", StringComparison.Ordinal) => verb[..^1],
-            _ => verb
-        };
-        return $"{baseVerb}{remainder}";
-    }
-
     internal static string JoinConditions(IReadOnlyList<string> phrases) =>
         phrases.Count switch
         {
