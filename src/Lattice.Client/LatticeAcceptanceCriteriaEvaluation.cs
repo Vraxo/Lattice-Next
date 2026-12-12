@@ -9,6 +9,11 @@ public sealed record LatticeAcceptanceCriteriaEvaluation(
 {
     public ImmutableArray<LatticeAcceptanceCriterionVerificationResult> VerificationResults { get; init; }
         = ImmutableArray<LatticeAcceptanceCriterionVerificationResult>.Empty;
+
+    public ImmutableArray<LatticeAcceptanceCriterionOutstanding> OutstandingCriteria { get; init; }
+        = ImmutableArray<LatticeAcceptanceCriterionOutstanding>.Empty;
+
+    public string VerificationStopReason { get; init; } = "NotProvided";
 }
 
 public sealed record LatticeAcceptanceCriterionAssessment(
@@ -31,3 +36,20 @@ public sealed record LatticeAcceptanceCriterionEvidence(
     DateTimeOffset FreshUntil,
     string? VerifierId = null,
     string? ResultKind = null);
+
+public sealed record LatticeAcceptanceCriterionOutstanding(
+    string CriterionId,
+    string Kind,
+    string Status,
+    string EvidenceGap,
+    ImmutableArray<LatticeAcceptanceCriterionVerificationOption> AvailableVerifiers);
+
+public sealed record LatticeAcceptanceCriterionVerificationOption(
+    string ToolId,
+    string ToolName,
+    string VerifierId,
+    string ResultKind,
+    string CriterionIdProperty,
+    string OutcomeProperty,
+    int FreshnessSeconds,
+    string RequiredPermissions);
