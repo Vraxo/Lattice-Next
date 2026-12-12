@@ -69,7 +69,7 @@ class ConversationSessionTests(unittest.TestCase):
 
     def test_corrects_a_wrong_reference_and_uses_the_correction_later(self):
         session = ConversationSession()
-        session.receive("Mira and Leo arrived.")
+        session.receive("Mira and Leo arrived with a bicycle.")
         learn_two_references_after_first_turn(session)
 
         question = session.receive("She waved.")
@@ -94,7 +94,7 @@ class ConversationSessionTests(unittest.TestCase):
 
     def test_rejecting_a_correction_does_not_store_it(self):
         session = ConversationSession()
-        session.receive("Mira and Leo arrived.")
+        session.receive("Mira and Leo arrived with a bicycle.")
         learn_two_references_after_first_turn(session)
 
         question = session.receive("She waved.")
@@ -106,7 +106,7 @@ class ConversationSessionTests(unittest.TestCase):
 
         resolution = session.answer(False)
         self.assertFalse(resolution.confirmed)
-        self.assertEqual(resolution.resolved_utterance, "waved.")
+        self.assertEqual(resolution.resolved_utterance, "She waved.")
         self.assertNotIn("she", session.references)
 
     def test_referent_must_appear_in_an_earlier_turn(self):
@@ -200,7 +200,7 @@ class ConversationSessionTests(unittest.TestCase):
 
     def test_historical_resolution_is_not_rewritten_after_later_correction(self):
         session = ConversationSession()
-        session.receive("Mira and Leo arrived.")
+        session.receive("Mira and Leo arrived with a bicycle.")
         original = learn_two_references_after_first_turn(session)
 
         question = session.receive("She waved.")
