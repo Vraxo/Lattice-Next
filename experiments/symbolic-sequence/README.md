@@ -18,9 +18,16 @@ python demo_composition.py
 python demo_fragments.py
 python demo_dialogue.py
 python demo_relations.py
+python chat.py
 ```
 
 No third-party packages are required. The experiment is independent of `Lattice.Core`.
+
+## Interactive shell
+
+Run `python chat.py` to interact with the reference-memory experiment instead of following a fixed demonstration. Enter ordinary utterances; answer its clarification questions with `yes`, `no`, or the exact phrase it requests. Use `:references` to inspect learned mappings, `:stream` to inspect the shared token stream, `:help` for commands, and `:quit` to exit. The shell keeps one conversation session alive until exit.
+
+This makes the existing experiment directly usable, but it does not turn it into an open-ended chatbot. It still asks the speaker to identify possible back-references and their antecedents; it cannot independently understand arbitrary statements, answer general questions, or freely generate replies.
 
 ## One sequence for the entire interaction
 
