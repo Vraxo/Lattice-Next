@@ -148,6 +148,49 @@ public sealed class EnglishSentenceRealizerTests
     }
 
     [Fact]
+    public void Realizes_an_appositive_type_phrase_after_a_relation_object()
+    {
+        var target = new EnglishNounPhrase(
+            "piano hammers",
+            EnglishDeterminer.Definite,
+            Appositive: new EnglishNounPhrase(
+                "physical component",
+                EnglishDeterminer.Indefinite));
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("piano action", EnglishDeterminer.Definite),
+            "actuates",
+            target);
+
+        Assert.Equal(
+            "The piano action actuates the piano hammers, a physical component.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
+    public void Realizes_a_plural_appositive_for_multiple_relation_targets()
+    {
+        var targets = EnglishNounPhrase.Coordinate(
+        [
+            new EnglishNounPhrase("piano hammers", EnglishDeterminer.Definite),
+            new EnglishNounPhrase("piano strings", EnglishDeterminer.Definite)
+        ]) with
+        {
+            Appositive = new EnglishNounPhrase(
+                "physical components",
+                EnglishDeterminer.None,
+                EnglishGrammaticalNumber.Plural)
+        };
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("piano action", EnglishDeterminer.Definite),
+            "actuates",
+            targets);
+
+        Assert.Equal(
+            "The piano action actuates the piano hammers and the piano strings, physical components.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
     public void Realizes_negation_as_a_grammatical_feature()
     {
         var clause = new EnglishCopularClause(
