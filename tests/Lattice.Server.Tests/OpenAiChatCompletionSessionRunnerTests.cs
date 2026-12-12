@@ -13,6 +13,46 @@ namespace Lattice.Server.Tests;
 public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletionTestBase
 {
     [Fact]
+    public async Task Chat_completions_include_semantically_derived_criteria_without_a_lattice_request()
+    {
+        await using var app = CreateApp();
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[]
+                {
+                    new { role = "user", content = "Create a Pong game." }
+                }
+            });
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, body);
+
+        using var document = JsonDocument.Parse(body);
+        var message = document.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message");
+        var assessment = message.GetProperty("acceptance_criteria");
+
+        Assert.Equal("Unverified", assessment.GetProperty("goalStatus").GetString());
+        Assert.Equal("NoCompatibleVerifier", assessment.GetProperty("verificationStopReason").GetString());
+        var criteria = assessment.GetProperty("criteria").EnumerateArray().ToArray();
+        Assert.Equal(11, criteria.Length);
+        Assert.All(criteria, criterion =>
+        {
+            Assert.Equal("Unverified", criterion.GetProperty("status").GetString());
+            Assert.True(criterion.GetProperty("isRequired").GetBoolean());
+            Assert.Empty(criterion.GetProperty("evidence").EnumerateArray());
+        });
+        Assert.Equal(11, assessment.GetProperty("outstandingCriteria").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Chat_completions_return_criteria_assessment_for_the_current_tool_result_round_trip()
     {
         var toolsDirectory = System.IO.Path.GetFullPath(
@@ -163,6 +203,8 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
         var assessment = message.GetProperty("acceptance_criteria");
 
         Assert.Equal("Verified", assessment.GetProperty("goalStatus").GetString());
+        Assert.Equal("AllRequiredCriteriaSatisfied", assessment.GetProperty("verificationStopReason").GetString());
+        Assert.Empty(assessment.GetProperty("outstandingCriteria").EnumerateArray());
         var criterion = Assert.Single(assessment.GetProperty("criteria").EnumerateArray());
         Assert.Equal("tests-pass", criterion.GetProperty("id").GetString());
         Assert.Equal("Satisfied", criterion.GetProperty("status").GetString());
@@ -278,13 +320,38 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
         Assert.Equal(expectedCriterionStatus, criterion.GetProperty("status").GetString());
 
         var results = assessment.GetProperty("verificationResults").EnumerateArray().ToArray();
+        var outstanding = assessment.GetProperty("outstandingCriteria").EnumerateArray().ToArray();
         if (!claimIsAuthorized)
         {
             Assert.Empty(results);
+            Assert.Equal("NoCompatibleVerifier", assessment.GetProperty("verificationStopReason").GetString());
+            var unsupported = Assert.Single(outstanding);
+            Assert.Equal("tests-pass", unsupported.GetProperty("criterionId").GetString());
+            Assert.Empty(unsupported.GetProperty("availableVerifiers").EnumerateArray());
             return;
         }
 
         var result = Assert.Single(results);
+        if (expectedCriterionStatus == "Satisfied")
+        {
+            Assert.Equal("AllRequiredCriteriaSatisfied", assessment.GetProperty("verificationStopReason").GetString());
+            Assert.Empty(outstanding);
+        }
+        else
+        {
+            var pending = Assert.Single(outstanding);
+            Assert.Equal("tests-pass", pending.GetProperty("criterionId").GetString());
+            if (expectedCriterionStatus == "Failed")
+            {
+                Assert.Equal("RequiredCriterionFailed", assessment.GetProperty("verificationStopReason").GetString());
+                Assert.Empty(pending.GetProperty("availableVerifiers").EnumerateArray());
+            }
+            else
+            {
+                Assert.Equal("VerificationRequired", assessment.GetProperty("verificationStopReason").GetString());
+                Assert.Single(pending.GetProperty("availableVerifiers").EnumerateArray());
+            }
+        }
         Assert.Equal("tests-pass", result.GetProperty("criterionId").GetString());
         Assert.Equal("test-suite-summary", result.GetProperty("verifierId").GetString());
         Assert.Equal("TestSuite", result.GetProperty("resultKind").GetString());
@@ -391,5 +458,9 @@ public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletio
         Assert.Equal("Unverified", Assert.Single(
             assessment.GetProperty("criteria").EnumerateArray()).GetProperty("status").GetString());
         Assert.Empty(assessment.GetProperty("verificationResults").EnumerateArray());
+        Assert.Equal("VerificationRequired", assessment.GetProperty("verificationStopReason").GetString());
+        var outstanding = Assert.Single(assessment.GetProperty("outstandingCriteria").EnumerateArray());
+        Assert.Equal("tests-pass", outstanding.GetProperty("criterionId").GetString());
+        Assert.Single(outstanding.GetProperty("availableVerifiers").EnumerateArray());
     }
 }

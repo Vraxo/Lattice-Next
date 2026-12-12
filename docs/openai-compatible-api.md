@@ -144,6 +144,11 @@ status and evidence provenance. Only observations returned after the latest user
 message in that request are considered for this assessment; older conversation results
 are not silently refreshed or reused.
 
-Criteria and mappings remain explicit caller input. A passing test result can satisfy
-the mapped test criterion, but it cannot satisfy unrelated launch, rendering, or
-interaction criteria without separate mapped evidence.
+Caller-supplied criteria and mappings remain supported. They are no longer required
+for the program types whose criteria Lattice can derive from typed semantic requirements:
+after a successful generation request, the response also includes those derived criteria,
+their source provenance, and the outstanding verification plan. Generation itself creates
+no evidence, so derived criteria remain unverified until compatible verifier observations
+or explicit mapped observations arrive. A passing test result can satisfy only a compatible,
+exactly associated test criterion; it cannot satisfy unrelated launch, rendering, or
+interaction criteria.
