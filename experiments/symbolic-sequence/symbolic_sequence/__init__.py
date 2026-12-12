@@ -1,6 +1,12 @@
 """Experimental symbolic sequence engine and active language learners."""
 
 from .composition import UnpointedComposition
+from .conversation_session import (
+    ConversationResolution,
+    ConversationSession,
+    DialogueQuestion,
+    ReferenceBinding,
+)
 from .dialogue import SequenceDialogue
 from .engine import SequenceEngine
 from .fragment_session import UnpointedFragment, UnpointedFragmentSession
@@ -28,12 +34,16 @@ from .world import EntityState, Observation, Scene
 __all__ = [
     "ActiveLanguageLearner",
     "Construction",
+    "ConversationResolution",
+    "ConversationSession",
+    "DialogueQuestion",
     "EntityState",
     "Fact",
     "Interpretation",
     "Observation",
     "Query",
     "Question",
+    "ReferenceBinding",
     "Scene",
     "SequenceDialogue",
     "SequenceEngine",
