@@ -62,15 +62,21 @@ internal static class SemanticRelationSourceResponder
             .DistinctBy(subject => subject.Id)
             .ToArray();
         var relation = matches[0].Relation!;
-        var subjectPhrase = JoinNames(subjects.Select(subject =>
-            request.SubjectType is null ? $"the {subject.Label}" : subject.Label).ToArray());
-        var pluralSubject = subjects.Length > 1 ||
-            subjects[0].Label.EndsWith("s", StringComparison.OrdinalIgnoreCase);
-        var verb = pluralSubject
-            ? NormalizeVerb(relation.Verb.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0])
-            : relation.Verb;
-        var objectPhrase = request.SubjectType is null ? $"the {target.Label}" : target.Label;
-        message = $"{Capitalize(subjectPhrase)} {verb} {objectPhrase}.";
+        var subjectPhrases = subjects
+            .Select(subject => new EnglishNounPhrase(
+                subject.Label,
+                request.SubjectType is null ? EnglishDeterminer.Definite : EnglishDeterminer.None,
+                subjects.Length == 1 &&
+                subject.Label.EndsWith("s", StringComparison.OrdinalIgnoreCase)
+                    ? EnglishGrammaticalNumber.Plural
+                    : EnglishGrammaticalNumber.Singular))
+            .ToArray();
+        var subjectPhrase = EnglishNounPhrase.Coordinate(subjectPhrases);
+        var objectPhrase = new EnglishNounPhrase(
+            target.Label,
+            request.SubjectType is null ? EnglishDeterminer.Definite : EnglishDeterminer.None);
+        message = EnglishSentenceRealizer.Realize(
+            new EnglishVerbClause(subjectPhrase, relation.Verb, objectPhrase));
         var sources = matches
             .Select(match => match.Source)
             .Concat(request.SubjectType is null

@@ -132,6 +132,24 @@ public sealed class EnglishSentenceRealizerTests
     }
 
     [Fact]
+    public void Realizes_a_relation_source_answer_with_multiple_subjects()
+    {
+        var subjects = EnglishNounPhrase.Coordinate(
+        [
+            new EnglishNounPhrase("Johannes Vermeer", EnglishDeterminer.None),
+            new EnglishNounPhrase("Rembrandt", EnglishDeterminer.None)
+        ]);
+        var clause = new EnglishVerbClause(
+            subjects,
+            "painted",
+            new EnglishNounPhrase("portrait", EnglishDeterminer.Definite));
+
+        Assert.Equal(
+            "Johannes Vermeer and Rembrandt painted the portrait.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
     public void Inflects_the_verb_phrase_for_a_plural_subject()
     {
         var clause = new EnglishVerbClause(
