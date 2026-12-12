@@ -61,7 +61,7 @@ class InteractiveSymbolicLearnerTests(unittest.TestCase):
             scene("0", "0", "0", "0"),
             scene("1", "0", "0", "0"),
         )
-        selfAssertIsNone(result)
+        self.assertIsNone(result)
 
     def test_rejects_multiple_unexplained_changes(self) -> None:
         before = scene("0", "0", "0", "0")
