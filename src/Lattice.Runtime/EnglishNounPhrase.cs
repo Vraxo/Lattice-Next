@@ -20,7 +20,8 @@ internal sealed record EnglishNounPhrase(
     EnglishDeterminer Determiner,
     EnglishGrammaticalNumber Number = EnglishGrammaticalNumber.Singular,
     EnglishNounPhrase? OfComplement = null,
-    ImmutableArray<EnglishNounPhrase> Conjuncts = default)
+    ImmutableArray<EnglishNounPhrase> Conjuncts = default,
+    EnglishNounPhrase? Appositive = null)
 {
     internal static EnglishNounPhrase Coordinate(IReadOnlyList<EnglishNounPhrase> conjuncts)
     {
