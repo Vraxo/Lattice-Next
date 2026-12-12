@@ -77,6 +77,13 @@ internal static class StdioManifestVerification
                 criterionKinds.Add(criterionKind);
             }
 
+            var supportedCriterionKinds = criterionKinds.ToImmutable();
+            if (supportedCriterionKinds.Any(kind =>
+                    !VerificationResultCompatibility.IsCompatible(resultKind, kind)))
+            {
+                return false;
+            }
+
             var freshnessSeconds = 300;
             if (item.TryGetProperty("freshnessSeconds", out var freshness) &&
                 (!freshness.TryGetInt32(out freshnessSeconds) ||
@@ -95,7 +102,7 @@ internal static class StdioManifestVerification
             parsed.Add(new VerifierCapability(
                 id,
                 resultKind,
-                criterionKinds.ToImmutable(),
+                supportedCriterionKinds,
                 criterionIdProperty!,
                 outcomeProperty!,
                 freshnessSeconds));
