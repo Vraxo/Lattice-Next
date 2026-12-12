@@ -6,9 +6,9 @@ using Lattice.Core.Reasoning;
 namespace Lattice.Core.Generation;
 
 /// <summary>
-/// Projects every retrieved typed relationship and numeric configuration value from any semantic game profile
-/// into ordinary program assignments. Names are derived from the profile's individual, relation, and property
-/// IDs; no game identity, API, language syntax, or stored implementation sequence is consulted.
+/// Projects numeric configuration assertions into ordinary program state initializers. Relationships remain
+/// semantic planning knowledge and are consumed by the mechanics projectors rather than copied into source.
+/// Variable names are derived from the profile's individual and property identifiers.
 /// </summary>
 public static class SemanticGameRequirementProjector
 {

@@ -87,6 +87,50 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
     }
 
     [Theory]
+    [InlineData(34, 199, false)]
+    [InlineData(33, 206, true)]
+    public async Task Generated_game_uses_exact_circle_rectangle_contact_geometry(
+        int ballX,
+        int ballY,
+        bool expectedLeftPaddleContact)
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+        var response = await session.SubmitAsync("Create a Pong game.");
+        var generated = Assert.Single(response.Utterances);
+        Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, generated.Kind);
+
+        await Execute(ExtractProgram(generated), "", $$"""
+            import sys, pygame, inspect
+            state = {}
+            pygame.event.get = lambda: [pygame.event.Event(pygame.QUIT)]
+            exec(compile(sys.argv[1], '<circle-rectangle-contact>', 'exec'), state)
+
+            detector = state['detect_game_interactions']
+            values = {
+                'pong_ball_entity_x_position_pixels': {{ballX}},
+                'pong_ball_entity_y_position_pixels': {{ballY}},
+                'pong_ball_entity_radius_pixels': 8,
+                'left_paddle_entity_x_position_pixels': 20,
+                'left_paddle_entity_y_position_pixels': 210,
+                'left_paddle_entity_width_pixels': 10,
+                'left_paddle_entity_height_pixels': 60,
+                'right_paddle_entity_x_position_pixels': 610,
+                'right_paddle_entity_y_position_pixels': 210,
+                'right_paddle_entity_width_pixels': 10,
+                'right_paddle_entity_height_pixels': 60,
+                'pong_field_field_width_pixels': 640,
+                'pong_field_field_height_pixels': 480
+            }
+            arguments = [values[name] for name in inspect.signature(detector).parameters]
+            interactions = detector(*arguments)
+            assert interactions['ball_hits_left_paddle_occurred'] is {{expectedLeftPaddleContact}}, interactions
+            assert not interactions['ball_hits_right_paddle_occurred'], interactions
+            assert not pygame.get_init()
+            """);
+    }
+
+    [Theory]
     [InlineData("Create a Pong game with the ball y position to 8.", "pong_ball_entity_y_position_pixels", 11,
         "pong_ball_y_axis_velocity_per_frame", -3, 2)]
     [InlineData("Create a Pong game with the ball x position to 0; first player to 1 wins.",

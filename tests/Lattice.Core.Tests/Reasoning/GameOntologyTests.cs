@@ -98,8 +98,18 @@ public sealed class GameOntologyTests
         Assert.True(SemanticGameInteractionRequirementProjector.TryCreate(profile,
             out var interactionDetector, out projectionError), projectionError);
         var interactionState = Assert.IsType<SemanticRecordLiteralExpression>(
-            Assert.IsType<ReturnRequirement>(Assert.Single(interactionDetector!.Body)).Value);
+            Assert.IsType<ReturnRequirement>(interactionDetector!.Body[^1]).Value);
         Assert.Equal(6, interactionState.Entries.Length);
+        Assert.Equal(4, interactionDetector.Body.OfType<AssignmentRequirement>().Count());
+        var paddleContact = Assert.IsType<SemanticBinaryExpression>(interactionState.Entries.Single(entry =>
+            entry.Name == "ball_hits_left_paddle_occurred").Value);
+        Assert.Equal(SemanticExpressionOperator.LessThanOrEqual, paddleContact.Operator);
+        var squaredSeparation = Assert.IsType<SemanticBinaryExpression>(paddleContact.Left);
+        Assert.Equal(SemanticExpressionOperator.Add, squaredSeparation.Operator);
+        Assert.Equal(SemanticExpressionOperator.Multiply,
+            Assert.IsType<SemanticBinaryExpression>(squaredSeparation.Left).Operator);
+        Assert.Equal(SemanticExpressionOperator.Multiply,
+            Assert.IsType<SemanticBinaryExpression>(squaredSeparation.Right).Operator);
         Assert.Contains(interactionState.Entries, entry => entry.Name == "ball_hits_top_occurred");
         Assert.Contains(interactionState.Entries, entry => entry.Name == "ball_crosses_left_goal_occurred");
         var detectorProgram = new SemanticProgram(program.Requirements.Add(interactionDetector!));
@@ -163,7 +173,7 @@ public sealed class GameOntologyTests
         Assert.True(SemanticGameInteractionRequirementProjector.TryCreate(alternateProfile,
             out var interactions, out error), error);
         var interactionReturn = Assert.IsType<SemanticRecordLiteralExpression>(
-            Assert.IsType<ReturnRequirement>(Assert.Single(interactions!.Body)).Value);
+            Assert.IsType<ReturnRequirement>(interactions!.Body[^1]).Value);
         Assert.Contains(interactionReturn.Entries, entry => entry.Name == "alternate_ball_crosses_left_goal_occurred");
         Assert.Contains(interactions.Parameters, parameter =>
             parameter.Name == "alternate_pong_ball_entity_x_position_pixels");
