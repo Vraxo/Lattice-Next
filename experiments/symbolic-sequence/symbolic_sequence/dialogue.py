@@ -25,6 +25,8 @@ class SequenceDialogue:
         """Submit one utterance grounded in a before/after scene and pointing."""
         if self.learner.construction is not None:
             raise RuntimeError("The learner already has a construction.")
+        if self.learner.awaiting_answer:
+            raise RuntimeError("Answer the pending question before adding another example.")
 
         observation = Observation.create(utterance, before, after, referents)
         self._append_observation(observation)
@@ -48,6 +50,8 @@ class SequenceDialogue:
         """Record a yes/no correction and update the current word hypothesis."""
         if not isinstance(affirmative, bool):
             raise TypeError("The answer must be True or False.")
+        if not self.learner.awaiting_answer:
+            raise RuntimeError("There is no pending question to answer.")
 
         self.stream.append_turn("user", "yes" if affirmative else "no")
         question, construction = self.learner.answer(affirmative)
@@ -77,6 +81,11 @@ class SequenceDialogue:
         referents: dict[int, str],
     ) -> Interpretation | None:
         """Test the acquired construction on a new grounded utterance."""
+        if self.learner.construction is None:
+            raise RuntimeError("The learner has not acquired a construction.")
+        if self.learner.awaiting_answer:
+            raise RuntimeError("Answer the pending question before testing the construction.")
+
         observation = Observation.create(utterance, before, after, referents)
         self._append_observation(observation)
         interpretation = self.learner.interpret(observation)
