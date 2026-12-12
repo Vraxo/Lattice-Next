@@ -122,16 +122,20 @@ internal static class SemanticConceptDefinitionExplainer
         {
             var relation = item.Relation!;
             var target = item.Target!;
-            var objectPhrase = relation.Id switch
-            {
-                "supports-capability" => target.Label,
-                "used-for-domain" => target.Label,
-                _ => relation.ObjectRole is null
-                    ? $"the {target.Label}"
-                    : $"{IndefinitePhrase(target.Label)} {relation.ObjectRole}"
-            };
+            var objectDeterminer = relation.Id is "supports-capability" or "used-for-domain"
+                ? EnglishDeterminer.None
+                : relation.ObjectRole is null
+                    ? EnglishDeterminer.Definite
+                    : Indefinite(target.Label) is "a" or "an"
+                        ? EnglishDeterminer.Indefinite
+                        : EnglishDeterminer.None;
 
-            clauses.Add($"It {relation.Verb} {objectPhrase}.");
+            clauses.Add(EnglishSentenceRealizer.Realize(
+                new EnglishVerbClause(
+                    new EnglishNounPhrase("It", EnglishDeterminer.None),
+                    relation.Verb,
+                    new EnglishNounPhrase(target.Label, objectDeterminer),
+                    relation.ObjectRole)));
             sources.Add(item.Assertion.Source);
 
             if (target.Kind == SemanticConceptKind.Individual && relation.RangeType is not null)
