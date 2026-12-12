@@ -192,7 +192,14 @@ class InteractiveSymbolicLearner:
                 continue
             if tokens[interaction.change_word_index] != construction.change_word:
                 continue
-            if changed != frozenset({referents.get(construction.participant_positions[construction.changed_participant])}):
+            changed_entity = referents.get(
+                construction.participant_positions[construction.changed_participant]
+            )
+            if changed != frozenset({changed_entity}):
+                continue
+            if self._changed_properties(
+                interaction.before, interaction.after, changed_entity
+            ) != construction.changed_properties:
                 continue
             valid = True
             additions: list[tuple[int, str, str]] = []
