@@ -13,6 +13,46 @@ namespace Lattice.Server.Tests;
 public sealed class OpenAiChatCompletionSessionRunnerTests : OpenAiChatCompletionTestBase
 {
     [Fact]
+    public async Task Chat_completions_include_semantically_derived_criteria_without_a_lattice_request()
+    {
+        await using var app = CreateApp();
+        await app.StartAsync();
+
+        using var http = CreateAuthorizedClient(app);
+        using var response = await http.PostAsJsonAsync(
+            "/v1/chat/completions",
+            new
+            {
+                model = "lattice-next",
+                messages = new[]
+                {
+                    new { role = "user", content = "Create a Pong game." }
+                }
+            });
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, body);
+
+        using var document = JsonDocument.Parse(body);
+        var message = document.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message");
+        var assessment = message.GetProperty("acceptance_criteria");
+
+        Assert.Equal("Unverified", assessment.GetProperty("goalStatus").GetString());
+        Assert.Equal("NoCompatibleVerifier", assessment.GetProperty("verificationStopReason").GetString());
+        var criteria = assessment.GetProperty("criteria").EnumerateArray().ToArray();
+        Assert.Equal(11, criteria.Length);
+        Assert.All(criteria, criterion =>
+        {
+            Assert.Equal("Unverified", criterion.GetProperty("status").GetString());
+            Assert.True(criterion.GetProperty("isRequired").GetBoolean());
+            Assert.Empty(criterion.GetProperty("evidence").EnumerateArray());
+        });
+        Assert.Equal(11, assessment.GetProperty("outstandingCriteria").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Chat_completions_return_criteria_assessment_for_the_current_tool_result_round_trip()
     {
         var toolsDirectory = System.IO.Path.GetFullPath(
