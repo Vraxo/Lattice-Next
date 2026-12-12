@@ -33,12 +33,9 @@ internal static class EnglishSentenceRealizer
 
         var subject = Realize(clause.Subject);
         var verb = RealizeVerbPhrase(clause.VerbPhrase, clause.Subject.Number);
-        var objectPhrase = Realize(clause.Object);
-        var objectRole = string.IsNullOrWhiteSpace(clause.ObjectRole)
-            ? string.Empty
-            : $" {clause.ObjectRole.Trim()}";
+        var objectPhrase = Realize(clause.Object, clause.ObjectRole);
 
-        return $"{Capitalize(subject)} {verb} {objectPhrase}{objectRole}.";
+        return $"{Capitalize(subject)} {verb} {objectPhrase}.";
     }
 
     private static string RealizeVerbPhrase(
@@ -79,11 +76,19 @@ internal static class EnglishSentenceRealizer
         return $"{pluralHead}{remainder}";
     }
 
-    private static string Realize(EnglishNounPhrase phrase)
+    private static string Realize(EnglishNounPhrase phrase) =>
+        Realize(phrase, null);
+
+    private static string Realize(EnglishNounPhrase phrase, string? objectRole)
     {
         var phraseText = !phrase.Conjuncts.IsDefaultOrEmpty
             ? JoinConjuncts(phrase.Conjuncts.Select(Realize).ToArray())
             : RealizeHead(phrase);
+
+        if (!string.IsNullOrWhiteSpace(objectRole))
+        {
+            phraseText = $"{phraseText} {objectRole.Trim()}";
+        }
 
         return phrase.Appositive is null
             ? phraseText
