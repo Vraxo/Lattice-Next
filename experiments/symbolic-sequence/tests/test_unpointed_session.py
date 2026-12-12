@@ -52,7 +52,8 @@ class UnpointedSessionTests(unittest.TestCase):
             {construction.changed_participant for construction in session.constructions},
             {0, 1},
         )
-        self.assertEqual(len(session.stream.values()), len(session.stream))
+        self.assertFalse(session.learner.has_example)
+        self.assertGreaterEqual(session.stream.values().count("<user>"), 6)
 
     def test_asks_clarifying_question_when_two_constructions_match(self):
         session = UnpointedMultiSession()
