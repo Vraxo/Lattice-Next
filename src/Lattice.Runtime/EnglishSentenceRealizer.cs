@@ -81,6 +81,11 @@ internal static class EnglishSentenceRealizer
 
     private static string Realize(EnglishNounPhrase phrase)
     {
+        if (!phrase.Conjuncts.IsDefaultOrEmpty)
+        {
+            return JoinConjuncts(phrase.Conjuncts.Select(Realize).ToArray());
+        }
+
         var head = phrase.Head.Trim();
         var complement = phrase.OfComplement is null
             ? string.Empty
@@ -133,9 +138,34 @@ internal static class EnglishSentenceRealizer
             ? value
             : char.ToUpperInvariant(value[0]) + value[1..];
 
+    private static string JoinConjuncts(IReadOnlyList<string> phrases) =>
+        phrases.Count switch
+        {
+            1 => phrases[0],
+            2 => $"{phrases[0]} and {phrases[1]}",
+            _ => $"{string.Join(", ", phrases.Take(phrases.Count - 1))}, and {phrases[^1]}"
+        };
+
     private static void Validate(EnglishNounPhrase phrase)
     {
         ArgumentNullException.ThrowIfNull(phrase);
+
+        if (!phrase.Conjuncts.IsDefaultOrEmpty)
+        {
+            if (!string.IsNullOrWhiteSpace(phrase.Head) ||
+                phrase.Determiner != EnglishDeterminer.None ||
+                phrase.OfComplement is not null)
+            {
+                throw new ArgumentException("A coordinated noun phrase cannot also have a head, determiner, or of-complement.", nameof(phrase));
+            }
+
+            foreach (var conjunct in phrase.Conjuncts)
+            {
+                Validate(conjunct);
+            }
+
+            return;
+        }
 
         if (string.IsNullOrWhiteSpace(phrase.Head))
         {

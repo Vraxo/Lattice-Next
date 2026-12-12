@@ -112,8 +112,13 @@ internal static class SemanticConceptDefinitionExplainer
 
         if (specificTypes.Length > 0)
         {
-            clauses.Add(
-                $"{individual.Label} is {JoinConditions(specificTypes.Select(DescribeTypeMembership).ToArray())}.");
+            var typePhrases = specificTypes
+                .Select(type => DescribeTypeMembership(type!))
+                .ToArray();
+            clauses.Add(EnglishSentenceRealizer.Realize(
+                new EnglishCopularClause(
+                    new EnglishNounPhrase(individual.Label, EnglishDeterminer.None),
+                    EnglishNounPhrase.Coordinate(typePhrases))));
             sources.AddRange(specificTypes.SelectMany(type =>
                 reasoner.GetMembershipEvidence(individual.Id, type!.Id)));
         }
@@ -122,16 +127,20 @@ internal static class SemanticConceptDefinitionExplainer
         {
             var relation = item.Relation!;
             var target = item.Target!;
-            var objectPhrase = relation.Id switch
-            {
-                "supports-capability" => target.Label,
-                "used-for-domain" => target.Label,
-                _ => relation.ObjectRole is null
-                    ? $"the {target.Label}"
-                    : $"{IndefinitePhrase(target.Label)} {relation.ObjectRole}"
-            };
+            var objectDeterminer = relation.Id is "supports-capability" or "used-for-domain"
+                ? EnglishDeterminer.None
+                : relation.ObjectRole is null
+                    ? EnglishDeterminer.Definite
+                    : Indefinite(target.Label) is "a" or "an"
+                        ? EnglishDeterminer.Indefinite
+                        : EnglishDeterminer.None;
 
-            clauses.Add($"It {relation.Verb} {objectPhrase}.");
+            clauses.Add(EnglishSentenceRealizer.Realize(
+                new EnglishVerbClause(
+                    new EnglishNounPhrase("It", EnglishDeterminer.None),
+                    relation.Verb,
+                    new EnglishNounPhrase(target.Label, objectDeterminer),
+                    relation.ObjectRole)));
             sources.Add(item.Assertion.Source);
 
             if (target.Kind == SemanticConceptKind.Individual && relation.RangeType is not null)
@@ -153,13 +162,10 @@ internal static class SemanticConceptDefinitionExplainer
         return true;
     }
 
-    private static string DescribeTypeMembership(SemanticConcept type)
-    {
-        if (type.Id == "open-source-software")
-        {
-            return type.Label;
-        }
-
-        return IndefinitePhrase(type.Label);
-    }
+    private static EnglishNounPhrase DescribeTypeMembership(SemanticConcept type) =>
+        new(
+            type.Label,
+            type.Id == "open-source-software"
+                ? EnglishDeterminer.None
+                : EnglishDeterminer.Indefinite);
 }

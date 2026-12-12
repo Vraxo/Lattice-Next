@@ -53,6 +53,41 @@ public sealed class EnglishSentenceRealizerTests
     }
 
     [Fact]
+    public void Realizes_a_copular_clause_with_coordinated_complements()
+    {
+        var complement = EnglishNounPhrase.Coordinate(
+        [
+            new EnglishNounPhrase("musical instrument", EnglishDeterminer.Indefinite),
+            new EnglishNounPhrase("keyboard instrument", EnglishDeterminer.Indefinite)
+        ]);
+        var clause = new EnglishCopularClause(
+            new EnglishNounPhrase("Piano", EnglishDeterminer.None),
+            complement);
+
+        Assert.Equal(
+            "Piano is a musical instrument and a keyboard instrument.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
+    public void Uses_serial_comma_when_realizing_three_coordinated_complements()
+    {
+        var complement = EnglishNounPhrase.Coordinate(
+        [
+            new EnglishNounPhrase("string instrument", EnglishDeterminer.Indefinite),
+            new EnglishNounPhrase("keyboard instrument", EnglishDeterminer.Indefinite),
+            new EnglishNounPhrase("percussion instrument", EnglishDeterminer.Indefinite)
+        ]);
+        var clause = new EnglishCopularClause(
+            new EnglishNounPhrase("Piano", EnglishDeterminer.None),
+            complement);
+
+        Assert.Equal(
+            "Piano is a string instrument, a keyboard instrument, and a percussion instrument.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
     public void Realizes_an_active_relation_from_subject_verb_and_object()
     {
         var clause = new EnglishVerbClause(
