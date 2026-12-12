@@ -32,10 +32,12 @@ internal static class OpenAiChatCompletionSessionRunner
             string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(message.GetText()));
 
-        if (continuedToolCall is not null)
+        var replayLatestUser = continuedToolCall is not null && request.Lattice is null;
+
+        if (continuedToolCall is not null && request.Lattice is not null)
         {
             var configured = await session.SetAcceptanceCriteriaAsync(
-                request.Lattice!,
+                request.Lattice,
                 cancellationToken);
 
             if (!configured.IsSuccess)
@@ -50,8 +52,10 @@ internal static class OpenAiChatCompletionSessionRunner
             var message = messages[messageIndex];
 
             if (continuedToolCall is not null &&
-                (messageIndex <= latestUserIndex ||
-                 !string.Equals(message.Role, "tool", StringComparison.OrdinalIgnoreCase)))
+                (messageIndex < latestUserIndex ||
+                 (messageIndex == latestUserIndex && !replayLatestUser) ||
+                 (messageIndex != latestUserIndex &&
+                  !string.Equals(message.Role, "tool", StringComparison.OrdinalIgnoreCase))))
             {
                 continue;
             }
@@ -84,7 +88,12 @@ internal static class OpenAiChatCompletionSessionRunner
 
                 if (!lastTurn.IsSuccess)
                 {
-                    break;
+                    if (continuedToolCall is null)
+                    {
+                        break;
+                    }
+
+                    continue;
                 }
 
                 continue;
