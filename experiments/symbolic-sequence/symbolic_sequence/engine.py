@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .state import SymbolicState
+from .state import SymbolicState, UnsupportedInputError
 from .stream import TokenStream
 from .tokens import Token, render, tokenize
 
@@ -30,6 +30,12 @@ class SequenceEngine:
             raise RuntimeError("Finish the current assistant continuation first.")
 
         user_tokens = tokenize(text)
+        if any(
+            token.value.startswith("<") and token.value.endswith(">")
+            for token in user_tokens
+        ):
+            raise UnsupportedInputError("User text cannot contain protocol markers.")
+
         query = self.state.observe(user_tokens)
         self.stream.append_turn("user", text)
 
