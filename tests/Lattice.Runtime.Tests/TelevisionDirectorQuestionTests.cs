@@ -23,7 +23,7 @@ public sealed class TelevisionDirectorQuestionTests
             "ask(relation-targets(michelle-maclaren, direct, within(season-four-of-game-of-thrones), target-type(episode)))",
             answer.Meaning);
         Assert.Equal(
-            "Oathkeeper and First of His Name are television episodes directed by Michelle MacLaren.",
+            "Michelle MacLaren directed Oathkeeper and First of His Name, television episodes.",
             answer.Message);
         Assert.Contains(
             answer.SupportingEvidence,
