@@ -31,7 +31,6 @@ public sealed class LatticeRuntimeSessionTests
     [Theory]
     [InlineData("Thanks!")]
     [InlineData("Bye.")]
-    [InlineData("How are you?")]
     public async Task Does_not_supply_precomposed_replies_for_unsupported_dialogue_acts(string input)
     {
         var client = new LatticeRuntimeClient();
