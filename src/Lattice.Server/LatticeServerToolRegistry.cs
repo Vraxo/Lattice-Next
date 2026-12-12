@@ -46,4 +46,6 @@ internal sealed class LatticeServerToolRegistry
         descriptors.Values.FirstOrDefault(descriptor =>
             string.Equals(descriptor.Id, functionName, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(descriptor.Name, functionName, StringComparison.OrdinalIgnoreCase));
+
+    public IReadOnlyCollection<ToolDescriptor> GetDescriptors() => descriptors.Values;
 }
