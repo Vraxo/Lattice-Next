@@ -102,7 +102,7 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
         var generated = Assert.Single(response.Utterances);
         Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, generated.Kind);
 
-        await Execute(ExtractProgram(generated), "", $"""
+        await Execute(ExtractProgram(generated), "", $$"""
             import sys, pygame
             state = {}
             event_reads = []
