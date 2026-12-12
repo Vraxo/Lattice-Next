@@ -239,6 +239,19 @@ class ActiveLanguageLearningTests(unittest.TestCase):
         dialogue = SequenceDialogue()
         with self.assertRaises(RuntimeError):
             dialogue.answer(True)
+        self.assertEqual(len(dialogue.stream), 0)
+
+    def test_cannot_teach_while_a_word_question_is_pending(self):
+        dialogue = SequenceDialogue()
+        first, second = teachable_examples()
+        dialogue.teach(first.utterance, first.before, first.after, first.referent_map())
+        dialogue.teach(second.utterance, second.before, second.after, second.referent_map())
+        stream_length = len(dialogue.stream)
+
+        with self.assertRaises(RuntimeError):
+            dialogue.teach(first.utterance, first.before, first.after, first.referent_map())
+
+        self.assertEqual(len(dialogue.stream), stream_length)
 
     def _trained_learner(self):
         learner = ActiveLanguageLearner()
