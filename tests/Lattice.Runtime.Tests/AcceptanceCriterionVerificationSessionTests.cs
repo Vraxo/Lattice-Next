@@ -56,9 +56,16 @@ public sealed class AcceptanceCriterionVerificationSessionTests
         var mismatchedKind = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
             [CreateResult(VerificationResultOutcome.Satisfied, criterionKind: AcceptanceCriterionKind.TestSuite)],
             TestContext.Current.CancellationToken);
+        var incompatibleResultKind = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
+            [CreateResult(
+                VerificationResultOutcome.Satisfied,
+                criterionKind: AcceptanceCriterionKind.Sorting,
+                resultKind: VerificationResultKind.TestSuite)],
+            TestContext.Current.CancellationToken);
 
         Assert.False(unknown.IsSuccess);
         Assert.False(mismatchedKind.IsSuccess);
+        Assert.False(incompatibleResultKind.IsSuccess);
         var evaluation = (await session.GetStatusAsync(TestContext.Current.CancellationToken))
             .AcceptanceCriteriaEvaluation!;
         Assert.Equal("Unverified", evaluation.GoalStatus);
