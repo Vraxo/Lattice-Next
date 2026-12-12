@@ -1,8 +1,8 @@
-# Symbolic sequence experiment 0.9
+# Symbolic sequence experiment 0.11
 
-An isolated symbolic sequence learner. The interactive shell exposes the current symbolic fact store and the conversational reference-memory experiment through one terminal session and one append-only token stream.
+An isolated symbolic sequence research prototype with a general first-order inference kernel: open-vocabulary predicates, variables, unification, reusable rules, and query evaluation. The interactive REPL exposes this kernel directly.
 
-This remains a narrow, falsifiable research prototype, **not a general conversational English system**. It uses no neural weights, pretrained models, embeddings, corpus lookup, scene-change oracle, or production Lattice code.
+This is not a general conversational English system. It uses no neural weights, pretrained models, embeddings, corpus lookup, or production Lattice code.
 
 ## Run
 
@@ -10,71 +10,49 @@ From this directory:
 
 ```sh
 python -m unittest discover -s tests -v
-python demo.py
-python demo_active.py
-python demo_unpointed.py
-python demo_multi.py
-python demo_composition.py
-python demo_fragments.py
-python demo_dialogue.py
-python demo_relations.py
 python chat.py
 ```
 
-No third-party packages are required. The experiment is independent of `Lattice.Core`.
+## Interactive symbolic inference
 
-## Interactive shell
-
-Run `python chat.py`.
-
-### Symbolic reasoning
-
-The shell exposes the existing `SequenceEngine` directly:
+Facts are ground predicate expressions:
 
 ```text
-you › + Mira owns a bicycle
-Lattice › Stored: Mira owns a bicycle.
-
-you › ? Mira owns
-Lattice › a bicycle
+you › + parent(Mira, Leo)
+Lattice › Fact added.
+you › + parent(Leo, Ada)
+Lattice › Fact added.
 ```
 
-Supported input:
+Rules use variables prefixed with ?:
 
-- `+ subject relation value...` — store or replace a fact.
-- `? subject relation` — retrieve its value.
-- `- subject relation` — retract a fact.
+```text
+you › :rule grandparent(?x, ?z) <- parent(?x, ?y), parent(?y, ?z)
+Lattice › Rule added.
+```
 
-These are explicit symbolic expressions, not English. The engine does not infer that `Mira owns a bicycle` is a fact from ordinary prose; the operator and role order are part of the experiment's input notation. Unknown queries return an explicit unknown instead of guessing.
+Queries unify a pattern with stored facts and rule conclusions:
 
-### Ordinary conversation
+```text
+you › ? grandparent(Mira, ?who)
+Lattice › ?who = Ada
+```
 
-Ordinary text is routed to `ConversationSession`. The session retains turns and can learn phrase references when the speaker explicitly identifies and confirms them. A message such as `hi` is retained, but the shell says plainly that it cannot yet interpret the message or formulate an open-ended reply. It does not invent a greeting response.
+The same rule applies to other entities without writing another handler or rule. Multiple solutions are returned. Unknown queries return I don't know.
 
-### Commands
+## General mechanisms implemented
 
-- `:help` — show available input forms and commands.
-- `:status` — show retained natural-language turns, learned references, symbolic fact count, and pending clarification.
-- `:history` — show completed natural-language turns.
-- `:references` — show confirmed phrase-to-referent mappings.
-- `:facts` — show stored symbolic facts.
-- `:stream` — inspect the shared append-only token sequence.
-- `:reset` — clear facts, references, and conversation history.
-- `:quit` — exit.
+- Predicate expressions with arbitrary predicate names and arities.
+- Variables and substitution.
+- Unification of terms and predicates.
+- Rule variables standardized apart on each application.
+- Conjunctive rule bodies.
+- Recursive rule application with variant-cycle protection and a depth bound.
+- Duplicate fact/rule suppression and explicit fact retraction.
+- One shared append-only token stream for symbolic input/output and reference dialogue.
 
-Commands remain available while a clarification is pending. The symbolic engine and reference session share the same token stream for the lifetime of the shell.
+## Boundaries
 
-## One sequence for the entire interaction
+This is a small Datalog-style fragment, not a complete first-order theorem prover. It has no function terms, negation, disjunction, equality axioms, types, quantifier syntax, proof explanations, or automatic rule induction. Rules are supplied in explicit symbolic notation. It does not infer that ordinary English sentences encode these predicates or rules. The conversational reference learner remains a separate narrow experiment.
 
-The stream is a flat array of `Token` values. User utterances, symbolic expressions, assistant output, clarification answers, corrections, and control markers are represented in that same sequence.
-
-## Important limits
-
-- Symbolic facts are entered in explicit `+`, `?`, and `-` notation. The system does not translate ordinary English into those structures.
-- Symbolic lookup uses exact subject and relation keys. It does not infer synonyms, morphology, inverse relations, or unstated facts.
-- The reference-memory session asks the speaker to identify every back-reference and its earlier referent. It does not autonomously detect pronouns or infer coreference from grammar.
-- References are exact lexical sequences, matched case-insensitively with edge punctuation ignored. Inflection, synonymy, paraphrase, and context-dependent meanings are not inferred.
-- The system does not interpret arbitrary predicates, answer general factual questions, or generate open-ended English replies.
-- Clarification questions are templated. This is a research REPL exposing narrow symbolic mechanisms, not a general chatbot.
-
-The purpose of the shell is to make the current mechanisms directly usable and inspectable without disguising their limitations as conversational intelligence.
+The point is a reusable reasoning mechanism, not a hand-coded catalog of domain-specific answers.
