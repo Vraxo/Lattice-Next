@@ -10,7 +10,9 @@ public sealed record AcceptanceCriterionEvidence(
     string ToolCallId,
     AcceptanceCriterionEvidenceOutcome Outcome,
     DateTimeOffset ObservedAt,
-    DateTimeOffset FreshUntil);
+    DateTimeOffset FreshUntil,
+    string? VerifierId = null,
+    VerificationResultKind? ResultKind = null);
 
 public enum AcceptanceCriterionEvidenceOutcome
 {
