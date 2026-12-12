@@ -35,15 +35,19 @@ class TokenStream:
         self.append_many(tokenize(text))
 
     def append_turn(self, speaker: str, text: str) -> tuple[Token, ...]:
-        """Append a speaker marker, text tokens, and a shared turn boundary."""
+        """Tokenize and append a speaker marker, text, and turn boundary."""
+        return self.append_turn_tokens(speaker, tokenize(text))
+
+    def append_turn_tokens(
+        self,
+        speaker: str,
+        content: Iterable[Token],
+    ) -> tuple[Token, ...]:
+        """Append pre-tokenized content without tokenizing it a second time."""
         if not speaker or any(character.isspace() for character in speaker):
             raise ValueError("Speaker names must be non-empty single tokens.")
 
-        turn = (
-            Token(f"<{speaker}>"),
-            *tokenize(text),
-            Token("</turn>"),
-        )
+        turn = (Token(f"<{speaker}>"), *tuple(content), Token("</turn>"))
         self.append_many(turn)
         return turn
 
