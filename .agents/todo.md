@@ -281,15 +281,17 @@ Let a verifier state exactly which acceptance criteria it checked and what it ob
 
 Remove the need for callers to manually build every low-level tool/attribute/value mapping while avoiding probabilistic evidence selection.
 
-- [ ] Define explicit, declarative compatibility between criterion kinds and verifier-result kinds.
-- [ ] Match only exact criterion identifiers or explicitly declared criterion categories; never use fuzzy text similarity as proof.
-- [ ] Preserve the full chain from criterion source to verifier declaration to tool observation.
-- [ ] Define behavior for partial coverage, failed checks, stale evidence, repeated runs, and conflicting results.
-- [ ] Keep unknown or unsupported criteria unverified rather than treating absence of a check as success.
-- [ ] Retain the existing manual mapping API as an explicit override and compatibility path.
-- [ ] Test positive, negative, ambiguous, stale, conflicting, and unrelated-result cases.
+- [x] Define explicit, declarative compatibility between criterion kinds and verifier-result kinds.
+- [x] Match only exact criterion identifiers or explicitly declared criterion categories; never use fuzzy text similarity as proof.
+- [x] Preserve the full chain from criterion source to verifier declaration to tool observation.
+- [x] Define behavior for partial coverage, failed checks, stale evidence, repeated runs, and conflicting results.
+- [x] Keep unknown or unsupported criteria unverified rather than treating absence of a check as success.
+- [x] Retain the existing manual mapping API as an explicit override and compatibility path.
+- [x] Test positive, negative, ambiguous, stale, conflicting, and unrelated-result cases.
 
 **Exit condition:** Lattice can associate declared verification results with the exact criteria they cover, with deterministic provenance and no guessed proof.
+
+**Result:** Merged in [PR #784](https://github.com/Vraxo/Lattice-Next/pull/784). Core declares the result-kind/criterion-kind compatibility matrix; tool manifests may narrow it but cannot widen it. Claims bind by exact, case-sensitive criterion ID. Each tool call contributes at most one claim per criterion, while repeated calls from the same verifier remain separate observations. Fresh agreeing results retain their provenance, conflicting fresh results produce a conflicting criterion, and older stale results remain in claim history without overriding newer fresh evidence. Criterion evidence now includes manifest-local verifier ID and result kind alongside tool/call IDs and freshness. Manual observation mappings remain supported. The parser, mapper, evaluator, manifest, and session tests cover compatible/incompatible pairs, exact identity, ambiguity, partial/failed/inconclusive results, stale/fresh reruns, conflicts, and unrelated observations. Release build, full .NET tests, and external Python checks passed in [CI run 48973310922](https://github.com/Vraxo/Lattice-Next/actions/runs/48973310922).
 
 ---
 
