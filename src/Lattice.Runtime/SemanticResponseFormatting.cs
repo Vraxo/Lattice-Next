@@ -74,14 +74,30 @@ internal static class SemanticResponseFormatting
         SemanticRelationDefinition relation,
         bool first)
     {
-        var prefix = first ? Capitalize(IndefinitePhrase(subject.Label)) : $"The {subject.Label}";
-        var objectPhrase = relation.ObjectRole is null
-            ? $"the {target.Label}"
-            : $"{IndefinitePhrase(target.Label)} {relation.ObjectRole}";
-        var verb = subject.Label.EndsWith('s') && subject.Label.Length > 1
-            ? InflectPluralSubjectVerb(relation.Verb)
-            : relation.Verb;
-        return $"{prefix} {verb} {objectPhrase}.";
+        var subjectArticle = first ? Indefinite(subject.Label) : "the";
+        var targetArticle = relation.ObjectRole is null ? "the" : Indefinite(target.Label);
+        var subjectDeterminer = subjectArticle switch
+        {
+            "a" or "an" => EnglishDeterminer.Indefinite,
+            "the" => EnglishDeterminer.Definite,
+            _ => EnglishDeterminer.None
+        };
+        var targetDeterminer = targetArticle switch
+        {
+            "a" or "an" => EnglishDeterminer.Indefinite,
+            "the" => EnglishDeterminer.Definite,
+            _ => EnglishDeterminer.None
+        };
+        var subjectNumber = subject.Label.EndsWith('s') && subject.Label.Length > 1
+            ? EnglishGrammaticalNumber.Plural
+            : EnglishGrammaticalNumber.Singular;
+
+        return EnglishSentenceRealizer.Realize(
+            new EnglishVerbClause(
+                new EnglishNounPhrase(subject.Label, subjectDeterminer, subjectNumber),
+                relation.Verb,
+                new EnglishNounPhrase(target.Label, targetDeterminer),
+                relation.ObjectRole));
     }
 
     internal static string FormatRelationTarget(SemanticRelationDefinition relation, string targetLabel) =>
