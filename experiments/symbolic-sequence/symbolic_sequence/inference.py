@@ -161,7 +161,7 @@ class InferenceEngine:
     def _fresh_rule(self, rule: Rule) -> Rule:
         suffix = next(self._rule_ids)
         variables = set().union(_variables(rule.head), *(_variables(x) for x in rule.body))
-        names = {x: f"{x}_{suffix}" for x in variables}
+        names = {x: f"?__rule_{suffix}_{x[1:]}" for x in variables}
         def rename(atom: Atom) -> Atom:
             return Atom(atom.predicate, tuple(names.get(x, x) for x in atom.arguments))
         return Rule(rename(rule.head), tuple(rename(x) for x in rule.body))
