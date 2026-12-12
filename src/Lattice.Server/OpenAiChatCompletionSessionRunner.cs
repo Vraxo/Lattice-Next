@@ -111,7 +111,6 @@ internal static class OpenAiChatCompletionSessionRunner
             }
 
             if (messageIndex > latestUserIndex &&
-                request.Lattice is not null &&
                 !descriptor.VerificationCapabilities.IsDefaultOrEmpty)
             {
                 var activeEvaluation = (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
@@ -158,9 +157,8 @@ internal static class OpenAiChatCompletionSessionRunner
                 cancellationToken);
         }
 
-        var acceptanceCriteriaEvaluation = request.Lattice is null
-            ? null
-            : (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
+        var acceptanceCriteriaEvaluation =
+            (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
         if (acceptanceCriteriaEvaluation is not null)
         {
             acceptanceCriteriaEvaluation = AcceptanceCriterionVerificationPlanProjector.Project(
