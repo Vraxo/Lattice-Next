@@ -41,6 +41,15 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
     }
 
     [Fact]
+    public void Criterion_ids_are_matched_exactly_and_case_sensitively()
+    {
+        Assert.False(TryCreate(
+            """{"criterionId":"Tests-Pass","outcome":"satisfied"}""",
+            [new AcceptanceCriterion("tests-pass", "Tests pass.", Kind: AcceptanceCriterionKind.TestSuite)],
+            out _));
+    }
+
+    [Fact]
     public void Does_not_accept_a_claim_for_an_unknown_criterion()
     {
         Assert.False(TryCreate(
