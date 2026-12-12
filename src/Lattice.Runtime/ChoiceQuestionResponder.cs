@@ -43,7 +43,17 @@ internal static class ChoiceQuestionResponder
         var selected = supportedChoices[0];
         var category = question.Category.Value.Replace('-', ' ');
         var choice = selected.Choice.Value.Replace('-', ' ');
-        message = $"{Capitalize(choice)} is a species of {category}.";
+        message = EnglishSentenceRealizer.Realize(
+            new EnglishCopularClause(
+                new EnglishNounPhrase(
+                    choice,
+                    EnglishDeterminer.None),
+                new EnglishNounPhrase(
+                    "species",
+                    EnglishDeterminer.Indefinite,
+                    OfComplement: new EnglishNounPhrase(
+                        category,
+                        EnglishDeterminer.None))));
         evidence = selected.Result.Proofs
             .Select(MapEvidence)
             .DistinctBy(GetEvidenceKey)
@@ -91,9 +101,4 @@ internal static class ChoiceQuestionResponder
 
     private static string GetEvidenceKey(LatticeEvidence evidence) =>
         $"{evidence.Kind}:{evidence.Polarity}:{string.Join(";", evidence.Sources.Select(source => $"{source.Kind}:{source.SourceId}:{source.SourceText}"))}";
-
-    private static string Capitalize(string value) =>
-        value.Length == 0
-            ? value
-            : char.ToUpperInvariant(value[0]) + value[1..];
 }

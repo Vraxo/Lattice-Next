@@ -197,7 +197,17 @@ internal static class SemanticClassificationResponder
             return false;
         }
 
-        message = $"{Capitalize(supported[0].Choice!.Label)} is a species of {category.Label}.";
+        message = EnglishSentenceRealizer.Realize(
+            new EnglishCopularClause(
+                new EnglishNounPhrase(
+                    supported[0].Choice!.Label,
+                    EnglishDeterminer.None),
+                new EnglishNounPhrase(
+                    "species",
+                    EnglishDeterminer.Indefinite,
+                    OfComplement: new EnglishNounPhrase(
+                        category.Label,
+                        EnglishDeterminer.None))));
         evidence = ImmutableArray.Create(ToEvidence(
             supported[0].Evidence,
             LatticeEvidenceKind.Derived));
