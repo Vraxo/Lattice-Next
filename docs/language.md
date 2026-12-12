@@ -12,6 +12,14 @@ A small initial dialogue slice recognizes conventional greetings (for example, "
 
 This is deliberately only a first speech-act slice. Gratitude, farewells, questions about the assistant, and unrestricted conversation are not treated as understood until they can be represented and answered through semantic dialogue planning and language realization. An unsupported conversational input remains unsupported; it does not receive a plausible-sounding canned reply.
 
+## Compositional English realization
+
+Runtime can also realize a supported factual answer from phrase structure instead of selecting a complete response sentence. `EnglishNounPhrase` represents a lexical head, determiner, grammatical number, and an optional nested `of` complement. `EnglishCopularClause` combines a subject and complement with polarity. `EnglishSentenceRealizer` applies article selection, copula agreement, negation, capitalization, and terminal punctuation.
+
+Both the foundational-world-model and session-knowledge paths for category-choice questions use this same realization route. For example, the selected individual and category are represented as a proper-name subject and the nested noun phrase `a species of fish`; the realizer constructs the sentence from those parts. The phrase structure is reusable grammar, not a stored answer sentence.
+
+This is an intentionally narrow realization grammar. It does not yet cover arbitrary predicates, verb phrases, coordination, tense, or unrestricted explanations. New response forms should extend the phrase and clause model rather than add complete answer templates.
+
 ## Why not integrate full ACE immediately?
 
 ACE is a mature controlled natural language with documented construction and interpretation rules. Its grammar covers substantially more than the first examples needed by Lattice, including richer noun phrases, complements, coordination, quantification, negation, and anaphoric relationships between sentences. See the [ACE 6.7 construction rules](https://attempto.ifi.uzh.ch/site/docs/ace_constructionrules.html) and [ACE in a Nutshell](https://attempto.ifi.uzh.ch/site/docs/ace_nutshell.html).
