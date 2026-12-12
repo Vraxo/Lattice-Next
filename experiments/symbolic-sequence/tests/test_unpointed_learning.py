@@ -133,7 +133,7 @@ class UnpointedLearningTests(unittest.TestCase):
         self.assertEqual(question.kind, "change")
         self.assertEqual(question.word, "daxes")
 
-    def test_no_answer_advances_through_participant_candidates(self):
+    def test_all_rejected_participant_candidates_leave_learner_uncertain(self):
         dialogue = UnpointedSequenceDialogue()
         first, second = examples()
 
@@ -143,10 +143,12 @@ class UnpointedLearningTests(unittest.TestCase):
 
         question, _ = dialogue.answer(False)
         self.assertEqual(question.word, "box")
-        question, _ = dialogue.answer(False)
-        self.assertEqual(question.word, "mira")
+        question, construction = dialogue.answer(False)
 
+        self.assertIsNone(question)
+        self.assertIsNone(construction)
         self.assertIsNone(dialogue.learner.construction)
+        self.assertTrue(dialogue.learner.has_example)
 
     def test_no_answer_advances_through_change_word_candidates(self):
         dialogue = UnpointedSequenceDialogue()
