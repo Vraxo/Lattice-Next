@@ -31,7 +31,7 @@ class InferenceEngineTests(unittest.TestCase):
         self.engine.add_fact("guardian(Mira, Ada)")
         self.engine.add_rule("related(?x, ?y) <- parent(?x, ?y)")
         self.engine.add_rule("related(?x, ?y) <- guardian(?x, ?y)")
-        self.assertEqual(self.engine.query("related(Mira, ?who)"), ({"?who":"Ada"},{"?who":"Leo"}))
+        self.assertEqual(self.engine.query("related(Mira, ?who)"), ({"?who":"Leo"},{"?who":"Ada"}))
 
     def test_retraction_changes_future_inference(self):
         self.engine.add_fact("parent(Mira, Leo)")
