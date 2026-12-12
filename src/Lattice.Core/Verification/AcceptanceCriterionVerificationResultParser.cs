@@ -162,10 +162,10 @@ public static class AcceptanceCriterionVerificationResultParser
             return false;
         }
 
-        var keys = new HashSet<(string CriterionId, string ToolId, string VerifierId, VerificationResultKind ResultKind)>();
+        var keys = new HashSet<(string CriterionId, string ToolId, string ToolCallId)>();
         foreach (var item in existing.Concat(incoming))
         {
-            var key = (item.CriterionId, item.ToolId, item.VerifierId, item.ResultKind);
+            var key = (item.CriterionId, item.ToolId, item.ToolCallId);
             if (!keys.Add(key))
             {
                 return false;
@@ -191,7 +191,9 @@ public static class AcceptanceCriterionVerificationResultParser
                 !Enum.IsDefined(capability.ResultKind) ||
                 capability.CriterionKinds.IsDefaultOrEmpty ||
                 capability.CriterionKinds.Length > 16 ||
-                capability.CriterionKinds.Any(kind => !Enum.IsDefined(kind)) ||
+                capability.CriterionKinds.Any(kind =>
+                    !Enum.IsDefined(kind) ||
+                    !VerificationResultCompatibility.IsCompatible(capability.ResultKind, kind)) ||
                 capability.CriterionKinds.Distinct().Count() != capability.CriterionKinds.Length ||
                 !IsPropertyName(capability.CriterionIdProperty) ||
                 !IsPropertyName(capability.OutcomeProperty) ||

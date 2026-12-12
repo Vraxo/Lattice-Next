@@ -41,6 +41,15 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
     }
 
     [Fact]
+    public void Criterion_ids_are_matched_exactly_and_case_sensitively()
+    {
+        Assert.False(TryCreate(
+            """{"criterionId":"Tests-Pass","outcome":"satisfied"}""",
+            [new AcceptanceCriterion("tests-pass", "Tests pass.", Kind: AcceptanceCriterionKind.TestSuite)],
+            out _));
+    }
+
+    [Fact]
     public void Does_not_accept_a_claim_for_an_unknown_criterion()
     {
         Assert.False(TryCreate(
@@ -56,6 +65,45 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
             """{"criterionId":"sorts","outcome":"satisfied"}""",
             [new AcceptanceCriterion("sorts", "Values are sorted.", Kind: AcceptanceCriterionKind.Sorting)],
             out _));
+    }
+
+    [Fact]
+    public void Rejects_a_manifest_declaring_an_incompatible_result_kind_and_criterion_kind()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var descriptor = CreateDescriptor(
+            VerificationResultKind.TestSuite,
+            [AcceptanceCriterionKind.Sorting]);
+
+        Assert.False(AcceptanceCriterionVerificationResultParser.TryCreate(
+            CreateObservation("""{"criterionId":"sorts","outcome":"satisfied"}"""),
+            descriptor,
+            [new AcceptanceCriterion("sorts", "Values are sorted.", Kind: AcceptanceCriterionKind.Sorting)],
+            now,
+            now.AddSeconds(1),
+            out _));
+    }
+
+    [Fact]
+    public void Accepts_application_behavior_verification_for_a_declared_movement_criterion()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var descriptor = CreateDescriptor(
+            VerificationResultKind.ApplicationBehavior,
+            [AcceptanceCriterionKind.Movement]);
+
+        var success = AcceptanceCriterionVerificationResultParser.TryCreate(
+            CreateObservation("""{"criterionId":"movement","outcome":"satisfied"}"""),
+            descriptor,
+            [new AcceptanceCriterion("movement", "The paddle moves as requested.", Kind: AcceptanceCriterionKind.Movement)],
+            now,
+            now.AddSeconds(1),
+            out var results);
+
+        Assert.True(success);
+        var result = Assert.Single(results);
+        Assert.Equal(AcceptanceCriterionKind.Movement, result.CriterionKind);
+        Assert.Equal(VerificationResultKind.ApplicationBehavior, result.ResultKind);
     }
 
     [Theory]
@@ -76,6 +124,42 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
         Assert.False(TryCreate(
             """{"criterionId":"tests-pass"}""",
             [new AcceptanceCriterion("tests-pass", "Tests pass.", Kind: AcceptanceCriterionKind.TestSuite)],
+            out _));
+    }
+
+    [Fact]
+    public void Rejects_ambiguous_multiple_capabilities_claiming_the_same_criterion()
+    {
+        var descriptor = new ToolDescriptor(
+            "test-suite.verifier",
+            "Test suite verifier",
+            "Returns bounded verifier claims.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            VerificationCapabilities:
+            [
+                new VerifierCapability(
+                    "first-result",
+                    VerificationResultKind.TestSuite,
+                    [AcceptanceCriterionKind.TestSuite],
+                    "firstCriterionId",
+                    "firstOutcome"),
+                new VerifierCapability(
+                    "second-result",
+                    VerificationResultKind.TestSuite,
+                    [AcceptanceCriterionKind.TestSuite],
+                    "secondCriterionId",
+                    "secondOutcome")
+            ]);
+        var observedAt = DateTimeOffset.UtcNow;
+        var observation = CreateObservation(
+            """{"firstCriterionId":"tests-pass","firstOutcome":"satisfied","secondCriterionId":"tests-pass","secondOutcome":"failed"}""");
+
+        Assert.False(AcceptanceCriterionVerificationResultParser.TryCreate(
+            observation,
+            descriptor,
+            [new AcceptanceCriterion("tests-pass", "Tests pass.", Kind: AcceptanceCriterionKind.TestSuite)],
+            observedAt,
+            observedAt.AddSeconds(1),
             out _));
     }
 
@@ -162,7 +246,7 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
     }
 
     [Fact]
-    public void Rejects_duplicate_claims_for_the_same_criterion_and_verifier()
+    public void Allows_repeated_runs_from_the_same_verifier_for_one_criterion()
     {
         var result = new AcceptanceCriterionVerificationResult(
             "tests-pass",
@@ -173,15 +257,26 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
             "call-one",
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow.AddMinutes(5));
-        var conflicting = result with
+        var repeated = result with
         {
             Outcome = VerificationResultOutcome.Failed,
             ToolCallId = "call-two"
         };
 
+        Assert.True(AcceptanceCriterionVerificationResultParser.TryCombine(
+            [result],
+            [repeated],
+            out var combined));
+        Assert.Equal(2, combined.Length);
+
+        var duplicateCall = repeated with
+        {
+            VerifierId = "another-verifier",
+            ToolCallId = result.ToolCallId
+        };
         Assert.False(AcceptanceCriterionVerificationResultParser.TryCombine(
             [result],
-            [conflicting],
+            [duplicateCall],
             out _));
     }
 
@@ -255,7 +350,9 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
             out results);
     }
 
-    private static ToolDescriptor CreateDescriptor() =>
+    private static ToolDescriptor CreateDescriptor(
+        VerificationResultKind resultKind = VerificationResultKind.TestSuite,
+        ImmutableArray<AcceptanceCriterionKind> criterionKinds = default) =>
         new(
             "test-suite.verifier",
             "Test suite verifier",
@@ -265,8 +362,10 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
             [
                 new VerifierCapability(
                     "test-suite-summary",
-                    VerificationResultKind.TestSuite,
-                    [AcceptanceCriterionKind.TestSuite],
+                    resultKind,
+                    criterionKinds.IsDefault
+                        ? ImmutableArray.Create(AcceptanceCriterionKind.TestSuite)
+                        : criterionKinds,
                     "criterionId",
                     "outcome",
                     300)

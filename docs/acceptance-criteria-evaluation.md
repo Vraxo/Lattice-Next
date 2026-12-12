@@ -74,15 +74,29 @@ A tool manifest may declare verificationCapabilities. Each declaration is scoped
 - the exact JSON property containing the outcome; and
 - a freshness duration from one second to seven days.
 
-Criterion kinds are explicit structured metadata, not inferred from descriptions. Current kinds include general behavior, sorting, filtering, game movement/collision/scoring/winning conditions, syntax, dependency, process, test-suite, and application behavior. A verifier claim is accepted only when its exact criterion ID exists in the active set and the criterion kind is listed by that tool's declaration.
+Criterion kinds are explicit structured metadata, not inferred from descriptions. A tool's declared `criterionKinds` can narrow the built-in compatibility matrix, but cannot broaden it:
 
-The result parser accepts only bounded JSON objects with unique property names and string values for the declared criterion ID/outcome fields. Outcomes are exactly satisfied, failed, partial, or inconclusive. A claim retains the emitting tool ID, originating tool-call ID, manifest-local verifier ID, result category, receipt timestamp, and freshness deadline. The server rejects unknown criteria, undeclared criterion kinds, unsupported outcomes, missing/mismatched tool-call provenance, invalid/future/expired timestamps, duplicate claim identities, and oversized output. Verifier IDs are unique only within a tool manifest; the emitting tool ID is therefore part of a claim's identity.
+| Verifier result kind | Compatible criterion kinds |
+|---|---|
+| `syntax` | `syntax` |
+| `dependency` | `dependency` |
+| `process` | `process` |
+| `test-suite` | `test-suite` |
+| `application-behavior` | `behavior`, `sorting`, `filtering`, `movement`, `collision`, `scoring`, `winning-condition`, `application-behavior` |
 
-In OpenAI-compatible responses, validated claims are exposed separately in acceptance_criteria.verificationResults. They are not yet mapped to acceptance evidence and do not change criterion or goal statuses. This is deliberate: declarations constrain what a tool may report, but do not by themselves prove that a particular result is sufficient to satisfy a criterion. Section 14 of .agents/todo.md defines the next step—deterministic association of verifier results with the criteria they actually cover.
+Both the manifest loader and the result parser reject a declared pair outside this matrix. A claim is associated only through an exact, ordinal criterion ID that exists in the active set and whose kind is allowed by both the global matrix and that tool's capability declaration. Descriptions, source paths, category names, and fuzzy text similarity are never used to choose a criterion. Unknown, unsupported, or ambiguous claims are rejected; the affected criterion remains unverified because no evidence is added.
+
+The result parser accepts only bounded JSON objects with unique property names and string values for the declared criterion ID/outcome fields. Outcomes are exactly satisfied, failed, partial, or inconclusive. A claim retains the emitting tool ID, originating tool-call ID, manifest-local verifier ID, result category, criterion kind, receipt timestamp, and freshness deadline. The server rejects unknown criteria, incompatible result/criterion pairs, undeclared criterion kinds, unsupported outcomes, missing/mismatched tool-call provenance, invalid/future/expired freshness windows, duplicate claims from the same tool call, and oversized output. Verifier IDs are unique only within a tool manifest; the emitting tool ID and tool-call ID remain part of the evidence identity.
+
+Each distinct tool call is a separate verifier observation, including repeated calls from the same verifier. Duplicate claims for the same criterion within one tool call are rejected. Fresh repeated results with the same outcome retain their separate provenance; contradictory fresh outcomes produce a conflicting criterion. Expired evidence is retained in the claim history but does not override newer fresh evidence. When no fresh evidence remains, the criterion is stale. `partial` becomes partially satisfied, `failed` fails the criterion, and `inconclusive` remains visible as a claim without creating evidence or changing status.
+
+In OpenAI-compatible responses, validated claims remain available in `acceptance_criteria.verificationResults`. Associated evidence also exposes the manifest-local verifier ID and result category alongside the tool ID, tool-call ID, outcome, and timestamps. For criteria derived from semantic facts or program requirements, the assessment continues to expose the criterion's source concept/relation or requirement path, preserving the chain from the criterion source through the verifier declaration to the concrete tool observation.
+
+The explicit caller-mapping API remains available for typed tool observations that do not use verifier claims. Those observations and compatible verifier results are evaluated together; conflicting fresh outcomes are surfaced instead of silently giving one source precedence. Generation itself still creates no evidence.
 
 ## Remaining verification boundary
 
-The runtime still requires explicit caller mappings for the existing tool-observation evidence path. Declared verifier claims are now validated and surfaced, but are not consumed by the criteria evaluator. Deterministic association and the resulting evidence lifecycle are the next roadmap stage; see .agents/todo.md.
+The verifier-result association path is deterministic and freshness-bounded. The remaining limitation is coverage: a criterion stays unverified when no compatible verifier capability or explicit manual mapping supplies evidence. The later workflow stages in `.agents/todo.md` still coordinate checks, approvals, and bounded repair.
 
 ## Test-run evidence
 
