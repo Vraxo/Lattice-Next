@@ -1,6 +1,6 @@
-# Symbolic language acquisition experiment 0.1
+# Interactive symbolic language acquisition experiment 0.2
 
-This is an isolated research prototype, not production Lattice code. It tests one mechanism: whether a learner can induce a reusable symbolic form–meaning construction from grounded interactions and use it in both comprehension and production.
+This is an isolated research prototype, not production Lattice code. It tests a narrower and more honest question than the first prototype: can a symbolic learner acquire a tiny form-to-world-change construction from interaction without being handed semantic role labels or event names?
 
 ## Run
 
@@ -10,39 +10,62 @@ python -m unittest -v
 
 No third-party packages are required.
 
-## Learning task
+## Interaction protocol
 
-The learner receives two utterance/meaning pairs. The meaning is supplied by an independent toy-world grounding signal; the learner is not given grammatical labels or a sentence parser.
+Each teaching turn contains:
 
-1. `Mira pushes the box.` → `push(agent=person:mira, patient=object:box)`
-2. `Theo pushes the crate.` → `push(agent=person:theo, patient=object:crate)`
+1. A scene before an event and a scene after it. Each entity has an identity and observable properties.
+2. A human utterance describing the event.
+3. Pointing signals from the human that associate the entity words with entities in the scene.
+4. One additional clarification: the human points to the word that describes the observed change.
 
-The learner compares the two surface forms and their semantic roles. The semantic role labels (`agent`, `patient`) are supplied by the independent meaning signal; they are not inferred by this first prototype. It induces the construction:
+The learner is **not** given a predicate label, grammatical categories, `agent`/`patient` roles, or a parsed sentence. It computes which entity changed and which of that entity's observable properties changed. It compares two turns, then induces a construction from the stable surface form and the positions of the pointed-to entity words.
+
+Example teaching turns:
 
 ```text
-<agent> pushes the <patient> .
+Mira daxes the box.
+Before: Mira.x=0, box.x=0
+After:  Mira.x=0, box.x=1
+Pointed entities: Mira -> entity(mira), box -> entity(box)
+Pointed change word: daxes
+
+Theo daxes the crate.
+Before: Theo.x=0, crate.x=0
+After:  Theo.x=0, crate.x=1
+Pointed entities: Theo -> entity(theo), crate -> entity(crate)
+Pointed change word: daxes
 ```
 
-It separately retains lexical links learned from the grounded mentions. It discards the two exact observations after generalization.
+The learner can induce a construction equivalent to:
+
+```text
+<entity-at-token-0> daxes the <entity-at-token-3> .
+```
+
+It also discovers from the state deltas that the second grounded participant is the one whose `x` property changes. Those are learned positions and observed property changes, not supplied semantic role names.
 
 ## Held-out checks
 
-The tests then ask the learned model to:
+The tests ask the learner to:
 
-- comprehend `Mira pushes the crate.` and `Theo pushes the box.`;
-- produce `Theo pushes the box.` from the corresponding meaning;
-- reject reversed semantic roles;
-- learn new grounded fillers (`Nora`, `ball`) without changing the construction.
+- interpret a new combination of previously grounded entities;
+- check its interpretation against a fresh before/after scene;
+- reject a scene where the other participant changes;
+- reject scenes with multiple unexplained changes or a different changed property;
+- add new entity words through pointing without changing the construction;
+- refuse to generalize when the observed changed participant occupies a different utterance position.
 
-This is intentionally a very narrow falsifiable experiment. Passing it proves only that this tiny induction operator can align changing surface spans with supplied semantic roles and reuse the resulting construction. It does **not** establish emergent grammatical categories, natural-language understanding, unsupervised grounding, ambiguity resolution, multi-turn discourse, or open-ended conversation.
+## What this does and does not establish
 
-## Why the meaning signal is explicit
+This is a small interactive grounding mechanism, not a conversational language model. The human still supplies referential pointing and points to the change word. The world provides observable state, not semantic annotations. The learner does not yet infer word boundaries, identify the change word by itself, resolve ambiguous references, learn inflection or agreement, ask its own clarifying questions, or sustain multi-turn dialogue. It does not claim general English understanding.
 
-A learner cannot infer what a speaker intended from sentence form alone in every case. This first experiment isolates syntactico-semantic pattern finding by supplying a meaning graph from a shared scene. The next research problems, if this mechanism generalizes, are (1) inducing slot categories from the distribution of their fillers, and (2) inferring and negotiating meaning from interaction rather than receiving a complete annotation.
+The next falsifiable step is to remove the explicit "point to the change word" signal and have the learner propose candidate words, ask the speaker contrastive questions, and update or reject its hypotheses from yes/no corrections. That would test active language learning rather than passive alignment.
 
 ## Design boundary
 
 - No hand-written English grammar, parser, intent list, or sentence templates.
 - No neural model, embeddings, or next-token prediction.
-- Training observations are used to induce a compact rule; exact sentences are not retained as response entries after induction.
-- The experiment is isolated from `Lattice.Core` and must not be presented as a production capability.
+- No semantic role labels or pre-labelled event names are supplied to the learner.
+- Exact utterances are not retained as canned responses; only the induced construction and grounded lexical links remain.
+- Isolated from `Lattice.Core`; do not present this as a production capability.
