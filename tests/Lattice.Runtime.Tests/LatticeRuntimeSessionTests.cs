@@ -7,10 +7,10 @@ namespace Lattice.Runtime.Tests;
 public sealed class LatticeRuntimeSessionTests
 {
     [Theory]
-    [InlineData("Hi.", "Hey.", "communicative-act(greeting, register=casual)")]
-    [InlineData("hello", "Hello.", "communicative-act(greeting, register=neutral)")]
-    [InlineData("Hey, Lattice!", "Hey.", "communicative-act(greeting, register=casual)")]
-    [InlineData("Good morning.", "Hello.", "communicative-act(greeting, register=neutral)")]
+    [InlineData("Hi.", "Hey.", "communicative-act(greeting, speaker=assistant, addressee=user, register=casual)")]
+    [InlineData("hello", "Hello.", "communicative-act(greeting, speaker=assistant, addressee=user, register=neutral)")]
+    [InlineData("Hey, Lattice!", "Hey.", "communicative-act(greeting, speaker=assistant, addressee=user, register=casual)")]
+    [InlineData("Good morning.", "Hello.", "communicative-act(greeting, speaker=assistant, addressee=user, register=neutral)")]
     public async Task Parses_greetings_as_semantic_dialogue_acts_and_realizes_them(
         string input,
         string expectedMessage,
