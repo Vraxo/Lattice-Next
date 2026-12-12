@@ -48,6 +48,16 @@ class ToolRegistryTests(unittest.TestCase):
 
         self.assertEqual(self.registry.dispatch(stream), ())
 
+    def test_call_cannot_cross_an_assistant_turn_boundary(self):
+        stream = TokenStream()
+        stream.append_turn(
+            "assistant",
+            '<tool_call> add {"left":2,"right":3}',
+        )
+        stream.append_turn("assistant", "</tool_call>")
+
+        self.assertEqual(self.registry.dispatch(stream), ())
+
     def test_same_call_is_not_executed_twice(self):
         stream = TokenStream()
         stream.append_turn(
