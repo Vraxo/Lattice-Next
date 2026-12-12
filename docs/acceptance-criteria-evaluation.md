@@ -94,6 +94,14 @@ In OpenAI-compatible responses, validated claims remain available in `acceptance
 
 The explicit caller-mapping API remains available for typed tool observations that do not use verifier claims. Those observations and compatible verifier results are evaluated together; conflicting fresh outcomes are surfaced instead of silently giving one source precedence. Generation itself still creates no evidence.
 
+## Outstanding verification plan
+
+OpenAI-compatible responses enrich `acceptance_criteria` with `outstandingCriteria` and `verificationStopReason`. Each outstanding entry is a required, non-satisfied criterion and includes its current status, an evidence-gap code (`NoEvidence`, `InconclusiveEvidence`, `StaleEvidence`, `PartialEvidence`, `ConflictingEvidence`, or `FailedEvidence`), and only the verifier capabilities currently discovered in the tool registry that both declare the criterion kind and pass the global compatibility matrix. Each option identifies the tool, manifest-local verifier, result kind, declared claim properties, freshness window, and required permissions. Satisfied and optional criteria are not scheduled; failed or conflicting criteria are surfaced without offering another check because the workflow must stop for those states.
+
+`verificationStopReason` is one of `NoRequiredCriteria`, `AllRequiredCriteriaSatisfied`, `RequiredCriterionFailed`, `ConflictingEvidence`, `VerificationRequired`, or `NoCompatibleVerifier`. This is a deterministic planning view, not an invocation: the server does not call any listed tool, request approval, save files, or run a process. The compatible tool schema remains separately available to the model, while permission and execution approval remain with the connected client.
+
+When a tool observation arrives, its verifier claims are added to the session immediately before the runner processes the next observation. The following status read therefore sees the updated evidence and goal assessment in chronological order. The final response projects the current outstanding plan from that updated status and the currently discovered tool descriptors.
+
 ## Remaining verification boundary
 
 The verifier-result association path is deterministic and freshness-bounded. The remaining limitation is coverage: a criterion stays unverified when no compatible verifier capability or explicit manual mapping supplies evidence. The later workflow stages in `.agents/todo.md` still coordinate checks, approvals, and bounded repair.
