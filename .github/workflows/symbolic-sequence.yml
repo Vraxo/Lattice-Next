@@ -34,3 +34,6 @@ jobs:
       - name: Run unpointed active learning dialogue
         working-directory: experiments/symbolic-sequence
         run: python demo_unpointed.py
+      - name: Run multi-construction clarification dialogue
+        working-directory: experiments/symbolic-sequence
+        run: python demo_multi.py
