@@ -5,6 +5,19 @@ namespace Lattice.Runtime.Tests;
 
 public sealed class EnglishSentenceRealizerTests
 {
+    [Theory]
+    [InlineData("physical component", "physical components")]
+    [InlineData("city", "cities")]
+    [InlineData("species", "species")]
+    [InlineData("child", "children")]
+    [InlineData("sound event", "sound events")]
+    public void Pluralizes_type_labels_for_appositive_classification(
+        string singular,
+        string plural)
+    {
+        Assert.Equal(plural, SemanticResponseFormatting.PluralizeType(singular));
+    }
+
     [Fact]
     public void Realizes_a_copular_clause_from_nested_noun_phrases()
     {
