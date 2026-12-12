@@ -180,6 +180,26 @@ public sealed class EnglishSentenceRealizerTests
     }
 
     [Fact]
+    public void Places_a_relation_object_role_before_its_appositive()
+    {
+        var target = new EnglishNounPhrase(
+            "piano keyboard",
+            EnglishDeterminer.Definite,
+            Appositive: new EnglishNounPhrase(
+                "playing interface",
+                EnglishDeterminer.Indefinite));
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("piano", EnglishDeterminer.Definite),
+            "has",
+            target,
+            "as its playing interface");
+
+        Assert.Equal(
+            "The piano has the piano keyboard as its playing interface, a playing interface.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
     public void Realizes_a_plural_appositive_for_multiple_relation_targets()
     {
         var targets = EnglishNounPhrase.Coordinate(
