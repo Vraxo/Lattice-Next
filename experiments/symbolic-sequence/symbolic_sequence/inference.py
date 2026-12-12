@@ -1,115 +1,87 @@
 """First-order symbolic facts, unification, and rule-based inference."""
-
 from __future__ import annotations
-
 import re
 from dataclasses import dataclass
 from itertools import count
 from typing import TypeAlias
-
 from .stream import TokenStream
-
 
 @dataclass(frozen=True, slots=True)
 class Atom:
     predicate: str
     arguments: tuple[str, ...]
 
-
 @dataclass(frozen=True, slots=True)
 class Rule:
     head: Atom
     body: tuple[Atom, ...]
 
-
 Substitution: TypeAlias = dict[str, str]
 _VARIABLE = re.compile(r"\?[A-Za-z_][A-Za-z0-9_]*\Z")
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
-
 def _split_arguments(source: str) -> tuple[str, ...]:
-    parts: list[str] = []
-    start = 0
-    depth = 0
+    parts, start, depth = [], 0, 0
     for index, character in enumerate(source):
-        if character == "(":
-            depth += 1
+        if character == "(": depth += 1
         elif character == ")":
             depth -= 1
-            if depth < 0:
-                raise ValueError("Unbalanced parentheses.")
+            if depth < 0: raise ValueError("Unbalanced parentheses.")
         elif character == "," and depth == 0:
             parts.append(source[start:index].strip())
             start = index + 1
-    if depth != 0:
-        raise ValueError("Unbalanced parentheses.")
+    if depth: raise ValueError("Unbalanced parentheses.")
     parts.append(source[start:].strip())
     return tuple(parts)
 
-
 def parse_atom(source: str) -> Atom:
-    """Parse predicate(term, term), where terms are atoms or ?variables."""
     source = source.strip()
     opening = source.find("(")
     if opening <= 0 or not source.endswith(")"):
         raise ValueError(f"Expected predicate(arguments): {source!r}")
     predicate = source[:opening].strip()
-    if not _NAME.fullmatch(predicate):
-        raise ValueError(f"Invalid predicate name: {predicate!r}")
+    if not _NAME.fullmatch(predicate): raise ValueError(f"Invalid predicate: {predicate!r}")
     arguments = _split_arguments(source[opening + 1:-1])
-    if not arguments or any(
-        not (_VARIABLE.fullmatch(term) or _NAME.fullmatch(term))
-        for term in arguments
-    ):
-        raise ValueError(f"Invalid arguments in expression: {source!r}")
+    if not arguments or any(not (_VARIABLE.fullmatch(x) or _NAME.fullmatch(x)) for x in arguments):
+        raise ValueError(f"Invalid arguments: {source!r}")
     return Atom(predicate, arguments)
 
-
-def _walk(term: str, substitution: Substitution) -> str:
-    while term.startswith("?") and term in substitution:
-        next_term = substitution[term]
-        if next_term == term:
-            break
+def _walk(term: str, subst: Substitution) -> str:
+    while term.startswith("?") and term in subst:
+        next_term = subst[term]
+        if next_term == term: break
         term = next_term
     return term
 
-
-def _unify(left: Atom, right: Atom, substitution: Substitution) -> Substitution | None:
-    if left.predicate != right.predicate or len(left.arguments) != len(right.arguments):
-        return None
-    result = dict(substitution)
-    pending = list(zip(left.arguments, right.arguments))
+def _unify(left: Atom, right: Atom, subst: Substitution) -> Substitution | None:
+    if left.predicate != right.predicate or len(left.arguments) != len(right.arguments): return None
+    result, pending = dict(subst), list(zip(left.arguments, right.arguments))
     while pending:
-        first, second = pending.pop()
-        first = _walk(first, result)
-        second = _walk(second, result)
-        if first == second:
-            continue
-        if first.startswith("?"):
-            result[first] = second
-        elif second.startswith("?"):
-            result[second] = first
-        else:
-            return None
+        a, b = pending.pop()
+        a, b = _walk(a, result), _walk(b, result)
+        if a == b: continue
+        if a.startswith("?"): result[a] = b
+        elif b.startswith("?"): result[b] = a
+        else: return None
     return result
 
-
-def _substitute(atom: Atom, substitution: Substitution) -> Atom:
-    return Atom(atom.predicate, tuple(_walk(term, substitution) for term in atom.arguments))
-
+def _substitute(atom: Atom, subst: Substitution) -> Atom:
+    return Atom(atom.predicate, tuple(_walk(x, subst) for x in atom.arguments))
 
 def _variables(atom: Atom) -> set[str]:
-    return {term for term in atom.arguments if term.startswith("?")}
+    return {x for x in atom.arguments if x.startswith("?")}
 
+def _variant_key(atom: Atom) -> Atom:
+    names, terms = {}, []
+    for term in atom.arguments:
+        if term.startswith("?"):
+            names.setdefault(term, f"?{len(names)}")
+            terms.append(names[term])
+        else: terms.append(term)
+    return Atom(atom.predicate, tuple(terms))
 
 class InferenceEngine:
-    """A small Datalog-style engine with facts, variables, and reusable rules.
-
-    Facts: + parent(Mira, Leo)
-    Rules: :rule grandparent(?x, ?z) <- parent(?x, ?y), parent(?y, ?z)
-    Queries: ? grandparent(Mira, ?who)
-    """
-
+    """A small Datalog-style engine. Facts: parent(Mira, Leo); rules use <-; variables start with ?."""
     def __init__(self, stream: TokenStream | None = None) -> None:
         self.stream = stream or TokenStream()
         self._facts: set[Atom] = set()
@@ -118,94 +90,81 @@ class InferenceEngine:
 
     def add_fact(self, expression: str) -> bool:
         fact = parse_atom(expression)
-        if _variables(fact):
-            raise ValueError("Stored facts must contain only concrete terms.")
-        previous = len(self._facts)
+        if _variables(fact): raise ValueError("Stored facts must contain only concrete terms.")
+        before = len(self._facts)
         self._facts.add(fact)
-        return len(self._facts) != previous
+        return len(self._facts) != before
 
     def retract_fact(self, expression: str) -> bool:
         fact = parse_atom(expression)
-        if _variables(fact):
-            raise ValueError("Retracted facts must contain only concrete terms.")
-        if fact not in self._facts:
-            return False
+        if _variables(fact): raise ValueError("Retracted facts must contain only concrete terms.")
+        if fact not in self._facts: return False
         self._facts.remove(fact)
         return True
 
     def add_rule(self, expression: str) -> bool:
-        if "<-" not in expression:
-            raise ValueError("A rule must use: head(...) <- body(...).")
+        if "<-" not in expression: raise ValueError("A rule must use head(...) <- body(...).")
         head_text, body_text = expression.split("<-", 1)
         head = parse_atom(head_text)
         body = tuple(parse_atom(part) for part in _split_arguments(body_text))
-        if not body:
-            raise ValueError("A rule must have at least one body expression.")
-        head_variables = _variables(head)
+        if not body: raise ValueError("A rule must have a body.")
         body_variables = set().union(*(_variables(atom) for atom in body))
-        if not head_variables.issubset(body_variables):
-            raise ValueError("Every variable in a rule head must occur in its body.")
+        if not _variables(head).issubset(body_variables):
+            raise ValueError("Every head variable must occur in the body.")
         rule = Rule(head, body)
-        if rule in self._rules:
-            return False
+        if rule in self._rules: return False
         self._rules.append(rule)
         return True
 
     def query(self, expression: str) -> tuple[Substitution, ...]:
         goal = parse_atom(expression)
-        variables = tuple(term for term in goal.arguments if term.startswith("?"))
-        answers: list[Substitution] = []
-        seen: set[tuple[str, ...]] = set()
-        for substitution in self._solve(goal, {}, 0, frozenset()):
-            answer = {variable: _walk(variable, substitution) for variable in variables}
-            if any(value.startswith("?") for value in answer.values()):
-                continue
-            key = tuple(answer[variable] for variable in variables)
+        variables = tuple(x for x in goal.arguments if x.startswith("?"))
+        answers, seen = [], set()
+        for subst in self._solve(goal, {}, 0, frozenset()):
+            answer = {x: _walk(x, subst) for x in variables}
+            if any(value.startswith("?") for value in answer.values()): continue
+            key = tuple(answer[x] for x in variables)
             if key not in seen:
                 seen.add(key)
                 answers.append(answer)
         return tuple(answers)
 
     def facts(self) -> tuple[Atom, ...]:
-        return tuple(sorted(self._facts, key=lambda fact: (fact.predicate, fact.arguments)))
+        return tuple(sorted(self._facts, key=lambda x: (x.predicate, x.arguments)))
 
     def rules(self) -> tuple[Rule, ...]:
         return tuple(self._rules)
 
-    def _solve(self, goal: Atom, substitution: Substitution, depth: int, ancestors: frozenset[Atom]):
-        if depth > 64:
-            return
-        resolved = _substitute(goal, substitution)
-        if resolved in ancestors:
-            return
-        next_ancestors = ancestors | {resolved}
+    def _solve(self, goal: Atom, subst: Substitution, depth: int, ancestors: frozenset[Atom]):
+        if depth > 64: return
+        resolved = _substitute(goal, subst)
+        key = _variant_key(resolved)
+        if key in ancestors: return
+        ancestors = ancestors | {key}
         for fact in self._facts:
-            unified = _unify(resolved, fact, substitution)
-            if unified is not None:
-                yield unified
+            result = _unify(resolved, fact, subst)
+            if result is not None: yield result
         for rule in self._rules:
             fresh = self._fresh_rule(rule)
-            unified = _unify(resolved, fresh.head, substitution)
-            if unified is not None:
-                yield from self._solve_body(fresh.body, unified, depth + 1, next_ancestors)
+            result = _unify(resolved, fresh.head, subst)
+            if result is not None:
+                yield from self._solve_body(fresh.body, result, depth + 1, ancestors)
 
-    def _solve_body(self, goals: tuple[Atom, ...], substitution: Substitution, depth: int, ancestors: frozenset[Atom]):
+    def _solve_body(self, goals: tuple[Atom, ...], subst: Substitution, depth: int, ancestors: frozenset[Atom]):
         if not goals:
-            yield substitution
+            yield subst
             return
-        first = _substitute(goals[0], substitution)
-        for result in self._solve(first, substitution, depth, ancestors):
+        first = _substitute(goals[0], subst)
+        for result in self._solve(first, subst, depth, ancestors):
             yield from self._solve_body(goals[1:], result, depth, ancestors)
 
     def _fresh_rule(self, rule: Rule) -> Rule:
         suffix = next(self._rule_ids)
-        variables = set().union(_variables(rule.head), *(_variables(atom) for atom in rule.body))
-        renaming = {variable: f"{variable}_{suffix}" for variable in variables}
-
+        variables = set().union(_variables(rule.head), *(_variables(x) for x in rule.body))
+        names = {x: f"{x}_{suffix}" for x in variables}
         def rename(atom: Atom) -> Atom:
-            return Atom(atom.predicate, tuple(renaming.get(term, term) for term in atom.arguments))
-
-        return Rule(rename(rule.head), tuple(rename(atom) for atom in rule.body))
+            return Atom(atom.predicate, tuple(names.get(x, x) for x in atom.arguments))
+        return Rule(rename(rule.head), tuple(rename(x) for x in rule.body))
 
     def append_user_turn(self, text: str) -> None:
         self.stream.append_turn("user", text)
