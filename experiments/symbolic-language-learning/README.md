@@ -10,6 +10,11 @@ python -m unittest -v
 
 No third-party packages are required.
 
+## Versions in this directory
+
+- `learner.py` is the 0.1 baseline. It receives complete semantic role labels and remains as a controlled comparison.
+- `interaction.py` is the 0.2 experiment below. It does not receive semantic role labels or event names; it uses world-state changes and human pointing signals.
+
 ## Interaction protocol
 
 Each teaching turn contains:
