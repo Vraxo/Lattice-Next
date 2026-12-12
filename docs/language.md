@@ -20,6 +20,10 @@ Both the foundational-world-model and session-knowledge paths for category-choic
 
 This avoids forcing relation phrases such as `vibrates to produce` or `opens the valves for` into an invalid passive construction. Passive voice remains a separate language capability to add when it can be represented without changing the original relation meaning.
 
+Defined semantic types also use this structure for supported class expressions. Existential restrictions become relative predicates, universal restrictions add an "only" modifier to the relation predicate, and conjunction/disjunction nodes control how predicates are coordinated. Nested fillers become nested relative clauses inside the target noun phrase. For example, a polygon's definition can be composed from its parent type, its boundary relation, and the restrictions on that boundary; the realizer does not store the complete definition sentence.
+
+Cycle expressions remain on the existing explanation path for now. Mixed nested conjunctions that cannot be represented without changing grouping also fall back rather than being flattened into a different logical meaning.
+
 This is an intentionally narrow realization grammar. It does not yet cover arbitrary predicates, passive voice, clause-level coordination, tense and aspect beyond the current present-tense relation forms, or unrestricted explanations. New response forms should extend the phrase and clause model rather than add complete answer templates.
 
 ## Why not integrate full ACE immediately?

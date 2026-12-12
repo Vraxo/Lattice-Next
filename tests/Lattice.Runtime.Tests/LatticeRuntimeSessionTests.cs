@@ -358,6 +358,7 @@ public sealed class LatticeRuntimeSessionTests
 
         var polygon = await session.SubmitAsync("What is a polygon?");
         var boundary = await session.SubmitAsync("What is a boundary?");
+        var closedBoundary = await session.SubmitAsync("What is a closed boundary?");
         var segment = await session.SubmitAsync("What is a line segment?");
         var verb = await session.SubmitAsync("What is a verb?");
 
@@ -368,6 +369,9 @@ public sealed class LatticeRuntimeSessionTests
             "A boundary is a geometric structure that contains a geometric element.",
             Assert.Single(boundary.Utterances).Message);
         Assert.Equal(
+            "A closed boundary is a boundary that contains a geometric element and has a closed cycle.",
+            Assert.Single(closedBoundary.Utterances).Message);
+        Assert.Equal(
             "A line segment is a geometric element that has a geometric point as its start point, has a geometric point as its end point, and has straightness.",
             Assert.Single(segment.Utterances).Message);
         Assert.Equal(
@@ -375,7 +379,7 @@ public sealed class LatticeRuntimeSessionTests
             Assert.Single(verb.Utterances).Message);
 
         Assert.All(
-            new[] { polygon, boundary, segment, verb },
+            new[] { polygon, boundary, closedBoundary, segment, verb },
             turn => Assert.Equal(
                 LatticeUtteranceResultKind.QuestionAnswered,
                 Assert.Single(turn.Utterances).Kind));

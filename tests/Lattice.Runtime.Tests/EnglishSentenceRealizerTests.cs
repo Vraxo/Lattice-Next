@@ -19,6 +19,66 @@ public sealed class EnglishSentenceRealizerTests
     }
 
     [Fact]
+    public void Realizes_nested_relative_clauses_from_noun_phrase_structure()
+    {
+        var boundary = new EnglishNounPhrase(
+            "closed boundary",
+            EnglishDeterminer.Indefinite,
+            RelativeClause: new EnglishRelativeClause(
+            [
+                new EnglishVerbPredicate(
+                    "contains",
+                    new EnglishNounPhrase("line segment", EnglishDeterminer.Indefinite)),
+                new EnglishVerbPredicate(
+                    "contains",
+                    new EnglishNounPhrase(
+                        "elements",
+                        EnglishDeterminer.None,
+                        EnglishGrammaticalNumber.Plural,
+                        OfComplement: new EnglishNounPhrase("type line segment", EnglishDeterminer.None)),
+                    Adverb: "only")
+            ]));
+        var clause = new EnglishCopularClause(
+            new EnglishNounPhrase("polygon", EnglishDeterminer.Indefinite),
+            new EnglishNounPhrase(
+                "plane figure",
+                EnglishDeterminer.Indefinite,
+                RelativeClause: new EnglishRelativeClause(
+                [
+                    new EnglishVerbPredicate("has", boundary)
+                ])));
+
+        Assert.Equal(
+            "A polygon is a plane figure that has a closed boundary that contains a line segment and contains only elements of type line segment.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
+    public void Uses_or_for_alternative_relative_predicates()
+    {
+        var phrase = new EnglishNounPhrase(
+            "shape",
+            EnglishDeterminer.Indefinite,
+            RelativeClause: new EnglishRelativeClause(
+            [
+                new EnglishVerbPredicate(
+                    "has",
+                    new EnglishNounPhrase("three sides", EnglishDeterminer.None)),
+                new EnglishVerbPredicate(
+                    "has",
+                    new EnglishNounPhrase("four sides", EnglishDeterminer.None))
+            ],
+            EnglishConjunction.Or));
+        var clause = new EnglishCopularClause(
+            new EnglishNounPhrase("geometric object", EnglishDeterminer.Indefinite),
+            phrase);
+
+        Assert.Equal(
+            "A geometric object is a shape that has three sides or has four sides.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
     public void Realizes_a_copular_clause_from_nested_noun_phrases()
     {
         var clause = new EnglishCopularClause(
