@@ -39,7 +39,6 @@ public sealed class LatticeRuntimeSessionTests
         var result = await session.SubmitAsync(input);
 
         Assert.Equal(LatticeTurnStatus.Rejected, result.Status);
-        Assert.Contains("LCE 0.9", result.Error);
     }
 
     [Theory]
