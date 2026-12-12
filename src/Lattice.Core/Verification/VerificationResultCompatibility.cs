@@ -38,6 +38,6 @@ public static class VerificationResultCompatibility
     public static ImmutableArray<AcceptanceCriterionKind> GetCompatibleCriterionKinds(
         VerificationResultKind resultKind) =>
         CompatibleCriterionKinds.TryGetValue(resultKind, out var kinds)
-            ? kinds.Order().ToImmutableArray()
+            ? kinds.OrderBy(kind => kind).ToImmutableArray()
             : ImmutableArray<AcceptanceCriterionKind>.Empty;
 }
