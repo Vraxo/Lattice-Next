@@ -68,7 +68,7 @@ class _Draft:
     pattern: tuple[str | None, ...]
     participant_positions: tuple[int, ...]
     changed_properties: tuple[str, ...]
-    referent_candidates: tuple[tuple[int, str], ...]
+    referent_candidates: tuple[tuple[int, str, str], ...]
     change_candidates: tuple[tuple[int, str], ...]
 
 
@@ -77,8 +77,8 @@ class UnpointedLanguageLearner:
 
     The learner receives ordinary utterances and observable scenes only.
     It receives no token-to-entity position map. It proposes varying token
-    positions as candidate entity words, asks which one names the changing
-    entity, and then asks which stable word describes the observed change.
+    positions as candidate entity words, confirms each candidate in both
+    examples, and then asks which stable word describes the observed change.
     """
 
     def __init__(self) -> None:
@@ -125,7 +125,7 @@ class UnpointedLanguageLearner:
 
         self._second = observation
         self._draft = draft
-        self._stage = "participant"
+        self._stage = "participant-first"
         self._candidate_index = 0
         return self._next_question()
 
@@ -142,7 +142,18 @@ class UnpointedLanguageLearner:
         question = self._pending_question
         self._pending_question = None
 
-        if self._stage == "participant":
+        if self._stage == "participant-first":
+            if affirmative:
+                self._stage = "participant-second"
+                return self._next_question(), None
+
+            self._candidate_index += 1
+            next_question = self._next_question()
+            if next_question is None:
+                self._reset_to_second_example()
+            return next_question, None
+
+        if self._stage == "participant-second":
             if affirmative:
                 self._changed_participant = self._draft.participant_positions.index(
                     question.token_index
@@ -156,6 +167,7 @@ class UnpointedLanguageLearner:
                 return None, None
 
             self._candidate_index += 1
+            self._stage = "participant-first"
             next_question = self._next_question()
             if next_question is None:
                 self._reset_to_second_example()
@@ -230,16 +242,27 @@ class UnpointedLanguageLearner:
         if self._draft is None or self._stage is None:
             return None
 
-        if self._stage == "participant":
+        if self._stage == "participant-first":
             candidates = self._draft.referent_candidates
             if self._candidate_index >= len(candidates):
                 return None
-            index, word = candidates[self._candidate_index]
+            index, first_word, _ = candidates[self._candidate_index]
             question = UnpointedQuestion(
-                "participant",
+                "participant-first",
                 index,
-                word,
-                f'In the first scene, does "{word}" name the entity whose properties changed?',
+                first_word,
+                f'In the first example, does "{first_word}" name the entity whose properties changed?',
+            )
+        elif self._stage == "participant-second":
+            candidates = self._draft.referent_candidates
+            if self._candidate_index >= len(candidates):
+                return None
+            index, _, second_word = candidates[self._candidate_index]
+            question = UnpointedQuestion(
+                "participant-second",
+                index,
+                second_word,
+                f'In the second example, does "{second_word}" name the entity whose properties changed?',
             )
         else:
             candidates = self._draft.change_candidates
@@ -311,12 +334,12 @@ class UnpointedLanguageLearner:
             return None
 
         pattern: list[str | None] = []
-        referent_candidates: list[tuple[int, str]] = []
+        referent_candidates: list[tuple[int, str, str]] = []
         change_candidates: list[tuple[int, str]] = []
         for index, (first_token, second_token) in enumerate(zip(first_tokens, second_tokens)):
             if index in participant_positions:
                 pattern.append(None)
-                referent_candidates.append((index, first_token))
+                referent_candidates.append((index, first_token, second_token))
                 continue
 
             pattern.append(first_token)
