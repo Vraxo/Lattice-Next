@@ -766,6 +766,25 @@ public sealed class LatticeRuntimeSessionTests
     }
 
     [Fact]
+    public async Task Realizes_choice_answers_from_session_knowledge_through_the_shared_English_realizer()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+
+        var loaded = await session.LoadKnowledgePackAsync(
+            """{"formatVersion":1,"id":"zorb-knowledge","name":"Zorb knowledge","claims":["Nim is a zorb."]}""");
+        var result = await session.SubmitAsync("Which is a species of zorb? Nim or Fim.");
+
+        Assert.True(loaded.IsSuccess, loaded.Error);
+        var answer = Assert.Single(result.Utterances);
+        Assert.Equal(LatticeUtteranceResultKind.QuestionAnswered, answer.Kind);
+        Assert.Equal("Nim is a species of zorb.", answer.Message);
+        Assert.Contains(
+            answer.SupportingEvidence,
+            evidence => evidence.Sources.Any(source => source.SourceId == "zorb-knowledge"));
+    }
+
+    [Fact]
     public async Task Does_not_guess_when_no_choice_has_supporting_category_evidence()
     {
         var client = new LatticeRuntimeClient();
