@@ -22,6 +22,9 @@ internal static class EnglishCommunicativeActRealizer
         return RealizeInterjection(lexeme);
     }
 
-    private static string RealizeInterjection(string lexeme) =>
-        string.Concat(char.ToUpperInvariant(lexeme[0]), lexeme.AsSpan(1), ".");
+    private static string RealizeInterjection(string lexeme)
+    {
+        var normalized = lexeme.Trim().ToLowerInvariant();
+        return $"{char.ToUpperInvariant(normalized[0])}{normalized[1..]}.";
+    }
 }
