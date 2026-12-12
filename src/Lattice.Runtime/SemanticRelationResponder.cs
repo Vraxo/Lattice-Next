@@ -131,12 +131,25 @@ internal static class SemanticRelationResponder
         }
         else
         {
-            var targetPhrase = request.Scope is null
-                ? JoinNames(targets.Select(target => $"the {target.Label}").ToArray())
-                : JoinNames(targets.Select(target => target.Label).ToArray());
-            message = request.Scope is null
-                ? $"The {subject.Label} {relation.Verb} {targetPhrase}."
-                : $"{Capitalize(subject.Label)} {relation.Verb} {targetPhrase}.";
+            var useDefinitePhrases = request.Scope is null;
+            var subjectDeterminer = useDefinitePhrases &&
+                !subject.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase)
+                    ? EnglishDeterminer.Definite
+                    : EnglishDeterminer.None;
+            var objectPhrases = targets
+                .Select(target => new EnglishNounPhrase(
+                    target.Label,
+                    useDefinitePhrases &&
+                    !target.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase)
+                        ? EnglishDeterminer.Definite
+                        : EnglishDeterminer.None))
+                .ToArray();
+
+            message = EnglishSentenceRealizer.Realize(
+                new EnglishVerbClause(
+                    new EnglishNounPhrase(subject.Label, subjectDeterminer),
+                    relation.Verb,
+                    EnglishNounPhrase.Coordinate(objectPhrases)));
         }
         var relationSources = matches.Select(match => match.Source);
         if (request.TargetType is not null)
