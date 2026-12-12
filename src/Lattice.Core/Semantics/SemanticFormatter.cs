@@ -19,6 +19,7 @@ public static class SemanticFormatter
             UtteranceKind.ObjectiveCandidateInformation => meaning,
             UtteranceKind.ObjectiveConditionUpdate => meaning,
             UtteranceKind.TaskRequest => meaning,
+            UtteranceKind.CommunicativeAct => meaning,
             _ => throw new ArgumentOutOfRangeException(nameof(utterance), utterance.Kind, "Unsupported utterance kind.")
         };
     }
@@ -42,6 +43,7 @@ public static class SemanticFormatter
             ChoiceQuestionFormula choice => FormatChoiceQuestion(choice),
             MultiItemClassificationFormula classification => FormatClassification(classification),
             TaskRequestFormula taskRequest => FormatTaskRequest(taskRequest),
+            CommunicativeActFormula communicativeAct => FormatCommunicativeAct(communicativeAct),
             PredicateApplication predicate => FormatPredicate(predicate),
             Negation negation => $"not({Format(negation.Formula)})",
             Implication implication => $"implies({Format(implication.Premise)}, {Format(implication.Conclusion)})",
@@ -50,6 +52,9 @@ public static class SemanticFormatter
             UniversalQuantification universal => $"forall({Format(universal.Variable)}, {Format(universal.Body)})",
             _ => throw new ArgumentOutOfRangeException(nameof(formula), formula, "Unsupported semantic formula.")
         };
+
+    private static string FormatCommunicativeAct(CommunicativeActFormula act) =>
+        $"communicative-act({act.Kind.ToString().ToLowerInvariant()}, register={act.Register.ToString().ToLowerInvariant()})";
 
     private static string FormatDefinitionQuestion(DefinitionQuestionFormula definition)
     {
