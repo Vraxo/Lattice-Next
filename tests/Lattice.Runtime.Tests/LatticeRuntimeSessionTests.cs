@@ -994,6 +994,32 @@ public sealed class LatticeRuntimeSessionTests
     }
 
     [Fact]
+    public async Task Answers_typed_relation_target_questions_with_an_appositive_classification()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+
+        var result = await session.SubmitAsync("Which physical component did the piano action actuate?");
+
+        var answer = Assert.Single(result.Utterances);
+        Assert.Equal(LatticeUtteranceResultKind.QuestionAnswered, answer.Kind);
+        Assert.Equal(
+            "ask(relation-targets(piano-action, actuate, target-type(physical-component)))",
+            answer.Meaning);
+        Assert.Equal(
+            "The piano action actuates the piano hammers, a physical component.",
+            answer.Message);
+        Assert.Contains(
+            answer.SupportingEvidence,
+            evidence => evidence.Sources.Any(source =>
+                source.SourceId == "core-world-model:relation:piano-action:actuates:piano-hammers"));
+        Assert.Contains(
+            answer.SupportingEvidence,
+            evidence => evidence.Sources.Any(source =>
+                source.SourceId == "core-world-model:relation:hammer-component:is-a:physical-component"));
+    }
+
+    [Fact]
     public async Task Answers_relation_source_questions_from_the_semantic_graph()
     {
         var client = new LatticeRuntimeClient();
