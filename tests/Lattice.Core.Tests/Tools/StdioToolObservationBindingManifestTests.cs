@@ -207,6 +207,7 @@ public sealed class StdioToolObservationBindingManifestTests
     [InlineData("unknown", "[\"test-suite\"]")]
     [InlineData("test-suite", "[\"unknown\"]")]
     [InlineData("test-suite", "[]")]
+    [InlineData("test-suite", "[\"sorting\"]")]
     public void Rejects_unsupported_or_empty_verifier_declarations(
         string resultKind,
         string criterionKinds)
