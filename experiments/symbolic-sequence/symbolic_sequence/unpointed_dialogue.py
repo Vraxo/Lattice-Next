@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from .learning import (
+from .stream import TokenStream
+from .tokens import Token, tokenize
+from .unpointed import (
     UnpointedConstruction,
     UnpointedInterpretation,
     UnpointedLanguageLearner,
     UnpointedObservation,
     UnpointedQuestion,
 )
-from .stream import TokenStream
-from .tokens import Token, tokenize
 from .world import Scene
 
 
