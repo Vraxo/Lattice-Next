@@ -28,4 +28,6 @@ public sealed record LatticeAcceptanceCriterionEvidence(
     string ToolCallId,
     string Outcome,
     DateTimeOffset ObservedAt,
-    DateTimeOffset FreshUntil);
+    DateTimeOffset FreshUntil,
+    string? VerifierId = null,
+    string? ResultKind = null);
