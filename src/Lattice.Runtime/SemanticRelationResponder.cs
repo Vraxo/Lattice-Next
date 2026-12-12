@@ -152,7 +152,8 @@ internal static class SemanticRelationResponder
                 new EnglishVerbClause(
                     new EnglishNounPhrase(subject.Label, subjectDeterminer),
                     relation.Verb,
-                    targetPhrase));
+                    targetPhrase,
+                    relation.ObjectRole));
         }
         else
         {
