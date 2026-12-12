@@ -55,11 +55,6 @@ internal sealed class LatticeRuntimeTurnProcessor
             return LatticeTurnResult.Completed(ImmutableArray.Create(generated!));
         }
 
-        if (ConversationalIntentResponder.TryRespond(input, out var conversationalResponse))
-        {
-            return LatticeTurnResult.Completed(ImmutableArray.Create(conversationalResponse!));
-        }
-
         var parseResult = this.parser.ParseText(input);
 
         if (!parseResult.IsSuccess)
@@ -93,6 +88,18 @@ internal sealed class LatticeRuntimeTurnProcessor
         SemanticUtterance parsedUtterance,
         bool deferObjectiveEvaluation)
     {
+        if (parsedUtterance.Kind == UtteranceKind.CommunicativeAct &&
+            parsedUtterance.Meaning is CommunicativeActFormula communicativeAct)
+        {
+            var responseAct = DialogueResponsePlanner.CreateResponse(communicativeAct);
+            var responseUtterance = parsedUtterance with { Meaning = responseAct };
+
+            return new LatticeUtteranceResult(
+                LatticeUtteranceResultKind.TaskCompleted,
+                EnglishCommunicativeActRealizer.Realize(responseAct),
+                SemanticFormatter.Format(responseUtterance));
+        }
+
         if (parsedUtterance.Kind == UtteranceKind.TaskRequest &&
             parsedUtterance.Meaning is TaskRequestFormula taskRequest)
         {

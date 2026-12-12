@@ -81,6 +81,11 @@ public sealed class LceParser
             return ParseResult.Failure("Input is empty.");
         }
 
+        if (CommunicativeActParser.TryParse(source, originalSource, out var communicativeActUtterance))
+        {
+            return ParseResult.Success(communicativeActUtterance!);
+        }
+
         if (LceObjectiveParser.TryParseObjectiveCandidateInformation(source, originalSource, out var candidateInformationUtterance))
         {
             return ParseResult.Success(candidateInformationUtterance!);

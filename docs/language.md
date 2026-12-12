@@ -6,6 +6,12 @@ The language began as **Lattice Controlled English (LCE) 0.5**, a small, explici
 
 LCE 0.9 retains unary assertions, universal rules, relational assertions, definite descriptions, and multi-sentence turns. It adds explicit existential assertions and existence questions for indefinite descriptions. An indefinite assertion introduces an unnamed witness whose descriptive conditions are kept together; it does not automatically identify that witness with another statement's subject. It is not ACE, is not ACE-compatible as a whole, and must never be advertised as full ACE support. The grammar remains deliberately limited so that every supported construction can be implemented, inspected, and tested without pretending to understand unrestricted English. The same parser entry point also accepts a growing native-English grammar; those constructions are mapped directly into the semantic model rather than translated into LCE text.
 
+## Communicative acts
+
+A small initial dialogue slice recognizes conventional greetings (for example, "hi", "hello", "hey", and time-of-day greetings) and maps them to a `CommunicativeActFormula` with a register feature. The runtime realizes that semantic act as an English interjection. The response is not stored as a complete sentence or a greeting-plus-follow-up template: lexical choice, capitalization, and terminal punctuation are separate realization steps.
+
+This is deliberately only a first speech-act slice. Gratitude, farewells, questions about the assistant, and unrestricted conversation are not treated as understood until they can be represented and answered through semantic dialogue planning and language realization. An unsupported conversational input remains unsupported; it does not receive a plausible-sounding canned reply.
+
 ## Why not integrate full ACE immediately?
 
 ACE is a mature controlled natural language with documented construction and interpretation rules. Its grammar covers substantially more than the first examples needed by Lattice, including richer noun phrases, complements, coordination, quantification, negation, and anaphoric relationships between sentences. See the [ACE 6.7 construction rules](https://attempto.ifi.uzh.ch/site/docs/ace_constructionrules.html) and [ACE in a Nutshell](https://attempto.ifi.uzh.ch/site/docs/ace_nutshell.html).
