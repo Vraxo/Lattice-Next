@@ -10,6 +10,7 @@ from .conversation_session import (
 from .dialogue import SequenceDialogue
 from .engine import SequenceEngine
 from .fragment_session import UnpointedFragment, UnpointedFragmentSession
+from .relation_session import RelationAnswer, RelationFact, RelationQuestion, RelationalDialogueSession
 from .learning import (
     ActiveLanguageLearner,
     Construction,
@@ -44,6 +45,10 @@ __all__ = [
     "Query",
     "Question",
     "ReferenceBinding",
+    "RelationAnswer",
+    "RelationFact",
+    "RelationQuestion",
+    "RelationalDialogueSession",
     "Scene",
     "SequenceDialogue",
     "SequenceEngine",
