@@ -43,7 +43,7 @@ public static class AcceptanceCriterionVerificationResultMapper
         }
 
         var criteriaById = criteria.ToDictionary(item => item.Id, StringComparer.Ordinal);
-        var identities = new HashSet<(string CriterionId, string ToolId, string VerifierId, VerificationResultKind ResultKind)>();
+        var identities = new HashSet<(string CriterionId, string ToolId, string ToolCallId)>();
         var mapped = ImmutableArray.CreateBuilder<AcceptanceCriterionEvidence>();
 
         foreach (var result in results)
@@ -54,6 +54,7 @@ public static class AcceptanceCriterionVerificationResultMapper
                 !criteriaById.TryGetValue(result.CriterionId, out var criterion) ||
                 result.CriterionKind != criterion.Kind ||
                 !Enum.IsDefined(result.ResultKind) ||
+                !VerificationResultCompatibility.IsCompatible(result.ResultKind, criterion.Kind) ||
                 !Enum.IsDefined(result.Outcome) ||
                 string.IsNullOrWhiteSpace(result.VerifierId) ||
                 result.VerifierId.Length > 64 ||
@@ -73,11 +74,10 @@ public static class AcceptanceCriterionVerificationResultMapper
             var identity = (
                 result.CriterionId,
                 result.ToolId,
-                result.VerifierId,
-                result.ResultKind);
+                result.ToolCallId);
             if (!identities.Add(identity))
             {
-                error = "A verifier reported more than one result for the same criterion.";
+                error = "A tool call reported more than one result for the same criterion.";
                 return false;
             }
 
@@ -101,7 +101,9 @@ public static class AcceptanceCriterionVerificationResultMapper
                 result.ToolCallId,
                 outcome.Value,
                 result.ObservedAt,
-                result.FreshUntil));
+                result.FreshUntil,
+                result.VerifierId,
+                result.ResultKind));
         }
 
         evidence = mapped.ToImmutable();
