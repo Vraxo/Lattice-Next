@@ -1,8 +1,8 @@
-# Symbolic sequence experiment 0.1
+# Symbolic sequence experiment 0.2
 
-An isolated experiment in treating an interaction as one append-only sequence and deriving continuations through symbolic state rather than neural weights.
+An isolated symbolic sequence learner. The interaction lives in one append-only token stream; a small active-learning loop now discovers a word-to-observed-change construction through a real sequence of teaching turns, yes/no corrections, and a held-out test.
 
-This is a foundation test, **not yet a conversational English system**. The first slice deliberately uses a tiny symbolic input notation so that the sequence mechanism can be tested independently of language acquisition.
+This is still a narrow research prototype, **not a general conversational English system**. It does not use neural weights, pretrained models, embeddings, a corpus, or production Lattice code.
 
 ## Run
 
@@ -11,111 +11,88 @@ From this directory:
 ```sh
 python -m unittest discover -s tests -v
 python demo.py
+python demo_active.py
 ```
 
-No third-party packages are required. The experiment is independent of `Lattice.Core` and does not change production behavior.
+No third-party packages are required. The experiment is independent of `Lattice.Core`.
 
 ## One sequence for the entire interaction
 
-The stream is a flat array of `Token` values. Text, speaker markers, turn boundaries, tool calls, and tool results all use the same token type.
+The stream is a flat array of `Token` values. User utterances, world observations, pointing signals, assistant questions, yes/no corrections, tool calls, and tool results are represented in that same sequence.
 
-For example, after two input turns and one generated response, the stream looks like:
-
-```text
-<user> + box color red </turn>
-<user> ? box color </turn>
-<assistant> red </turn>
-```
-
-There is no separately stored conversation-turn object model. A turn boundary is just another token in the stream.
-
-The engine appends input tokens once. It does not rebuild or re-tokenize the previous transcript when a new turn arrives. The symbolic fact index is updated from each completed input turn.
-
-## Symbolic continuation
-
-The initial input notation has three generic operations:
-
-| Form | Meaning |
-|---|---|
-| `+ subject relation value...` | Add or replace a fact |
-| `- subject relation` | Retract a fact |
-| `? subject relation` | Query a fact |
-
-For example:
+A teaching exchange appears in the stream as ordinary turns:
 
 ```text
-+ box color dark red
-? box color
+<user> Mira daxes the box </turn>
+<world> <before>... </before> <after>... </after> </turn>
+<pointing> <referents> 0:mira 3:box </referents> </turn>
+<assistant> I have one example... </turn>
+...
+<assistant> Does the word "daxes" describe the change between the two scenes? </turn>
+<user> yes </turn>
+<assistant> I learned that "daxes" describes... </turn>
 ```
 
-The continuation engine resolves the query against the symbolic fact index. It does not look up a prewritten answer. It produces the value as a sequence of tokens, one at a time:
+No separate conversation-turn objects are used as the dialogue history. World state and pointing are appended as observation turns in the same stream. The learner also maintains a compact symbolic hypothesis so it does not need to rescan the transcript to recover the current learning state.
+
+## Active language acquisition
+
+Each teaching example contains:
+
+1. An ordinary utterance, tokenized on whitespace.
+2. A scene before the described event.
+3. A scene after the described event.
+4. Pointing signals connecting entity words to entities in those scenes.
+
+The learner receives no event name, predicate label, grammatical category, parsed sentence, or semantic role label.
+
+After the first example, it asks for a contrastive example using different entity words. It compares the two examples and derives:
+
+- which entity changed in each scene;
+- which observable property changed;
+- which grounded token position refers to that entity;
+- which token positions vary because they refer to different entities;
+- which ungrounded alphabetic tokens are stable across the utterances.
+
+The learner then proposes those stable, ungrounded words as candidate hypotheses, in sequence order. For each candidate, it asks the speaker whether that word describes the observed change. A "no" rejects that candidate and advances to the next one. A "yes" confirms the candidate and stores a reusable surface construction linked to the changed participant position and observed property change.
+
+Example:
 
 ```text
-<assistant>
-dark
-red
-</turn>
+Mira daxes the box.    box.position: 0 -> 1
+Theo daxes the crate.  crate.position: 0 -> 1
 ```
 
-A later assertion replaces the earlier value for the same subject and relation. A query for an unknown or retracted fact produces no answer rather than inventing one.
+The learner is not told that `daxes` is a verb or that the object is a patient. It discovers that the candidate word `daxes` consistently describes the observed change, and that the entity grounded at token position 3 is the changing participant.
 
-Subjects and relations are open vocabulary. The state mechanism does not have a predefined list of entity types or property names.
-
-## Tool calls are sequence content
-
-A completed tool call is represented inside assistant output:
+It can then test a held-out combination:
 
 ```text
-<assistant>
-<tool_call> add {"left":2,"right":3} </tool_call>
-</turn>
+Lina daxes the chest.  chest.position: 0 -> 1
 ```
 
-The dispatcher scans the generated assistant sequence for the marker pair. It does not infer a tool intent from a separate intent classifier. The call is rejected unless:
+The interpretation is accepted only when the surface construction, pointed entities, changed participant, and changed property all agree with the new observation.
 
-- the marker pair is complete and contained within one assistant turn;
-- the tool name is registered;
-- the payload is a JSON object;
-- required and allowed argument fields match the tool registration.
+## What is and is not learned
 
-The result is appended to the same stream:
+The learner acquires a small reusable mapping from a word in a surface sequence to an observed relation in the world. The word is not selected by a hardcoded English verb list. A candidate can be wrong; the learner asks and accepts a correction instead of silently committing.
 
-```text
-<tool_result> add 5 </tool_result>
-```
+The candidate search is intentionally primitive: it considers stable alphabetic tokens that were not grounded to entities, from left to right. This can cause it to ask about an article or modifier before the useful word. The speaker's negative answer is part of the learning process, not a test failure.
 
-This slice tests recognition and dispatch of generated tool-call text. The continuation engine does not yet autonomously decide when to generate a tool call.
+The human still provides entity pointing and observable before/after scenes. This experiment does not yet learn word boundaries, infer references without pointing, learn multiple constructions, handle inflection or agreement, understand pronouns, or sustain unrestricted conversation. Its question wording is a small generated template, not open-ended natural-language generation.
+
+## Original sequence kernel
+
+The earlier `SequenceEngine` and its `+`, `-`, and `?` fact notation remain as a controlled kernel test. They verify append-only turns, indexed symbolic state, incremental next-token continuation, corrections, and unknown-fact refusal. That notation is not the language interface.
+
+Tool calls remain represented as generated `<tool_call>... </tool_call>` sequence content and are dispatched only when complete and inside an assistant turn. The active language learner does not yet decide autonomously when to invoke a tool.
 
 ## Complexity boundary
 
-The prototype has an intentionally narrow performance claim:
-
-- Appending one token is amortized (O(1)).
-- Updating or resolving one indexed fact is average (O(1)).
-- Generating a response of (m) tokens is (O(m)).
-
-This does **not** establish that general symbolic reasoning, language understanding, or unrestricted conversation is linear. Those problems are not solved by this prototype. The entire sequence is retained in memory; no attention mechanism or neural weights are used.
-
-## What this establishes
-
-- A single uniform token sequence can represent user turns, assistant continuations, and tool events.
-- Continuation can be generated incrementally, with each generated token appended to that same sequence.
-- A symbolic index can retain facts across turns without rescanning the transcript.
-- Corrections update state, and unknown facts are not guessed.
-- Tool calls can be represented and detected as generated sequence content.
-
-## What it does not establish
-
-- It does not understand ordinary English. The `+`, `-`, and `?` notation is a transparent test interface, not the intended user interface.
-- It does not learn vocabulary, word boundaries, syntax, or meaning.
-- It does not yet resolve natural-language pronouns, infer conversational intent, ask clarification questions, or choose among multiple useful continuations.
-- It does not generate tool calls from its own reasoning.
-- It is not a transformer in the neural or attention-based sense. "Symbolic sequence model" describes the research hypothesis being tested, not a claim that the transformer problem has been solved.
+Appending one token is amortized (O(1)). A scene comparison is linear in the number of entities and their properties. The active learner scans the current utterances to compare their token positions. These small operations do not prove that unrestricted symbolic reasoning or general language understanding scales linearly. The full sequence is retained in memory.
 
 ## Next falsifiable step
 
-Keep this stream and continuation core, then replace the symbolic input notation with an interaction-driven language acquisition mechanism.
+The next step should remove explicit entity pointing and test whether the learner can resolve references from interaction and scene evidence. Then broaden from one learned construction to competing constructions and ambiguous examples, requiring the learner to ask a clarifying question when evidence is insufficient.
 
-The next experiment must demonstrate that the system can infer reusable word/construction meanings from new examples and corrections, then use those acquired meanings in a held-out exchange. The language mechanism must produce candidate interpretations and ask questions when necessary; it must not become a collection of hand-written sentence handlers or canned replies.
-
-The test should be an actual multi-turn interaction, not a set of isolated parser fixtures. The system should be measured on what it inferred, what it remembered, what it could answer, and when it correctly admitted uncertainty.
+Do not turn this into a hand-written English parser, a finite intent list, a catalogue of question handlers, or a corpus-backed answer system. Keep measuring what is inferred, what is retained, what transfers to held-out examples, and when the system admits uncertainty.
