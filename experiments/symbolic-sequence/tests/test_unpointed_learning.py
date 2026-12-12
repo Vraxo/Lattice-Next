@@ -253,7 +253,7 @@ class UnpointedLearningTests(unittest.TestCase):
         self.assertIn("<world>", values)
         self.assertIn("<assistant>", values)
         self.assertNotIn("<pointing>", values)
-        self.assertIn("mira", values)
+        self.assertIn("Mira", values)
         self.assertIn("box", values)
         self.assertIn("crate", values)
         self.assertIn("daxes", values)
