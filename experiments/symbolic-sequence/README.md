@@ -1,6 +1,6 @@
-# Symbolic sequence experiment 0.5
+# Symbolic sequence experiment 0.6
 
-An isolated symbolic sequence learner. The interaction lives in one append-only token stream. This version retains multiple learned constructions, clarifies ambiguous matches, and tests whether two independently learned constructions can be composed in one unseen utterance against multiple observed world changes.
+An isolated symbolic sequence learner. The interaction lives in one append-only token stream. This version retains multiple constructions, composes independently learned changes, and introduces a fragment learner that discards fixed sentence shape and token positions.
 
 This remains a narrow, falsifiable research prototype, **not a general conversational English system**. It uses no neural weights, pretrained models, embeddings, corpus lookup, or production Lattice code.
 
@@ -15,6 +15,7 @@ python demo_active.py
 python demo_unpointed.py
 python demo_multi.py
 python demo_composition.py
+python demo_fragments.py
 ```
 
 No third-party packages are required. The experiment is independent of `Lattice.Core`.
@@ -33,63 +34,64 @@ This is useful as a controlled baseline, but the explicit referent map supplies 
 
 ## Unpointed active learning (0.3)
 
-The `UnpointedSequenceDialogue` takes only:
-
-1. An ordinary utterance.
-2. A scene before the described event.
-3. A scene after the described event.
-
-No token-to-entity positions, event names, predicate labels, grammatical categories, parsed sentence, or semantic role labels are supplied.
+The `UnpointedSequenceDialogue` takes only an ordinary utterance and a scene before and after the described event. No token-to-entity positions, event names, predicate labels, grammatical categories, parsed sentence, or semantic role labels are supplied.
 
 The learner compares two examples and derives which token positions vary, which entities changed in the observed scenes, which properties changed, and which stable words could describe that change. It then asks the speaker to ground the participant position in both examples, followed by the change word. It stays uncertain when candidates are rejected.
 
-The learned construction can be tested on a held-out sentence and fresh scene transition without token pointing.
-
 ## Multiple constructions and clarification (0.4)
 
-`UnpointedMultiSession` builds on the same acquisition process but keeps every successfully learned construction instead of stopping after the first one. After each confirmed construction, it starts a fresh learner while retaining the existing knowledge and conversation stream.
-
-A new utterance is checked against all retained constructions. When exactly one construction matches the surface pattern and observed property change, the session uses it directly.
-
-When multiple constructions match, it does not silently choose the first one. It asks a clarification question about the changing participant, using the candidate word in the current sentence. If every candidate is rejected, the session leaves the interpretation unresolved.
-
-All teaching turns, observed scenes, learner questions, corrections, and resolutions remain in one token stream. No separate conversation transcript is maintained.
+`UnpointedMultiSession` retains every successfully learned construction instead of stopping after the first one. A new utterance is checked against all retained constructions. When multiple constructions match, it asks a clarification question rather than silently choosing the first one.
 
 ## Composition (0.5)
 
-`interpret_composition` tests multiple learned phrase patterns against one utterance and multiple scene changes.
+`interpret_composition` scans every contiguous token window for every learned construction. It matches property signatures against multiple observed entity changes, assigning each change to a distinct, non-overlapping phrase span. It does not split on conjunctions or use a hand-written clause parser.
 
-It does not split on `and`, `while`, punctuation, or any other conjunction. Instead, it scans every contiguous token window for every learned construction. A match proposes that a phrase span describes an entity change when the observed changed-property signature agrees with that construction. A valid composition assigns every observed entity change to a distinct, non-overlapping phrase span.
+The demo separately learns `daxes` for a position change and `wugs` for a color change, then combines them in one held-out utterance.
 
-The held-out demonstration separately learns:
+## Fragment transfer (0.6)
 
-- `daxes`: a position change associated with the first participant;
-- `wugs`: a color change associated with the second participant.
+`UnpointedFragmentSession` tests a different representation. It deliberately does **not** retain a full sentence pattern, participant slot, token index, or expected phrase length.
 
-It then tests one unseen utterance containing both constructions. The before/after scene changes the position of `mira` and the color of `lamp`. The matcher must associate the first learned construction with the first phrase span and the second construction with the second span. The connector word is merely an intervening token.
+During acquisition, it compares two utterances with the same observed property-change signature:
 
-If more than one complete assignment fits, the session asks the speaker to confirm candidate mappings one by one. Rejecting every candidate leaves the composition unresolved.
+1. Words shared by both utterances become candidate lexical fragments. The speaker confirms which one describes the change.
+2. Words that vary between the examples become candidate entity mentions. The speaker confirms which word refers to the changed entity in each example.
+3. The learned fragment retains only the confirmed change word and the observed property signature.
+
+The demo learns from:
+
+- `Mira daxes the box` — the changing entity is referred to before the change word.
+- `Before dawn, the crate daxes Theo twice` — the changing entity is referred to after the change word, with different surrounding words.
+
+It then tests:
+
+```text
+At sunrise, lamp daxes Lina beside the cabin
+```
+
+The learned word `daxes` is found at a new position in a longer utterance. The scene shows one entity's position changing, and the learner asks which word in the new sentence refers to that entity. It can therefore handle a changed participant order and arbitrary extra context without adding another sentence template.
+
+This is not autonomous reference resolution: the speaker still answers grounding questions in the new sentence. The important result is narrower—the change fragment transfers without retaining or matching the training sentence's surface layout.
 
 ## Important limits
 
-This is a small test of construction retention, clarification, and composition, not broad conversational understanding.
+- Every learner is grounded by externally supplied before/after scenes. The scene change is an oracle for which entity and property changed; this is not ordinary text-only conversation.
+- The fragment learner requires one changed entity per example and the same changed-property signature across its two acquisition examples.
+- It learns an exact surface word, not a lemma. Inflection, synonymy, paraphrase, and morphology are not inferred.
+- The fragment learner uses exact token overlap to propose shared words and token variation to propose entity mentions. The human chooses among these candidates; it does not understand arbitrary word classes.
+- During interpretation, every alphabetic token other than the learned change word is a grounding candidate. Added context can therefore produce extra questions. If zero or multiple words are confirmed, it remains unresolved.
+- A matching property signature helps identify a learned fragment but does not prove that the sentence actually describes the observed event. The speaker supplies participant grounding.
+- Question wording is templated. This is not arbitrary natural-language generation, open-ended dialogue, or general English comprehension.
+- Composition relies on property signatures and one-to-one assignments. Its assignment search can grow combinatorially.
 
-- The human still provides yes/no grounding feedback during acquisition and can be asked to resolve ambiguous compositions. This replaces explicit pointer maps; it does not eliminate supervision.
-- Training examples require one changing entity per scene, matching changed-property signatures, and exactly as many scene entities as varying word positions.
-- Candidate participant words are still derived from differing token positions; change words from stable alphabetic positions.
-- The acquired patterns are fixed-length surface patterns with wildcard participant positions. There is no general word segmentation, morphology, syntax, reference resolution, or open-vocabulary semantic model.
-- Composition relies on scene property signatures and a one-to-one assignment of changed entities to non-overlapping matched spans. It does not derive arbitrary causal relations or understand conjunction meaning. Enumerating all assignments can grow combinatorially when many spans and changes match.
-- A held-out interpretation uses observed changed entity IDs and the learned participant slot. It does not independently prove every new noun's denotation.
-- Question wording is templated. This is not arbitrary natural-language generation.
-
-The sequence engine, pointing-based learner, and first unpointed learner remain available as controlled baselines. Tool calls remain represented as generated `<tool_call>... </tool_call>` sequence content and are dispatched only when complete and inside an assistant turn. The language learners do not yet autonomously decide when to invoke a tool.
+The sequence engine, pointing-based learner, and earlier unpointed learners remain as controlled baselines. Tool calls are still represented as generated `<tool_call>... </tool_call>` sequence content and dispatched only when complete and inside an assistant turn. The language learners do not yet autonomously decide when to invoke a tool.
 
 ## Complexity boundary
 
-Appending one token is amortized (O(1)). A scene comparison is linear in the number of entities and their properties. Composition scans each construction across contiguous token windows, then searches for non-overlapping assignments; the assignment search can be combinatorial. This is a deliberately small experiment, not evidence that unrestricted symbolic reasoning or general language understanding scales.
+Appending one token is amortized (O(1)). Fragment acquisition scans the two utterances to find shared and varying words. Interpretation scans the utterance for the learned anchor and candidate references. This avoids fixed-position matching, but it does not establish that unrestricted symbolic language understanding scales.
 
 ## Next falsifiable step
 
-Test whether learned participant references and construction fragments can transfer when their surface order or surrounding words change, without hand-writing alternate templates. Then test whether the system can request the minimum clarification needed when the evidence underdetermines the interpretation.
+Move away from the scene-change oracle. Test whether a small amount of grounded conversational context can support a multi-turn exchange—retaining who or what a word referred to, asking a useful clarification, and correcting a mistaken interpretation—without an externally supplied before/after scene.
 
-Do not turn this into a hand-written English parser, a finite intent list, a catalogue of question handlers, or a corpus-backed answer system. Keep measuring what is inferred, what is retained, what transfers to held-out examples, and when the system admits uncertainty.
+Do not turn this into a hand-written English parser, finite intent list, catalogue of question handlers, or corpus-backed answer system. Keep measuring what is inferred, what transfers to held-out examples, and when the system admits uncertainty.
