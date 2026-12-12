@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import re
-from typing import Iterable
-
-_TOKEN_PATTERN = re.compile(r"<[^>\\s]+>|[^\\s]+")
+from collections.abc import Iterable
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,10 +18,10 @@ class Token:
 
 
 def tokenize(text: str) -> tuple[Token, ...]:
-    """Split text while preserving protocol markers as individual tokens."""
+    """Split on whitespace while preserving protocol markers as single tokens."""
     if not isinstance(text, str):
         raise TypeError("Text must be a string.")
-    return tuple(Token(value) for value in _TOKEN_PATTERN.findall(text))
+    return tuple(Token(value) for value in text.split())
 
 
 def render(tokens: Iterable[Token]) -> str:
