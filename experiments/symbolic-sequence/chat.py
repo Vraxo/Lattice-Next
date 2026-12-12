@@ -1,4 +1,4 @@
-"""Interactive shell for the symbolic-sequence reference-memory experiment."""
+"""Interactive shell for symbolic-sequence reasoning and reference memory."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from symbolic_sequence import (
     ConversationResolution,
     ConversationSession,
     DialogueQuestion,
+    SequenceEngine,
 )
 
 
@@ -15,12 +16,16 @@ def run_chat(
     input_line: Callable[[str], str],
     output_line: Callable[[str], None],
 ) -> int:
-    """Run an interactive reference dialogue until the user exits."""
+    """Run an interactive symbolic conversation until the user exits."""
+    engine = SequenceEngine()
     session = ConversationSession()
+    session.stream = engine.stream
 
-    output_line("Symbolic-sequence · interactive dialogue")
-    output_line("I can retain turns and learn explicitly confirmed phrase references.")
-    output_line("I cannot yet understand arbitrary messages or compose open-ended replies.")
+    output_line("Symbolic-sequence · interactive symbolic dialogue")
+    output_line("Try symbolic facts: + subject relation value")
+    output_line("Ask with: ? subject relation    |    Retract with: - subject relation")
+    output_line("Ordinary text is retained for explicit reference learning;")
+    output_line("it is not yet understood or answered as open-ended English.")
     output_line("Enter :help to see commands.")
 
     while True:
@@ -46,7 +51,7 @@ def run_chat(
             _show_help(output_line)
             continue
         if command == ":status":
-            _show_status(session, output_line)
+            _show_status(session, engine, output_line)
             continue
         if command == ":history":
             _show_history(session, output_line)
@@ -54,15 +59,24 @@ def run_chat(
         if command == ":references":
             _show_references(session, output_line)
             continue
+        if command == ":facts":
+            _show_facts(engine, output_line)
+            continue
         if command == ":stream":
-            output_line(" ".join(session.stream.values()) or "(empty stream)")
+            output_line(" ".join(engine.stream.values()) or "(empty stream)")
             continue
         if command == ":reset":
+            engine = SequenceEngine()
             session = ConversationSession()
-            output_line("Conversation reset. Learned references and history were cleared.")
+            session.stream = engine.stream
+            output_line("Conversation reset. Facts, references, and history were cleared.")
             continue
         if command.startswith(":"):
             output_line(f"Unknown command: {text}. Enter :help for available commands.")
+            continue
+
+        if not session.awaiting_answer and text.startswith(("+", "-", "?")):
+            _handle_symbolic_input(engine, text, output_line)
             continue
 
         try:
@@ -77,23 +91,78 @@ def run_chat(
             _show_resolution(result, output_line)
 
 
+def _handle_symbolic_input(
+    engine: SequenceEngine,
+    text: str,
+    output_line: Callable[[str], None],
+) -> None:
+    before = engine.state.facts()
+    try:
+        engine.append_user(text)
+    except (TypeError, ValueError, RuntimeError) as error:
+        output_line(f"Input error: {error}")
+        return
+
+    if text.startswith("+"):
+        fact = next(
+            fact for fact in engine.state.facts()
+            if fact.subject == text.split()[1] and fact.relation == text.split()[2]
+        )
+        response = f"Stored: {fact.subject} {fact.relation} {fact.value}."
+        engine.stream.append_turn("assistant", response)
+        output_line(f"Lattice › {response}")
+        return
+
+    if text.startswith("-"):
+        subject, relation = text.split()[1:3]
+        existed = any(
+            fact.subject == subject and fact.relation == relation
+            for fact in before
+        )
+        response = (
+            f"Retracted: {subject} {relation}."
+            if existed
+            else f"No stored fact matched {subject} {relation}."
+        )
+        engine.stream.append_turn("assistant", response)
+        output_line(f"Lattice › {response}")
+        return
+
+    response = engine.generate_response()
+    if response is None:
+        query = text.split()
+        response = f"I don't know a value for {query[1]} {query[2]}."
+        engine.stream.append_turn("assistant", response)
+    output_line(f"Lattice › {response}")
+
+
 def _show_help(output_line: Callable[[str], None]) -> None:
-    output_line("Commands")
+    output_line("Symbolic input")
+    output_line("  + subject relation value...  Store or replace a fact")
+    output_line("  ? subject relation           Retrieve a stored value")
+    output_line("  - subject relation           Retract a stored fact")
+    output_line("")
+    output_line("Conversation commands")
     output_line("  :help        Show this help")
     output_line("  :status      Show conversation state")
-    output_line("  :history     Show retained user turns")
+    output_line("  :history     Show retained natural-language turns")
     output_line("  :references  Show confirmed phrase references")
-    output_line("  :stream      Show the underlying token sequence")
+    output_line("  :facts       Show stored symbolic facts")
+    output_line("  :stream      Show the shared token sequence")
     output_line("  :reset       Start a fresh conversation")
     output_line("  :quit        Exit")
     output_line("")
-    output_line("During clarification, answer the question in ordinary text or use a command.")
-    output_line("Use yes/no for confirmation and the exact phrase requested for grounding.")
+    output_line("Ordinary English is not interpreted yet. Reference questions require explicit grounding.")
 
 
-def _show_status(session: ConversationSession, output_line: Callable[[str], None]) -> None:
-    output_line(f"Turns retained: {len(session.history)}")
+def _show_status(
+    session: ConversationSession,
+    engine: SequenceEngine,
+    output_line: Callable[[str], None],
+) -> None:
+    output_line(f"Natural-language turns retained: {len(session.history)}")
     output_line(f"Confirmed references: {len(session.references)}")
+    output_line(f"Symbolic facts: {len(engine.state.facts())}")
     if session.awaiting_answer and session.pending_question is not None:
         output_line(f"Awaiting clarification: {session.pending_question.kind}")
     else:
@@ -102,7 +171,7 @@ def _show_status(session: ConversationSession, output_line: Callable[[str], None
 
 def _show_history(session: ConversationSession, output_line: Callable[[str], None]) -> None:
     if not session.history:
-        output_line("No completed user turns.")
+        output_line("No completed natural-language turns.")
         return
 
     for index, utterance in enumerate(session.history, start=1):
@@ -117,6 +186,16 @@ def _show_references(session: ConversationSession, output_line: Callable[[str], 
 
     for alias, referent in references.items():
         output_line(f"{alias} → {referent}")
+
+
+def _show_facts(engine: SequenceEngine, output_line: Callable[[str], None]) -> None:
+    facts = engine.state.facts()
+    if not facts:
+        output_line("No symbolic facts have been stored.")
+        return
+
+    for fact in facts:
+        output_line(f"{fact.subject} — {fact.relation} → {fact.value}")
 
 
 def _show_resolution(
