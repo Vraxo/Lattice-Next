@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from .tokens import Token
 
@@ -52,9 +52,12 @@ class SymbolicState:
                     "A fact must look like: + subject relation value..."
                 )
             subject, relation = values[1], values[2]
-            value = " ".join(values[3:])
+            value_tokens = values[3:]
             self._validate_atom(subject, "subject")
             self._validate_atom(relation, "relation")
+            for value_token in value_tokens:
+                self._validate_atom(value_token, "value")
+            value = " ".join(value_tokens)
             self._facts[(subject, relation)] = Fact(subject, relation, value)
             return None
 
@@ -88,10 +91,7 @@ class SymbolicState:
         return fact.value if fact is not None else None
 
     def facts(self) -> tuple[Fact, ...]:
-        return tuple(
-            self._facts[key]
-            for key in sorted(self._facts)
-        )
+        return tuple(self._facts[key] for key in sorted(self._facts))
 
     @staticmethod
     def _validate_atom(value: str, name: str) -> None:
