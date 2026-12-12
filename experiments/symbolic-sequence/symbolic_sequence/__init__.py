@@ -20,6 +20,7 @@ from .unpointed import (
     UnpointedQuestion,
 )
 from .unpointed_dialogue import UnpointedSequenceDialogue
+from .unpointed_session import UnpointedMultiSession
 from .world import EntityState, Observation, Scene
 
 __all__ = [
@@ -43,6 +44,7 @@ __all__ = [
     "UnpointedConstruction",
     "UnpointedInterpretation",
     "UnpointedLanguageLearner",
+    "UnpointedMultiSession",
     "UnpointedObservation",
     "UnpointedQuestion",
     "UnpointedSequenceDialogue",
