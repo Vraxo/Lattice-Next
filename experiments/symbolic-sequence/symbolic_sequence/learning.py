@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .world import Observation, Scene
+from .world import Observation
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +94,8 @@ class ActiveLanguageLearner:
 
     def answer(self, affirmative: bool) -> tuple[Question | None, Construction | None]:
         """Accept or reject the current word hypothesis and advance the dialogue."""
+        if not isinstance(affirmative, bool):
+            raise TypeError("The answer must be True or False.")
         if self._pending_question is None or self._draft is None or self._second is None:
             raise RuntimeError("There is no pending word hypothesis to answer.")
 
