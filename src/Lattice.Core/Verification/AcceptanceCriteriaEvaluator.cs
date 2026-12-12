@@ -124,7 +124,8 @@ public sealed class AcceptanceCriteriaEvaluator
             item.FreshUntil <= item.ObservedAt ||
             !Enum.IsDefined(item.Outcome) ||
             (item.VerifierId is null) != (item.ResultKind is null) ||
-            item.VerifierId is { Length: 0 or > 64 } ||
+            item.VerifierId is { } verifierId &&
+            (string.IsNullOrWhiteSpace(verifierId) || verifierId.Length > 64) ||
             item.ResultKind is { } resultKind &&
             (!Enum.IsDefined(resultKind) ||
              !VerificationResultCompatibility.IsCompatible(resultKind, criterion.Kind))))
