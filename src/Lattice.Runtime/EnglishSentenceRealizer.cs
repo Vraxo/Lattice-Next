@@ -19,6 +19,66 @@ internal static class EnglishSentenceRealizer
         return $"{Capitalize(subject)} {copula}{negation} {complement}.";
     }
 
+
+    internal static string Realize(EnglishVerbClause clause)
+    {
+        ArgumentNullException.ThrowIfNull(clause);
+        Validate(clause.Subject);
+        Validate(clause.Object);
+
+        if (string.IsNullOrWhiteSpace(clause.VerbPhrase))
+        {
+            throw new ArgumentException("A verb clause must have a verb phrase.", nameof(clause));
+        }
+
+        var subject = Realize(clause.Subject);
+        var verb = RealizeVerbPhrase(clause.VerbPhrase, clause.Subject.Number);
+        var objectPhrase = Realize(clause.Object);
+        var objectRole = string.IsNullOrWhiteSpace(clause.ObjectRole)
+            ? string.Empty
+            : $" {clause.ObjectRole.Trim()}";
+
+        return $"{Capitalize(subject)} {verb} {objectPhrase}{objectRole}.";
+    }
+
+    private static string RealizeVerbPhrase(
+        string verbPhrase,
+        EnglishGrammaticalNumber subjectNumber)
+    {
+        var normalized = string.Join(' ', verbPhrase.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries));
+
+        if (subjectNumber == EnglishGrammaticalNumber.Singular)
+        {
+            return normalized;
+        }
+
+        var separator = normalized.IndexOf(' ');
+        var head = separator < 0 ? normalized : normalized[..separator];
+        var remainder = separator < 0 ? string.Empty : normalized[separator..];
+        var pluralHead = head.ToLowerInvariant() switch
+        {
+            "is" => "are",
+            "has" => "have",
+            "does" => "do",
+            "goes" => "go",
+            _ when head.EndsWith("ies", StringComparison.OrdinalIgnoreCase) =>
+                $"{head[..^3]}y",
+            _ when head.EndsWith("ches", StringComparison.OrdinalIgnoreCase) ||
+                   head.EndsWith("shes", StringComparison.OrdinalIgnoreCase) ||
+                   head.EndsWith("sses", StringComparison.OrdinalIgnoreCase) ||
+                   head.EndsWith("xes", StringComparison.OrdinalIgnoreCase) ||
+                   head.EndsWith("zes", StringComparison.OrdinalIgnoreCase) ||
+                   head.EndsWith("oes", StringComparison.OrdinalIgnoreCase) =>
+                head[..^2],
+            _ when head.EndsWith('s') => head[..^1],
+            _ => head
+        };
+
+        return $"{pluralHead}{remainder}";
+    }
+
     private static string Realize(EnglishNounPhrase phrase)
     {
         var head = phrase.Head.Trim();

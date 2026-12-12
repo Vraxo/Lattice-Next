@@ -14,11 +14,11 @@ This is deliberately only a first speech-act slice. Gratitude, farewells, questi
 
 ## Compositional English realization
 
-Runtime can also realize a supported factual answer from phrase structure instead of selecting a complete response sentence. `EnglishNounPhrase` represents a lexical head, determiner, grammatical number, and an optional nested `of` complement. `EnglishCopularClause` combines a subject and complement with polarity. `EnglishSentenceRealizer` applies article selection, copula agreement, negation, capitalization, and terminal punctuation.
+Runtime can also realize a supported factual answer from phrase structure instead of selecting a complete response sentence. `EnglishNounPhrase` represents a lexical head, determiner, grammatical number, and an optional nested `of` complement. `EnglishCopularClause` combines a subject and complement with polarity. `EnglishVerbClause` represents an active subject–verb–object relation, including an optional object role. `EnglishSentenceRealizer` applies article selection, copula agreement, supported verb agreement, negation, capitalization, and terminal punctuation.
 
-Both the foundational-world-model and session-knowledge paths for category-choice questions use this same realization route. For example, the selected individual and category are represented as a proper-name subject and the nested noun phrase `a species of fish`; the realizer constructs the sentence from those parts. The phrase structure is reusable grammar, not a stored answer sentence.
+Both the foundational-world-model and session-knowledge paths for category-choice questions use this same realization route. Pairwise graph-relation answers and mechanism explanations also use it for active relational clauses. For example, the selected individual and category in a choice answer are represented as a proper-name subject and the nested noun phrase `a species of fish`; a relation answer is represented as a subject, a verb phrase from the knowledge model, and an object phrase. The realizer constructs the sentence from those parts. The phrase and clause structures are reusable grammar, not stored answer sentences.
 
-This is an intentionally narrow realization grammar. It does not yet cover arbitrary predicates, verb phrases, coordination, tense, or unrestricted explanations. New response forms should extend the phrase and clause model rather than add complete answer templates.
+This is an intentionally narrow realization grammar. It does not yet cover arbitrary predicates, passive voice, coordination, tense and aspect beyond the current present-tense relation forms, or unrestricted explanations. New response forms should extend the phrase and clause model rather than add complete answer templates.
 
 ## Why not integrate full ACE immediately?
 

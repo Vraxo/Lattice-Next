@@ -74,36 +74,36 @@ internal static class SemanticResponseFormatting
         SemanticRelationDefinition relation,
         bool first)
     {
-        var prefix = first ? Capitalize(IndefinitePhrase(subject.Label)) : $"The {subject.Label}";
-        var objectPhrase = relation.ObjectRole is null
-            ? $"the {target.Label}"
-            : $"{IndefinitePhrase(target.Label)} {relation.ObjectRole}";
-        var verb = subject.Label.EndsWith('s') && subject.Label.Length > 1
-            ? InflectPluralSubjectVerb(relation.Verb)
-            : relation.Verb;
-        return $"{prefix} {verb} {objectPhrase}.";
+        var subjectArticle = first ? Indefinite(subject.Label) : "the";
+        var targetArticle = relation.ObjectRole is null ? "the" : Indefinite(target.Label);
+        var subjectDeterminer = subjectArticle switch
+        {
+            "a" or "an" => EnglishDeterminer.Indefinite,
+            "the" => EnglishDeterminer.Definite,
+            _ => EnglishDeterminer.None
+        };
+        var targetDeterminer = targetArticle switch
+        {
+            "a" or "an" => EnglishDeterminer.Indefinite,
+            "the" => EnglishDeterminer.Definite,
+            _ => EnglishDeterminer.None
+        };
+        var subjectNumber = subject.Label.EndsWith('s') && subject.Label.Length > 1
+            ? EnglishGrammaticalNumber.Plural
+            : EnglishGrammaticalNumber.Singular;
+
+        return EnglishSentenceRealizer.Realize(
+            new EnglishVerbClause(
+                new EnglishNounPhrase(subject.Label, subjectDeterminer, subjectNumber),
+                relation.Verb,
+                new EnglishNounPhrase(target.Label, targetDeterminer),
+                relation.ObjectRole));
     }
 
     internal static string FormatRelationTarget(SemanticRelationDefinition relation, string targetLabel) =>
         relation.ObjectRole is null
             ? $"{relation.Verb} {Indefinite(targetLabel)} {targetLabel}"
             : $"{relation.Verb} {Indefinite(targetLabel)} {targetLabel} {relation.ObjectRole}";
-
-    internal static string InflectPluralSubjectVerb(string verbPhrase)
-    {
-        var separator = verbPhrase.IndexOf(' ');
-        var verb = separator < 0 ? verbPhrase : verbPhrase[..separator];
-        var remainder = separator < 0 ? string.Empty : verbPhrase[separator..];
-        var baseVerb = verb switch
-        {
-            "has" => "have",
-            "does" => "do",
-            _ when verb.EndsWith("ies", StringComparison.Ordinal) => $"{verb[..^3]}y",
-            _ when verb.EndsWith("s", StringComparison.Ordinal) => verb[..^1],
-            _ => verb
-        };
-        return $"{baseVerb}{remainder}";
-    }
 
     internal static string JoinConditions(IReadOnlyList<string> phrases) =>
         phrases.Count switch
