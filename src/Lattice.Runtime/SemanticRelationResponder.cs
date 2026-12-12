@@ -123,13 +123,13 @@ internal static class SemanticRelationResponder
             .ToArray();
         if (request.TargetType is not null)
         {
-            var subjectDeterminer = IsProperName(subject, model)
+            var subjectDeterminer = IsProperName(subject)
                 ? EnglishDeterminer.None
                 : EnglishDeterminer.Definite;
             var targetPhrases = targets
                 .Select(target => new EnglishNounPhrase(
                     target.Label,
-                    (target.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase) || IsProperName(target, model))
+                    (target.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase) || IsProperName(target))
                         ? EnglishDeterminer.None
                         : EnglishDeterminer.Definite))
                 .ToArray();
@@ -193,10 +193,18 @@ internal static class SemanticRelationResponder
         return true;
     }
 
-    private static bool IsProperName(SemanticConcept concept, SemanticWorldModel model) =>
-        model.Lexemes.Any(lexeme =>
-            lexeme.Concept == concept.Id &&
-            string.Equals(lexeme.PartOfSpeech, "proper-noun", StringComparison.OrdinalIgnoreCase));
+    private static readonly HashSet<string> ProperNameFunctionWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "a", "an", "the", "of", "and", "or", "for", "in", "on", "at", "to", "with"
+    };
+
+    private static bool IsProperName(SemanticConcept concept)
+    {
+        var words = concept.Label.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length > 0 &&
+            words.Where(word => !ProperNameFunctionWords.Contains(word))
+                .All(word => char.IsUpper(word[0]));
+    }
 
     private static bool TryRespondPairwise(
         string subjectId,
