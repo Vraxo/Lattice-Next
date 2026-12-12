@@ -1,4 +1,4 @@
-"""Experimental symbolic sequence engine and active language learner."""
+"""Experimental symbolic sequence engine and active language learners."""
 
 from .dialogue import SequenceDialogue
 from .engine import SequenceEngine
@@ -12,6 +12,14 @@ from .state import Fact, Query, SymbolicState, UnsupportedInputError
 from .stream import TokenStream
 from .tokens import Token, render, tokenize
 from .tools import ToolCallError, ToolRegistry, ToolResult
+from .unpointed import (
+    UnpointedConstruction,
+    UnpointedInterpretation,
+    UnpointedLanguageLearner,
+    UnpointedObservation,
+    UnpointedQuestion,
+)
+from .unpointed_dialogue import UnpointedSequenceDialogue
 from .world import EntityState, Observation, Scene
 
 __all__ = [
@@ -32,6 +40,12 @@ __all__ = [
     "ToolCallError",
     "ToolRegistry",
     "ToolResult",
+    "UnpointedConstruction",
+    "UnpointedInterpretation",
+    "UnpointedLanguageLearner",
+    "UnpointedObservation",
+    "UnpointedQuestion",
+    "UnpointedSequenceDialogue",
     "UnsupportedInputError",
     "render",
     "tokenize",
