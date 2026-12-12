@@ -42,38 +42,16 @@ public static class SemanticGameRequirementProjector
         ArgumentNullException.ThrowIfNull(profile);
         program = null;
         error = null;
-        if (profile.Configuration.IsDefaultOrEmpty && profile.Relations.IsDefaultOrEmpty)
+        if (profile.Configuration.IsDefaultOrEmpty)
         {
-            error = "A game profile must contain relationship or configuration facts.";
+            error = "A game profile must contain numeric configuration facts to initialize program state.";
             return false;
         }
 
+        // Relationships are planning knowledge consumed by the game requirement projectors. They are not
+        // runtime program data and must never be serialized into the generated source.
         var requirements = ImmutableArray.CreateBuilder<ProgramRequirement>();
         var identifiers = new HashSet<string>(StringComparer.Ordinal);
-        var relationFacts = profile.Relations
-            .DistinctBy(assertion => (assertion.Subject, assertion.Relation, assertion.Object))
-            .OrderBy(assertion => assertion.Subject, StringComparer.Ordinal)
-            .ThenBy(assertion => assertion.Relation, StringComparer.Ordinal)
-            .ThenBy(assertion => assertion.Object, StringComparer.Ordinal)
-            .ToArray();
-        foreach (var (chunk, index) in relationFacts.Chunk(64).Select((chunk, index) => (chunk, index)))
-        {
-            var variable = CreateIdentifier(profile.Game.Id + "_relationships_" + index.ToString(CultureInfo.InvariantCulture));
-            if (!identifiers.Add(variable))
-            {
-                error = $"The game profile maps more than one value to '{variable}'.";
-                return false;
-            }
-
-            var members = chunk.Select(assertion => (SemanticExpression)new SemanticRecordLiteralExpression(
-            [
-                new SemanticRecordEntry("subject", new SemanticTextExpression(assertion.Subject)),
-                new SemanticRecordEntry("relation", new SemanticTextExpression(assertion.Relation)),
-                new SemanticRecordEntry("object", new SemanticTextExpression(assertion.Object))
-            ])).ToImmutableArray();
-            requirements.Add(new AssignmentRequirement(variable, new SemanticListLiteralExpression(members)));
-        }
-
         var appliedOverrides = new HashSet<string>(StringComparer.Ordinal);
         foreach (var assertion in profile.Configuration)
         {
@@ -116,7 +94,7 @@ public static class SemanticGameRequirementProjector
 
         if (requirements.Count == 0)
         {
-            error = "The profile contains no relationships or configuration values that project to program requirements.";
+            error = "The profile contains no numeric configuration values that project to program requirements.";
             return false;
         }
 

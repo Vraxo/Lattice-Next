@@ -41,28 +41,14 @@ public sealed class GameOntologyTests
             requirement is AssignmentRequirement assignment &&
             assignment.VariableName == "left_score_winning_score_value" &&
             assignment.Value is SemanticNumberExpression { Value: "15" });
-        var relationshipAssignments = program.Requirements.OfType<AssignmentRequirement>()
-            .Where(assignment => assignment.VariableName.StartsWith("pong_relationships_", StringComparison.Ordinal))
-            .ToArray();
-        Assert.All(relationshipAssignments, assignment =>
-            Assert.InRange(Assert.IsType<SemanticListLiteralExpression>(assignment.Value).Items.Length, 1, 64));
-        var projectedRelationships = relationshipAssignments
-            .SelectMany(assignment => Assert.IsType<SemanticListLiteralExpression>(assignment.Value).Items)
-            .OfType<SemanticRecordLiteralExpression>()
-            .ToArray();
-        Assert.Equal(profile!.Relations.DistinctBy(assertion =>
-            (assertion.Subject, assertion.Relation, assertion.Object)).Count(), projectedRelationships.Length);
-        Assert.Contains(projectedRelationships, record =>
-            record.Entries.Any(entry => entry.Name == "subject" &&
-                entry.Value is SemanticTextExpression { Value: "left-up-control" }) &&
-            record.Entries.Any(entry => entry.Name == "relation" &&
-                entry.Value is SemanticTextExpression { Value: "control-activated-by" }) &&
-            record.Entries.Any(entry => entry.Name == "object" &&
-                entry.Value is SemanticTextExpression { Value: "w-key" }));
+        Assert.DoesNotContain(program.Requirements.OfType<AssignmentRequirement>(), assignment =>
+            assignment.VariableName.StartsWith("pong_relationships_", StringComparison.Ordinal));
         var languageLoader = new GenerationLanguagePackLoader();
         Assert.True(languageLoader.TryLoadEmbedded(out var packs, out projectionError), projectionError);
         Assert.True(SemanticProgramPlanner.TryPlan(program, packs["python"], out var statements, out projectionError), projectionError);
         Assert.Contains("left_score_winning_score_value = 15", SemanticProgramPlanner.Render(statements), StringComparison.Ordinal);
+        Assert.DoesNotContain("ball-crosses-left-goal", SemanticProgramPlanner.Render(statements), StringComparison.Ordinal);
+        Assert.DoesNotContain("interaction-involves-entity", SemanticProgramPlanner.Render(statements), StringComparison.Ordinal);
         Assert.True(SemanticGameMovementRequirementProjector.TryCreate(profile,
             out var movementInitialValues, out var movementFunction, out projectionError), projectionError);
         Assert.Equal(2, movementInitialValues.Length);
