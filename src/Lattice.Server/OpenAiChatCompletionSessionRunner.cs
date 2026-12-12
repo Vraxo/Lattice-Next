@@ -26,23 +26,6 @@ internal static class OpenAiChatCompletionSessionRunner
         string? completedToolContent = continuedToolCall is null
             ? null
             : continuedToolCall.Content ?? string.Empty;
-        var verifierResults = ImmutableArray<AcceptanceCriterionVerificationResult>.Empty;
-        var verificationCriteria = request.Lattice is null || request.Lattice.Criteria.IsDefaultOrEmpty
-            ? ImmutableArray<AcceptanceCriterion>.Empty
-            : request.Lattice.Criteria
-                .Select(item =>
-                {
-                    if (!AcceptanceCriterionKindParser.TryParse(item.Kind, out var kind))
-                    {
-                        return null;
-                    }
-
-                    return new AcceptanceCriterion(item.Id, item.Description, item.IsRequired, kind);
-                })
-                .Where(item => item is not null)
-                .Select(item => item!)
-                .ToImmutableArray();
-
         await using var session = await sessions.CreateAsync(cancellationToken);
         LatticeTurnResult? lastTurn = null;
         var latestUserIndex = messages.FindLastIndex(message =>
@@ -131,25 +114,33 @@ internal static class OpenAiChatCompletionSessionRunner
                 request.Lattice is not null &&
                 !descriptor.VerificationCapabilities.IsDefaultOrEmpty)
             {
+                var activeEvaluation = (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
+                var activeCriteria = GetActiveCriteria(activeEvaluation);
                 var observedAtUtc = DateTimeOffset.UtcNow;
-                if (AcceptanceCriterionVerificationResultParser.TryCreate(
+                if (!activeCriteria.IsDefaultOrEmpty &&
+                    AcceptanceCriterionVerificationResultParser.TryCreate(
                         observation,
                         descriptor,
-                        verificationCriteria,
+                        activeCriteria,
                         observedAtUtc,
                         DateTimeOffset.UtcNow,
-                        out var claims))
+                        out var claims) &&
+                    !claims.IsDefaultOrEmpty)
                 {
-                    if (!AcceptanceCriterionVerificationResultParser.TryCombine(
-                            verifierResults,
-                            claims,
-                            out var combined))
+                    if (session is not ILatticeAcceptanceCriterionVerificationSession verificationSession)
                     {
                         return OpenAiChatCompletionExecution.Failed(
-                            "Tool results contain duplicate or conflicting verifier claims.");
+                            "The runtime session cannot accept verifier results.");
                     }
 
-                    verifierResults = combined;
+                    var addedResults = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
+                        claims,
+                        cancellationToken);
+                    if (!addedResults.IsSuccess)
+                    {
+                        return OpenAiChatCompletionExecution.Failed(
+                            addedResults.Error ?? "Verifier results could not be associated with the active criteria.");
+                    }
                 }
             }
 
@@ -167,32 +158,43 @@ internal static class OpenAiChatCompletionSessionRunner
                 cancellationToken);
         }
 
-        if (!verifierResults.IsDefaultOrEmpty)
-        {
-            if (session is not ILatticeAcceptanceCriterionVerificationSession verificationSession)
-            {
-                return OpenAiChatCompletionExecution.Failed(
-                    "The runtime session cannot accept verifier results.");
-            }
-
-            var addedResults = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
-                verifierResults,
-                cancellationToken);
-            if (!addedResults.IsSuccess)
-            {
-                return OpenAiChatCompletionExecution.Failed(
-                    addedResults.Error ?? "Verifier results could not be associated with the active criteria.");
-            }
-        }
-
         var acceptanceCriteriaEvaluation = request.Lattice is null
             ? null
             : (await session.GetStatusAsync(cancellationToken)).AcceptanceCriteriaEvaluation;
+        if (acceptanceCriteriaEvaluation is not null)
+        {
+            acceptanceCriteriaEvaluation = AcceptanceCriterionVerificationPlanProjector.Project(
+                acceptanceCriteriaEvaluation,
+                tools.GetDescriptors());
+        }
+
         return new OpenAiChatCompletionExecution(
             lastTurn,
             acceptanceCriteriaEvaluation,
             completedToolReasoning,
             completedToolContent,
             null);
+    }
+
+    private static ImmutableArray<AcceptanceCriterion> GetActiveCriteria(
+        LatticeAcceptanceCriteriaEvaluation? evaluation)
+    {
+        if (evaluation is null || evaluation.Criteria.IsDefaultOrEmpty)
+        {
+            return ImmutableArray<AcceptanceCriterion>.Empty;
+        }
+
+        var criteria = ImmutableArray.CreateBuilder<AcceptanceCriterion>();
+        foreach (var item in evaluation.Criteria)
+        {
+            if (!AcceptanceCriterionKindParser.TryParse(item.Kind, out var kind))
+            {
+                return ImmutableArray<AcceptanceCriterion>.Empty;
+            }
+
+            criteria.Add(new AcceptanceCriterion(item.Id, item.Description, item.IsRequired, kind));
+        }
+
+        return criteria.ToImmutable();
     }
 }
