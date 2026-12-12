@@ -9,7 +9,7 @@ This is a foundation test, **not yet a conversational English system**. The firs
 From this directory:
 
 ```sh
-python -m unittest -v
+python -m unittest discover -s tests -v
 python demo.py
 ```
 
@@ -73,7 +73,7 @@ A completed tool call is represented inside assistant output:
 
 The dispatcher scans the generated assistant sequence for the marker pair. It does not infer a tool intent from a separate intent classifier. The call is rejected unless:
 
-- the marker pair is complete;
+- the marker pair is complete and contained within one assistant turn;
 - the tool name is registered;
 - the payload is a JSON object;
 - required and allowed argument fields match the tool registration.
