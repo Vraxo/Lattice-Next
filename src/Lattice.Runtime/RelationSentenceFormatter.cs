@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using Lattice.Core.Reasoning;
 using Lattice.Core.Semantics;
 
-using static Lattice.Runtime.SemanticResponseFormatting;
 namespace Lattice.Runtime;
 
 /// <summary>
