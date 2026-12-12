@@ -141,7 +141,7 @@ class InferenceEngine:
         key = _variant_key(resolved)
         if key in ancestors: return
         ancestors = ancestors | {key}
-        for fact in self._facts:
+        for fact in self.facts():
             result = _unify(resolved, fact, subst)
             if result is not None: yield result
         for rule in self._rules:
