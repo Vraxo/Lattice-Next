@@ -119,6 +119,42 @@ public sealed class AcceptanceCriterionVerificationResultParserTests
     }
 
     [Fact]
+    public void Rejects_ambiguous_multiple_capabilities_claiming_the_same_criterion()
+    {
+        var descriptor = new ToolDescriptor(
+            "test-suite.verifier",
+            "Test suite verifier",
+            "Returns bounded verifier claims.",
+            ImmutableArray<ToolInputDescriptor>.Empty,
+            VerificationCapabilities:
+            [
+                new VerifierCapability(
+                    "first-result",
+                    VerificationResultKind.TestSuite,
+                    [AcceptanceCriterionKind.TestSuite],
+                    "firstCriterionId",
+                    "firstOutcome"),
+                new VerifierCapability(
+                    "second-result",
+                    VerificationResultKind.TestSuite,
+                    [AcceptanceCriterionKind.TestSuite],
+                    "secondCriterionId",
+                    "secondOutcome")
+            ]);
+        var observedAt = DateTimeOffset.UtcNow;
+        var observation = CreateObservation(
+            """{"firstCriterionId":"tests-pass","firstOutcome":"satisfied","secondCriterionId":"tests-pass","secondOutcome":"failed"}""");
+
+        Assert.False(AcceptanceCriterionVerificationResultParser.TryCreate(
+            observation,
+            descriptor,
+            [new AcceptanceCriterion("tests-pass", "Tests pass.", Kind: AcceptanceCriterionKind.TestSuite)],
+            observedAt,
+            observedAt.AddSeconds(1),
+            out _));
+    }
+
+    [Fact]
     public void Accepts_a_tool_result_without_a_verifier_claim()
     {
         var observedAt = DateTimeOffset.UtcNow;
