@@ -81,11 +81,17 @@ internal static class EnglishSentenceRealizer
 
     private static string Realize(EnglishNounPhrase phrase)
     {
-        if (!phrase.Conjuncts.IsDefaultOrEmpty)
-        {
-            return JoinConjuncts(phrase.Conjuncts.Select(Realize).ToArray());
-        }
+        var phraseText = !phrase.Conjuncts.IsDefaultOrEmpty
+            ? JoinConjuncts(phrase.Conjuncts.Select(Realize).ToArray())
+            : RealizeHead(phrase);
 
+        return phrase.Appositive is null
+            ? phraseText
+            : $"{phraseText}, {Realize(phrase.Appositive)}";
+    }
+
+    private static string RealizeHead(EnglishNounPhrase phrase)
+    {
         var head = phrase.Head.Trim();
         var complement = phrase.OfComplement is null
             ? string.Empty
@@ -163,18 +169,23 @@ internal static class EnglishSentenceRealizer
             {
                 Validate(conjunct);
             }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(phrase.Head))
+            {
+                throw new ArgumentException("A noun phrase must have a head.", nameof(phrase));
+            }
 
-            return;
+            if (phrase.OfComplement is not null)
+            {
+                Validate(phrase.OfComplement);
+            }
         }
 
-        if (string.IsNullOrWhiteSpace(phrase.Head))
+        if (phrase.Appositive is not null)
         {
-            throw new ArgumentException("A noun phrase must have a head.", nameof(phrase));
-        }
-
-        if (phrase.OfComplement is not null)
-        {
-            Validate(phrase.OfComplement);
+            Validate(phrase.Appositive);
         }
     }
 }
