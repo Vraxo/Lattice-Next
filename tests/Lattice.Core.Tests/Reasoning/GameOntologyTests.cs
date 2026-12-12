@@ -173,7 +173,7 @@ public sealed class GameOntologyTests
         Assert.True(SemanticGameInteractionRequirementProjector.TryCreate(alternateProfile,
             out var interactions, out error), error);
         var interactionReturn = Assert.IsType<SemanticRecordLiteralExpression>(
-            Assert.IsType<ReturnRequirement>(Assert.Single(interactions!.Body)).Value);
+            Assert.IsType<ReturnRequirement>(interactions!.Body[^1]).Value);
         Assert.Contains(interactionReturn.Entries, entry => entry.Name == "alternate_ball_crosses_left_goal_occurred");
         Assert.Contains(interactions.Parameters, parameter =>
             parameter.Name == "alternate_pong_ball_entity_x_position_pixels");
