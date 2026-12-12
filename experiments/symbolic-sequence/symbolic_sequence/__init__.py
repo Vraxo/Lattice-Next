@@ -1,5 +1,6 @@
 """Experimental symbolic sequence engine and active language learners."""
 
+from .composition import UnpointedComposition
 from .dialogue import SequenceDialogue
 from .engine import SequenceEngine
 from .learning import (
@@ -41,6 +42,7 @@ __all__ = [
     "ToolCallError",
     "ToolRegistry",
     "ToolResult",
+    "UnpointedComposition",
     "UnpointedConstruction",
     "UnpointedInterpretation",
     "UnpointedLanguageLearner",
