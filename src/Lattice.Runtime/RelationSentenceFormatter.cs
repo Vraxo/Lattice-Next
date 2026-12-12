@@ -32,25 +32,28 @@ internal static class RelationSentenceFormatter
         SemanticConcept target,
         SemanticRelationDefinition relation)
     {
-        var subjectPhrase = subject.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ||
-            IsProperName(subject.Label)
-            ? subject.Label
-            : $"The {subject.Label}";
-        var targetPhrase = target.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ||
-            IsProperName(target.Label)
-            ? target.Label
-            : $"the {target.Label}";
-        if (relation.ObjectRole is not null)
-        {
-            targetPhrase = $"{targetPhrase} {relation.ObjectRole}";
-        }
+        var subjectIsProperName = IsProperName(subject.Label);
+        var targetIsProperName = IsProperName(target.Label);
+        var subjectDeterminer = subject.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ||
+            subjectIsProperName
+            ? EnglishDeterminer.None
+            : EnglishDeterminer.Definite;
+        var targetDeterminer = target.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ||
+            targetIsProperName
+            ? EnglishDeterminer.None
+            : EnglishDeterminer.Definite;
+        var subjectNumber = !subjectIsProperName &&
+            subject.Label.EndsWith('s') &&
+            subject.Label.Length > 1
+                ? EnglishGrammaticalNumber.Plural
+                : EnglishGrammaticalNumber.Singular;
 
-        var verb = subject.Label.EndsWith('s') &&
-            subject.Label.Length > 1 &&
-            !IsProperName(subject.Label)
-            ? InflectPluralSubjectVerb(relation.Verb)
-            : relation.Verb;
-        return $"{subjectPhrase} {verb} {targetPhrase}.";
+        return EnglishSentenceRealizer.Realize(
+            new EnglishVerbClause(
+                new EnglishNounPhrase(subject.Label, subjectDeterminer, subjectNumber),
+                relation.Verb,
+                new EnglishNounPhrase(target.Label, targetDeterminer),
+                relation.ObjectRole));
     }
 
     private static bool IsProperName(string value)
