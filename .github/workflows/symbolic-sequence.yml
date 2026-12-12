@@ -40,3 +40,6 @@ jobs:
       - name: Run compositional unpointed learning dialogue
         working-directory: experiments/symbolic-sequence
         run: python demo_composition.py
+      - name: Run unpointed fragment-transfer dialogue
+        working-directory: experiments/symbolic-sequence
+        run: python demo_fragments.py
