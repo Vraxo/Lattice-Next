@@ -37,7 +37,7 @@ class SequenceEngine:
             raise UnsupportedInputError("User text cannot contain protocol markers.")
 
         query = self.state.observe(user_tokens)
-        self.stream.append_turn("user", text)
+        self.stream.append_turn_tokens("user", user_tokens)
 
         if query is None:
             self._continuation = ()
