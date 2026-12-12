@@ -5,6 +5,12 @@ public enum CommunicativeActKind
     Greeting
 }
 
+public enum DialogueParticipant
+{
+    User,
+    Assistant
+}
+
 public enum DialogueRegister
 {
     Casual,
@@ -13,4 +19,6 @@ public enum DialogueRegister
 
 public sealed record CommunicativeActFormula(
     CommunicativeActKind Kind,
+    DialogueParticipant Speaker,
+    DialogueParticipant Addressee,
     DialogueRegister Register) : SemanticFormula;
