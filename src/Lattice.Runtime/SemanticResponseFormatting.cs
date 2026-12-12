@@ -11,15 +11,35 @@ internal static class SemanticResponseFormatting
 
     internal static string PluralizeType(string value)
     {
-        if (value.EndsWith('y') && value.Length > 1 &&
-            !"aeiou".Contains(char.ToLowerInvariant(value[^2])))
+        var trimmed = value.Trim();
+        var separator = trimmed.LastIndexOf(' ');
+        var prefix = separator < 0 ? string.Empty : trimmed[..(separator + 1)];
+        var noun = separator < 0 ? trimmed : trimmed[(separator + 1)..];
+        var plural = noun.ToLowerInvariant() switch
         {
-            return $"{value[..^1]}ies";
-        }
+            "person" => "people",
+            "man" => "men",
+            "woman" => "women",
+            "child" => "children",
+            "mouse" => "mice",
+            "goose" => "geese",
+            "foot" => "feet",
+            "tooth" => "teeth",
+            "species" or "series" or "fish" or "sheep" or "deer" => noun,
+            _ when noun.Length > 1 &&
+                   noun.EndsWith("y", StringComparison.OrdinalIgnoreCase) &&
+                   !"aeiou".Contains(char.ToLowerInvariant(noun[^2])) =>
+                $"{noun[..^1]}ies",
+            _ when noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) ||
+                   noun.EndsWith("x", StringComparison.OrdinalIgnoreCase) ||
+                   noun.EndsWith("z", StringComparison.OrdinalIgnoreCase) ||
+                   noun.EndsWith("ch", StringComparison.OrdinalIgnoreCase) ||
+                   noun.EndsWith("sh", StringComparison.OrdinalIgnoreCase) =>
+                $"{noun}es",
+            _ => $"{noun}s"
+        };
 
-        return value.EndsWith("s", StringComparison.OrdinalIgnoreCase)
-            ? $"{value}es"
-            : $"{value}s";
+        return prefix + plural;
     }
 
     internal static bool MatchesVerb(string relationVerb, string requestedVerb)

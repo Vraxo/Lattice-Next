@@ -33,12 +33,9 @@ internal static class EnglishSentenceRealizer
 
         var subject = Realize(clause.Subject);
         var verb = RealizeVerbPhrase(clause.VerbPhrase, clause.Subject.Number);
-        var objectPhrase = Realize(clause.Object);
-        var objectRole = string.IsNullOrWhiteSpace(clause.ObjectRole)
-            ? string.Empty
-            : $" {clause.ObjectRole.Trim()}";
+        var objectPhrase = Realize(clause.Object, clause.ObjectRole);
 
-        return $"{Capitalize(subject)} {verb} {objectPhrase}{objectRole}.";
+        return $"{Capitalize(subject)} {verb} {objectPhrase}.";
     }
 
     private static string RealizeVerbPhrase(
@@ -79,13 +76,27 @@ internal static class EnglishSentenceRealizer
         return $"{pluralHead}{remainder}";
     }
 
-    private static string Realize(EnglishNounPhrase phrase)
+    private static string Realize(EnglishNounPhrase phrase) =>
+        Realize(phrase, null);
+
+    private static string Realize(EnglishNounPhrase phrase, string? objectRole)
     {
-        if (!phrase.Conjuncts.IsDefaultOrEmpty)
+        var phraseText = !phrase.Conjuncts.IsDefaultOrEmpty
+            ? JoinConjuncts(phrase.Conjuncts.Select(Realize).ToArray())
+            : RealizeHead(phrase);
+
+        if (!string.IsNullOrWhiteSpace(objectRole))
         {
-            return JoinConjuncts(phrase.Conjuncts.Select(Realize).ToArray());
+            phraseText = $"{phraseText} {objectRole.Trim()}";
         }
 
+        return phrase.Appositive is null
+            ? phraseText
+            : $"{phraseText}, {Realize(phrase.Appositive)}";
+    }
+
+    private static string RealizeHead(EnglishNounPhrase phrase)
+    {
         var head = phrase.Head.Trim();
         var complement = phrase.OfComplement is null
             ? string.Empty
@@ -163,18 +174,23 @@ internal static class EnglishSentenceRealizer
             {
                 Validate(conjunct);
             }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(phrase.Head))
+            {
+                throw new ArgumentException("A noun phrase must have a head.", nameof(phrase));
+            }
 
-            return;
+            if (phrase.OfComplement is not null)
+            {
+                Validate(phrase.OfComplement);
+            }
         }
 
-        if (string.IsNullOrWhiteSpace(phrase.Head))
+        if (phrase.Appositive is not null)
         {
-            throw new ArgumentException("A noun phrase must have a head.", nameof(phrase));
-        }
-
-        if (phrase.OfComplement is not null)
-        {
-            Validate(phrase.OfComplement);
+            Validate(phrase.Appositive);
         }
     }
 }

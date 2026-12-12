@@ -5,6 +5,19 @@ namespace Lattice.Runtime.Tests;
 
 public sealed class EnglishSentenceRealizerTests
 {
+    [Theory]
+    [InlineData("physical component", "physical components")]
+    [InlineData("city", "cities")]
+    [InlineData("species", "species")]
+    [InlineData("child", "children")]
+    [InlineData("sound event", "sound events")]
+    public void Pluralizes_type_labels_for_appositive_classification(
+        string singular,
+        string plural)
+    {
+        Assert.Equal(plural, SemanticResponseFormatting.PluralizeType(singular));
+    }
+
     [Fact]
     public void Realizes_a_copular_clause_from_nested_noun_phrases()
     {
@@ -144,6 +157,69 @@ public sealed class EnglishSentenceRealizerTests
 
         Assert.Equal(
             "The piano action actuates the piano hammers.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
+    public void Realizes_an_appositive_type_phrase_after_a_relation_object()
+    {
+        var target = new EnglishNounPhrase(
+            "piano hammers",
+            EnglishDeterminer.Definite,
+            Appositive: new EnglishNounPhrase(
+                "physical component",
+                EnglishDeterminer.Indefinite));
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("piano action", EnglishDeterminer.Definite),
+            "actuates",
+            target);
+
+        Assert.Equal(
+            "The piano action actuates the piano hammers, a physical component.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
+    public void Places_a_relation_object_role_before_its_appositive()
+    {
+        var target = new EnglishNounPhrase(
+            "piano keyboard",
+            EnglishDeterminer.Definite,
+            Appositive: new EnglishNounPhrase(
+                "playing interface",
+                EnglishDeterminer.Indefinite));
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("piano", EnglishDeterminer.Definite),
+            "has",
+            target,
+            "as its playing interface");
+
+        Assert.Equal(
+            "The piano has the piano keyboard as its playing interface, a playing interface.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
+    public void Realizes_a_plural_appositive_for_multiple_relation_targets()
+    {
+        var targets = EnglishNounPhrase.Coordinate(
+        [
+            new EnglishNounPhrase("piano hammers", EnglishDeterminer.Definite),
+            new EnglishNounPhrase("piano strings", EnglishDeterminer.Definite)
+        ]) with
+        {
+            Appositive = new EnglishNounPhrase(
+                "physical components",
+                EnglishDeterminer.None,
+                EnglishGrammaticalNumber.Plural)
+        };
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("piano action", EnglishDeterminer.Definite),
+            "actuates",
+            targets);
+
+        Assert.Equal(
+            "The piano action actuates the piano hammers and the piano strings, physical components.",
             EnglishSentenceRealizer.Realize(clause));
     }
 

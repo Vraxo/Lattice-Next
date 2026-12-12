@@ -123,11 +123,37 @@ internal static class SemanticRelationResponder
             .ToArray();
         if (request.TargetType is not null)
         {
-            var typePhrase = targets.Length == 1 ? IndefinitePhrase(targetType!.Label) : PluralizeType(targetType!.Label);
-            var names = JoinNames(targets.Select(target => target.Label).ToArray());
-            message = targets.Length == 1
-                ? $"{names} is {typePhrase} {relation.Verb} by {subject.Label}."
-                : $"{names} are {typePhrase} {relation.Verb} by {subject.Label}.";
+            var subjectDeterminer = IsProperName(subject)
+                ? EnglishDeterminer.None
+                : EnglishDeterminer.Definite;
+            var targetPhrases = targets
+                .Select(target => new EnglishNounPhrase(
+                    target.Label,
+                    (target.Label.StartsWith("the ", StringComparison.OrdinalIgnoreCase) || IsProperName(target))
+                        ? EnglishDeterminer.None
+                        : EnglishDeterminer.Definite))
+                .ToArray();
+            var typePhrase = targets.Length == 1
+                ? new EnglishNounPhrase(
+                    targetType!.Label,
+                    Indefinite(targetType.Label) is "a" or "an"
+                        ? EnglishDeterminer.Indefinite
+                        : EnglishDeterminer.None)
+                : new EnglishNounPhrase(
+                    PluralizeType(targetType!.Label),
+                    EnglishDeterminer.None,
+                    EnglishGrammaticalNumber.Plural);
+            var targetPhrase = EnglishNounPhrase.Coordinate(targetPhrases) with
+            {
+                Appositive = typePhrase
+            };
+
+            message = EnglishSentenceRealizer.Realize(
+                new EnglishVerbClause(
+                    new EnglishNounPhrase(subject.Label, subjectDeterminer),
+                    relation.Verb,
+                    targetPhrase,
+                    relation.ObjectRole));
         }
         else
         {
@@ -165,6 +191,19 @@ internal static class SemanticRelationResponder
             ? ImmutableArray.Create(relationEvidence)
             : scopeEvidence.Add(relationEvidence);
         return true;
+    }
+
+    private static readonly HashSet<string> ProperNameFunctionWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "a", "an", "the", "of", "and", "or", "for", "in", "on", "at", "to", "with"
+    };
+
+    private static bool IsProperName(SemanticConcept concept)
+    {
+        var words = concept.Label.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length > 0 &&
+            words.Where(word => !ProperNameFunctionWords.Contains(word))
+                .All(word => char.IsUpper(word[0]));
     }
 
     private static bool TryRespondPairwise(
