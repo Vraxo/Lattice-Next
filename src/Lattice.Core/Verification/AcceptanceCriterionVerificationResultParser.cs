@@ -191,7 +191,9 @@ public static class AcceptanceCriterionVerificationResultParser
                 !Enum.IsDefined(capability.ResultKind) ||
                 capability.CriterionKinds.IsDefaultOrEmpty ||
                 capability.CriterionKinds.Length > 16 ||
-                capability.CriterionKinds.Any(kind => !Enum.IsDefined(kind)) ||
+                capability.CriterionKinds.Any(kind =>
+                    !Enum.IsDefined(kind) ||
+                    !VerificationResultCompatibility.IsCompatible(capability.ResultKind, kind)) ||
                 capability.CriterionKinds.Distinct().Count() != capability.CriterionKinds.Length ||
                 !IsPropertyName(capability.CriterionIdProperty) ||
                 !IsPropertyName(capability.OutcomeProperty) ||
