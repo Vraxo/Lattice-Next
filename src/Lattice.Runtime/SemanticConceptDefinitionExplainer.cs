@@ -57,18 +57,54 @@ internal static class SemanticConceptDefinitionExplainer
             return true;
         }
 
-        var expressionPhrase = FormatExpression(definition.SufficientExpression, model);
-        if (expressionPhrase is null)
+        if (SemanticClassExpressionPhraseBuilder.TryBuild(
+            definition.SufficientExpression,
+            model,
+            out var relativeClause))
         {
-            return false;
+            var subject = new EnglishNounPhrase(type.Label, GetDeterminer(type.Label));
+
+            if (parent is null)
+            {
+                var instances = new EnglishNounPhrase(
+                    "instances",
+                    EnglishDeterminer.None,
+                    EnglishGrammaticalNumber.Plural,
+                    RelativeClause: relativeClause);
+                message = EnglishSentenceRealizer.Realize(
+                    new EnglishVerbClause(subject, "is defined by", instances));
+            }
+            else
+            {
+                var complement = new EnglishNounPhrase(
+                    parent.Label,
+                    GetDeterminer(parent.Label),
+                    RelativeClause: relativeClause);
+                message = EnglishSentenceRealizer.Realize(
+                    new EnglishCopularClause(subject, complement));
+            }
+        }
+        else
+        {
+            var expressionPhrase = FormatExpression(definition.SufficientExpression, model);
+            if (expressionPhrase is null)
+            {
+                return false;
+            }
+
+            message = parent is null
+                ? $"{Capitalize(IndefinitePhrase(type.Label))} is defined by instances that {expressionPhrase}."
+                : $"{Capitalize(IndefinitePhrase(type.Label))} is {IndefinitePhrase(parent.Label)} that {expressionPhrase}.";
         }
 
-        message = parent is null
-            ? $"{Capitalize(IndefinitePhrase(type.Label))} is defined by instances that {expressionPhrase}."
-            : $"{Capitalize(IndefinitePhrase(type.Label))} is {IndefinitePhrase(parent.Label)} that {expressionPhrase}.";
         evidence = ImmutableArray.Create(ToEvidence([definition.Source], LatticeEvidenceKind.Asserted));
         return true;
     }
+
+    private static EnglishDeterminer GetDeterminer(string phrase) =>
+        Indefinite(phrase) is "a" or "an"
+            ? EnglishDeterminer.Indefinite
+            : EnglishDeterminer.None;
 
     private static bool TryDescribeIndividual(
         SemanticConcept individual,
