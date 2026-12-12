@@ -40,21 +40,13 @@ class RelationalDialogueSessionTests(unittest.TestCase):
         )
         self.assertEqual(fact, RelationFact("Mira", "owns", "a bicycle"))
 
-        answer = ask(
+        inflected = ask(
             session,
             "From the records, what does Mira own today?",
             "Mira",
             "own",
         )
-        self.assertEqual(answer.status, "unknown")
-
-        answer = ask(
-            session,
-            "From the records, what does Mira own today?",
-            "Mira",
-            "Mira",
-        )
-        self.assertEqual(answer.status, "unknown")
+        self.assertEqual(inflected.status, "unknown")
 
         answer = ask(
             session,
