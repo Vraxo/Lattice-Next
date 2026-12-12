@@ -153,11 +153,40 @@ class UnpointedFragmentTests(unittest.TestCase):
                 scene("new-a", "new-b", "new-a"),
             )
 
-        with self.assertRaises(RuntimeError):
+        with self.assertRaises(TypeError):
             session.answer("yes")
 
         self.assertEqual(len(session.stream), stream_length)
         self.assertEqual(session.pending_question, question)
+
+    def test_can_learn_another_fragment_after_the_first(self):
+        session = UnpointedFragmentSession()
+        learn_fragment(session)
+
+        session.teach(
+            "Mira wugs the box",
+            scene("third-mira", "third-box"),
+            scene("third-mira", "third-box", "third-mira", "color"),
+        )
+        question = session.teach(
+            "Theo wugs the crate",
+            scene("fourth-theo", "fourth-crate"),
+            scene("fourth-theo", "fourth-crate", "fourth-theo", "color"),
+        )
+        self.assertEqual(question.kind, "fragment-participant-first")
+
+        result = None
+        for answer in (True, False, True, False, True, False):
+            question, result = session.answer(answer)
+
+        self.assertEqual(
+            session.fragments,
+            [
+                UnpointedFragment("daxes", ("position",)),
+                UnpointedFragment("wugs", ("color",)),
+            ],
+        )
+        self.assertIsInstance(result, UnpointedFragment)
 
     def test_observations_and_grounding_share_one_stream(self):
         session = UnpointedFragmentSession()
