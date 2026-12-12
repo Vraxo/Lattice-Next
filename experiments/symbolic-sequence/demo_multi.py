@@ -10,7 +10,12 @@ def scene(first_id: str, second_id: str, moved: str | None = None) -> Scene:
     )
 
 
-def teach(session: UnpointedMultiSession, first_moved: str, second_moved: str) -> None:
+def teach(
+    session: UnpointedMultiSession,
+    first_moved: str,
+    second_moved: str,
+    answers: tuple[bool, ...],
+) -> None:
     session.teach(
         "Mira daxes the box",
         scene("mira", "box"),
@@ -21,24 +26,29 @@ def teach(session: UnpointedMultiSession, first_moved: str, second_moved: str) -
         scene("theo", "crate"),
         scene("theo", "crate", second_moved),
     )
-    while question is not None:
-        answer = True
+    print("Learner:", question.text)
+    for answer in answers:
+        print("Teacher:", "yes" if answer else "no")
         question, construction = session.answer(answer)
+        if question is not None:
+            print("Learner:", question.text)
         if construction is not None:
-            break
+            print("Stored:", construction)
 
 
 def main() -> None:
     session = UnpointedMultiSession()
 
     print("Learning construction one: first participant changes")
-    teach(session, "mira", "theo")
+    teach(session, "mira", "theo", (True, True, True))
     print("Learned constructions:", len(session.constructions))
 
+    print()
     print("Learning construction two: second participant changes")
-    teach(session, "box", "crate")
+    teach(session, "box", "crate", (False, True, True, True))
     print("Learned constructions:", len(session.constructions))
 
+    print()
     print("Teacher: Lina daxes the chest")
     question = session.interpret(
         "Lina daxes the chest",
