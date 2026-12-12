@@ -134,7 +134,11 @@ internal static class SemanticRelationResponder
                         : EnglishDeterminer.Definite))
                 .ToArray();
             var typePhrase = targets.Length == 1
-                ? new EnglishNounPhrase(targetType!.Label, EnglishDeterminer.Indefinite)
+                ? new EnglishNounPhrase(
+                    targetType!.Label,
+                    Indefinite(targetType.Label) is "a" or "an"
+                        ? EnglishDeterminer.Indefinite
+                        : EnglishDeterminer.None)
                 : new EnglishNounPhrase(
                     PluralizeType(targetType!.Label),
                     EnglishDeterminer.None,
