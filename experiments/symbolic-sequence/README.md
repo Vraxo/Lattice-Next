@@ -1,4 +1,4 @@
-# Symbolic sequence experiment 0.7
+# Symbolic sequence experiment 0.8
 
 An isolated symbolic sequence learner. The interaction lives in one append-only token stream. This version adds a conversational reference-memory experiment: it can ask what a word refers to, retain the link across turns, check a later interpretation, and accept a correction.
 
@@ -17,6 +17,7 @@ python demo_multi.py
 python demo_composition.py
 python demo_fragments.py
 python demo_dialogue.py
+python demo_relations.py
 ```
 
 No third-party packages are required. The experiment is independent of `Lattice.Core`.
@@ -25,7 +26,7 @@ No third-party packages are required. The experiment is independent of `Lattice.
 
 The stream is a flat array of `Token` values. User utterances, assistant questions, clarification answers, corrections, and resolved readings are represented in that same sequence.
 
-The earlier learning experiments remain as controlled baselines. Their teaching interfaces accept scene observations; the new `ConversationSession` does not. It receives ordinary utterances and follow-up answers only.
+The earlier learning experiments remain as controlled baselines. Their teaching interfaces accept scene observations; `ConversationSession` and `RelationalDialogueSession` receive ordinary utterances and follow-up answers only.
 
 ## Conversational reference memory (0.7)
 
@@ -63,6 +64,14 @@ A correction is also conversational. When the speaker rejects the reading, the s
 
 The learner does not receive a token-to-entity map, scene transition, preselected pronoun list, sentence parse, subject/object labels, or a predefined set of dialogue intents. It only stores an explicit lexical link after the speaker identifies and confirms it.
 
+## Relational fact acquisition and retrieval (0.8)
+
+`RelationalDialogueSession` adds a generic directed relation store. To teach a fact, the speaker supplies an ordinary utterance and explicitly selects the subject expression, relation expression, and object expression from it. The learner asks for confirmation before storing the triple. The stored representation is lexical and generic: `(subject, relation, object)`.
+
+For a later turn, the speaker selects the subject and relation expressions from that new utterance. The learner looks up matching objects in the graph. It returns a value only when exactly one distinct object is known, reports all values when the fact is ambiguous, and says it has no stored fact when there is no match. The demo teaches `Mira — owns → a bicycle` and `Mira — owns → a scooter`, then retrieves both from a differently worded query and refuses to invent an answer for `Leo`.
+
+This tests reuse of learned symbolic relations, not English question comprehension. The speaker still grounds every role explicitly; the learner does not infer subject, predicate, object, question intent, tense, morphology, synonymy, or paraphrase. Relation lookup is exact lexical matching, and the graph stores directed facts without a world model or truth-maintenance system.
+
 ## Important limits
 
 - The speaker explicitly identifies every back-reference and its earlier referent. The system does not autonomously detect pronouns or infer coreference from grammar.
@@ -72,7 +81,7 @@ The learner does not receive a token-to-entity map, scene transition, preselecte
 - The correction loop can revise a mapping for future turns. Previously completed turns remain immutable snapshots.
 - The questions and confirmation text are templated. This is a reference-memory experiment, not general dialogue understanding.
 
-The key distinction from the previous experiments is that no before/after scene is supplied. The only grounding signal is the speaker's answer in the conversation itself.
+The key distinction from the previous experiments is that no before/after scene is supplied. The grounding signal is the speaker's explicit selection and confirmation in the conversation itself.
 
 ## Complexity boundary
 
@@ -80,6 +89,6 @@ Let (n) be the number of tokens in an utterance and (r) the number of learned re
 
 ## Next falsifiable step
 
-Test whether the system can acquire a reusable relational fact from conversational corrections and use it to answer a new question, without relying on fixed sentence positions or prewritten question handlers.
+Next test: reduce the amount of explicit role selection without introducing a hand-written grammar, then measure whether the system can discover relations from contrasting examples rather than having the speaker label each triple.
 
 Do not turn this into a hand-written English parser, finite intent list, catalogue of question handlers, or corpus-backed answer system. Keep measuring what is learned, what transfers to held-out turns, and when the system admits uncertainty.
