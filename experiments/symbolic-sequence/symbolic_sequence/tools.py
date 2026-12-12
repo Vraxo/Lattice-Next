@@ -110,8 +110,11 @@ class ToolRegistry:
         limit: int,
     ) -> int | None:
         for index in range(start, limit):
-            if stream[index].value == "</tool_call>":
+            value = stream[index].value
+            if value == "</tool_call>":
                 return index
+            if value in {"<assistant>", "<user>", "</turn>"}:
+                return None
         return None
 
     def _execute(
