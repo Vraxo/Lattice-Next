@@ -75,6 +75,13 @@ class SequenceEngineTests(unittest.TestCase):
 
         self.assertEqual(len(engine.stream), 0)
 
+    def test_user_cannot_inject_protocol_markers(self):
+        engine = SequenceEngine()
+        with self.assertRaises(UnsupportedInputError):
+            engine.append_user("+ box color <tool_call>")
+
+        self.assertEqual(len(engine.stream), 0)
+
     def test_cannot_start_a_new_turn_mid_continuation(self):
         engine = SequenceEngine()
         engine.append_user("+ box color red")
