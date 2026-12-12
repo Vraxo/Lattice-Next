@@ -31,6 +31,9 @@ public sealed class ShortGamePromptBaselineTests(ITestOutputHelper testOutput)
         Assert.Equal("pong.py", artifact.SuggestedFileName);
         Assert.Equal("python", artifact.Language);
         Assert.Equal(ExtractProgram(generated), artifact.Content);
+        Assert.DoesNotContain("pong_relationships_", artifact.Content, StringComparison.Ordinal);
+        Assert.DoesNotContain("ball-crosses-left-goal", artifact.Content, StringComparison.Ordinal);
+        Assert.DoesNotContain("interaction-involves-entity", artifact.Content, StringComparison.Ordinal);
         Assert.Contains("```python", generated.Message, StringComparison.Ordinal);
         Assert.Contains("def read_game_controls(", generated.Message, StringComparison.Ordinal);
         Assert.Contains("def advance_game_frame(", generated.Message, StringComparison.Ordinal);
