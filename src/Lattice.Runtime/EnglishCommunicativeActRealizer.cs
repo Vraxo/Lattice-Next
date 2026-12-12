@@ -12,6 +12,12 @@ internal static class EnglishCommunicativeActRealizer
     {
         ArgumentNullException.ThrowIfNull(act);
 
+        if (act.Speaker != DialogueParticipant.Assistant ||
+            act.Addressee != DialogueParticipant.User)
+        {
+            throw new ArgumentException("The response act must be spoken by the assistant to the user.", nameof(act));
+        }
+
         var lexeme = act.Kind switch
         {
             CommunicativeActKind.Greeting when act.Register == DialogueRegister.Casual => "hey",
