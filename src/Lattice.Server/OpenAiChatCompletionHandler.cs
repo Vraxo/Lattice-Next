@@ -69,21 +69,6 @@ internal static class OpenAiChatCompletionHandler
                 cancellationToken);
         }
 
-        if (continuedToolCall is not null && request.Lattice is null)
-        {
-            return await CreateCompletionResponseAsync(
-                context,
-                completionId,
-                created,
-                model,
-                OpenAiCompletionFormatter.FormatConsumedToolResultTrace(
-                    continuedToolCall.ConsumedFunctionNames),
-                continuedToolCall.Content ?? string.Empty,
-                null,
-                request.Stream,
-                cancellationToken);
-        }
-
         string? toolChoiceError = null;
         var toolCalls = continuedToolCall is null
             ? OpenAiToolCallResolver.TryCreateToolCalls(
