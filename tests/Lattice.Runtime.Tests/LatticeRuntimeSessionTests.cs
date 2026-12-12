@@ -7,15 +7,11 @@ namespace Lattice.Runtime.Tests;
 public sealed class LatticeRuntimeSessionTests
 {
     [Theory]
-    [InlineData("Hi.", "Hello! What would you like to work on?", "conversation.greeting")]
-    [InlineData("hello", "Hello! What would you like to work on?", "conversation.greeting")]
-    [InlineData("Hey, Lattice!", "Hello! What would you like to work on?", "conversation.greeting")]
-    [InlineData("Good morning.", "Hello! What would you like to work on?", "conversation.greeting")]
-    [InlineData("How are you?", "I'm here and ready to help. What would you like to work on?", "conversation.greeting")]
-    [InlineData("Thanks!", "You're welcome!", "conversation.gratitude")]
-    [InlineData("Thank you, Lattice.", "You're welcome!", "conversation.gratitude")]
-    [InlineData("Bye.", "Goodbye! I'll be here when you need me.", "conversation.farewell")]
-    public async Task Responds_to_basic_conversational_intents_without_sending_them_to_the_LCE_parser(
+    [InlineData("Hi.", "Hey.", "communicative-act(greeting, register=casual)")]
+    [InlineData("hello", "Hello.", "communicative-act(greeting, register=neutral)")]
+    [InlineData("Hey, Lattice!", "Hey.", "communicative-act(greeting, register=casual)")]
+    [InlineData("Good morning.", "Hello.", "communicative-act(greeting, register=neutral)")]
+    public async Task Parses_greetings_as_semantic_dialogue_acts_and_realizes_them(
         string input,
         string expectedMessage,
         string expectedMeaning)
@@ -30,6 +26,21 @@ public sealed class LatticeRuntimeSessionTests
         Assert.Equal(LatticeUtteranceResultKind.TaskCompleted, response.Kind);
         Assert.Equal(expectedMessage, response.Message);
         Assert.Equal(expectedMeaning, response.Meaning);
+    }
+
+    [Theory]
+    [InlineData("Thanks!")]
+    [InlineData("Bye.")]
+    [InlineData("How are you?")]
+    public async Task Does_not_supply_precomposed_replies_for_unsupported_dialogue_acts(string input)
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync();
+
+        var result = await session.SubmitAsync(input);
+
+        Assert.Equal(LatticeTurnStatus.Rejected, result.Status);
+        Assert.Contains("LCE 0.9", result.Error);
     }
 
     [Theory]
