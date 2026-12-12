@@ -37,6 +37,10 @@ def main() -> None:
     print("Learner:", question.text)
 
     print("Teacher: yes")
+    question, _ = dialogue.answer(True)
+    print("Learner:", question.text)
+
+    print("Teacher: yes")
     _, construction = dialogue.answer(True)
     print("Learned:", construction)
 
