@@ -131,6 +131,29 @@ public sealed class AcceptanceCriteriaEvaluatorTests
     }
 
     [Fact]
+    public void Rejects_partial_or_incompatible_verifier_provenance_on_evidence()
+    {
+        var criterion = new AcceptanceCriterion("behavior", "The requested behavior works.");
+
+        Assert.Throws<ArgumentException>(() => evaluator.Evaluate(
+            [criterion],
+            [Evidence("behavior", AcceptanceCriterionEvidenceOutcome.Satisfied) with
+            {
+                VerifierId = "test-suite-summary"
+            }],
+            Now));
+
+        Assert.Throws<ArgumentException>(() => evaluator.Evaluate(
+            [criterion],
+            [Evidence("behavior", AcceptanceCriterionEvidenceOutcome.Satisfied) with
+            {
+                VerifierId = "test-suite-summary",
+                ResultKind = VerificationResultKind.TestSuite
+            }],
+            Now));
+    }
+
+    [Fact]
     public void Does_not_assess_an_empty_or_optional_only_goal()
     {
         Assert.Equal(
