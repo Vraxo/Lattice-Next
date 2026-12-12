@@ -22,6 +22,7 @@ class UnpointedMultiSession:
         self.learner = UnpointedLanguageLearner()
         self.constructions: list[UnpointedConstruction] = []
         self._clarification_candidates: tuple[UnpointedInterpretation, ...] = ()
+        self._clarification_tokens: tuple[str, ...] = ()
         self._clarification_index = 0
         self._pending_question: UnpointedQuestion | None = None
 
@@ -126,6 +127,7 @@ class UnpointedMultiSession:
 
         changed_entity, changed_properties = next(iter(changes.items()))
         tokens = observation.tokens()
+        display_tokens = tuple(token.value for token in tokenize(utterance))
         candidates: list[UnpointedInterpretation] = []
 
         for construction in self.constructions:
@@ -161,8 +163,9 @@ class UnpointedMultiSession:
             return interpretation
 
         self._clarification_candidates = tuple(candidates)
+        self._clarification_tokens = display_tokens
         self._clarification_index = 0
-        question = self._next_clarification(tokens)
+        question = self._next_clarification()
         self._say(question.text)
         return question
 
@@ -179,7 +182,7 @@ class UnpointedMultiSession:
             return None, interpretation
 
         self._clarification_index += 1
-        question = self._next_clarification_from_pending()
+        question = self._next_clarification()
         if question is not None:
             self._say(question.text)
             return question, None
@@ -191,35 +194,17 @@ class UnpointedMultiSession:
         )
         return None, None
 
-    def _next_clarification(
-        self,
-        tokens: tuple[str, ...],
-    ) -> UnpointedQuestion:
+    def _next_clarification(self) -> UnpointedQuestion | None:
+        if self._clarification_index >= len(self._clarification_candidates):
+            return None
+
         candidate = self._clarification_candidates[self._clarification_index]
-        word = tokens[candidate.changed_token_index]
+        word = self._clarification_tokens[candidate.changed_token_index]
         question = UnpointedQuestion(
             "clarify",
             candidate.changed_token_index,
             word,
             f'Does the changing participant correspond to "{word}"?',
-        )
-        self._pending_question = question
-        return question
-
-    def _next_clarification_from_pending(self) -> UnpointedQuestion | None:
-        if self._clarification_index >= len(self._clarification_candidates):
-            return None
-        candidate = self._clarification_candidates[self._clarification_index]
-        previous = self._pending_question
-        if previous is None:
-            raise RuntimeError("Clarification context is missing.")
-        word_tokens = previous.word
-        question = UnpointedQuestion(
-            "clarify",
-            candidate.changed_token_index,
-            word_tokens if candidate.changed_token_index == previous.token_index else
-            f"token-{candidate.changed_token_index}",
-            f'Does the changing participant correspond to token position {candidate.changed_token_index}?',
         )
         self._pending_question = question
         return question
@@ -235,6 +220,7 @@ class UnpointedMultiSession:
 
     def _clear_clarification(self) -> None:
         self._clarification_candidates = ()
+        self._clarification_tokens = ()
         self._clarification_index = 0
         self._pending_question = None
 
