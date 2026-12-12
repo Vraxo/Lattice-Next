@@ -85,6 +85,11 @@ internal static class EnglishSentenceRealizer
             ? JoinConjuncts(phrase.Conjuncts.Select(Realize).ToArray())
             : RealizeHead(phrase);
 
+        if (phrase.RelativeClause is not null)
+        {
+            phraseText = $"{phraseText} that {Realize(phrase.RelativeClause, phrase.Number)}";
+        }
+
         if (!string.IsNullOrWhiteSpace(objectRole))
         {
             phraseText = $"{phraseText} {objectRole.Trim()}";
@@ -93,6 +98,28 @@ internal static class EnglishSentenceRealizer
         return phrase.Appositive is null
             ? phraseText
             : $"{phraseText}, {Realize(phrase.Appositive)}";
+    }
+
+    private static string Realize(
+        EnglishRelativeClause clause,
+        EnglishGrammaticalNumber subjectNumber)
+    {
+        var predicates = clause.Predicates.Select(predicate =>
+        {
+            var verb = RealizeVerbPhrase(predicate.VerbPhrase, subjectNumber);
+            var adverb = string.IsNullOrWhiteSpace(predicate.Adverb)
+                ? string.Empty
+                : $" {predicate.Adverb.Trim()}";
+            var objectPhrase = Realize(predicate.Object, predicate.ObjectRole);
+            return $"{verb}{adverb} {objectPhrase}";
+        }).ToArray();
+
+        return clause.Conjunction switch
+        {
+            EnglishConjunction.And => JoinConjuncts(predicates),
+            EnglishConjunction.Or => JoinAlternatives(predicates),
+            _ => throw new ArgumentOutOfRangeException(nameof(clause), clause.Conjunction, "Unsupported conjunction.")
+        };
     }
 
     private static string RealizeHead(EnglishNounPhrase phrase)
@@ -157,6 +184,34 @@ internal static class EnglishSentenceRealizer
             _ => $"{string.Join(", ", phrases.Take(phrases.Count - 1))}, and {phrases[^1]}"
         };
 
+    private static string JoinAlternatives(IReadOnlyList<string> phrases) =>
+        phrases.Count switch
+        {
+            1 => phrases[0],
+            2 => $"{phrases[0]} or {phrases[1]}",
+            _ => $"{string.Join(", ", phrases.Take(phrases.Count - 1))}, or {phrases[^1]}"
+        };
+
+    private static void Validate(EnglishRelativeClause clause)
+    {
+        ArgumentNullException.ThrowIfNull(clause);
+
+        if (clause.Predicates.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("A relative clause must contain at least one predicate.", nameof(clause));
+        }
+
+        foreach (var predicate in clause.Predicates)
+        {
+            if (string.IsNullOrWhiteSpace(predicate.VerbPhrase))
+            {
+                throw new ArgumentException("A relative clause predicate must have a verb phrase.", nameof(clause));
+            }
+
+            Validate(predicate.Object);
+        }
+    }
+
     private static void Validate(EnglishNounPhrase phrase)
     {
         ArgumentNullException.ThrowIfNull(phrase);
@@ -191,6 +246,11 @@ internal static class EnglishSentenceRealizer
         if (phrase.Appositive is not null)
         {
             Validate(phrase.Appositive);
+        }
+
+        if (phrase.RelativeClause is not null)
+        {
+            Validate(phrase.RelativeClause);
         }
     }
 }
