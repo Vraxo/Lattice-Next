@@ -3,6 +3,7 @@
 from .composition import UnpointedComposition
 from .dialogue import SequenceDialogue
 from .engine import SequenceEngine
+from .fragment_session import UnpointedFragment, UnpointedFragmentSession
 from .learning import (
     ActiveLanguageLearner,
     Construction,
@@ -44,6 +45,8 @@ __all__ = [
     "ToolResult",
     "UnpointedComposition",
     "UnpointedConstruction",
+    "UnpointedFragment",
+    "UnpointedFragmentSession",
     "UnpointedInterpretation",
     "UnpointedLanguageLearner",
     "UnpointedMultiSession",
