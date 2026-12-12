@@ -231,7 +231,9 @@ internal sealed class AcceptanceCriteriaWorkflow
                         source.ToolCallId,
                         source.Outcome.ToString(),
                         source.ObservedAt,
-                        source.FreshUntil))
+                        source.FreshUntil,
+                        source.VerifierId,
+                        source.ResultKind?.ToString()))
                         .ToImmutableArray(),
                     candidate?.SourceConceptId,
                     candidate?.SourceRelation,
