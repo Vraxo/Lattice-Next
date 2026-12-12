@@ -65,7 +65,7 @@ internal static class CommunicativeActParser
 
         utterance = new SemanticUtterance(
             UtteranceKind.CommunicativeAct,
-            new CommunicativeActFormula(CommunicativeActKind.Greeting, register),
+            new CommunicativeActFormula(CommunicativeActKind.Greeting, DialogueParticipant.User, DialogueParticipant.Assistant, register),
             sourceText.Trim());
         return true;
     }
