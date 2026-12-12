@@ -91,10 +91,13 @@ internal sealed class LatticeRuntimeTurnProcessor
         if (parsedUtterance.Kind == UtteranceKind.CommunicativeAct &&
             parsedUtterance.Meaning is CommunicativeActFormula communicativeAct)
         {
+            var responseAct = DialogueResponsePlanner.CreateResponse(communicativeAct);
+            var responseUtterance = parsedUtterance with { Meaning = responseAct };
+
             return new LatticeUtteranceResult(
                 LatticeUtteranceResultKind.TaskCompleted,
-                EnglishCommunicativeActRealizer.Realize(communicativeAct),
-                SemanticFormatter.Format(parsedUtterance));
+                EnglishCommunicativeActRealizer.Realize(responseAct),
+                SemanticFormatter.Format(responseUtterance));
         }
 
         if (parsedUtterance.Kind == UtteranceKind.TaskRequest &&
