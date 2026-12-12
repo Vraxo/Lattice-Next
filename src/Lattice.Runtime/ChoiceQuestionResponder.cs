@@ -101,9 +101,4 @@ internal static class ChoiceQuestionResponder
 
     private static string GetEvidenceKey(LatticeEvidence evidence) =>
         $"{evidence.Kind}:{evidence.Polarity}:{string.Join(";", evidence.Sources.Select(source => $"{source.Kind}:{source.SourceId}:{source.SourceText}"))}";
-
-    private static string Capitalize(string value) =>
-        value.Length == 0
-            ? value
-            : char.ToUpperInvariant(value[0]) + value[1..];
 }
