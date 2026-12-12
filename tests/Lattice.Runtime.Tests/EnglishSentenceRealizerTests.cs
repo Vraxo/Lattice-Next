@@ -101,6 +101,24 @@ public sealed class EnglishSentenceRealizerTests
     }
 
     [Fact]
+    public void Realizes_a_relation_with_multiple_targets_from_coordinated_noun_phrases()
+    {
+        var targets = EnglishNounPhrase.Coordinate(
+        [
+            new EnglishNounPhrase("piano hammers", EnglishDeterminer.Definite),
+            new EnglishNounPhrase("piano strings", EnglishDeterminer.Definite)
+        ]);
+        var clause = new EnglishVerbClause(
+            new EnglishNounPhrase("piano action", EnglishDeterminer.Definite),
+            "actuates",
+            targets);
+
+        Assert.Equal(
+            "The piano action actuates the piano hammers and the piano strings.",
+            EnglishSentenceRealizer.Realize(clause));
+    }
+
+    [Fact]
     public void Inflects_the_verb_phrase_for_a_plural_subject()
     {
         var clause = new EnglishVerbClause(
