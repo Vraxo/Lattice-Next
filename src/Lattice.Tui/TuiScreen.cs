@@ -261,15 +261,10 @@ internal sealed class TuiScreen : IDisposable
 
         foreach (var message in messages)
         {
-            var bubble = new Panel(new Markup(Markup.Escape(message.Content)))
-                .Header(message.IsUser ? "[bold green]you[/]" : "[bold cyan]Lattice[/]")
-                .Border(BoxBorder.Rounded)
-                .BorderColor(message.IsUser ? Color.Green : Color.DarkCyan)
-                .Padding(1, 0);
-
-            conversationLines.Add(message.IsUser
-                ? Align.Right(bubble)
-                : Align.Left(bubble));
+            conversationLines.Add(new Rows(
+                new Markup(message.IsUser ? "[bold green]you[/]" : "[bold cyan]Lattice[/]"),
+                new Markup(Markup.Escape(message.Content)),
+                new Text(string.Empty)));
         }
 
         var end = Math.Max(0, conversationLines.Count - scrollOffset);
