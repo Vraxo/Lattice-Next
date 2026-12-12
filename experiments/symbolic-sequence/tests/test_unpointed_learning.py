@@ -25,6 +25,17 @@ def examples(word="daxes"):
     )
 
 
+def train_default(dialogue):
+    first, second = examples()
+    dialogue.teach(*first)
+    dialogue.teach(*second)
+    dialogue.answer(False)
+    dialogue.answer(True)
+    dialogue.answer(True)
+    question, construction = dialogue.answer(True)
+    return question, construction
+
+
 class UnpointedLearningTests(unittest.TestCase):
     def test_discovers_changed_participant_without_token_pointing(self):
         dialogue = UnpointedSequenceDialogue()
@@ -33,15 +44,20 @@ class UnpointedLearningTests(unittest.TestCase):
         self.assertIsNone(dialogue.teach(*first))
         question = dialogue.teach(*second)
 
-        self.assertEqual(question.kind, "participant")
+        self.assertEqual(question.kind, "participant-first")
         self.assertEqual(question.token_index, 0)
         self.assertEqual(question.word, "mira")
-        self.assertIn("name the entity whose properties changed", question.text)
+        self.assertIn("first example", question.text)
 
         question, construction = dialogue.answer(False)
-        self.assertEqual(question.kind, "participant")
+        self.assertEqual(question.kind, "participant-first")
         self.assertEqual(question.token_index, 3)
         self.assertEqual(question.word, "box")
+
+        question, construction = dialogue.answer(True)
+        self.assertEqual(question.kind, "participant-second")
+        self.assertEqual(question.token_index, 3)
+        self.assertEqual(question.word, "crate")
 
         question, construction = dialogue.answer(True)
         self.assertEqual(question.kind, "change")
@@ -58,11 +74,8 @@ class UnpointedLearningTests(unittest.TestCase):
 
     def test_held_out_sentence_generalizes_without_pointing(self):
         dialogue = UnpointedSequenceDialogue()
-        for example in examples():
-            dialogue.teach(*example)
-        dialogue.answer(False)
-        dialogue.answer(True)
-        dialogue.answer(True)
+        _, construction = train_default(dialogue)
+        self.assertIsNotNone(construction)
 
         before = make_scene("lina", "chest")
         after = make_scene("lina", "chest", second_position="1")
@@ -88,10 +101,37 @@ class UnpointedLearningTests(unittest.TestCase):
         dialogue.teach("Mira daxes the box", first_before, first_after)
         question = dialogue.teach("Theo daxes the crate", second_before, second_after)
 
-        self.assertEqual(question.kind, "participant")
+        self.assertEqual(question.kind, "participant-first")
         self.assertEqual(question.word, "mira")
+        question, _ = dialogue.answer(True)
+        self.assertEqual(question.kind, "participant-second")
+        self.assertEqual(question.word, "theo")
+        question, _ = dialogue.answer(True)
+        self.assertEqual(question.kind, "change")
         _, construction = dialogue.answer(True)
         self.assertEqual(construction.changed_participant, 0)
+
+    def test_rejecting_second_example_mapping_moves_to_next_candidate(self):
+        dialogue = UnpointedSequenceDialogue()
+        first, second = examples()
+        dialogue.teach(*first)
+        question = dialogue.teach(*second)
+        self.assertEqual(question.word, "mira")
+
+        question, _ = dialogue.answer(True)
+        self.assertEqual(question.word, "theo")
+
+        question, _ = dialogue.answer(False)
+        self.assertEqual(question.kind, "participant-first")
+        self.assertEqual(question.word, "box")
+
+        question, _ = dialogue.answer(True)
+        self.assertEqual(question.kind, "participant-second")
+        self.assertEqual(question.word, "crate")
+
+        question, _ = dialogue.answer(True)
+        self.assertEqual(question.kind, "change")
+        self.assertEqual(question.word, "daxes")
 
     def test_no_answer_advances_through_participant_candidates(self):
         dialogue = UnpointedSequenceDialogue()
@@ -103,10 +143,9 @@ class UnpointedLearningTests(unittest.TestCase):
 
         question, _ = dialogue.answer(False)
         self.assertEqual(question.word, "box")
-        question, construction = dialogue.answer(False)
+        question, _ = dialogue.answer(False)
+        self.assertEqual(question.word, "mira")
 
-        self.assertIsNone(question)
-        self.assertIsNone(construction)
         self.assertIsNone(dialogue.learner.construction)
 
     def test_no_answer_advances_through_change_word_candidates(self):
@@ -116,6 +155,7 @@ class UnpointedLearningTests(unittest.TestCase):
         dialogue.teach(*first)
         dialogue.teach(*second)
         dialogue.answer(False)
+        dialogue.answer(True)
         dialogue.answer(True)
         question, construction = dialogue.answer(False)
 
@@ -174,11 +214,8 @@ class UnpointedLearningTests(unittest.TestCase):
 
     def test_rejects_a_different_property_on_held_out_scene(self):
         dialogue = UnpointedSequenceDialogue()
-        for example in examples():
-            dialogue.teach(*example)
-        dialogue.answer(False)
-        dialogue.answer(True)
-        dialogue.answer(True)
+        _, construction = train_default(dialogue)
+        self.assertIsNotNone(construction)
 
         before = Scene.create(
             EntityState.create("lina", position="0", color="red"),
@@ -192,11 +229,8 @@ class UnpointedLearningTests(unittest.TestCase):
 
     def test_rejects_different_surface_pattern(self):
         dialogue = UnpointedSequenceDialogue()
-        for example in examples():
-            dialogue.teach(*example)
-        dialogue.answer(False)
-        dialogue.answer(True)
-        dialogue.answer(True)
+        _, construction = train_default(dialogue)
+        self.assertIsNotNone(construction)
 
         before = make_scene("lina", "chest")
         after = make_scene("lina", "chest", second_position="1")
@@ -210,6 +244,7 @@ class UnpointedLearningTests(unittest.TestCase):
         dialogue.answer(False)
         dialogue.answer(True)
         dialogue.answer(True)
+        dialogue.answer(True)
 
         values = dialogue.stream.values()
         self.assertIn("<user>", values)
@@ -218,6 +253,7 @@ class UnpointedLearningTests(unittest.TestCase):
         self.assertNotIn("<pointing>", values)
         self.assertIn("mira", values)
         self.assertIn("box", values)
+        self.assertIn("crate", values)
         self.assertIn("daxes", values)
 
     def test_answer_without_question_does_not_change_stream(self):
@@ -244,9 +280,10 @@ class UnpointedLearningTests(unittest.TestCase):
         dialogue.teach(*first)
         question = dialogue.teach(*second)
 
-        self.assertEqual(question.kind, "participant")
+        self.assertEqual(question.kind, "participant-first")
         dialogue.answer(False)
-        dialogue.answer(True)
+        question, _ = dialogue.answer(True)
+        self.assertEqual(question.kind, "participant-second")
         question, _ = dialogue.answer(True)
         self.assertEqual(question.word, "frobnicates")
         _, construction = dialogue.answer(True)
