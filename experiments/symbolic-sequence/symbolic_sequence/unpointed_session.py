@@ -220,7 +220,7 @@ class UnpointedMultiSession:
     def _answer_clarification(
         self,
         affirmative: bool,
-    ) -> tuple[None, UnpointedInterpretation | None]:
+    ) -> tuple[UnpointedQuestion | None, UnpointedInterpretation | None]:
         if affirmative:
             interpretation = self._clarification_candidates[
                 self._clarification_index
@@ -316,7 +316,7 @@ class UnpointedMultiSession:
     @classmethod
     def _composition_text(cls, composition: UnpointedComposition) -> str:
         return (
-            f" I matched {len(composition.interpretations)} learned changes: "
+            f"I matched {len(composition.interpretations)} learned changes: "
             f"{cls._composition_description(composition)}."
         )
 
