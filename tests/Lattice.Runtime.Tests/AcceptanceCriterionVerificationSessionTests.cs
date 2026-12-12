@@ -94,6 +94,83 @@ public sealed class AcceptanceCriterionVerificationSessionTests
     }
 
     [Fact]
+    public async Task Repeated_runs_from_the_same_verifier_are_kept_as_distinct_evidence()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        await ConfigureCriteria(session, AcceptanceCriterionKind.TestSuite);
+        var verificationSession = Assert.IsAssignableFrom<ILatticeAcceptanceCriterionVerificationSession>(session);
+
+        var first = CreateResult(VerificationResultOutcome.Satisfied, toolCallId: "call-first");
+        var second = CreateResult(
+            VerificationResultOutcome.Failed,
+            toolCallId: "call-second");
+
+        var firstAdded = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
+            [first],
+            TestContext.Current.CancellationToken);
+        var secondAdded = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
+            [second],
+            TestContext.Current.CancellationToken);
+
+        Assert.True(firstAdded.IsSuccess, firstAdded.Error);
+        Assert.True(secondAdded.IsSuccess, secondAdded.Error);
+        var evaluation = (await session.GetStatusAsync(TestContext.Current.CancellationToken))
+            .AcceptanceCriteriaEvaluation!;
+        var criterion = Assert.Single(evaluation.Criteria);
+
+        Assert.Equal("Conflicting", criterion.Status);
+        Assert.Equal("Unverified", evaluation.GoalStatus);
+        Assert.Equal(2, criterion.Evidence.Length);
+        Assert.All(criterion.Evidence, evidence =>
+        {
+            Assert.Equal("test-suite-summary", evidence.VerifierId);
+            Assert.Equal("TestSuite", evidence.ResultKind);
+        });
+        Assert.Equal(2, evaluation.VerificationResults.Length);
+    }
+
+    [Fact]
+    public async Task Fresh_repeated_run_supersedes_stale_evidence_but_retains_claim_history()
+    {
+        var client = new LatticeRuntimeClient();
+        await using var session = await client.CreateSessionAsync(TestContext.Current.CancellationToken);
+        await ConfigureCriteria(session, AcceptanceCriterionKind.TestSuite);
+        var verificationSession = Assert.IsAssignableFrom<ILatticeAcceptanceCriterionVerificationSession>(session);
+
+        var staleObservedAt = DateTimeOffset.UtcNow.AddMinutes(-10);
+        var stale = CreateResult(
+            VerificationResultOutcome.Failed,
+            toolCallId: "call-stale",
+            observedAt: staleObservedAt,
+            freshUntil: staleObservedAt.AddMinutes(2));
+        var freshObservedAt = DateTimeOffset.UtcNow;
+        var fresh = CreateResult(
+            VerificationResultOutcome.Satisfied,
+            toolCallId: "call-fresh",
+            observedAt: freshObservedAt,
+            freshUntil: freshObservedAt.AddMinutes(5));
+
+        var staleAdded = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
+            [stale],
+            TestContext.Current.CancellationToken);
+        var freshAdded = await verificationSession.AddAcceptanceCriterionVerificationResultsAsync(
+            [fresh],
+            TestContext.Current.CancellationToken);
+
+        Assert.True(staleAdded.IsSuccess, staleAdded.Error);
+        Assert.True(freshAdded.IsSuccess, freshAdded.Error);
+        var evaluation = (await session.GetStatusAsync(TestContext.Current.CancellationToken))
+            .AcceptanceCriteriaEvaluation!;
+        var criterion = Assert.Single(evaluation.Criteria);
+
+        Assert.Equal("Satisfied", criterion.Status);
+        Assert.Equal("Verified", evaluation.GoalStatus);
+        Assert.Equal("call-fresh", Assert.Single(criterion.Evidence).ToolCallId);
+        Assert.Equal(2, evaluation.VerificationResults.Length);
+    }
+
+    [Fact]
     public async Task Expired_verifier_evidence_is_stale_and_does_not_verify_the_goal()
     {
         var client = new LatticeRuntimeClient();
@@ -139,13 +216,14 @@ public sealed class AcceptanceCriterionVerificationSessionTests
         string toolId = "test-suite.verifier",
         string toolCallId = "call-test-suite",
         DateTimeOffset? observedAt = null,
-        DateTimeOffset? freshUntil = null)
+        DateTimeOffset? freshUntil = null,
+        VerificationResultKind resultKind = VerificationResultKind.TestSuite)
     {
         var timestamp = observedAt ?? DateTimeOffset.UtcNow;
         return new AcceptanceCriterionVerificationResult(
             criterionId,
             "test-suite-summary",
-            VerificationResultKind.TestSuite,
+            resultKind,
             outcome,
             toolId,
             toolCallId,
