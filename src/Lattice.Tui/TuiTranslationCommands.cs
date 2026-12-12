@@ -50,7 +50,7 @@ internal sealed class TuiTranslationCommands
         if (string.IsNullOrWhiteSpace(candidate.AcceptedLceText))
         {
             AnsiConsole.MarkupLine(
-                "[bold red]Lattice[/] [dim]›[/] The accepted translation did not retain its validated LCE text.");
+                "The accepted translation did not retain its validated LCE text.");
             return;
         }
 
@@ -142,12 +142,12 @@ internal sealed class TuiTranslationCommands
                 translationService = createTranslationService(selectedConfiguration);
 
                 AnsiConsole.MarkupLine(
-                    $"[bold cyan]Lattice[/] [dim]› Saved '{selectedModel.DisplayName}' to lattice.config.json.[/]");
+                    $"[dim]Saved '{selectedModel.DisplayName}' to lattice.config.json.[/]");
                 AnsiConsole.MarkupLine("[dim]The server and selected model will be started/loaded automatically when :translate is used.[/]");
             }
             catch (Exception exception)
             {
-                AnsiConsole.Markup("[bold red]Lattice[/] [dim]› LM Studio setup failed: [/]");
+                AnsiConsole.Markup("[dim]LM Studio setup failed: [/]");
                 AnsiConsole.WriteLine(exception.Message);
             }
 
@@ -163,14 +163,14 @@ internal sealed class TuiTranslationCommands
 
             if (sourceText.Length == 0)
             {
-                AnsiConsole.MarkupLine("[bold yellow]Lattice[/] [dim]›[/] Usage: :translate <one statement or question>");
+                AnsiConsole.MarkupLine("Usage: :translate <one statement or question>");
                 AnsiConsole.WriteLine();
                 return true;
             }
 
             if (translationService is null)
             {
-                AnsiConsole.MarkupLine("[bold yellow]Lattice[/] [dim]›[/] Local translation is not configured. Run :translator setup first.");
+                AnsiConsole.MarkupLine("Local translation is not configured. Run :translator setup first.");
                 AnsiConsole.WriteLine();
                 return true;
             }
@@ -180,7 +180,7 @@ internal sealed class TuiTranslationCommands
             if (translation.Status == SemanticTranslationStatus.ReadyForReview)
             {
                 var candidate = translation.Candidates[0];
-                AnsiConsole.MarkupLine("[bold cyan]Lattice[/] [dim]› Proposed meaning (not yet accepted):[/]");
+                AnsiConsole.MarkupLine("[dim]Proposed meaning (not yet accepted):[/]");
                 AnsiConsole.WriteLine(FormatCandidate(candidate));
                 AnsiConsole.Markup("[yellow]Accept and process this interpretation? [[y/N]] [/]");
                 var acceptance = TuiInput.ReadLine();
@@ -200,7 +200,7 @@ internal sealed class TuiTranslationCommands
 
             if (translation.Status == SemanticTranslationStatus.Ambiguous)
             {
-                AnsiConsole.MarkupLine("[bold yellow]Lattice[/] [dim]› Multiple interpretations were proposed:[/]");
+                AnsiConsole.MarkupLine("[dim]Multiple interpretations were proposed:[/]");
                 for (var index = 0; index < translation.Candidates.Length; index++)
                 {
                     AnsiConsole.MarkupLine(
@@ -226,7 +226,6 @@ internal sealed class TuiTranslationCommands
                 return true;
             }
 
-            AnsiConsole.Markup("[bold yellow]Lattice[/] [dim]›[/] ");
             AnsiConsole.WriteLine(translation.Message ?? translation.Status.ToString());
             AnsiConsole.WriteLine();
             return true;

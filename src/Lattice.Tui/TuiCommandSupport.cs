@@ -18,7 +18,6 @@ internal static class TuiCommandSupport
 
     internal static void WriteError(string message)
     {
-        AnsiConsole.Markup("[bold red]Lattice[/] [dim]›[/] ");
         AnsiConsole.WriteLine(message);
         AnsiConsole.WriteLine();
     }

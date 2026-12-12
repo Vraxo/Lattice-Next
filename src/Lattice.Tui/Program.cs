@@ -232,7 +232,7 @@ await using (runtimeSession)
             }
             catch (Exception exception)
             {
-                AnsiConsole.MarkupLine($"[bold red]Lattice ›[/] {Markup.Escape(exception.Message)}");
+                AnsiConsole.WriteLine(exception.Message);
             }
             finally
             {

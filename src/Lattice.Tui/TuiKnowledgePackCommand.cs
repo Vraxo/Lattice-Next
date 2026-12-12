@@ -18,14 +18,14 @@ internal static class TuiKnowledgePackCommand
 
         if (path.Length == 0)
         {
-            AnsiConsole.MarkupLine("[bold yellow]Lattice[/] [dim]›[/] Usage: :load <path-to-pack.json>");
+            AnsiConsole.MarkupLine("Usage: :load <path-to-pack.json>");
             AnsiConsole.WriteLine();
             return true;
         }
 
         if (!File.Exists(path))
         {
-            AnsiConsole.MarkupLine("[bold red]Lattice[/] [dim]›[/] File not found.");
+            AnsiConsole.MarkupLine("File not found.");
             AnsiConsole.WriteLine();
             return true;
         }
@@ -38,13 +38,13 @@ internal static class TuiKnowledgePackCommand
         }
         catch (IOException)
         {
-            AnsiConsole.MarkupLine("[bold red]Lattice[/] [dim]›[/] The pack file could not be read.");
+            AnsiConsole.MarkupLine("The pack file could not be read.");
             AnsiConsole.WriteLine();
             return true;
         }
         catch (UnauthorizedAccessException)
         {
-            AnsiConsole.MarkupLine("[bold red]Lattice[/] [dim]›[/] Access to the pack file was denied.");
+            AnsiConsole.MarkupLine("Access to the pack file was denied.");
             AnsiConsole.WriteLine();
             return true;
         }
@@ -53,14 +53,13 @@ internal static class TuiKnowledgePackCommand
 
         if (!result.IsSuccess)
         {
-            AnsiConsole.Markup("[bold red]Lattice[/] [dim]›[/] ");
             AnsiConsole.WriteLine(result.Error ?? "The knowledge pack could not be loaded.");
             AnsiConsole.WriteLine();
             return true;
         }
 
         AnsiConsole.MarkupLine(
-            $"[bold cyan]Lattice[/] [dim]› Loaded '{Markup.Escape(result.Name ?? "knowledge pack")}' ({result.ClaimCount} claims).[/]");
+            $"[dim]Loaded '{Markup.Escape(result.Name ?? "knowledge pack")}' ({result.ClaimCount} claims).[/]");
         AnsiConsole.WriteLine();
         return true;
     }
