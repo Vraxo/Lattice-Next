@@ -33,6 +33,7 @@ public static class SemanticGameInteractionRequirementProjector
         }
 
         var parameters = new Dictionary<string, FunctionParameter>(StringComparer.Ordinal);
+        var body = ImmutableArray.CreateBuilder<ProgramRequirement>();
         var entries = ImmutableArray.CreateBuilder<SemanticRecordEntry>();
         foreach (var interaction in interactions)
         {
@@ -52,8 +53,8 @@ public static class SemanticGameInteractionRequirementProjector
             }
             else if (boundaries.Length == 0 && participants.Length == 2)
             {
-                if (!TryCreateEntityContactCondition(profile, participants[0], participants[1],
-                        out condition, parameters, out error))
+                if (!TryCreateEntityContactCondition(profile, participants[0], participants[1], interaction,
+                        body, out condition, parameters, out error))
                 {
                     error ??= $"Interaction '{interaction}' has unsupported entity geometry.";
                     return false;
@@ -70,11 +71,12 @@ public static class SemanticGameInteractionRequirementProjector
         }
 
         var result = new SemanticRecordLiteralExpression(entries.ToImmutable());
+        body.Add(new ReturnRequirement(result));
         detector = new FunctionRequirement(
             "detect_game_interactions",
             parameters.Values.OrderBy(parameter => parameter.Name, StringComparer.Ordinal).ToImmutableArray(),
             ReturnKind: null,
-            [new ReturnRequirement(result)]);
+            body.ToImmutable());
         return true;
     }
 
@@ -135,6 +137,8 @@ public static class SemanticGameInteractionRequirementProjector
         SemanticGameProfile profile,
         string first,
         string second,
+        string interaction,
+        ImmutableArray<ProgramRequirement>.Builder body,
         out SemanticExpression condition,
         Dictionary<string, FunctionParameter> parameters,
         out string? error)
@@ -173,17 +177,42 @@ public static class SemanticGameInteractionRequirementProjector
         var radiusName = SemanticGameRequirementProjector.CreateIdentifier(circle + "_entity-radius-pixels");
         parameters[radiusName] = new FunctionParameter(radiusName, SemanticValueKind.Number);
         var radiusExpression = new SemanticNameExpression(radiusName);
-        var xOverlaps = SemanticGameExpressionFactory.And(
-            SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.GreaterThanOrEqual,
-                SemanticGameExpressionFactory.Add(circleX, radiusExpression), rectangleX),
-            SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.LessThanOrEqual,
-                SemanticGameExpressionFactory.Subtract(circleX, radiusExpression), SemanticGameExpressionFactory.Add(rectangleX, rectangleWidth)));
-        var yOverlaps = SemanticGameExpressionFactory.And(
-            SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.GreaterThanOrEqual,
-                SemanticGameExpressionFactory.Add(circleY, radiusExpression), rectangleY),
-            SemanticGameExpressionFactory.Compare(SemanticExpressionOperator.LessThanOrEqual,
-                SemanticGameExpressionFactory.Subtract(circleY, radiusExpression), SemanticGameExpressionFactory.Add(rectangleY, rectangleHeight)));
-        condition = SemanticGameExpressionFactory.And(xOverlaps, yOverlaps);
+        var horizontalDistance = AddAxisDistanceRequirements(
+            interaction + "_horizontal_separation", circleX, rectangleX, rectangleWidth, body);
+        var verticalDistance = AddAxisDistanceRequirements(
+            interaction + "_vertical_separation", circleY, rectangleY, rectangleHeight, body);
+        var distanceSquared = SemanticGameExpressionFactory.Add(
+            new SemanticBinaryExpression(SemanticExpressionOperator.Multiply, horizontalDistance, horizontalDistance),
+            new SemanticBinaryExpression(SemanticExpressionOperator.Multiply, verticalDistance, verticalDistance));
+        var radiusSquared = new SemanticBinaryExpression(
+            SemanticExpressionOperator.Multiply, radiusExpression, radiusExpression);
+        condition = SemanticGameExpressionFactory.Compare(
+            SemanticExpressionOperator.LessThanOrEqual, distanceSquared, radiusSquared);
         return true;
+    }
+
+    private static SemanticExpression AddAxisDistanceRequirements(
+        string name,
+        SemanticExpression circlePosition,
+        SemanticExpression rectangleStart,
+        SemanticExpression rectangleExtent,
+        ImmutableArray<ProgramRequirement>.Builder body)
+    {
+        var distance = SemanticGameRequirementProjector.CreateIdentifier(name + "_pixels");
+        var distanceExpression = new SemanticNameExpression(distance);
+        var rectangleEnd = SemanticGameExpressionFactory.Add(rectangleStart, rectangleExtent);
+        body.Add(new AssignmentRequirement(distance, SemanticGameExpressionFactory.Number(0)));
+        body.Add(new ConditionalRequirement(
+            SemanticGameExpressionFactory.Compare(
+                SemanticExpressionOperator.LessThan, circlePosition, rectangleStart),
+            [new AssignmentRequirement(distance,
+                SemanticGameExpressionFactory.Subtract(rectangleStart, circlePosition))],
+            [new ConditionalRequirement(
+                SemanticGameExpressionFactory.Compare(
+                    SemanticExpressionOperator.GreaterThan, circlePosition, rectangleEnd),
+                [new AssignmentRequirement(distance,
+                    SemanticGameExpressionFactory.Subtract(circlePosition, rectangleEnd))],
+                ImmutableArray<ProgramRequirement>.Empty)]));
+        return distanceExpression;
     }
 }
