@@ -43,3 +43,6 @@ jobs:
       - name: Run unpointed fragment-transfer dialogue
         working-directory: experiments/symbolic-sequence
         run: python demo_fragments.py
+      - name: Run reference-memory conversation
+        working-directory: experiments/symbolic-sequence
+        run: python demo_dialogue.py
