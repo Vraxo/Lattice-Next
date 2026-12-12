@@ -280,7 +280,7 @@ class ConversationSession:
 
     def _ask(self, kind: str, text: str) -> DialogueQuestion:
         question = DialogueQuestion(kind, text)
-        self._state = kind.replace("-", "_")
+        self._state = kind
         self._pending_question = question
         self.stream.append_turn_tokens("assistant", tokenize(text))
         return question
