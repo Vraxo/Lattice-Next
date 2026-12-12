@@ -83,7 +83,7 @@ def _variant_key(atom: Atom) -> Atom:
 class InferenceEngine:
     """A small Datalog-style engine. Facts: parent(Mira, Leo); rules use <-; variables start with ?."""
     def __init__(self, stream: TokenStream | None = None) -> None:
-        self.stream = stream or TokenStream()
+        self.stream = stream if stream is not None else TokenStream()
         self._facts: set[Atom] = set()
         self._rules: list[Rule] = []
         self._rule_ids = count()
