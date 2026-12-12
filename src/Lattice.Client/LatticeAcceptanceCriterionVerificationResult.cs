@@ -1,6 +1,6 @@
 namespace Lattice.Client;
 
-/// <summary>A verifier claim validated against the emitting tool's declared coverage capability.</summary>
+/// <summary>A verifier claim validated against the tool declaration and global result/criterion compatibility.</summary>
 public sealed record LatticeAcceptanceCriterionVerificationResult(
     string CriterionId,
     string VerifierId,
