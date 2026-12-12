@@ -6,7 +6,7 @@ using static Lattice.Tooling.Stdio.StdioManifestJson;
 
 namespace Lattice.Tooling.Stdio;
 
-/// <summary>Reads the verification capabilities a tool manifest declares and the two result kinds they may name.</summary>
+/// <summary>Reads manifest verifier declarations and enforces the Core result/criterion compatibility matrix.</summary>
 internal static class StdioManifestVerification
 {
     internal static bool TryGetVerificationCapabilities(
