@@ -11,6 +11,7 @@
   <Project Path="tests\Lattice.Core.Tests\Lattice.Core.Tests.csproj" />
   <Project Path="tests\Lattice.Runtime.Tests\Lattice.Runtime.Tests.csproj" />
   <Project Path="tests\Lattice.Cli.Tests\Lattice.Cli.Tests.csproj" />
+  <Project Path="tests\Lattice.Tui.Tests\Lattice.Tui.Tests.csproj" />
   <Project Path="tests\Lattice.Server.Tests\Lattice.Server.Tests.csproj" />
   <Project Path="tests\Lattice.Translators.LmStudio.Tests\Lattice.Translators.LmStudio.Tests.csproj" />
   <Project Path="evaluation\runners\Lattice.Translator.Evaluation\Lattice.Translator.Evaluation.csproj" />

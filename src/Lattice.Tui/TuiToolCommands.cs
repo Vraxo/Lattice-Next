@@ -45,7 +45,7 @@ internal sealed class TuiToolCommands(
 
             if (separator <= 0 || separator == invocation.Length - 1)
             {
-                AnsiConsole.MarkupLine("[bold yellow]Lattice[/] [dim]›[/] Usage: :tool <tool-id> <arguments-json>");
+                AnsiConsole.MarkupLine("Usage: :tool <tool-id> <arguments-json>");
                 AnsiConsole.WriteLine();
                 return true;
             }
@@ -63,13 +63,12 @@ internal sealed class TuiToolCommands(
 
             if (!result.IsSuccess)
             {
-                AnsiConsole.Markup("[bold red]Lattice[/] [dim]›[/] ");
                 AnsiConsole.WriteLine(result.Error ?? "The tool invocation failed.");
                 AnsiConsole.WriteLine();
                 return true;
             }
 
-            AnsiConsole.MarkupLine($"[bold cyan]Lattice[/] [dim]› Observation from {result.Observation!.ToolId}:[/]");
+            AnsiConsole.MarkupLine($"[dim]Observation from {result.Observation!.ToolId}:[/]");
             AnsiConsole.WriteLine(result.Observation.Content);
             conversationContext.Observe(result.Observation!);
             AnsiConsole.MarkupLine("[dim]This result is an observation; it has not been added to session knowledge.[/]");

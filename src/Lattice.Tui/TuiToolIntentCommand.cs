@@ -22,7 +22,7 @@ internal sealed class TuiToolIntentCommand(
         if (intentResolution.Status == ToolIntentResolutionStatus.Ambiguous)
         {
             AnsiConsole.MarkupLine(
-                "[bold yellow]Lattice[/] [dim]›[/] I found more than one possible capability for that request. Please rephrase it.");
+                "I found more than one possible capability for that request. Please rephrase it.");
             AnsiConsole.WriteLine();
             return true;
         }
@@ -50,7 +50,6 @@ internal sealed class TuiToolIntentCommand(
 
                 if (!result.IsSuccess)
                 {
-                    AnsiConsole.Markup("[bold red]Lattice[/] [dim]›[/] ");
                     AnsiConsole.WriteLine(result.Error ?? "The capability could not complete the request.");
                     invocationFailed = true;
                     break;
@@ -70,7 +69,6 @@ internal sealed class TuiToolIntentCommand(
 
                 if (continuation is not null && currentIntent is null)
                 {
-                    AnsiConsole.Markup("[bold red]Lattice[/] [dim]›[/] ");
                     AnsiConsole.WriteLine(
                         "The capability chain could not continue because the preceding result was not numeric.");
                     invocationFailed = true;
@@ -80,14 +78,12 @@ internal sealed class TuiToolIntentCommand(
 
             if (!invocationFailed && currentIntent is not null)
             {
-                AnsiConsole.Markup("[bold red]Lattice[/] [dim]›[/] ");
                 AnsiConsole.WriteLine("The capability chain exceeded the maximum of 8 steps.");
                 invocationFailed = true;
             }
 
             if (!invocationFailed)
             {
-                AnsiConsole.Markup("[bold cyan]Lattice[/] [dim]›[/] ");
                 AnsiConsole.WriteLine(string.Join(" Then ", responses));
                 AnsiConsole.MarkupLine(
                     $"[dim]Used {string.Join(", ", usedTools.Distinct(StringComparer.OrdinalIgnoreCase))}; results retained as temporary observations.[/]");

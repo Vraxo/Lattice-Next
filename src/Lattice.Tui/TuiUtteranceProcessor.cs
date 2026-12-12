@@ -11,7 +11,6 @@ internal sealed class TuiUtteranceProcessor(ILatticeSession session)
 
         if (!result.IsSuccess)
         {
-            AnsiConsole.Markup("[bold red]Lattice[/] [dim]›[/] ");
             AnsiConsole.WriteLine(result.Error ?? "Input could not be processed.");
             return;
         }
@@ -22,29 +21,25 @@ internal sealed class TuiUtteranceProcessor(ILatticeSession session)
             {
                 case LatticeUtteranceResultKind.StatementStored:
                     var entryKind = utterance.EntryKind?.ToString().ToLowerInvariant() ?? "statement";
-                    AnsiConsole.MarkupLine($"[bold cyan]Lattice[/] [dim]› Stored {entryKind}.[/]");
+                    AnsiConsole.MarkupLine($"[dim]Stored {entryKind}.[/]");
                     AnsiConsole.Markup("[dim]meaning › [/]");
                     AnsiConsole.WriteLine(utterance.Meaning ?? string.Empty);
                     break;
 
                 case LatticeUtteranceResultKind.StatementRejected:
                 case LatticeUtteranceResultKind.UnsupportedQuestion:
-                    AnsiConsole.Markup("[bold red]Lattice[/] [dim]›[/] ");
                     AnsiConsole.WriteLine(utterance.Message ?? "The utterance could not be processed.");
                     break;
 
                 case LatticeUtteranceResultKind.ClarificationRequired:
-                    AnsiConsole.Markup("[bold yellow]Lattice[/] [dim]›[/] ");
                     AnsiConsole.WriteLine(utterance.Message ?? "Please clarify the reference.");
                     break;
 
                 case LatticeUtteranceResultKind.ObjectiveReceived:
-                    AnsiConsole.Markup("[bold cyan]Lattice[/] [dim]›[/] ");
                     AnsiConsole.WriteLine(utterance.Message ?? "Objective retained.");
                     break;
 
                 case LatticeUtteranceResultKind.ObjectiveInformationReceived:
-                    AnsiConsole.Markup("[bold cyan]Lattice[/] [dim]›[/] ");
                     AnsiConsole.WriteLine(utterance.Message ?? "Objective information recorded.");
                     break;
 
@@ -53,7 +48,6 @@ internal sealed class TuiUtteranceProcessor(ILatticeSession session)
                     break;
 
                 case LatticeUtteranceResultKind.TaskCompleted:
-                    AnsiConsole.MarkupLine("[bold green]Lattice[/] [dim]›[/]");
                     AnsiConsole.WriteLine(utterance.Message ?? string.Empty);
                     break;
             }
@@ -65,16 +59,16 @@ internal sealed class TuiUtteranceProcessor(ILatticeSession session)
         switch (utterance.TruthValue)
         {
             case LatticeTruthValue.True:
-                AnsiConsole.MarkupLine("[bold green]Lattice[/] [dim]›[/] Yes.");
+                AnsiConsole.MarkupLine("Yes.");
                 break;
             case LatticeTruthValue.False:
-                AnsiConsole.MarkupLine("[bold yellow]Lattice[/] [dim]›[/] No (explicit negative evidence).");
+                AnsiConsole.MarkupLine("No (explicit negative evidence).");
                 break;
             case LatticeTruthValue.Both:
-                AnsiConsole.MarkupLine("[bold red]Lattice[/] [dim]›[/] Contradiction: both the statement and its negation are supported.");
+                AnsiConsole.MarkupLine("Contradiction: both the statement and its negation are supported.");
                 break;
             default:
-                AnsiConsole.MarkupLine("[bold yellow]Lattice[/] [dim]›[/] Unknown.");
+                AnsiConsole.MarkupLine("Unknown.");
                 break;
         }
 
