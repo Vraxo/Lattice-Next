@@ -266,6 +266,7 @@ class UnpointedFragmentSession:
             fragment = UnpointedFragment(normalized_word, self._learning_properties)
             if fragment not in self.fragments:
                 self.fragments.append(fragment)
+            self._first = None
             self._clear_learning()
             self._say(
                 f'I learned the fragment "{display_word}" for changes to '
