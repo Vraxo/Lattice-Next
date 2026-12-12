@@ -54,7 +54,7 @@ public static class SemanticFormatter
         };
 
     private static string FormatCommunicativeAct(CommunicativeActFormula act) =>
-        $"communicative-act({act.Kind.ToString().ToLowerInvariant()}, register={act.Register.ToString().ToLowerInvariant()})";
+        $"communicative-act({act.Kind.ToString().ToLowerInvariant()}, speaker={act.Speaker.ToString().ToLowerInvariant()}, addressee={act.Addressee.ToString().ToLowerInvariant()}, register={act.Register.ToString().ToLowerInvariant()})";
 
     private static string FormatDefinitionQuestion(DefinitionQuestionFormula definition)
     {
