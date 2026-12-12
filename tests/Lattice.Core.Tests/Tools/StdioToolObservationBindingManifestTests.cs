@@ -203,6 +203,40 @@ public sealed class StdioToolObservationBindingManifestTests
             });
     }
 
+    [Fact]
+    public void Accepts_application_behavior_verifiers_for_specific_behavior_criteria()
+    {
+        WithManifest(
+            """
+            {
+              "protocolVersion": 1,
+              "id": "movement.verifier",
+              "name": "Movement verifier",
+              "description": "Reports observed application movement behavior.",
+              "command": "python",
+              "inputs": [],
+              "verificationCapabilities": [
+                {
+                  "id": "movement-check",
+                  "resultKind": "application-behavior",
+                  "criterionKinds": ["movement", "collision"],
+                  "criterionIdProperty": "criterionId",
+                  "outcomeProperty": "outcome"
+                }
+              ]
+            }
+            """,
+            tools =>
+            {
+                var capability = Assert.Single(Assert.Single(tools).Descriptor.VerificationCapabilities);
+                Assert.Equal(Lattice.Core.Verification.VerificationResultKind.ApplicationBehavior, capability.ResultKind);
+                Assert.Equal(
+                    [Lattice.Core.Verification.AcceptanceCriterionKind.Movement,
+                     Lattice.Core.Verification.AcceptanceCriterionKind.Collision],
+                    capability.CriterionKinds);
+            });
+    }
+
     [Theory]
     [InlineData("unknown", "[\"test-suite\"]")]
     [InlineData("test-suite", "[\"unknown\"]")]
