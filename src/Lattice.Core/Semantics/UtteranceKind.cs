@@ -8,5 +8,6 @@ public enum UtteranceKind
     ObjectiveInformation,
     ObjectiveCandidateInformation,
     ObjectiveConditionUpdate,
-    TaskRequest
+    TaskRequest,
+    CommunicativeAct
 }
