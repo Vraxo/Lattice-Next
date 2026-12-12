@@ -37,3 +37,6 @@ jobs:
       - name: Run multi-construction clarification dialogue
         working-directory: experiments/symbolic-sequence
         run: python demo_multi.py
+      - name: Run compositional unpointed learning dialogue
+        working-directory: experiments/symbolic-sequence
+        run: python demo_composition.py
