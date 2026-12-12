@@ -28,6 +28,9 @@ jobs:
       - name: Run sequence-kernel demonstration
         working-directory: experiments/symbolic-sequence
         run: python demo.py
-      - name: Run active language-learning dialogue
+      - name: Run pointing-based active learning dialogue
         working-directory: experiments/symbolic-sequence
         run: python demo_active.py
+      - name: Run unpointed active learning dialogue
+        working-directory: experiments/symbolic-sequence
+        run: python demo_unpointed.py

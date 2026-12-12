@@ -1,8 +1,8 @@
-# Symbolic sequence experiment 0.2
+# Symbolic sequence experiment 0.3
 
-An isolated symbolic sequence learner. The interaction lives in one append-only token stream; a small active-learning loop now discovers a word-to-observed-change construction through a real sequence of teaching turns, yes/no corrections, and a held-out test.
+An isolated symbolic sequence learner. The interaction lives in one append-only token stream. This version adds an active language-learning path that removes the human's explicit token-to-entity pointing signals.
 
-This is still a narrow research prototype, **not a general conversational English system**. It does not use neural weights, pretrained models, embeddings, a corpus, or production Lattice code.
+This remains a narrow, falsifiable research prototype, **not a general conversational English system**. It uses no neural weights, pretrained models, embeddings, corpus lookup, or production Lattice code.
 
 ## Run
 
@@ -12,87 +12,90 @@ From this directory:
 python -m unittest discover -s tests -v
 python demo.py
 python demo_active.py
+python demo_unpointed.py
 ```
 
 No third-party packages are required. The experiment is independent of `Lattice.Core`.
 
 ## One sequence for the entire interaction
 
-The stream is a flat array of `Token` values. User utterances, world observations, pointing signals, assistant questions, yes/no corrections, tool calls, and tool results are represented in that same sequence.
+The stream is a flat array of `Token` values. User utterances, world observations, assistant questions, yes/no corrections, tool calls, and tool results are represented in that same sequence.
 
-A teaching exchange appears in the stream as ordinary turns:
+The pointing-based and unpointed modes both append user utterances, world state, assistant questions, and corrections to the same `TokenStream`. The unpointed mode has no `<pointing>` turns and its public teaching API accepts no referent map.
 
-```text
-<user> Mira daxes the box </turn>
-<world> <before>... </before> <after>... </after> </turn>
-<pointing> <referents> 0:mira 3:box </referents> </turn>
-<assistant> I have one example... </turn>
-...
-<assistant> Does the word "daxes" describe the change between the two scenes? </turn>
-<user> yes </turn>
-<assistant> I learned that "daxes" describes... </turn>
-```
+## Pointing-based active learning (0.2)
 
-No separate conversation-turn objects are used as the dialogue history. World state and pointing are appended as observation turns in the same stream. The learner also maintains a compact symbolic hypothesis so it does not need to rescan the transcript to recover the current learning state.
+The original active learner is retained as a comparison. It receives ordinary utterances, before/after scenes, and a mapping from token positions to entity IDs. It compares two examples, proposes stable ungrounded words as candidates for the change word, and uses yes/no answers to acquire a reusable construction.
 
-## Active language acquisition
+This is useful as a controlled baseline, but the explicit referent map supplies information the learner should ideally acquire itself.
 
-Each teaching example contains:
+## Unpointed active learning (0.3)
 
-1. An ordinary utterance, tokenized on whitespace.
+The new `UnpointedSequenceDialogue` takes only:
+
+1. An ordinary utterance.
 2. A scene before the described event.
 3. A scene after the described event.
-4. Pointing signals connecting entity words to entities in those scenes.
 
-The learner receives no event name, predicate label, grammatical category, parsed sentence, or semantic role label.
+No token-to-entity positions, event names, predicate labels, grammatical categories, parsed sentence, or semantic role labels are supplied.
 
-After the first example, it asks for a contrastive example using different entity words. It compares the two examples and derives:
+The learner compares two examples and derives:
 
-- which entity changed in each scene;
+- which token positions vary between the utterances;
+- whether the number of varying word positions matches the number of entities in the scene;
+- which entity changed in each before/after pair;
 - which observable property changed;
-- which grounded token position refers to that entity;
-- which token positions vary because they refer to different entities;
-- which ungrounded alphabetic tokens are stable across the utterances.
+- which stable, unvaried alphabetic words could describe that change.
 
-The learner then proposes those stable, ungrounded words as candidate hypotheses, in sequence order. For each candidate, it asks the speaker whether that word describes the observed change. A "no" rejects that candidate and advances to the next one. A "yes" confirms the candidate and stores a reusable surface construction linked to the changed participant position and observed property change.
-
-Example:
+It then asks the speaker to ground the participant position in **both examples**. For example:
 
 ```text
 Mira daxes the box.    box.position: 0 -> 1
 Theo daxes the crate.  crate.position: 0 -> 1
 ```
 
-The learner is not told that `daxes` is a verb or that the object is a patient. It discovers that the candidate word `daxes` consistently describes the observed change, and that the entity grounded at token position 3 is the changing participant.
-
-It can then test a held-out combination:
+The dialogue proceeds as follows:
 
 ```text
-Lina daxes the chest.  chest.position: 0 -> 1
+Learner: In the first example, does "mira" name the entity whose properties changed?
+Teacher: no
+Learner: In the first example, does "box" name the entity whose properties changed?
+Teacher: yes
+Learner: In the second example, does "crate" name the entity whose properties changed?
+Teacher: yes
+Learner: Does "daxes" describe the change shared by the two scenes?
+Teacher: yes
 ```
 
-The interpretation is accepted only when the surface construction, pointed entities, changed participant, and changed property all agree with the new observation.
+Only after both examples confirm the same changing participant position does the learner ask about a stable change-word candidate. A negative answer advances to the next candidate. If the learner cannot establish a consistent participant and change word, it remains uncertain and requests another contrast.
 
-## What is and is not learned
+The learned construction records the changing participant's token position and the observed property change. A held-out sentence can then be checked against the learned surface pattern and a fresh scene transition, still without token pointing.
 
-The learner acquires a small reusable mapping from a word in a surface sequence to an observed relation in the world. The word is not selected by a hardcoded English verb list. A candidate can be wrong; the learner asks and accepts a correction instead of silently committing.
+## Important limits of the unpointed experiment
 
-The candidate search is intentionally primitive: it considers stable alphabetic tokens that were not grounded to entities, from left to right. This can cause it to ask about an article or modifier before the useful word. The speaker's negative answer is part of the learning process, not a test failure.
+This is a meaningful reduction in supplied supervision, but not unrestricted reference resolution.
 
-The human still provides entity pointing and observable before/after scenes. This experiment does not yet learn word boundaries, infer references without pointing, learn multiple constructions, handle inflection or agreement, understand pronouns, or sustain unrestricted conversation. Its question wording is a small generated template, not open-ended natural-language generation.
+- The human still answers explicit yes/no questions. Those answers provide the referential grounding signal, just in conversational form rather than a token-to-entity map.
+- This first experiment requires exactly one changing entity in each teaching scene and the same changed-property signature across examples.
+- It also requires the number of scene entities to equal the number of varying word positions. This makes elimination possible, but excludes scenes with unmentioned objects or more complex clauses.
+- Candidate participant words are the differing alphabetic tokens, tried from left to right. Stable alphabetic words are then tried as change-word candidates. Articles or modifiers may therefore be proposed before the useful word.
+- It learns one surface construction. It does not yet infer multiple constructions, pronouns, inflection, agreement, or unrestricted conversational language.
+- Held-out interpretation assigns the changed entity to the learned participant slot from the construction and scene delta; it does not independently prove every new noun's denotation.
+
+The question wording is templated. This is not arbitrary natural-language generation.
 
 ## Original sequence kernel
 
-The earlier `SequenceEngine` and its `+`, `-`, and `?` fact notation remain as a controlled kernel test. They verify append-only turns, indexed symbolic state, incremental next-token continuation, corrections, and unknown-fact refusal. That notation is not the language interface.
+The earlier `SequenceEngine` and its `+`, `-`, and `?` fact notation remain as a controlled test of the uniform stream, indexed symbolic state, incremental next-token continuation, corrections, and unknown-fact refusal. That notation is not the language interface.
 
-Tool calls remain represented as generated `<tool_call>... </tool_call>` sequence content and are dispatched only when complete and inside an assistant turn. The active language learner does not yet decide autonomously when to invoke a tool.
+Tool calls remain represented as generated `<tool_call>... </tool_call>` sequence content and are dispatched only when complete and inside an assistant turn. Neither active language learner currently decides autonomously when to invoke a tool.
 
 ## Complexity boundary
 
-Appending one token is amortized (O(1)). A scene comparison is linear in the number of entities and their properties. The active learner scans the current utterances to compare their token positions. These small operations do not prove that unrestricted symbolic reasoning or general language understanding scales linearly. The full sequence is retained in memory.
+Appending one token is amortized (O(1)). A scene comparison is linear in the number of entities and their properties. The active learner scans the current utterances to compare token positions. These small operations do not prove that unrestricted symbolic reasoning or general language understanding scales linearly. The full sequence is retained in memory.
 
 ## Next falsifiable step
 
-The next step should remove explicit entity pointing and test whether the learner can resolve references from interaction and scene evidence. Then broaden from one learned construction to competing constructions and ambiguous examples, requiring the learner to ask a clarifying question when evidence is insufficient.
+Next, broaden from one learned construction to competing constructions and ambiguous scenes, requiring the learner to ask clarifying questions when the available evidence is insufficient. Then test whether it can combine independently learned constructions in a held-out multi-turn exchange.
 
 Do not turn this into a hand-written English parser, a finite intent list, a catalogue of question handlers, or a corpus-backed answer system. Keep measuring what is inferred, what is retained, what transfers to held-out examples, and when the system admits uncertainty.
