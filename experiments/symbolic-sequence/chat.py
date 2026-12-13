@@ -182,7 +182,8 @@ def _render_dialogue_plan(plan, language: SymbolicLanguageContinuation) -> str:
     if plan.response_meaning is not None:
         realization = language.realize_meaning(plan.response_meaning)
         if realization.status == "complete":
-            return render(Token(symbol) for symbol in realization.generated_symbols)
+            response = render(Token(symbol) for symbol in realization.generated_symbols)
+            return response[:1].upper() + response[1:]
     if plan.response_type == "answer":
         return plan.answers[0]
     if plan.response_type == "confirmation":
