@@ -20,6 +20,12 @@ class RawSequenceContinuationTests(unittest.TestCase):
         self.assertEqual("proposed", result.status)
         self.assertEqual("C", result.next_symbol)
 
+    def test_two_complete_cycles_are_enough_to_form_a_repeat_hypothesis(self):
+        result = self.continuation.continue_text("red blue red blue")
+
+        self.assertEqual("proposed", result.status)
+        self.assertEqual("red", result.next_symbol)
+
     def test_continues_a_constant_difference_integer_sequence(self):
         result = self.continuation.continue_text("1 2 3")
 
