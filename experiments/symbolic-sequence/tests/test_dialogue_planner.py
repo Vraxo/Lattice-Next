@@ -59,6 +59,23 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", supported.response_type)
         self.assertEqual("unknown", unknown.response_type)
 
+    def test_pronoun_in_a_later_conjunct_resolves_to_the_previous_clause(self):
+        plan = self.planner.plan(
+            "The cat sat on the mat and it chased the mouse."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual("cat", plan.meanings[0]["operands"][1]["subject"]["value"])
+
+    def test_nested_conjuncts_update_referents_in_sequence(self):
+        plan = self.planner.plan(
+            "The cat sat on the mat and the dog sat on the rug and it chased the squirrel."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+        final_clause = plan.meanings[0]["operands"][1]["operands"][1]
+        self.assertEqual("dog", final_clause["subject"]["value"])
+
     def test_last_conjunct_becomes_the_subject_of_the_next_turn(self):
         first = self.planner.plan(
             "The cat sat on the mat and the dog sat on the rug."
