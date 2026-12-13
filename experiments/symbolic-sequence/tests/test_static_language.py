@@ -62,10 +62,16 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         )
 
     def test_same_general_grammar_completes_a_different_sentence(self):
-        result = self.model.continue_text("the dog sat on the")
+        result = self.model.continue_text("the dog sat on a")
 
         self.assertEqual("proposed", result.status)
         self.assertEqual("rug", result.next_symbol)
+
+    def test_multiple_supported_objects_remain_ambiguous(self):
+        result = self.model.continue_text("the dog sat on the")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertCountEqual(("ottoman", "rug"), result.alternatives)
 
     def test_reuses_static_grammar_for_a_third_entity(self):
         result = self.model.continue_text("the bird sat on the")
