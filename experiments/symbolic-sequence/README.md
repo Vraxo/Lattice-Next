@@ -40,6 +40,16 @@ The first implementation recognizes two general inductive structures: constant-s
 
 This is a small sequence-pattern capability, not ordinary-language continuation. It does not yet know that "the cat sat on the" could be continued with "mat"; that requires acquired linguistic structure and context, which remain separate work.
 
+## Semantic dialogue planning
+
+Ordinary user turns now pass through a separate meaning-directed dialogue planner:
+
+`text → compositional parse → semantic query/grounding → dialogue plan → surface response`
+
+The planner receives parsed meanings rather than inspecting prompt wording. Declarative claims and yes/no questions share the same proposition-grounding operation; wh-questions bind an unfilled argument through the declared verb frames and world facts. Multiple bindings remain ambiguous, and missing facts remain unknown under the open-world assumption. The REPL is only a surface renderer; it no longer owns the semantic decision tree.
+
+This is an architectural separation, not a claim of broad conversational ability. The current grammar still covers a small English fragment, and the surface response vocabulary is limited.
+
 ## Static symbolic language continuation (non-learning)
 
 `SymbolicLanguageContinuation` uses language knowledge and world knowledge that are already present when it starts. There is no example acquisition, training, weight update, or adaptation from dialogue.
