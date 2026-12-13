@@ -65,8 +65,16 @@ class LanguageInterpretation:
 
 
 @dataclass(frozen=True, slots=True)
+class LanguageParsingResult:
+    """Compositional meanings produced by grammar, before world-model verification."""
+
+    status: str
+    meanings: tuple[Mapping[str, Any], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class LanguageUnderstandingResult:
-    """The result of interpreting a complete natural-language sentence."""
+    """The result of verifying parsed sentence meanings against world knowledge."""
 
     status: str
     interpretations: tuple[LanguageInterpretation, ...] = ()
@@ -173,34 +181,50 @@ class SymbolicLanguageContinuation:
             {key: tuple(value) for key, value in lexicon.items()},
         )
 
-    def understand_text(self, text: str) -> LanguageUnderstandingResult:
-        """Compose a complete sentence into meaning and verify its world grounding."""
+    def parse_text(self, text: str) -> LanguageParsingResult:
+        """Compose sentence meaning from grammar without requiring a matching fact."""
         if not isinstance(text, str):
             raise TypeError("Input text must be a string.")
 
         tokens = self._normalize(text)
         if not tokens:
-            return LanguageUnderstandingResult("empty")
+            return LanguageParsingResult("empty")
 
         nodes = self._parse_full(tokens)
         if not nodes:
-            return LanguageUnderstandingResult("unrecognized")
+            return LanguageParsingResult("unrecognized")
 
-        interpretations: list[LanguageInterpretation] = []
+        meanings: list[Mapping[str, Any]] = []
+        supported_kinds = {"clause", "yes_no_question", "wh_question"}
         for node in nodes:
             meaning = self._evaluate(node)
-            if not isinstance(meaning, Mapping) or meaning.get("kind") not in {"clause", "yes_no_question"}:
+            if not isinstance(meaning, Mapping) or meaning.get("kind") not in supported_kinds:
+                continue
+            if any(existing == meaning for existing in meanings):
+                continue
+            meanings.append(dict(meaning))
+
+        if not meanings:
+            return LanguageParsingResult("unsupported")
+        if len(meanings) > 1:
+            return LanguageParsingResult("ambiguous", tuple(meanings))
+        return LanguageParsingResult("complete", tuple(meanings))
+
+    def understand_text(self, text: str) -> LanguageUnderstandingResult:
+        """Parse a sentence, then verify its proposition against world knowledge."""
+        parsed = self.parse_text(text)
+        if not parsed.meanings:
+            return LanguageUnderstandingResult(parsed.status)
+
+        interpretations: list[LanguageInterpretation] = []
+        for meaning in parsed.meanings:
+            if meaning.get("kind") not in {"clause", "yes_no_question"}:
                 continue
 
             clause_meaning = dict(meaning)
             clause_meaning["kind"] = "clause"
             derivation = self._derivation_for_meaning(clause_meaning)
             if derivation is None:
-                continue
-            if any(
-                existing.meaning == meaning
-                for existing in interpretations
-            ):
                 continue
             interpretations.append(LanguageInterpretation(meaning, derivation))
 
@@ -220,17 +244,12 @@ class SymbolicLanguageContinuation:
         if not isinstance(text, str):
             raise TypeError("Question text must be a string.")
 
-        tokens = self._normalize(text)
-        nodes = self._parse_full(tokens)
-        meanings = []
-        for node in nodes:
-            meaning = self._evaluate(node)
-            if isinstance(meaning, Mapping):
-                meanings.append(meaning)
+        parsed = self.parse_text(text)
         questions = [
-            meaning for meaning in meanings
+            meaning for meaning in parsed.meanings
             if meaning.get("kind") == "wh_question"
         ]
+        tokens = self._normalize(text)
         if not questions:
             if tokens and any(
                 entry.category == "WhQuestionWord"
