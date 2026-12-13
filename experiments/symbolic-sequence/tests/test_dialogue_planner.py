@@ -62,6 +62,12 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("negative", plan.response_meaning["response"])
         self.assertEqual(("no", "."), language.realize_meaning(plan.response_meaning).generated_symbols)
 
+    def test_locative_copular_wh_question_binds_the_prepositional_frame(self):
+        plan = self.planner.plan("Where is the cat?")
+
+        self.assertEqual("answer", plan.response_type)
+        self.assertEqual(("The cat is in the house.",), plan.answers)
+
     def test_copular_property_wh_question_binds_the_adjective_slot(self):
         plan = self.planner.plan("What color is the cat?")
 
