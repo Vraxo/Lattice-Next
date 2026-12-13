@@ -51,16 +51,11 @@ class DialoguePlannerTests(unittest.TestCase):
     def test_explicit_negative_fact_produces_a_negative_response_meaning(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [
-            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
+            {"predicate": "sits_on", "subject": "cat", "object": "rug"}
         ]
         language = SymbolicLanguageContinuation(knowledge)
         planner = DialoguePlanner(language)
 
-        parsed = language.parse_text("Did the cat sit on the rug?")
-        print("DEBUG_YESNO_PARSE", parsed.status, parsed.meanings)
-        print("DEBUG_YESNO_EVIDENCE", tuple(language.evaluate_meanings((meaning,)).status for meaning in parsed.meanings))
-        print("DEBUG_YESNO_FACTS", language._world_negative_facts)
-        print("DEBUG_YESNO_MATCH", language._fact_for_meaning(parsed.meanings[0]))
         plan = planner.plan("Did the cat sit on the rug?")
 
         self.assertEqual("negation", plan.response_type)
@@ -100,17 +95,12 @@ class DialoguePlannerTests(unittest.TestCase):
     def test_negative_clause_is_evaluated_against_positive_and_negative_facts(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [
-            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
+            {"predicate": "sits_on", "subject": "cat", "object": "rug"}
         ]
         language = SymbolicLanguageContinuation(knowledge)
         planner = DialoguePlanner(language)
 
         refuted = planner.plan("The cat did not sit on the mat.")
-        parsed = language.parse_text("The cat did not sit on the rug.")
-        print("DEBUG_NEG_PARSE", parsed.status, parsed.meanings)
-        print("DEBUG_NEG_EVIDENCE", tuple(language.evaluate_meanings((meaning,)).status for meaning in parsed.meanings))
-        print("DEBUG_NEG_FACTS", language._world_negative_facts)
-        print("DEBUG_NEG_MATCH", language._fact_for_meaning(parsed.meanings[0]))
         supported = planner.plan("The cat did not sit on the rug.")
 
         self.assertEqual("negation", refuted.response_type)
