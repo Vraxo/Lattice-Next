@@ -78,7 +78,10 @@ For the first prefix, the grammar says the final determiner must be followed by 
 
 This is an intentionally tiny English fragment, not general English competence. It demonstrates the intended architecture: predeclared symbolic knowledge plus general composition and reasoning. Expanding language coverage means adding accurate declarative linguistic/world knowledge and general mechanisms—not learning from conversational examples.
 
-## Current experiments
+## Existing components and historical experiments
+
+> The interactive learners, manual relation dialogue, and reference-acquisition experiments below are historical prototypes. They are not part of the target model architecture. The target uses predeclared symbolic language and world knowledge; see [the static symbolic language architecture](LANGUAGE_ACQUISITION.md).
+
 
 - **Raw sequence continuation:** direct analysis of ordinary token prefixes for repeating blocks and constant-step integer patterns. Returns explicit hypotheses or an underdetermined result.
 - **Proof-directed symbolic continuation:** unification-driven expansion with optional logical premises and proof-preserving ambiguity. General kernel only; no built-in English grammar.
