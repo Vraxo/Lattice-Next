@@ -1,6 +1,6 @@
 import unittest
 
-from symbolic_sequence import DialoguePlanner, SymbolicLanguageContinuation
+from symbolic_sequence import DialogueContext, DialoguePlanner, SymbolicLanguageContinuation
 
 
 class DialoguePlannerTests(unittest.TestCase):
@@ -91,6 +91,44 @@ class DialoguePlannerTests(unittest.TestCase):
         plan = self.planner.plan("Did the cat sit on the rug?")
 
         self.assertEqual("unknown", plan.response_type)
+
+    def test_follow_up_pronoun_resolves_to_the_previous_clause_subject(self):
+        first = self.planner.plan("The cat sat on the mat.")
+        follow_up = self.planner.plan("Where did it sit?")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("answer", follow_up.response_type)
+        self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
+    def test_dialogue_context_is_separate_and_tracks_the_salient_entity(self):
+        context = DialogueContext()
+        planner = DialoguePlanner(SymbolicLanguageContinuation(), context)
+
+        planner.plan("The cat sat on the mat.")
+
+        self.assertEqual("cat", context.salient_entity)
+
+    def test_same_reference_context_supports_a_different_verb_frame(self):
+        self.planner.plan("The cat sat on the mat.")
+        follow_up = self.planner.plan("Who did it chase?")
+
+        self.assertEqual("answer", follow_up.response_type)
+        self.assertEqual(("The cat chased the mouse.",), follow_up.answers)
+
+    def test_unresolved_pronoun_is_not_guessed_without_discourse_context(self):
+        planner = DialoguePlanner(SymbolicLanguageContinuation())
+
+        plan = planner.plan("Where did it sit?")
+
+        self.assertEqual("unrecognized", plan.response_type)
+
+    def test_reset_clears_temporary_discourse_references(self):
+        self.planner.plan("The cat sat on the mat.")
+        self.planner.reset()
+
+        plan = self.planner.plan("Where did it sit?")
+
+        self.assertEqual("unrecognized", plan.response_type)
 
     def test_unknown_wh_binding_is_not_guessed(self):
         plan = self.planner.plan("Where did the horse sit?")

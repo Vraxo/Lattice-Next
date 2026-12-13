@@ -117,6 +117,7 @@ def run_chat(
 
         if command == ":reset":
             engine = InferenceEngine()
+            dialogue.reset()
             output_line(_paint("Facts and rules cleared.", "2", color))
             continue
 

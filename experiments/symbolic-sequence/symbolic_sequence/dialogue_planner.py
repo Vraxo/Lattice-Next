@@ -18,20 +18,44 @@ class DialoguePlan:
     response_meaning: Mapping[str, Any] | None = None
 
 
+@dataclass(slots=True)
+class DialogueContext:
+    """Temporary role-aware discourse references, separate from static knowledge."""
+
+    salient_subject: str | None = None
+    salient_object: str | None = None
+
+    @property
+    def salient_entity(self) -> str | None:
+        """Compatibility view of the currently salient subject."""
+        return self.salient_subject
+
+    def reset(self) -> None:
+        self.salient_subject = None
+        self.salient_object = None
+
+
 class DialoguePlanner:
-    """Choose a response from parsed meaning, evidence, and declared query frames.
+    """Choose responses from parsed meaning, evidence, and temporary context."""
 
-    The planner does not learn from dialogue. It composes existing language
-    interpretations with the static world model and leaves wording to a renderer.
-    """
-
-    def __init__(self, language: SymbolicLanguageContinuation) -> None:
+    def __init__(
+        self,
+        language: SymbolicLanguageContinuation,
+        context: DialogueContext | None = None,
+    ) -> None:
         if not isinstance(language, SymbolicLanguageContinuation):
             raise TypeError("Dialogue planning requires a symbolic language model.")
+        if context is not None and not isinstance(context, DialogueContext):
+            raise TypeError("Dialogue context must be a DialogueContext instance.")
         self._language = language
+        self._context = context if context is not None else DialogueContext()
+
+    def reset(self) -> None:
+        """Clear temporary discourse references without changing static knowledge."""
+        self._context.reset()
 
     def plan(self, text: str) -> DialoguePlan:
-        """Interpret one user turn and derive the most specific supported response."""
+        """Interpret one user turn using temporary discourse reference state."""
         parsed = self._language.parse_text(text)
         if parsed.status in {"empty", "unrecognized", "unsupported"}:
             unresolved_question = self._language.answer_question(text)
@@ -43,29 +67,83 @@ class DialoguePlanner:
         if not parsed.meanings:
             return DialoguePlan("unrecognized")
 
-        meaning = parsed.meanings[0]
-        kind = meaning.get("kind")
-        if kind == "wh_question":
-            result = self._language.answer_question(text)
-            if result is None or result.status == "unknown":
-                return self._unknown_plan(parsed.meanings)
-            if result.status == "ambiguous":
-                return DialoguePlan("ambiguous", parsed.meanings, result.answers)
-            if result.status == "complete":
-                return DialoguePlan("answer", parsed.meanings, result.answers)
+        meanings = tuple(self._resolve_references(meaning) for meaning in parsed.meanings)
+        if any(meaning is None for meaning in meanings):
             return DialoguePlan("unrecognized", parsed.meanings)
+        resolved_meanings = tuple(meaning for meaning in meanings if meaning is not None)
+        meaning = resolved_meanings[0]
+        kind = meaning.get("kind")
+
+        if kind == "wh_question":
+            result = self._language.answer_question_meaning(meaning)
+            if result.status == "unknown":
+                return self._unknown_plan(resolved_meanings)
+            if result.status == "ambiguous":
+                return DialoguePlan("ambiguous", resolved_meanings, result.answers)
+            if result.status == "complete":
+                return DialoguePlan("answer", resolved_meanings, result.answers)
+            return DialoguePlan("unrecognized", resolved_meanings)
 
         if kind in {"clause", "yes_no_question"}:
-            truth = self._language.evaluate_meanings(parsed.meanings)
+            truth = self._language.evaluate_meanings(resolved_meanings)
             if truth.status == "true":
-                return self._confirmation_plan(parsed.meanings)
-            if truth.status == "false":
-                return self._negation_plan(parsed.meanings)
-            if truth.status == "ambiguous":
-                return DialoguePlan("ambiguous", parsed.meanings)
-            return self._unknown_plan(parsed.meanings)
+                plan = self._confirmation_plan(resolved_meanings)
+            elif truth.status == "false":
+                plan = self._negation_plan(resolved_meanings)
+            elif truth.status == "ambiguous":
+                plan = DialoguePlan("ambiguous", resolved_meanings)
+            else:
+                plan = self._unknown_plan(resolved_meanings)
+            self._remember_subject(meaning)
+            return plan
 
-        return DialoguePlan("unrecognized", parsed.meanings)
+        return DialoguePlan("unrecognized", resolved_meanings)
+
+    def _resolve_references(self, value: Any, role: str | None = None) -> Any:
+        if isinstance(value, Mapping):
+            resolved = {
+                key: self._resolve_references(
+                    item,
+                    key if key in {"subject", "object"} else role,
+                )
+                for key, item in value.items()
+            }
+            if value.get("reference") == "salient":
+                referent = (
+                    self._context.salient_subject
+                    if role == "subject"
+                    else self._context.salient_object
+                    if role == "object"
+                    else None
+                )
+                if referent is None:
+                    return None
+                resolved["value"] = referent
+                resolved.pop("reference", None)
+            return resolved
+        if isinstance(value, list):
+            return [self._resolve_references(item, role) for item in value]
+        return value
+
+    def _remember_subject(self, meaning: Mapping[str, Any]) -> None:
+        subject = meaning.get("subject")
+        if isinstance(subject, Mapping):
+            value = subject.get("value")
+            if isinstance(value, str) and value and subject.get("reference") != "salient":
+                self._context.salient_subject = value
+
+        verb_phrase = meaning.get("verb_phrase")
+        if not isinstance(verb_phrase, Mapping):
+            return
+        complement = verb_phrase.get("complement")
+        if not isinstance(complement, Mapping):
+            return
+        object_meaning = complement.get("object")
+        if not isinstance(object_meaning, Mapping):
+            return
+        object_value = object_meaning.get("value")
+        if isinstance(object_value, str) and object_value and object_meaning.get("reference") != "salient":
+            self._context.salient_object = object_value
 
     @staticmethod
     def _confirmation_plan(meanings: tuple[Mapping[str, Any], ...]) -> DialoguePlan:
