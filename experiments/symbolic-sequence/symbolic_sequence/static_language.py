@@ -320,6 +320,8 @@ class SymbolicLanguageContinuation:
                 if not isinstance(slot, str) or slot not in slots:
                     return None
                 return slots[slot]
+            if set(template) == {"default"}:
+                return template["default"]
             return {
                 key: cls._instantiate_template(value, slots)
                 for key, value in template.items()
@@ -993,10 +995,12 @@ class SymbolicLanguageContinuation:
                     return slots[slot] == value
                 slots[slot] = value
                 return True
-            if not isinstance(value, Mapping) or set(template) != set(value):
+            if set(template) == {"default"}:
+                return True
+            if not isinstance(value, Mapping):
                 return False
             return all(
-                cls._match_template(template[key], value[key], slots)
+                key in value and cls._match_template(template[key], value[key], slots)
                 for key in template
             )
 
