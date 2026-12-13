@@ -23,8 +23,8 @@ def _write_response(
     response: str,
     color: bool,
 ) -> None:
-    label = _paint("Lattice ›", "1;32", color)
-    output_line(f"{label} {response}")
+    output_line(_paint(response, "1;32", color))
+    output_line(_paint("────────────────────────", "2", color))
 
 
 def run_chat(
@@ -56,9 +56,7 @@ def run_chat(
             output_line("")
         first_prompt = False
 
-        prompt_label = "clarify › " if session.awaiting_answer else "you › "
-        prompt_style = "1;35" if session.awaiting_answer else "1;36"
-        prompt = _paint(prompt_label, prompt_style, color)
+        prompt = _paint("> ", "1;36", color)
 
         try:
             line = input_line(prompt)
