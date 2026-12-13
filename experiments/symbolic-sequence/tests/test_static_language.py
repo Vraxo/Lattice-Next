@@ -204,6 +204,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
                 ("chases", "the", "mouse", "."),
                 ("chases", "a", "mouse", "."),
                 ("is", "black", "."),
+                ("is", "not", "white", "."),
             ),
             result.candidate_completions,
         )
