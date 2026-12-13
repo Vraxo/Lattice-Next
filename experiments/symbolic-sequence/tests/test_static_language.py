@@ -1,0 +1,96 @@
+import copy
+import unittest
+
+from symbolic_sequence import SymbolicLanguageContinuation
+
+
+class SymbolicLanguageContinuationTests(unittest.TestCase):
+    def setUp(self):
+        self.model = SymbolicLanguageContinuation()
+
+    def test_completes_the_cat_sentence_from_static_world_knowledge(self):
+        result = self.model.continue_text("the cat sat on the")
+
+        self.assertEqual("proposed", result.status)
+        self.assertEqual("mat", result.next_symbol)
+        self.assertEqual(
+            (("sits_on", "cat", "mat"),),
+            tuple((item.predicate, item.subject, item.object) for item in result.derivations),
+        )
+
+    def test_same_general_grammar_completes_a_different_sentence(self):
+        result = self.model.continue_text("the dog sat on the")
+
+        self.assertEqual("proposed", result.status)
+        self.assertEqual("rug", result.next_symbol)
+
+    def test_reuses_static_grammar_for_a_third_entity(self):
+        result = self.model.continue_text("the bird sat on the")
+
+        self.assertEqual("proposed", result.status)
+        self.assertEqual("branch", result.next_symbol)
+
+    def test_world_model_conflict_is_reported_as_ambiguity(self):
+        knowledge = self.model._load_default_knowledge()
+        knowledge = copy.deepcopy(knowledge)
+        knowledge["world_facts"].append({
+            "predicate": "sits_on",
+            "subject": "cat",
+            "object": "cushion",
+        })
+        model = SymbolicLanguageContinuation(knowledge)
+
+        result = model.continue_text("the cat sat on the")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertCountEqual(("cushion", "mat"), result.alternatives)
+
+    def test_missing_world_fact_does_not_produce_a_guess(self):
+        knowledge = copy.deepcopy(self.model._load_default_knowledge())
+        knowledge["world_facts"] = []
+        model = SymbolicLanguageContinuation(knowledge)
+
+        result = model.continue_text("the cat sat on the")
+
+        self.assertEqual("underdetermined", result.status)
+        self.assertIsNone(result.next_symbol)
+
+    def test_unknown_entity_is_not_interpreted(self):
+        result = self.model.continue_text("the horse sat on the")
+
+        self.assertEqual("underdetermined", result.status)
+        self.assertIsNone(result.next_symbol)
+
+    def test_known_complete_sentence_is_reported_as_complete(self):
+        result = self.model.continue_text("the cat sat on the mat.")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(1, len(result.derivations))
+
+    def test_unknown_complete_sentence_is_not_claimed_as_supported(self):
+        result = self.model.continue_text("the cat sat on the chair")
+
+        self.assertEqual("underdetermined", result.status)
+
+    def test_case_and_edge_punctuation_are_normalized(self):
+        result = self.model.continue_text("The CAT sat on the")
+
+        self.assertEqual(("proposed", "mat"), (result.status, result.next_symbol))
+
+    def test_uses_a_declared_present_tense_lexical_entry(self):
+        result = self.model.continue_text("the cat sits on the")
+
+        self.assertEqual(("proposed", "mat"), (result.status, result.next_symbol))
+
+    def test_has_no_runtime_example_acquisition_api(self):
+        self.assertFalse(hasattr(self.model, "observe"))
+        self.assertFalse(hasattr(self.model, "learn"))
+        self.assertFalse(hasattr(self.model, "train"))
+
+    def test_rejects_non_text_prefix(self):
+        with self.assertRaises(TypeError):
+            self.model.continue_text(["the", "cat", "sat", "on", "the"])
+
+
+if __name__ == "__main__":
+    unittest.main()
