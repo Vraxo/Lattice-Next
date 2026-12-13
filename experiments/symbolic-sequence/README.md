@@ -48,7 +48,7 @@ Ordinary user turns now pass through a separate meaning-directed dialogue planne
 
 `text → compositional parse → semantic query/grounding → dialogue plan → surface response`
 
-The planner receives parsed meanings rather than inspecting prompt wording. Declarative claims and yes/no questions share the same proposition-grounding operation; wh-questions bind an unfilled argument through the declared verb frames and world facts. Multiple bindings remain ambiguous, and missing facts remain unknown under the open-world assumption. The REPL is only a surface renderer; it no longer owns the semantic decision tree.
+The world model may also declare explicit `negative_facts`. A proposition is false only when such a fact matches; absence from both positive and negative facts remains unknown. Contradictory positive and negative evidence is kept unresolved rather than resolved by arbitrary precedence. The planner receives parsed meanings rather than inspecting prompt wording. Declarative claims and yes/no questions share the same proposition-grounding operation; wh-questions bind an unfilled argument through the declared verb frames and world facts. Multiple bindings remain ambiguous, and missing facts remain unknown under the open-world assumption. The REPL is only a surface renderer; it no longer owns the semantic decision tree.
 
 This is an architectural separation, not a claim of broad conversational ability. The current grammar still covers a small English fragment, and the surface response vocabulary is limited.
 
