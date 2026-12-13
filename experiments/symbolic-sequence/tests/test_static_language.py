@@ -457,7 +457,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         parsed = self.model.parse_text(text)
 
         self.assertEqual("complete", parsed.status)
-        self.assertEqual("conjunction", parsed.meanings[0]["kind"])
+        self.assertEqual("logical_compound", parsed.meanings[0]["kind"])
         self.assertEqual(2, len(parsed.meanings[0]["operands"]))
         realized = self.model.realize_meaning(parsed.meanings[0])
         grounded = self.model.understand_text(text)
@@ -480,8 +480,8 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         )
 
         self.assertEqual("complete", parsed.status)
-        self.assertEqual("conjunction", parsed.meanings[0]["kind"])
-        self.assertEqual("conjunction", parsed.meanings[0]["operands"][1]["kind"])
+        self.assertEqual("logical_compound", parsed.meanings[0]["kind"])
+        self.assertEqual("logical_compound", parsed.meanings[0]["operands"][1]["kind"])
 
     def test_copular_adjective_clause_uses_the_same_verb_frame_grounding(self):
         positive = self.model.understand_text("The cat is black.")
