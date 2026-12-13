@@ -135,6 +135,23 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("unknown", plan.response_type)
 
+    def test_unrecognized_and_ambiguous_responses_have_grammar_meanings(self):
+        unrecognized = self.planner.plan("hello")
+        ambiguous = self.planner.plan("Where did the dog sit?")
+        language = SymbolicLanguageContinuation()
+
+        self.assertEqual("uncertainty_response", unrecognized.response_meaning["kind"])
+        self.assertEqual("understand", unrecognized.response_meaning["verb"])
+        self.assertEqual(
+            ("i", "don't", "understand", "."),
+            language.realize_meaning(unrecognized.response_meaning).generated_symbols,
+        )
+        self.assertEqual("ambiguity_response", ambiguous.response_meaning["kind"])
+        self.assertEqual(
+            ("there", "is", "more", "than", "one", "possible", "answer", "."),
+            language.realize_meaning(ambiguous.response_meaning).generated_symbols,
+        )
+
     def test_unrecognized_language_is_distinct_from_unknown_world_facts(self):
         plan = self.planner.plan("blorp the cat.")
 

@@ -94,7 +94,7 @@ class InteractiveChatTests(unittest.TestCase):
     def test_unrecognized_plain_text_gets_a_user_facing_response(self):
         output, _ = self.run_script(["hi", ":quit"])
 
-        self.assertIn("I don't understand that yet.", output)
+        self.assertIn("I don't understand.", output)
         self.assertFalse(any("unrecognized" in line for line in output))
 
     def test_plain_language_turns_are_retained_in_the_shared_stream(self):
@@ -122,7 +122,7 @@ class InteractiveChatTests(unittest.TestCase):
         ])
 
         self.assertIn("Yes.", output)
-        self.assertIn("I don't understand that yet.", output)
+        self.assertIn("I don't understand.", output)
 
     def test_reset_clears_reasoning_state(self):
         output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])
