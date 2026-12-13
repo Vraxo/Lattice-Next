@@ -17,7 +17,7 @@ from .inference import Atom, InferenceEngine, Rule, parse_atom
 from .relation_session import RelationAnswer, RelationFact, RelationQuestion, RelationalDialogueSession
 from .learning import ActiveLanguageLearner, Construction, Interpretation, Question
 from .state import Fact, Query, SymbolicState, UnsupportedInputError
-from .static_language import LanguageContinuationResult, LanguageDerivation, SymbolicLanguageContinuation
+from .static_language import (LanguageContinuationResult, LanguageDerivation, LanguageInterpretation, LanguageUnderstandingResult, SymbolicLanguageContinuation)
 from .sequence_induction import RawSequenceContinuation, SequenceContinuationResult, SequenceHypothesis
 from .stream import TokenStream
 from .tokens import Token, render, tokenize
@@ -30,7 +30,7 @@ from .world import EntityState, Observation, Scene
 __all__ = [
     "ActiveLanguageLearner", "Atom", "Construction", "ConversationResolution",
     "ContinuationDecision", "Expression", "SequenceRewriteRule",
-    "LanguageContinuationResult", "LanguageDerivation", "SymbolicLanguageContinuation",
+    "LanguageContinuationResult", "LanguageDerivation", "LanguageInterpretation", "LanguageUnderstandingResult", "SymbolicLanguageContinuation",
     "RawSequenceContinuation", "SequenceContinuationResult", "SequenceHypothesis",
     "SymbolicContinuation", "Terminal", "Variable",
     "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
