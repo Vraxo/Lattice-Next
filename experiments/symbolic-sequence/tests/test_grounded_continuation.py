@@ -109,6 +109,19 @@ class GroundedSequenceContinuationTests(unittest.TestCase):
         third = self.learner.continue_text("the small bird sat on the old oak")
         self.assertEqual(("proposed", "branch"), (third.status, third.next_symbol))
 
+    def test_new_matching_grounded_sentence_adds_another_fact(self):
+        self.acquire_sits_on()
+        self.assertIsNone(self.learner.observe(
+            "The bird sat on the branch.",
+            "bird",
+            "sits_on",
+            "branch",
+        ))
+
+        result = self.learner.continue_text("the bird sat on the")
+
+        self.assertEqual(("proposed", "branch"), (result.status, result.next_symbol))
+
     def test_complete_known_sentence_is_reported_as_complete(self):
         self.acquire_sits_on()
 
