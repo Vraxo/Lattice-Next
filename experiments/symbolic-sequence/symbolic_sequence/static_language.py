@@ -932,7 +932,7 @@ class SymbolicLanguageContinuation:
         self,
         meaning: Mapping[str, Any],
     ) -> tuple[str, str, str, str] | None:
-        """Resolve a clause's semantic frame to a proposition key."""
+        """Match a clause complement against declarative verb-frame templates."""
         subject_meaning = meaning.get("subject")
         verb_phrase = meaning.get("verb_phrase")
         if not isinstance(subject_meaning, Mapping) or not isinstance(verb_phrase, Mapping):
@@ -947,32 +947,68 @@ class SymbolicLanguageContinuation:
         verb = verb_phrase.get("lemma")
         tense = verb_phrase.get("tense")
         subject = subject_meaning.get("value")
-        object_meaning = complement.get("object")
-        if not isinstance(object_meaning, Mapping):
-            return None
-        object_value = object_meaning.get("value")
-
-        if complement.get("kind") == "prepositional_phrase":
-            complement_kind = "prepositional_phrase"
-            preposition = complement.get("relation")
-        elif complement.get("kind") == "direct_object":
-            complement_kind = "direct_object"
-            preposition = ""
-        else:
-            return None
-
         if not all(
             isinstance(value, str) and value
-            for value in (verb, tense, subject, object_value)
+            for value in (verb, tense, subject)
         ):
             return None
-        if not isinstance(preposition, str):
-            return None
 
-        predicate = self._verb_frames.get((verb, complement_kind, preposition))
-        if predicate is None:
-            return None
-        return predicate, subject, object_value, tense
+        for frame_key, predicate in self._verb_frames.items():
+            frame_verb, _, _ = frame_key
+            if frame_verb != verb:
+                continue
+            frame = self._verb_frame_data[frame_key]
+            slots: dict[str, Any] = {}
+            if not self._match_template(
+                frame.get("answer_template"),
+                complement,
+                slots,
+            ):
+                continue
+            object_meaning = slots.get("object")
+            if not isinstance(object_meaning, Mapping):
+                continue
+            object_value = object_meaning.get("value")
+            if isinstance(object_value, str) and object_value:
+                return predicate, subject, object_value, tense
+
+        return None
+
+    @classmethod
+    def _match_template(
+        cls,
+        template: Any,
+        value: Any,
+        slots: dict[str, Any],
+    ) -> bool:
+        """Unify a declarative frame template with a semantic complement."""
+        if isinstance(template, Mapping):
+            if set(template) == {"slot"}:
+                slot = template.get("slot")
+                if not isinstance(slot, str) or not slot:
+                    return False
+                if slot in slots:
+                    return slots[slot] == value
+                slots[slot] = value
+                return True
+            if not isinstance(value, Mapping) or set(template) != set(value):
+                return False
+            return all(
+                cls._match_template(template[key], value[key], slots)
+                for key in template
+            )
+
+        if isinstance(template, list):
+            return (
+                isinstance(value, list)
+                and len(template) == len(value)
+                and all(
+                    cls._match_template(template[index], value[index], slots)
+                    for index in range(len(template))
+                )
+            )
+
+        return template == value
 
     def _derivation_for_meaning(
         self,
