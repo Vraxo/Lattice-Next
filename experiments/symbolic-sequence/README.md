@@ -53,6 +53,7 @@ Ordinary user turns now pass through a separate meaning-directed dialogue planne
 
 `text → compositional parse → semantic query/grounding → dialogue plan → surface response`
 Declarative clauses can be coordinated with `and` and `or`. The grammar composes them into nested logical meanings, and the evaluator applies their truth tables recursively: `and` is false if any conjunct is explicitly false and true only when all are true; `or` is true if any disjunct is true and false only when all are explicitly false. Missing evidence remains unknown. The same inverse grammar realizes the compound meaning, and discourse context follows the final clause's subject/object roles. The same inverse grammar realizes the compound meaning, and discourse context follows the final clause's subject/object roles.
+Within a compound turn, referents are resolved in clause order: a pronoun in a later conjunct can refer to an entity introduced in an earlier conjunct. Candidate parses use isolated temporary context, and only the selected interpretation updates the conversation's persistent discourse state.
 
 
 A locative copular question such as `Where is the cat?` uses the same wh-slot binding and a `be`/prepositional-phrase frame, realizing the answer as `The cat is in the house.`
