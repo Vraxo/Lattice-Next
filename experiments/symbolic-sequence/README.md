@@ -52,6 +52,8 @@ The REPL realizes those meanings through the same declarative grammar used for o
 Ordinary user turns now pass through a separate meaning-directed dialogue planner:
 
 `text → compositional parse → semantic query/grounding → dialogue plan → surface response`
+Declarative clauses can also be coordinated with `and`. The grammar composes them into a nested conjunction meaning, and the truth evaluator applies conjunction semantics recursively: any explicitly false clause refutes the whole statement; all true clauses confirm it; otherwise missing evidence remains unknown. The same inverse grammar realizes the compound meaning, and discourse context follows the final clause's subject/object roles.
+
 
 A locative copular question such as `Where is the cat?` uses the same wh-slot binding and a `be`/prepositional-phrase frame, realizing the answer as `The cat is in the house.`
 
@@ -153,7 +155,7 @@ The same grammar also exposes `realize_meaning(meaning)`, which performs languag
 
 The same grammar now supports meaning-directed generation through `generate_from_meaning(meaning)`. The input is a fully specified symbolic clause, including its subject and object definiteness, verb lemma and tense, complement, and sentence ending. A generic inverse of the declarative semantic templates maps that meaning back to lexical entries, applies the same feature constraints used by parsing, and verifies the resulting sentence against the world model. It does not choose a meaning from an ambiguous text prefix; the intended meaning must come from a dialogue planner or another reasoning process.
 
-Punctuation is part of the token sequence and grammar, not a post-generation formatter rule. The tokenizer separates punctuation from adjacent words while preserving protocol markers as single tokens. The declarative sentence production requires a `SentenceEnding` terminal, currently licensed as a period (`.`). A completed clause therefore proposes `.` as its final token, and the renderer attaches it to the preceding word for display. Other punctuation characters are preserved as distinct tokens, but question, exclamation, and clause-combination constructions are not yet in this grammar; the system does not guess when they are appropriate.
+Punctuation is part of the token sequence and grammar, not a post-generation formatter rule. The tokenizer separates punctuation from adjacent words while preserving protocol markers as single tokens. The declarative sentence production requires a `SentenceEnding` terminal, currently licensed as a period (`.`). A completed clause therefore proposes `.` as its final token, and the renderer attaches it to the preceding word for display. Other punctuation characters are preserved as distinct tokens, but question and exclamation constructions beyond the declared question forms are not yet in this grammar; declarative clause conjunction with `and` is supported.
 
 The same engine accepts the shared flat `TokenStream`: a completed user turn is followed by `<assistant>`, and an open assistant segment is continued with the same grammar/world-model operation. The user utterance is retained in the stream but is not yet semantically interpreted, so this is turn-structure integration rather than complete dialogue understanding.
 
