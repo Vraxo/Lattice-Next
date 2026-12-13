@@ -67,6 +67,27 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", plan.response_type)
         self.assertEqual("cat", plan.meanings[0]["operands"][1]["subject"]["value"])
 
+    def test_world_evidence_disambiguates_a_compound_with_same_turn_coreference(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        knowledge["world_negative_facts"] = [
+            {"predicate": "chases", "subject": "dog", "object": "mouse"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        first = planner.plan(
+            "The cat sat on the mat and it chased the mouse."
+        )
+        follow_up = planner.plan("Where did it sit?")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("cat", first.meanings[0]["operands"][0]["subject"]["value"])
+        self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
     def test_same_turn_coreference_is_retained_for_the_next_user_turn(self):
         first = self.planner.plan(
             "The cat sat on the mat and it chased the mouse."
