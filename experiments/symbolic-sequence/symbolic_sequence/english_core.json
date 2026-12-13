@@ -62,6 +62,54 @@
       }
     },
     {
+      "name": "ambiguity-response",
+      "left": "Sentence",
+      "right": [
+        "ExistentialPronoun",
+        "Copula",
+        "DegreeWord",
+        "ComparisonWord",
+        "NumberWord",
+        "Adjective",
+        "ResponseNoun",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "ambiguity_response",
+        "subject": {
+          "child": 0,
+          "field": "role"
+        },
+        "copula": {
+          "child": 1,
+          "field": "tense"
+        },
+        "degree": {
+          "child": 2,
+          "field": "degree"
+        },
+        "comparison": {
+          "child": 3,
+          "field": "comparison"
+        },
+        "count": {
+          "child": 4,
+          "field": "count"
+        },
+        "quality": {
+          "child": 5,
+          "field": "quality"
+        },
+        "entity": {
+          "child": 6,
+          "field": "entity"
+        },
+        "ending": {
+          "child": 7
+        }
+      }
+    },
+    {
       "name": "pronoun-noun-phrase",
       "left": "NounPhrase",
       "right": [
@@ -564,6 +612,62 @@
       "meaning": {
         "entity": "it",
         "reference": "salient"
+      }
+    },
+    {
+      "word": "understand",
+      "category": "KnowledgeVerb",
+      "meaning": {
+        "lemma": "understand"
+      }
+    },
+    {
+      "word": "there",
+      "category": "ExistentialPronoun",
+      "meaning": {
+        "role": "existential"
+      }
+    },
+    {
+      "word": "is",
+      "category": "Copula",
+      "meaning": {
+        "tense": "present"
+      }
+    },
+    {
+      "word": "more",
+      "category": "DegreeWord",
+      "meaning": {
+        "degree": "comparative"
+      }
+    },
+    {
+      "word": "than",
+      "category": "ComparisonWord",
+      "meaning": {
+        "comparison": "than"
+      }
+    },
+    {
+      "word": "one",
+      "category": "NumberWord",
+      "meaning": {
+        "count": "one"
+      }
+    },
+    {
+      "word": "possible",
+      "category": "Adjective",
+      "meaning": {
+        "quality": "possible"
+      }
+    },
+    {
+      "word": "answer",
+      "category": "ResponseNoun",
+      "meaning": {
+        "entity": "answer"
       }
     }
   ],
