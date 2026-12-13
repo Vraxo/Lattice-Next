@@ -34,6 +34,11 @@
       "predicate": "has_color",
       "subject": "cat",
       "object": "black"
+    },
+    {
+      "predicate": "located_in",
+      "subject": "cat",
+      "object": "house"
     }
   ],
   "negative_facts": [
