@@ -325,8 +325,15 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
             },
         }
 
-        result = self.model.generate_from_meaning(meaning)
+        realization = self.model.realize_meaning(meaning)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(
+            ("the", "cat", "sat", "on", "the", "chair", "."),
+            realization.generated_symbols,
+        )
+        self.assertEqual((), realization.derivations)
 
+        result = self.model.generate_from_meaning(meaning)
         self.assertEqual("underdetermined", result.status)
         self.assertEqual((), result.generated_symbols)
 
