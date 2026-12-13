@@ -110,14 +110,16 @@ class SymbolicLanguageContinuation:
         self._productions, self._by_left, self._lexicon = self._read_knowledge(knowledge)
         self._start_symbol = self._require_string(knowledge, "start_symbol")
 
-        self._verb_frames = {
-            (
+        self._verb_frames: dict[tuple[str, str, str], str] = {}
+        self._verb_frame_data: dict[tuple[str, str, str], Mapping[str, Any]] = {}
+        for frame in knowledge.get("verb_frames", ()):
+            key = (
                 self._require_string(frame, "verb"),
                 self._require_string(frame, "complement_kind"),
                 str(frame.get("preposition", "")).casefold(),
-            ): self._require_string(frame, "predicate")
-            for frame in knowledge.get("verb_frames", ())
-        }
+            )
+            self._verb_frames[key] = self._require_string(frame, "predicate")
+            self._verb_frame_data[key] = frame
         self._world_facts = frozenset(
             (
                 self._require_string(fact, "predicate"),
@@ -305,6 +307,27 @@ class SymbolicLanguageContinuation:
         status = next(iter(statuses))
         return LanguageTruthResult(status, tuple(dict.fromkeys(derivations)))
 
+    @classmethod
+    def _instantiate_template(
+        cls,
+        template: Any,
+        slots: Mapping[str, Any],
+    ) -> Any:
+        """Instantiate a declarative semantic frame template with bound arguments."""
+        if isinstance(template, Mapping):
+            if set(template) == {"slot"}:
+                slot = template.get("slot")
+                if not isinstance(slot, str) or slot not in slots:
+                    return None
+                return slots[slot]
+            return {
+                key: cls._instantiate_template(value, slots)
+                for key, value in template.items()
+            }
+        if isinstance(template, list):
+            return [cls._instantiate_template(value, slots) for value in template]
+        return template
+
     def answer_question(self, text: str) -> LanguageQuestionResult | None:
         """Parse and resolve a declared wh-question through its semantic argument slot."""
         if not isinstance(text, str):
@@ -356,26 +379,12 @@ class SymbolicLanguageContinuation:
                 if fact_predicate != predicate or fact_subject != subject:
                     continue
 
-                if complement_kind == "prepositional_phrase":
-                    complement = {
-                        "kind": "prepositional_phrase",
-                        "relation": preposition,
-                        "object": {
-                            "kind": "entity",
-                            "value": fact_object,
-                            "definiteness": "definite",
-                        },
-                    }
-                elif complement_kind == "direct_object":
-                    complement = {
-                        "kind": "direct_object",
-                        "object": {
-                            "kind": "entity",
-                            "value": fact_object,
-                            "definiteness": "definite",
-                        },
-                    }
-                else:
+                frame = self._verb_frame_data[(frame_verb, complement_kind, preposition)]
+                complement = self._instantiate_template(
+                    frame.get("answer_template"),
+                    {"object": fact_object},
+                )
+                if not isinstance(complement, Mapping):
                     continue
 
                 clause = {
