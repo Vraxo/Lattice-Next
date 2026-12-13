@@ -474,6 +474,31 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("complete", generated.status)
         self.assertEqual(expected, generated.generated_symbols)
 
+    def test_disjunction_generation_requires_only_one_supported_disjunct(self):
+        text = "The cat sat on the mat or the cat sat on the chair."
+        parsed = self.model.parse_text(text)
+
+        self.assertEqual("complete", parsed.status)
+        generated = self.model.generate_from_meaning(parsed.meanings[0])
+        self.assertEqual("complete", generated.status)
+        self.assertEqual(
+            ("the", "cat", "sat", "on", "the", "mat", "or",
+             "the", "cat", "sat", "on", "the", "chair", "."),
+            generated.generated_symbols,
+        )
+
+    def test_unverified_conjunction_can_be_realized_but_not_grounded(self):
+        parsed = self.model.parse_text(
+            "The cat sat on the mat and the cat sat on the chair."
+        )
+
+        self.assertEqual("complete", parsed.status)
+        realized = self.model.realize_meaning(parsed.meanings[0])
+        grounded = self.model.generate_from_meaning(parsed.meanings[0])
+
+        self.assertEqual("complete", realized.status)
+        self.assertEqual("underdetermined", grounded.status)
+
     def test_conjunction_parser_supports_right_recursive_three_clause_sentences(self):
         parsed = self.model.parse_text(
             "The cat sat on the mat and the dog sat on the rug and the cat chased the mouse."
