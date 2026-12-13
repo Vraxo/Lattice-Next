@@ -32,7 +32,16 @@
           "child": 1,
           "field": "entity"
         }
-      }
+      },
+      "constraints": [
+        {
+          "kind": "feature_match",
+          "left_child": 0,
+          "left_field": "selects_initial_sound",
+          "right_child": 1,
+          "right_field": "initial_sound"
+        }
+      ]
     },
     {
       "name": "verb-phrase",
@@ -99,77 +108,88 @@
       "word": "the",
       "category": "Determiner",
       "meaning": {
-        "definiteness": "definite"
+        "definiteness": "definite",
+        "selects_initial_sound": "*"
       }
     },
     {
       "word": "a",
       "category": "Determiner",
       "meaning": {
-        "definiteness": "indefinite"
+        "definiteness": "indefinite",
+        "selects_initial_sound": "consonant"
       }
     },
     {
       "word": "an",
       "category": "Determiner",
       "meaning": {
-        "definiteness": "indefinite"
+        "definiteness": "indefinite",
+        "selects_initial_sound": "vowel"
       }
     },
     {
       "word": "cat",
       "category": "Noun",
       "meaning": {
-        "entity": "cat"
+        "entity": "cat",
+        "initial_sound": "consonant"
       }
     },
     {
       "word": "dog",
       "category": "Noun",
       "meaning": {
-        "entity": "dog"
+        "entity": "dog",
+        "initial_sound": "consonant"
       }
     },
     {
       "word": "bird",
       "category": "Noun",
       "meaning": {
-        "entity": "bird"
+        "entity": "bird",
+        "initial_sound": "consonant"
       }
     },
     {
       "word": "mat",
       "category": "Noun",
       "meaning": {
-        "entity": "mat"
+        "entity": "mat",
+        "initial_sound": "consonant"
       }
     },
     {
       "word": "rug",
       "category": "Noun",
       "meaning": {
-        "entity": "rug"
+        "entity": "rug",
+        "initial_sound": "consonant"
       }
     },
     {
       "word": "branch",
       "category": "Noun",
       "meaning": {
-        "entity": "branch"
+        "entity": "branch",
+        "initial_sound": "consonant"
       }
     },
     {
       "word": "cushion",
       "category": "Noun",
       "meaning": {
-        "entity": "cushion"
+        "entity": "cushion",
+        "initial_sound": "consonant"
       }
     },
     {
       "word": "chair",
       "category": "Noun",
       "meaning": {
-        "entity": "chair"
+        "entity": "chair",
+        "initial_sound": "consonant"
       }
     },
     {
@@ -199,14 +219,16 @@
       "word": "mouse",
       "category": "Noun",
       "meaning": {
-        "entity": "mouse"
+        "entity": "mouse",
+        "initial_sound": "consonant"
       }
     },
     {
       "word": "squirrel",
       "category": "Noun",
       "meaning": {
-        "entity": "squirrel"
+        "entity": "squirrel",
+        "initial_sound": "consonant"
       }
     },
     {
@@ -223,6 +245,14 @@
       "meaning": {
         "lemma": "chase",
         "tense": "present"
+      }
+    },
+    {
+      "word": "ottoman",
+      "category": "Noun",
+      "meaning": {
+        "entity": "ottoman",
+        "initial_sound": "vowel"
       }
     }
   ],
@@ -264,6 +294,11 @@
       "predicate": "chases",
       "subject": "dog",
       "object": "squirrel"
+    },
+    {
+      "predicate": "sits_on",
+      "subject": "dog",
+      "object": "ottoman"
     }
   ]
 }
