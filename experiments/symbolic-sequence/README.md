@@ -243,6 +243,7 @@ This is the first narrow dialogue act, not a general dialogue planner. It curren
 ### Symbolic wh-question resolution
 
 The same grammar now represents a wh-question as a semantic query with an unbound object argument. The question word declares the expected verb-frame kind; the resolver binds that argument from matching world facts and sends the completed clause meaning through the existing realizer.
+ Each verb frame also carries an `answer_template` describing how its bound arguments become a semantic complement. The resolver instantiates that template generically, so adding a new direct-object or prepositional verb frame does not require adding another complement-specific response branch in code.
 
 ```python
 print(model.answer_question("Where did the cat sit?"))
