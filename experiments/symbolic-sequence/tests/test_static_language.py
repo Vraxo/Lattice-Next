@@ -196,9 +196,13 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertCountEqual(
             (
                 ("sat", "on", "the", "mat", "."),
+                ("sat", "on", "a", "mat", "."),
                 ("sits", "on", "the", "mat", "."),
+                ("sits", "on", "a", "mat", "."),
                 ("chased", "the", "mouse", "."),
+                ("chased", "a", "mouse", "."),
                 ("chases", "the", "mouse", "."),
+                ("chases", "a", "mouse", "."),
             ),
             result.candidate_completions,
         )
