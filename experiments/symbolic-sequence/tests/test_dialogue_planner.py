@@ -130,6 +130,23 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("answer", follow_up.response_type)
         self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
 
+    def test_wh_question_establishes_a_referent_for_the_next_turn(self):
+        first = self.planner.plan("Where is the cat?")
+        follow_up = self.planner.plan("Is it black?")
+
+        self.assertEqual("answer", first.response_type)
+        self.assertEqual(("The cat is in the house.",), first.answers)
+        self.assertEqual("confirmation", follow_up.response_type)
+        self.assertEqual("cat", follow_up.meanings[0]["subject"]["value"])
+
+    def test_wh_question_reference_survives_another_wh_question(self):
+        first = self.planner.plan("Where is the cat?")
+        follow_up = self.planner.plan("What color is it?")
+
+        self.assertEqual("answer", first.response_type)
+        self.assertEqual("answer", follow_up.response_type)
+        self.assertEqual(("The cat is black.",), follow_up.answers)
+
     def test_dialogue_context_is_separate_and_tracks_the_salient_entity(self):
         context = DialogueContext()
         planner = DialoguePlanner(SymbolicLanguageContinuation(), context)
