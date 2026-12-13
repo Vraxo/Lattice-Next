@@ -239,7 +239,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
                     "object": {
                         "kind": "entity",
                         "value": "mat",
-                        "definiteness": {"default": "definite"},
+                        "definiteness": "definite",
                     },
                 },
             },
