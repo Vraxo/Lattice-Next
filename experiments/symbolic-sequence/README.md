@@ -238,3 +238,25 @@ print(model.answer_question("Where did the dog sit?"))
 ```
 
 This is still a small declared question grammar, not general English question understanding. It demonstrates one reusable operation: parse a question into a variable-bearing semantic structure, query the relevant relation frame, bind the unknown argument, and realize the resulting meaning. Multiple bindings remain ambiguous; missing facts do not become guessed answers.
+
+
+### Parsing before world grounding
+
+Compositional parsing is now an independent operation:
+
+```python
+parsed = model.parse_text("The cat sat on the rug.")
+# complete: a clause meaning with cat, sit, past, on, rug
+
+grounded = model.understand_text("The cat sat on the rug.")
+# unsupported: the grammar understands the proposition,
+# but the world model contains no matching fact.
+```
+
+This separates three questions that must not be conflated:
+
+1. Can the declared grammar parse the utterance?
+2. What compositional meaning does it express?
+3. Does the current world model support that meaning?
+
+A sentence can therefore be understood without being accepted as true. Parsing does not add facts or update static knowledge. This distinction is a prerequisite for dialogue: response planning must receive what the user meant even when the system cannot verify the proposition.
