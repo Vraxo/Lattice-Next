@@ -536,6 +536,24 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("or", parsed.meanings[0]["operator"])
         self.assertEqual("and", parsed.meanings[0]["operands"][0]["operator"])
 
+    def test_mixed_connective_meaning_round_trips_through_grounded_generation(self):
+        text = (
+            "The cat sat on the mat and the dog sat on the rug "
+            "or the bird sat on the branch."
+        )
+        parsed = self.model.parse_text(text)
+
+        self.assertEqual("complete", parsed.status)
+        generated = self.model.generate_from_meaning(parsed.meanings[0])
+
+        self.assertEqual("complete", generated.status)
+        self.assertEqual(
+            ("the", "cat", "sat", "on", "the", "mat", "and",
+             "the", "dog", "sat", "on", "the", "rug", "or",
+             "the", "bird", "sat", "on", "the", "branch", "."),
+            generated.generated_symbols,
+        )
+
     def test_disjunction_keeps_conjunction_as_its_right_operand(self):
         parsed = self.model.parse_text(
             "The cat sat on the mat or the dog sat on the rug and the bird sat on the branch."
