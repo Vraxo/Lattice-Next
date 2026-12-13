@@ -420,6 +420,12 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("uncertainty_response", comprehension.meanings[0]["kind"])
         self.assertEqual("understand", comprehension.meanings[0]["verb"])
 
+    def test_locative_copular_clause_uses_the_shared_frame_grounder(self):
+        result = self.model.understand_text("The cat is in the house.")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("located_in", result.interpretations[0].derivation.predicate)
+
     def test_parses_a_locative_copular_wh_question(self):
         parsed = self.model.parse_text("Where is the cat?")
 
