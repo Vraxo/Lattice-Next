@@ -22,6 +22,7 @@ from .static_language import (
     LanguageDerivation,
     LanguageInterpretation,
     LanguageQuestionResult,
+    LanguageParsingResult,
     LanguageUnderstandingResult,
     SymbolicLanguageContinuation,
 )
@@ -38,7 +39,7 @@ __all__ = [
     "ActiveLanguageLearner", "Atom", "Construction", "ConversationResolution",
     "ContinuationDecision", "Expression", "SequenceRewriteRule",
     "LanguageContinuationResult", "LanguageDerivation", "LanguageInterpretation",
-    "LanguageUnderstandingResult", "LanguageQuestionResult", "SymbolicLanguageContinuation",
+    "LanguageUnderstandingResult", "LanguageQuestionResult", "LanguageParsingResult", "SymbolicLanguageContinuation",
     "RawSequenceContinuation", "SequenceContinuationResult", "SequenceHypothesis",
     "SymbolicContinuation", "Terminal", "Variable",
     "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
