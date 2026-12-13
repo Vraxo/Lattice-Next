@@ -993,10 +993,10 @@ class SymbolicLanguageContinuation:
                     return slots[slot] == value
                 slots[slot] = value
                 return True
-            if not isinstance(value, Mapping) or set(template) != set(value):
+            if not isinstance(value, Mapping):
                 return False
             return all(
-                cls._match_template(template[key], value[key], slots)
+                key in value and cls._match_template(template[key], value[key], slots)
                 for key in template
             )
 
