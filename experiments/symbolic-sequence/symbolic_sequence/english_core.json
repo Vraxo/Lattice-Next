@@ -23,6 +23,52 @@
       }
     },
     {
+      "name": "confirmation-response",
+      "left": "Sentence",
+      "right": [
+        "ResponseWord",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "confirmation_response",
+        "response": {
+          "child": 0,
+          "field": "response"
+        },
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "uncertainty-response",
+      "left": "Sentence",
+      "right": [
+        "FirstPersonPronoun",
+        "NegativeAuxiliary",
+        "KnowledgeVerb",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "uncertainty_response",
+        "speaker": {
+          "child": 0,
+          "field": "person"
+        },
+        "polarity": {
+          "child": 1,
+          "field": "polarity"
+        },
+        "verb": {
+          "child": 2,
+          "field": "lemma"
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
       "name": "noun-phrase",
       "left": "NounPhrase",
       "right": [
@@ -411,6 +457,41 @@
         "lemma": "chase",
         "tense": "base"
       }
+    },
+    {
+      "word": "yes",
+      "category": "ResponseWord",
+      "meaning": {
+        "response": "affirmative"
+      }
+    },
+    {
+      "word": "no",
+      "category": "ResponseWord",
+      "meaning": {
+        "response": "negative"
+      }
+    },
+    {
+      "word": "I",
+      "category": "FirstPersonPronoun",
+      "meaning": {
+        "person": "first_person"
+      }
+    },
+    {
+      "word": "don't",
+      "category": "NegativeAuxiliary",
+      "meaning": {
+        "polarity": "negative"
+      }
+    },
+    {
+      "word": "know",
+      "category": "KnowledgeVerb",
+      "meaning": {
+        "lemma": "know"
+      }
     }
   ],
   "verb_frames": [
@@ -426,4 +507,4 @@
       "predicate": "chases"
     }
   ]
-}
+}\n
