@@ -23,6 +23,45 @@
       }
     },
     {
+      "name": "negative-declarative-sentence",
+      "left": "Sentence",
+      "right": [
+        "NounPhrase",
+        "PastAuxiliary",
+        "NegationParticle",
+        "BaseVerb",
+        "PrepositionalPhrase",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 3,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "polarity": {
+            "child": 2,
+            "field": "polarity"
+          },
+          "complement": {
+            "child": 4
+          }
+        },
+        "ending": {
+          "child": 5
+        }
+      }
+    },
+    {
       "name": "confirmation-response",
       "left": "Sentence",
       "right": [
@@ -491,6 +530,13 @@
       "category": "KnowledgeVerb",
       "meaning": {
         "lemma": "know"
+      }
+    },
+    {
+      "word": "not",
+      "category": "NegationParticle",
+      "meaning": {
+        "polarity": "negative"
       }
     }
   ],
