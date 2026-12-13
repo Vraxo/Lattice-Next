@@ -30,6 +30,7 @@ from .world import EntityState, Observation, Scene
 __all__ = [
     "ActiveLanguageLearner", "Atom", "Construction", "ConversationResolution",
     "ContinuationDecision", "Expression", "SequenceRewriteRule",
+    "LanguageContinuationResult", "LanguageDerivation", "SymbolicLanguageContinuation",
     "RawSequenceContinuation", "SequenceContinuationResult", "SequenceHypothesis",
     "SymbolicContinuation", "Terminal", "Variable",
     "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
