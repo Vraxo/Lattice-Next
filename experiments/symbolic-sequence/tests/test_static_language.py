@@ -460,12 +460,19 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("conjunction", parsed.meanings[0]["kind"])
         self.assertEqual(2, len(parsed.meanings[0]["operands"]))
         realized = self.model.realize_meaning(parsed.meanings[0])
-        self.assertEqual("complete", realized.status)
-        self.assertEqual(
-            ("the", "cat", "sat", "on", "the", "mat", "and",
-             "the", "dog", "sat", "on", "the", "rug", "."),
-            realized.generated_symbols,
+        grounded = self.model.understand_text(text)
+        generated = self.model.generate_from_meaning(parsed.meanings[0])
+        expected = (
+            "the", "cat", "sat", "on", "the", "mat", "and",
+            "the", "dog", "sat", "on", "the", "rug", ".",
         )
+
+        self.assertEqual("complete", realized.status)
+        self.assertEqual(expected, realized.generated_symbols)
+        self.assertEqual("complete", grounded.status)
+        self.assertEqual(2, len(grounded.interpretations[0].derivations))
+        self.assertEqual("complete", generated.status)
+        self.assertEqual(expected, generated.generated_symbols)
 
     def test_conjunction_parser_supports_right_recursive_three_clause_sentences(self):
         parsed = self.model.parse_text(
