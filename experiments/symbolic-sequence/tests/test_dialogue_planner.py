@@ -138,6 +138,21 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("ambiguous", plan.response_type)
 
+    def test_mixed_connectives_follow_standard_precedence(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the chair and the dog sat on the rug or the bird sat on the branch."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual("or", plan.meanings[0]["operator"])
+        self.assertEqual("and", plan.meanings[0]["operands"][0]["operator"])
+
     def test_conjunction_requires_every_clause_to_be_supported(self):
         supported = self.planner.plan(
             "The cat sat on the mat and the dog sat on the rug."
@@ -427,6 +442,7 @@ class DialoguePlannerTests(unittest.TestCase):
 
     def test_follow_up_pronoun_resolves_to_the_previous_clause_subject(self):
         first = self.planner.plan("The cat sat on the mat.")
+        print("DEBUG_WH_PARSE", self.planner._language.parse_text("Where did it sit?"))
         follow_up = self.planner.plan("Where did it sit?")
 
         self.assertEqual("confirmation", first.response_type)
