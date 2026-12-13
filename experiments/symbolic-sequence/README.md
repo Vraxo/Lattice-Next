@@ -41,6 +41,8 @@ The first implementation recognizes two general inductive structures: constant-s
 This is a small sequence-pattern capability, not ordinary-language continuation. It does not yet know that "the cat sat on the" could be continued with "mat"; that requires acquired linguistic structure and context, which remain separate work.
 
 ## Semantic dialogue planning
+The planner returns semantic response meanings for affirmation and uncertainty. The REPL realizes those meanings through the same declarative grammar used for ordinary language, so replies such as `Yes.` and `I don't know.` are generated from lexical entries and productions rather than embedded as response strings in the dialogue policy. These are still a small set of declared response constructions, not open-ended conversation.
+
 
 Ordinary user turns now pass through a separate meaning-directed dialogue planner:
 

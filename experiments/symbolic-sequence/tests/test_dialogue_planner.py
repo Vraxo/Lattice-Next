@@ -19,6 +19,18 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", plan.response_type)
         self.assertEqual("yes_no_question", plan.meanings[0]["kind"])
 
+    def test_response_decisions_include_meanings_for_the_language_generator(self):
+        confirmation = self.planner.plan("The cat sat on the mat.")
+        uncertainty = self.planner.plan("The cat sat on the rug.")
+
+        self.assertEqual("confirmation_response", confirmation.response_meaning["kind"])
+        self.assertEqual("uncertainty_response", uncertainty.response_meaning["kind"])
+        language = SymbolicLanguageContinuation()
+        affirmative = language.realize_meaning(confirmation.response_meaning)
+        unknown = language.realize_meaning(uncertainty.response_meaning)
+        self.assertEqual(("yes", "."), affirmative.generated_symbols)
+        self.assertEqual(("i", "don't", "know", "."), unknown.generated_symbols)
+
     def test_ungrounded_claim_is_unknown_not_false(self):
         plan = self.planner.plan("The cat sat on the rug.")
 
