@@ -26,7 +26,13 @@ def _write_response(
 
 
 def _format_continuation(result) -> str:
-    """Render generated language only; symbolic stop states remain internal."""
+    """Render generated text or complete candidates when no single choice is justified."""
+    if result.candidate_completions:
+        candidates = (
+            "- " + render(Token(symbol) for symbol in candidate)
+            for candidate in result.candidate_completions
+        )
+        return "Possible continuations:\n" + "\n".join(candidates)
     return render(Token(symbol) for symbol in result.generated_symbols)
 
 def run_chat(

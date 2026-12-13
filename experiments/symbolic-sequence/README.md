@@ -1,4 +1,4 @@
-# Symbolic sequence experiment 0.14
+# Symbolic sequence experiment 0.15
 
 An isolated symbolic research prototype. It contains a small first-order inference kernel and several deliberately narrow language-acquisition experiments.
 
@@ -82,6 +82,31 @@ print(model.generate_text("the cat sat on the"))
 print(model.generate_text("the cat sat"))
 # complete: generated_symbols=("on", "the", "mat", ".")
 
+print(model.generate_text("the cat"))
+# ambiguous, with candidate_completions containing four fully grounded sentences
+
+meaning = {
+    "kind": "clause",
+    "subject": {"kind": "entity", "value": "cat", "definiteness": "definite"},
+    "verb_phrase": {
+        "kind": "verb_phrase",
+        "lemma": "sit",
+        "tense": "past",
+        "complement": {
+            "kind": "prepositional_phrase",
+            "relation": "on",
+            "object": {"kind": "entity", "value": "mat", "definiteness": "definite"},
+        },
+    },
+    "ending": {
+        "kind": "terminal_punctuation",
+        "mark": ".",
+        "sentence_type": "declarative",
+    },
+}
+print(model.generate_from_meaning(meaning))
+# complete: generated_symbols=("the", "cat", "sat", "on", "the", "mat", ".")
+
 print(model.continue_text("the dog sat on an"))
 # proposed: ottoman; "an" requires a vowel-initial noun
 
@@ -98,7 +123,9 @@ print(model.continue_sequence(stream).next_symbol)
 # mat; same continuation mechanism, with prior turns retained in the flat stream
 ~~~
 
-For the first prefix, the grammar says the final determiner must be followed by a noun. For a prefix such as `the cat sat`, the same parser searches through the remaining grammar categories and emits a complete supported continuation when the world model identifies a unique referent. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. When alternative forms express the same single grounded fact, the realizer uses the declared definite form. If alternatives point to different facts, ambiguity remains an internal stop condition; the REPL shows generated text only, not diagnostic labels.
+For a prefix such as `the cat sat`, the continuation search explores the remaining grammar and emits a token when every supported completion agrees on it. If a prefix such as `the cat` has several valid meanings, the result retains the complete grounded sentence candidates instead of selecting one arbitrarily. The REPL displays those candidates so the reason for a stop is visible.
+
+The same grammar now supports meaning-directed generation through `generate_from_meaning(meaning)`. The input is a fully specified symbolic clause, including its subject and object definiteness, verb lemma and tense, complement, and sentence ending. A generic inverse of the declarative semantic templates maps that meaning back to lexical entries, applies the same feature constraints used by parsing, and verifies the resulting sentence against the world model. It does not choose a meaning from an ambiguous text prefix; the intended meaning must come from a dialogue planner or another reasoning process.
 
 Punctuation is part of the token sequence and grammar, not a post-generation formatter rule. The tokenizer separates punctuation from adjacent words while preserving protocol markers as single tokens. The declarative sentence production requires a `SentenceEnding` terminal, currently licensed as a period (`.`). A completed clause therefore proposes `.` as its final token, and the renderer attaches it to the preceding word for display. Other punctuation characters are preserved as distinct tokens, but question, exclamation, and clause-combination constructions are not yet in this grammar; the system does not guess when they are appropriate.
 

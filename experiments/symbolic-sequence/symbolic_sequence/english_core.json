@@ -12,8 +12,7 @@
       "meaning": {
         "kind": "clause",
         "subject": {
-          "child": 0,
-          "field": "value"
+          "child": 0
         },
         "verb_phrase": {
           "child": 1
@@ -35,6 +34,10 @@
         "value": {
           "child": 1,
           "field": "entity"
+        },
+        "definiteness": {
+          "child": 0,
+          "field": "definiteness"
         }
       },
       "constraints": [
@@ -62,6 +65,10 @@
         },
         "complement": {
           "child": 1
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
         }
       }
     },
@@ -81,9 +88,12 @@
         "complement": {
           "kind": "direct_object",
           "object": {
-            "child": 1,
-            "field": "value"
+            "child": 1
           }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
         }
       }
     },
@@ -101,8 +111,7 @@
           "field": "relation"
         },
         "object": {
-          "child": 1,
-          "field": "value"
+          "child": 1
         }
       }
     }

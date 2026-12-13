@@ -79,12 +79,27 @@ class InteractiveChatTests(unittest.TestCase):
 
         self.assertIn("on the mat.", output)
 
-    def test_plain_text_generation_hides_internal_ambiguity(self):
+    def test_plain_text_generation_shows_candidates_after_a_shared_prefix(self):
         output, _ = self.run_script(["the dog sat", ":quit"])
 
-        self.assertTrue(any(line == "on" for line in output))
-        self.assertFalse(any("ambiguous" in line for line in output))
-        self.assertFalse(any("underdetermined" in line for line in output))
+        response = "\n".join(output)
+        self.assertIn("Possible continuations:", response)
+        self.assertIn("- on the rug.", response)
+        self.assertIn("- on a rug.", response)
+        self.assertIn("- on the ottoman.", response)
+        self.assertIn("- on an ottoman.", response)
+        self.assertNotIn("ambiguous", response)
+        self.assertNotIn("underdetermined", response)
+
+    def test_ambiguous_plain_text_prefix_shows_complete_sentences(self):
+        output, _ = self.run_script(["the cat", ":quit"])
+
+        response = "\n".join(output)
+        self.assertIn("Possible continuations:", response)
+        self.assertIn("- sat on the mat.", response)
+        self.assertIn("- sits on the mat.", response)
+        self.assertIn("- chased the mouse.", response)
+        self.assertIn("- chases the mouse.", response)
 
     def test_ambiguous_and_unsupported_prefixes_do_not_emit_debug_status(self):
         output, _ = self.run_script(["the cat", "hi", ":quit"])

@@ -189,6 +189,147 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("complete", result.status)
         self.assertEqual(1, len(result.derivations))
+    def test_ambiguous_prefix_retains_complete_candidate_sentences(self):
+        result = self.model.generate_text("the cat")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertCountEqual(
+            (
+                ("sat", "on", "the", "mat", "."),
+                ("sat", "on", "a", "mat", "."),
+                ("sits", "on", "the", "mat", "."),
+                ("sits", "on", "a", "mat", "."),
+                ("chased", "the", "mouse", "."),
+                ("chased", "a", "mouse", "."),
+                ("chases", "the", "mouse", "."),
+                ("chases", "a", "mouse", "."),
+            ),
+            result.candidate_completions,
+        )
+
+    def test_candidates_include_the_common_prefix_generated_before_ambiguity(self):
+        result = self.model.generate_text("the dog sat")
+
+        self.assertEqual(("on",), result.generated_symbols)
+        self.assertCountEqual(
+            (
+                ("on", "the", "rug", "."),
+                ("on", "a", "rug", "."),
+                ("on", "the", "ottoman", "."),
+                ("on", "an", "ottoman", "."),
+            ),
+            result.candidate_completions,
+        )
+
+    def test_generation_from_meaning_realizes_a_grounded_past_clause(self):
+        meaning = {
+            "kind": "clause",
+            "subject": {
+                "kind": "entity",
+                "value": "cat",
+                "definiteness": "definite",
+            },
+            "verb_phrase": {
+                "kind": "verb_phrase",
+                "lemma": "sit",
+                "tense": "past",
+                "complement": {
+                    "kind": "prepositional_phrase",
+                    "relation": "on",
+                    "object": {
+                        "kind": "entity",
+                        "value": "mat",
+                        "definiteness": "definite",
+                    },
+                },
+            },
+            "ending": {
+                "kind": "terminal_punctuation",
+                "mark": ".",
+                "sentence_type": "declarative",
+            },
+        }
+
+        result = self.model.generate_from_meaning(meaning)
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(
+            ("the", "cat", "sat", "on", "the", "mat", "."),
+            result.generated_symbols,
+        )
+        self.assertEqual(("past",), tuple(item.tense for item in result.derivations))
+
+    def test_generation_from_meaning_uses_lexical_features_and_noun_agreement(self):
+        meaning = {
+            "kind": "clause",
+            "subject": {
+                "kind": "entity",
+                "value": "dog",
+                "definiteness": "definite",
+            },
+            "verb_phrase": {
+                "kind": "verb_phrase",
+                "lemma": "sit",
+                "tense": "past",
+                "complement": {
+                    "kind": "prepositional_phrase",
+                    "relation": "on",
+                    "object": {
+                        "kind": "entity",
+                        "value": "ottoman",
+                        "definiteness": "indefinite",
+                    },
+                },
+            },
+            "ending": {
+                "kind": "terminal_punctuation",
+                "mark": ".",
+                "sentence_type": "declarative",
+            },
+        }
+
+        result = self.model.generate_from_meaning(meaning)
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(
+            ("the", "dog", "sat", "on", "an", "ottoman", "."),
+            result.generated_symbols,
+        )
+
+    def test_generation_from_meaning_does_not_invent_world_facts(self):
+        meaning = {
+            "kind": "clause",
+            "subject": {
+                "kind": "entity",
+                "value": "cat",
+                "definiteness": "definite",
+            },
+            "verb_phrase": {
+                "kind": "verb_phrase",
+                "lemma": "sit",
+                "tense": "past",
+                "complement": {
+                    "kind": "prepositional_phrase",
+                    "relation": "on",
+                    "object": {
+                        "kind": "entity",
+                        "value": "chair",
+                        "definiteness": "definite",
+                    },
+                },
+            },
+            "ending": {
+                "kind": "terminal_punctuation",
+                "mark": ".",
+                "sentence_type": "declarative",
+            },
+        }
+
+        result = self.model.generate_from_meaning(meaning)
+
+        self.assertEqual("underdetermined", result.status)
+        self.assertEqual((), result.generated_symbols)
+
     def test_generation_stops_at_ambiguity_without_choosing_an_alternative(self):
         result = self.model.generate_text("the cat")
 
