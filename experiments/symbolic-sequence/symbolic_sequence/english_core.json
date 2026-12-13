@@ -28,7 +28,7 @@
       "right": [
         "NounPhrase",
         "Copula",
-        "Adjective",
+        "ColorAdjective",
         "DeclarativeEnding"
       ],
       "meaning": {
@@ -62,7 +62,7 @@
       "right": [
         "Copula",
         "NounPhrase",
-        "Adjective",
+        "ColorAdjective",
         "QuestionEnding"
       ],
       "meaning": {
@@ -741,21 +741,21 @@
     },
     {
       "word": "black",
-      "category": "Adjective",
+      "category": "ColorAdjective",
       "meaning": {
         "value": "black"
       }
     },
     {
       "word": "white",
-      "category": "Adjective",
+      "category": "ColorAdjective",
       "meaning": {
         "value": "white"
       }
     },
     {
       "word": "blue",
-      "category": "Adjective",
+      "category": "ColorAdjective",
       "meaning": {
         "value": "blue"
       }
