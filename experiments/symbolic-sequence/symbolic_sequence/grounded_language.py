@@ -170,7 +170,7 @@ class GroundedPhraseLearner:
             return None
 
         changed_entity, properties = change
-        if changed_entity not in entities:
+        if changed_entity.casefold() not in entities:
             return None
 
         words = self._words(utterance)
@@ -227,12 +227,12 @@ class GroundedPhraseLearner:
     def _mentioned_entities(cls, example: GroundedExample) -> set[str] | None:
         words = set(cls._words(example.utterance))
         mentioned = {
-            entity.entity_id
+            entity.entity_id.casefold()
             for entity in example.before.entities
             if entity.entity_id.casefold() in words
         }
         change = cls._single_change(example)
-        if change is None or change[0] not in mentioned:
+        if change is None or change[0].casefold() not in mentioned:
             return None
         return mentioned
 
