@@ -487,6 +487,20 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
             generated.generated_symbols,
         )
 
+    def test_grounded_reading_does_not_hide_an_unknown_ambiguous_reading(self):
+        knowledge = self.model._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        model = SymbolicLanguageContinuation(knowledge)
+        parsed = model.parse_text("The cat sat on the mat.")
+
+        self.assertEqual("ambiguous", parsed.status)
+        generated = model.generate_from_meaning(parsed.meanings[0])
+        self.assertEqual("underdetermined", generated.status)
+
     def test_unverified_conjunction_can_be_realized_but_not_grounded(self):
         parsed = self.model.parse_text(
             "The cat sat on the mat and the cat sat on the chair."
