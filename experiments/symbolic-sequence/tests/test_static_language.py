@@ -19,7 +19,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertNotIn("world_facts", language)
         self.assertEqual(world["facts"], self.model._load_default_knowledge()["world_facts"])
-        self.assertEqual(6, len(world["facts"]))
+        self.assertEqual(7, len(world["facts"]))
 
     def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
         result = self.model.continue_text("the cat sat")
@@ -31,7 +31,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         result = self.model.continue_text("the cat")
 
         self.assertEqual("ambiguous", result.status)
-        self.assertCountEqual(("chased", "chases", "sat", "sits"), result.alternatives)
+        self.assertCountEqual(("chased", "chases", "is", "sat", "sits"), result.alternatives)
 
     def test_raw_text_and_open_assistant_turn_use_the_same_continuation(self):
         raw = self.model.continue_text("the cat sat on the")
@@ -203,6 +203,8 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
                 ("chased", "a", "mouse", "."),
                 ("chases", "the", "mouse", "."),
                 ("chases", "a", "mouse", "."),
+                ("is", "black", "."),
+                ("is", "not", "white", "."),
             ),
             result.candidate_completions,
         )
@@ -342,7 +344,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("ambiguous", result.status)
         self.assertEqual((), result.generated_symbols)
-        self.assertCountEqual(("chased", "chases", "sat", "sits"), result.alternatives)
+        self.assertCountEqual(("chased", "chases", "is", "sat", "sits"), result.alternatives)
 
     def test_generation_completes_when_the_remaining_suffix_is_unambiguous(self):
         result = self.model.generate_text("the cat sat on the")
@@ -416,6 +418,34 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("complete", comprehension.status)
         self.assertEqual("uncertainty_response", comprehension.meanings[0]["kind"])
         self.assertEqual("understand", comprehension.meanings[0]["verb"])
+
+    def test_parses_a_negative_copular_adjective_clause(self):
+        parsed = self.model.parse_text("The cat is not white.")
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("negative", parsed.meanings[0]["verb_phrase"]["polarity"])
+        self.assertEqual("white", parsed.meanings[0]["verb_phrase"]["complement"]["value"])
+
+    def test_copular_adjective_clause_uses_the_same_verb_frame_grounding(self):
+        positive = self.model.understand_text("The cat is black.")
+        negative = self.model.understand_text("The cat is white.")
+        parsed_question = self.model.parse_text("Is the cat black?")
+
+        self.assertEqual("complete", positive.status)
+        self.assertEqual("unsupported", negative.status)
+        self.assertEqual("complete", parsed_question.status)
+        self.assertEqual("yes_no_question", parsed_question.meanings[0]["kind"])
+        self.assertEqual("be", parsed_question.meanings[0]["verb_phrase"]["lemma"])
+
+    def test_copular_property_meaning_uses_the_shared_realizer_without_world_support(self):
+        parsed = self.model.parse_text("The cat is blue.")
+        realization = self.model.realize_meaning(parsed.meanings[0])
+        grounded = self.model.generate_from_meaning(parsed.meanings[0])
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(("the", "cat", "is", "blue", "."), realization.generated_symbols)
+        self.assertEqual("underdetermined", grounded.status)
 
     def test_parses_a_compositional_negative_declarative_clause(self):
         parsed = self.model.parse_text("The cat did not sit on the rug.")
