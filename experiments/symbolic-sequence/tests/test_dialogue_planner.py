@@ -56,6 +56,9 @@ class DialoguePlannerTests(unittest.TestCase):
         language = SymbolicLanguageContinuation(knowledge)
         planner = DialoguePlanner(language)
 
+        parsed = language.parse_text("Did the cat sit on the rug?")
+        print("DEBUG_YESNO_PARSE", parsed.status, parsed.meanings)
+        print("DEBUG_YESNO_EVIDENCE", tuple(language.evaluate_meanings((meaning,)).status for meaning in parsed.meanings))
         plan = planner.plan("Did the cat sit on the rug?")
 
         self.assertEqual("negation", plan.response_type)
@@ -101,6 +104,9 @@ class DialoguePlannerTests(unittest.TestCase):
         planner = DialoguePlanner(language)
 
         refuted = planner.plan("The cat did not sit on the mat.")
+        parsed = language.parse_text("The cat did not sit on the rug.")
+        print("DEBUG_NEG_PARSE", parsed.status, parsed.meanings)
+        print("DEBUG_NEG_EVIDENCE", tuple(language.evaluate_meanings((meaning,)).status for meaning in parsed.meanings))
         supported = planner.plan("The cat did not sit on the rug.")
 
         self.assertEqual("negation", refuted.response_type)
