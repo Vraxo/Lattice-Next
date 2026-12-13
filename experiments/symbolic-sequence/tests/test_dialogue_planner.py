@@ -36,6 +36,12 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("unknown", plan.response_type)
 
+    def test_what_binds_the_direct_object_slot(self):
+        plan = self.planner.plan("What did the cat chase?")
+
+        self.assertEqual("answer", plan.response_type)
+        self.assertEqual(("The cat chased the mouse.",), plan.answers)
+
     def test_wh_question_binds_a_frame_argument_and_returns_a_realized_answer(self):
         plan = self.planner.plan("Who did the cat chase?")
 
