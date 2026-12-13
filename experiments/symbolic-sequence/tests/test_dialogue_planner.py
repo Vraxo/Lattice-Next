@@ -162,6 +162,18 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("answer", follow_up.response_type)
         self.assertEqual(("The cat chased the mouse.",), follow_up.answers)
 
+    def test_subject_and_object_pronouns_resolve_to_distinct_discourse_roles(self):
+        first = self.planner.plan("The cat chased the mouse.")
+        follow_up = self.planner.plan("It chased it.")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("confirmation", follow_up.response_type)
+        self.assertEqual("cat", follow_up.meanings[0]["subject"]["value"])
+        self.assertEqual(
+            "mouse",
+            follow_up.meanings[0]["verb_phrase"]["complement"]["object"]["value"],
+        )
+
     def test_unresolved_pronoun_is_not_guessed_without_discourse_context(self):
         planner = DialoguePlanner(SymbolicLanguageContinuation())
 
