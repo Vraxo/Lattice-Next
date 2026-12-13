@@ -27,6 +27,7 @@ class Production:
     left: str
     right: tuple[str, ...]
     meaning: Mapping[str, Any]
+    constraints: tuple[Mapping[str, Any], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +117,10 @@ class SymbolicLanguageContinuation:
                 cls._require_string(item, "left"),
                 tuple(cls._require_string_value(symbol, "production symbol") for symbol in item.get("right", ())),
                 cls._require_mapping(item.get("meaning"), "production meaning"),
+                tuple(
+                    cls._require_mapping(constraint, "production constraint")
+                    for constraint in item.get("constraints", ())
+                ),
             )
             if not production.right:
                 raise ValueError("Empty productions are not supported.")
@@ -459,6 +464,7 @@ class SymbolicLanguageContinuation:
                             ParseNode(symbol, production, children),
                         )
                         for end_position, children in states
+                        if self._satisfies_constraints(production, children)
                     )
             finally:
                 active.remove(key)
@@ -471,6 +477,43 @@ class SymbolicLanguageContinuation:
             if end_position == len(tokens) and isinstance(node, ParseNode)
         )
 
+    def _satisfies_constraints(
+        self,
+        production: Production,
+        children: tuple[ParseNode | LexicalEntry, ...],
+    ) -> bool:
+        for constraint in production.constraints:
+            kind = self._require_string(constraint, "kind")
+            if kind != "feature_match":
+                raise ValueError(f"Unsupported production constraint: {kind}")
+
+            left_index = constraint.get("left_child")
+            right_index = constraint.get("right_child")
+            if (
+                isinstance(left_index, bool)
+                or not isinstance(left_index, int)
+                or not 0 <= left_index < len(children)
+                or isinstance(right_index, bool)
+                or not isinstance(right_index, int)
+                or not 0 <= right_index < len(children)
+            ):
+                raise ValueError("A production constraint references an invalid child.")
+
+            left_field = self._require_string(constraint, "left_field")
+            right_field = self._require_string(constraint, "right_field")
+            left_meaning = self._evaluate(children[left_index])
+            right_meaning = self._evaluate(children[right_index])
+            if not isinstance(left_meaning, dict) or not isinstance(right_meaning, dict):
+                return False
+
+            left_value = left_meaning.get(left_field)
+            right_value = right_meaning.get(right_field)
+            if not isinstance(left_value, str) or not isinstance(right_value, str):
+                return False
+            if left_value != "*" and right_value != "*" and left_value != right_value:
+                return False
+
+        return True
     def _evaluate(self, node: ParseNode | LexicalEntry) -> Any:
         if isinstance(node, LexicalEntry):
             return dict(node.meaning)
