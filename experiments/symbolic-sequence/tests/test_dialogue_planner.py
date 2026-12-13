@@ -29,7 +29,7 @@ class DialoguePlannerTests(unittest.TestCase):
         affirmative = language.realize_meaning(confirmation.response_meaning)
         unknown = language.realize_meaning(uncertainty.response_meaning)
         self.assertEqual(("yes", "."), affirmative.generated_symbols)
-        self.assertEqual(("I", "don't", "know", "."), unknown.generated_symbols)
+        self.assertEqual(("i", "don't", "know", "."), unknown.generated_symbols)
 
     def test_ungrounded_claim_is_unknown_not_false(self):
         plan = self.planner.plan("The cat sat on the rug.")
