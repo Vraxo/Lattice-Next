@@ -92,6 +92,29 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("unknown", plan.response_type)
 
+    def test_follow_up_pronoun_resolves_to_the_previous_clause_subject(self):
+        first = self.planner.plan("The cat sat on the mat.")
+        follow_up = self.planner.plan("Where did it sit?")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("answer", follow_up.response_type)
+        self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
+    def test_unresolved_pronoun_is_not_guessed_without_discourse_context(self):
+        planner = DialoguePlanner(SymbolicLanguageContinuation())
+
+        plan = planner.plan("Where did it sit?")
+
+        self.assertEqual("unrecognized", plan.response_type)
+
+    def test_reset_clears_temporary_discourse_references(self):
+        self.planner.plan("The cat sat on the mat.")
+        self.planner.reset()
+
+        plan = self.planner.plan("Where did it sit?")
+
+        self.assertEqual("unrecognized", plan.response_type)
+
     def test_unknown_wh_binding_is_not_guessed(self):
         plan = self.planner.plan("Where did the horse sit?")
 
