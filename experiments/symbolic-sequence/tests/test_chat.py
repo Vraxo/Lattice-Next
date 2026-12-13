@@ -130,6 +130,15 @@ class InteractiveChatTests(unittest.TestCase):
 
         self.assertIn("The dog chased the squirrel.", output)
 
+    def test_repl_resolves_a_pronoun_inside_a_compound_turn(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat and the dog sat on the rug and it chased the squirrel.",
+            ":quit",
+        ])
+
+        self.assertIn("Yes.", output)
+        self.assertNotIn("There is more than one possible answer.", output)
+
     def test_repl_answers_a_supported_disjunction(self):
         output, _ = self.run_script([
             "The cat sat on the mat or the dog sat on the chair.",
