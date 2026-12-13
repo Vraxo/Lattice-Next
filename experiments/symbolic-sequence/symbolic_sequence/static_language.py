@@ -221,11 +221,11 @@ class SymbolicLanguageContinuation:
             raise TypeError("Question text must be a string.")
 
         nodes = self._parse_full(self._normalize(text))
-        meanings = [
-            self._evaluate(node)
-            for node in nodes
-            if isinstance(self._evaluate(node), Mapping)
-        ]
+        meanings = []
+        for node in nodes:
+            meaning = self._evaluate(node)
+            if isinstance(meaning, Mapping):
+                meanings.append(meaning)
         questions = [
             meaning for meaning in meanings
             if meaning.get("kind") == "wh_question"
