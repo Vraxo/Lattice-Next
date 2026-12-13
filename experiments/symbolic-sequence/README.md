@@ -73,6 +73,12 @@ print(model.continue_text("the cat sat"))
 print(model.continue_text("the cat chased the"))
 # proposed: mouse, through the direct-object construction
 
+print(model.generate_text("the cat sat on the"))
+# complete: generated_symbols=("mat",)
+
+print(model.generate_text("the cat sat"))
+# ambiguous after the shared prefix ("on"): the next determiner is not unique
+
 from symbolic_sequence import Token, TokenStream
 
 stream = TokenStream()
