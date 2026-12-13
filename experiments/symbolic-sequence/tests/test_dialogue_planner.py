@@ -69,6 +69,13 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", follow_up.response_type)
         self.assertEqual("dog", follow_up.meanings[0]["subject"]["value"])
 
+    def test_negative_clause_can_participate_in_a_logical_compound(self):
+        plan = self.planner.plan(
+            "The cat did not sit on the chair and the dog sat on the rug."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+
     def test_disjunction_is_true_when_at_least_one_clause_is_supported(self):
         plan = self.planner.plan(
             "The cat sat on the mat or the dog sat on the chair."
