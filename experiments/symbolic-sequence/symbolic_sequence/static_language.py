@@ -220,7 +220,8 @@ class SymbolicLanguageContinuation:
         if not isinstance(text, str):
             raise TypeError("Question text must be a string.")
 
-        nodes = self._parse_full(self._normalize(text))
+        tokens = self._normalize(text)
+        nodes = self._parse_full(tokens)
         meanings = []
         for node in nodes:
             meaning = self._evaluate(node)
@@ -231,6 +232,11 @@ class SymbolicLanguageContinuation:
             if meaning.get("kind") == "wh_question"
         ]
         if not questions:
+            if tokens and any(
+                entry.category == "WhQuestionWord"
+                for entry in self._lexicon.get(tokens[0], ())
+            ):
+                return LanguageQuestionResult("unknown")
             return None
         if len(questions) != 1:
             return LanguageQuestionResult("ambiguous")
@@ -296,7 +302,8 @@ class SymbolicLanguageContinuation:
                 }
                 realization = self.generate_from_meaning(clause)
                 if realization.status == "complete":
-                    answers.add(render(Token(symbol) for symbol in realization.generated_symbols))
+                    answer = render(Token(symbol) for symbol in realization.generated_symbols)
+                    answers.add(answer[:1].upper() + answer[1:])
 
         ordered = tuple(sorted(answers))
         if not ordered:
