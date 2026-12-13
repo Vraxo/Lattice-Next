@@ -1,7 +1,9 @@
 import unittest
 
 from symbolic_sequence import (
+    Atom,
     ContinuationDecision,
+    InferenceEngine,
     Expression,
     SequenceRewriteRule,
     SymbolicContinuation,
@@ -87,6 +89,91 @@ class SymbolicContinuationTests(unittest.TestCase):
             ),
             self.generate_all(continuation),
         )
+
+    def test_logical_premises_determine_the_emitted_answer(self):
+        knowledge = InferenceEngine()
+        knowledge.add_fact("owns(Mira,bicycle)")
+        knowledge.add_fact("owns(Leo,telescope)")
+
+        owner = Variable("owner")
+        object_value = Variable("object")
+        rules = (
+            SequenceRewriteRule(
+                "answer-who-owns",
+                Expression("WhoOwns", (object_value,)),
+                (
+                    Expression("Statement", (owner, "owns", object_value)),
+                ),
+                premises=(Atom("owns", ("?owner", "?object")),),
+            ),
+            *statement_rules(),
+        )
+        continuation = SymbolicContinuation(
+            Expression("WhoOwns", ("bicycle",)),
+            rules,
+            knowledge=knowledge,
+        )
+
+        self.assertEqual(
+            (
+                "<assistant>",
+                "Mira",
+                "owns",
+                "bicycle",
+                "</turn>",
+            ),
+            self.generate_all(continuation),
+        )
+
+    def test_multiple_logical_answers_are_not_arbitrarily_selected(self):
+        knowledge = InferenceEngine()
+        knowledge.add_fact("owns(Mira,bicycle)")
+        knowledge.add_fact("owns(Leo,bicycle)")
+
+        owner = Variable("owner")
+        object_value = Variable("object")
+        rules = (
+            SequenceRewriteRule(
+                "answer-who-owns",
+                Expression("WhoOwns", (object_value,)),
+                (Expression("Statement", (owner, "owns", object_value)),),
+                premises=(Atom("owns", ("?owner", "?object")),),
+            ),
+            *statement_rules(),
+        )
+        continuation = SymbolicContinuation(
+            Expression("WhoOwns", ("bicycle",)),
+            rules,
+            knowledge=knowledge,
+        )
+
+        first = continuation.advance()
+        self.assertEqual("ready", first.status)
+        self.assertEqual("<assistant>", first.token.value)
+
+        second = continuation.inspect_next()
+        self.assertEqual("ambiguous", second.status)
+        self.assertEqual(("Mira", "Leo"), second.alternatives)
+        self.assertEqual(("<assistant>",), tuple(token.value for token in continuation.generated))
+
+    def test_missing_logical_fact_blocks_the_continuation(self):
+        knowledge = InferenceEngine()
+        owner = Variable("owner")
+        object_value = Variable("object")
+        rule = SequenceRewriteRule(
+            "answer-who-owns",
+            Expression("WhoOwns", (object_value,)),
+            (Terminal(Variable("owner")),),
+            premises=(Atom("owns", ("?owner", "?object")),),
+        )
+        continuation = SymbolicContinuation(
+            Expression("WhoOwns", ("bicycle",)),
+            (rule,),
+            knowledge=knowledge,
+        )
+
+        self.assertEqual("blocked", continuation.inspect_next().status)
+        self.assertEqual((), continuation.generated)
 
     def test_multiple_valid_first_symbols_are_reported_as_ambiguous(self):
         goal = Expression("Greeting")
