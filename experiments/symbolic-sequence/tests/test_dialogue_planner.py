@@ -48,6 +48,96 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("ambiguous", plan.response_type)
         self.assertEqual(2, len(plan.answers))
 
+    def test_conditional_resolves_a_pronoun_from_its_antecedent(self):
+        plan = self.planner.plan(
+            "If the cat sat on the mat, then it chased the mouse."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual(
+            "cat",
+            plan.meanings[0]["operands"][1]["subject"]["value"],
+        )
+
+    def test_conditional_referent_is_retained_for_the_next_turn(self):
+        first = self.planner.plan(
+            "If the cat sat on the mat, then it chased the mouse."
+        )
+        follow_up = self.planner.plan("Where did it sit?")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("answer", follow_up.response_type)
+        self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
+    def test_conditional_is_true_when_both_clauses_are_supported(self):
+        plan = self.planner.plan(
+            "If the cat sat on the mat, then the dog sat on the rug."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual("implies", plan.meanings[0]["operator"])
+
+    def test_conditional_is_false_when_true_antecedent_has_false_consequent(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "dog", "object": "chair"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "If the cat sat on the mat, then the dog sat on the chair."
+        )
+
+        self.assertEqual("negation", plan.response_type)
+
+    def test_conditional_is_vacuously_true_when_antecedent_is_false(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_facts"] = [
+            fact for fact in knowledge["world_facts"]
+            if not (
+                fact["predicate"] == "sits_on"
+                and fact["subject"] == "cat"
+                and fact["object"] == "mat"
+            )
+        ]
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "mat"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "If the cat sat on the mat, then the dog sat on the chair."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+
+    def test_conditional_is_true_when_consequent_is_supported(self):
+        plan = self.planner.plan(
+            "If the cat sat on the chair, then the dog sat on the rug."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+
+    def test_conditional_remains_unknown_when_neither_side_decides_it(self):
+        plan = self.planner.plan(
+            "If the cat sat on the chair, then the dog sat on the chair."
+        )
+
+        self.assertEqual("unknown", plan.response_type)
+
+    def test_contradictory_antecedent_does_not_make_a_conditional_true(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        fact = {"predicate": "sits_on", "subject": "cat", "object": "mat"}
+        knowledge["world_negative_facts"] = [fact]
+        knowledge["world_facts"].append(fact)
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "If the cat sat on the mat, then the dog sat on the chair."
+        )
+
+        self.assertEqual("ambiguous", plan.response_type)
+
     def test_conjunction_requires_every_clause_to_be_supported(self):
         supported = self.planner.plan(
             "The cat sat on the mat and the dog sat on the rug."

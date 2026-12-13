@@ -474,6 +474,20 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("complete", generated.status)
         self.assertEqual(expected, generated.generated_symbols)
 
+    def test_conditional_meaning_can_be_realized_by_the_inverse_grammar(self):
+        text = "If the cat sat on the mat, then the dog sat on the rug."
+        parsed = self.model.parse_text(text)
+
+        self.assertEqual("complete", parsed.status)
+        realized = self.model.realize_meaning(parsed.meanings[0])
+
+        self.assertEqual("complete", realized.status)
+        self.assertEqual(
+            ("if", "the", "cat", "sat", "on", "the", "mat", ",",
+             "then", "the", "dog", "sat", "on", "the", "rug", "."),
+            realized.generated_symbols,
+        )
+
     def test_disjunction_generation_requires_only_one_supported_disjunct(self):
         text = "The cat sat on the mat or the cat sat on the chair."
         parsed = self.model.parse_text(text)

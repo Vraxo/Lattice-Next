@@ -337,6 +337,18 @@ class SymbolicLanguageContinuation:
                 if not all(status == "false" for status in statuses):
                     return LanguageTruthResult("unknown")
                 return LanguageTruthResult("false")
+            elif operator == "implies" and len(statuses) == 2:
+                antecedent, consequent = statuses
+                if antecedent == "false" or consequent == "true":
+                    return LanguageTruthResult(
+                        "true",
+                        results[1].derivations if consequent == "true" else (),
+                    )
+                if "ambiguous" in statuses:
+                    return LanguageTruthResult("ambiguous")
+                if antecedent == "true" and consequent == "false":
+                    return LanguageTruthResult("false")
+                return LanguageTruthResult("unknown")
             else:
                 return LanguageTruthResult("unknown")
 
