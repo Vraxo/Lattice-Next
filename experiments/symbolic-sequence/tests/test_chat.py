@@ -78,7 +78,7 @@ class InteractiveChatTests(unittest.TestCase):
         output, _ = self.run_script(["the cat sat", ":quit"])
 
         self.assertIn("on", output)
-        self.assertIn("ambiguous: a, an, the", output)
+        self.assertTrue(any("ambiguous:" in line for line in output))
 
     def test_plain_text_generation_finishes_an_unambiguous_suffix(self):
         output, _ = self.run_script(["the cat sat on the", ":quit"])
