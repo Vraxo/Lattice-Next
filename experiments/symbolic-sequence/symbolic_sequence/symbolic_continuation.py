@@ -347,13 +347,17 @@ def _unify(
     value: Term,
     substitution: Substitution,
 ) -> Substitution | None:
+    pattern = _walk_term(pattern, substitution)
+    value = _walk_term(value, substitution)
+
     if isinstance(pattern, Variable):
-        existing = substitution.get(pattern.name)
-        if existing is None:
-            updated = dict(substitution)
-            updated[pattern.name] = value
-            return updated
-        return _unify(existing, value, substitution)
+        if pattern == value:
+            return dict(substitution)
+        if _contains_variable(value, pattern.name):
+            return None
+        updated = dict(substitution)
+        updated[pattern.name] = value
+        return updated
 
     if isinstance(pattern, Expression):
         if not isinstance(value, Expression):
@@ -374,20 +378,34 @@ def _unify(
     return dict(substitution) if pattern == value else None
 
 
-def _substitute_term(term: Term, substitution: Substitution) -> Term:
-    if isinstance(term, Variable):
-        value = substitution.get(term.name)
-        if value is None:
-            raise ValueError(f"Unbound variable in replacement: {term.name}")
-        return value
-
+def _walk_term(term: Term, substitution: Substitution) -> Term:
+    seen: set[str] = set()
+    while isinstance(term, Variable) and term.name in substitution:
+        if term.name in seen:
+            return term
+        seen.add(term.name)
+        term = substitution[term.name]
     if isinstance(term, Expression):
         return Expression(
             term.name,
-            tuple(_substitute_term(argument, substitution) for argument in term.arguments),
+            tuple(_walk_term(argument, substitution) for argument in term.arguments),
         )
-
     return term
+
+
+def _contains_variable(term: Term, name: str) -> bool:
+    if isinstance(term, Variable):
+        return term.name == name
+    if isinstance(term, Expression):
+        return any(_contains_variable(argument, name) for argument in term.arguments)
+    return False
+
+
+def _substitute_term(term: Term, substitution: Substitution) -> Term:
+    value = _walk_term(term, substitution)
+    if isinstance(value, Variable):
+        raise ValueError(f"Unbound variable in replacement: {value.name}")
+    return value
 
 
 def _substitute_symbol(
