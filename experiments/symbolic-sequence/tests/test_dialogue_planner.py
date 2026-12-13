@@ -108,6 +108,13 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("cat", context.salient_entity)
 
+    def test_same_reference_context_supports_a_different_verb_frame(self):
+        self.planner.plan("The cat sat on the mat.")
+        follow_up = self.planner.plan("Who did it chase?")
+
+        self.assertEqual("answer", follow_up.response_type)
+        self.assertEqual(("The cat chased the mouse.",), follow_up.answers)
+
     def test_unresolved_pronoun_is_not_guessed_without_discourse_context(self):
         planner = DialoguePlanner(SymbolicLanguageContinuation())
 
