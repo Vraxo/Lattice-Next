@@ -35,6 +35,10 @@ class Expression:
     def __post_init__(self) -> None:
         if not self.name or any(character.isspace() for character in self.name):
             raise ValueError("Expression names must be non-empty single tokens.")
+        if not isinstance(self.arguments, tuple):
+            raise TypeError("Expression arguments must be a tuple.")
+        if any(not isinstance(argument, (str, Variable, Expression)) for argument in self.arguments):
+            raise TypeError("Expression arguments must be strings, variables, or expressions.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +48,8 @@ class Terminal:
     value: str | Variable
 
     def __post_init__(self) -> None:
+        if not isinstance(self.value, (str, Variable)):
+            raise TypeError("Terminal values must be strings or bound variables.")
         if isinstance(self.value, str) and not self.value:
             raise ValueError("Terminal values cannot be empty.")
 
@@ -67,6 +73,8 @@ class SequenceRewriteRule:
             raise ValueError("A rewrite rule must have a name.")
         if not isinstance(self.pattern, Expression):
             raise TypeError("A rewrite pattern must be an Expression.")
+        if not isinstance(self.replacement, tuple) or not isinstance(self.premises, tuple):
+            raise TypeError("Rule replacements and premises must be tuples.")
         if any(not isinstance(symbol, (Terminal, Expression)) for symbol in self.replacement):
             raise TypeError("A replacement must contain Terminal or Expression symbols.")
 
