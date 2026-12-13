@@ -455,6 +455,9 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
     def test_parses_and_realizes_a_conjoined_sentence(self):
         text = "The cat sat on the mat and the dog sat on the rug."
         parsed = self.model.parse_text(text)
+        print("DEBUG_SIMPLE", self.model.parse_text("The cat sat on the mat."))
+        print("DEBUG_CONJ", parsed)
+        print("DEBUG_SUPPORT", self.model._supported_derivations(("the", "cat", "sat", "on", "the", "mat", ".")))
 
         self.assertEqual("complete", parsed.status)
         self.assertEqual("conjunction", parsed.meanings[0]["kind"])
