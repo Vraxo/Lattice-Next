@@ -62,17 +62,37 @@ class DialoguePlanner:
             if unresolved_question is not None and unresolved_question.status == "unknown":
                 return self._unknown_plan()
             return self._unrecognized_plan()
-        if parsed.status == "ambiguous":
-            return self._ambiguous_plan(parsed.meanings)
         if not parsed.meanings:
             return self._unrecognized_plan()
 
         meanings = tuple(self._resolve_references(meaning) for meaning in parsed.meanings)
         if any(meaning is None for meaning in meanings):
-            return self._unrecognized_plan(parsed.meanings)
+            return (
+                self._ambiguous_plan(parsed.meanings)
+                if parsed.status == "ambiguous"
+                else self._unrecognized_plan(parsed.meanings)
+            )
         resolved_meanings = tuple(meaning for meaning in meanings if meaning is not None)
+
+        if parsed.status == "ambiguous":
+            evidence = tuple(
+                self._language.evaluate_meanings((meaning,)).status
+                for meaning in resolved_meanings
+            )
+            if all(status == "false" for status in evidence):
+                return self._negation_plan(resolved_meanings)
+
+            viable = tuple(
+                meaning
+                for meaning, status in zip(resolved_meanings, evidence)
+                if status != "false"
+            )
+            if len(viable) != 1:
+                return self._ambiguous_plan(resolved_meanings)
+            resolved_meanings = viable
         meaning = resolved_meanings[0]
         kind = meaning.get("kind")
+        self._remember_subject(meaning)
 
         if kind == "wh_question":
             result = self._language.answer_question_meaning(meaning)
@@ -94,7 +114,6 @@ class DialoguePlanner:
                 plan = self._ambiguous_plan(resolved_meanings)
             else:
                 plan = self._unknown_plan(resolved_meanings)
-            self._remember_subject(meaning)
             return plan
 
         return self._unrecognized_plan(resolved_meanings)

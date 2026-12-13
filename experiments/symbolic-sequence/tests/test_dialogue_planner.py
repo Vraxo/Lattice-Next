@@ -21,7 +21,7 @@ class DialoguePlannerTests(unittest.TestCase):
 
     def test_response_decisions_include_meanings_for_the_language_generator(self):
         confirmation = self.planner.plan("The cat sat on the mat.")
-        uncertainty = self.planner.plan("The cat sat on the rug.")
+        uncertainty = self.planner.plan("The cat sat on the chair.")
 
         self.assertEqual("confirmation_response", confirmation.response_meaning["kind"])
         self.assertEqual("uncertainty_response", uncertainty.response_meaning["kind"])
@@ -32,7 +32,7 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual(("i", "don't", "know", "."), unknown.generated_symbols)
 
     def test_ungrounded_claim_is_unknown_not_false(self):
-        plan = self.planner.plan("The cat sat on the rug.")
+        plan = self.planner.plan("The cat sat on the chair.")
 
         self.assertEqual("unknown", plan.response_type)
 
@@ -117,6 +117,53 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("ambiguous", plan.response_type)
 
+    def test_open_world_evidence_does_not_guess_between_ambiguous_meanings(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan("The cat sat on the mat.")
+
+        self.assertEqual("ambiguous", plan.response_type)
+
+    def test_explicit_negative_evidence_can_eliminate_an_ambiguous_meaning(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "dog", "object": "mat"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan("The cat sat on the mat.")
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual("cat", plan.meanings[0]["subject"]["value"])
+
+    def test_all_explicitly_refuted_readings_produce_a_negative_response(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"},
+            {"predicate": "sits_on", "subject": "dog", "object": "chair"},
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan("The cat sat on the chair.")
+
+        self.assertEqual("negation", plan.response_type)
+
     def test_absence_of_positive_and_negative_facts_remains_unknown(self):
         plan = self.planner.plan("Did the cat sit on the rug?")
 
@@ -129,6 +176,23 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", first.response_type)
         self.assertEqual("answer", follow_up.response_type)
         self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
+    def test_wh_question_establishes_a_referent_for_the_next_turn(self):
+        first = self.planner.plan("Where is the cat?")
+        follow_up = self.planner.plan("Is it black?")
+
+        self.assertEqual("answer", first.response_type)
+        self.assertEqual(("The cat is in the house.",), first.answers)
+        self.assertEqual("confirmation", follow_up.response_type)
+        self.assertEqual("cat", follow_up.meanings[0]["subject"]["value"])
+
+    def test_wh_question_reference_survives_another_wh_question(self):
+        first = self.planner.plan("Where is the cat?")
+        follow_up = self.planner.plan("What color is it?")
+
+        self.assertEqual("answer", first.response_type)
+        self.assertEqual("answer", follow_up.response_type)
+        self.assertEqual(("The cat is black.",), follow_up.answers)
 
     def test_dialogue_context_is_separate_and_tracks_the_salient_entity(self):
         context = DialogueContext()
@@ -144,6 +208,18 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("answer", follow_up.response_type)
         self.assertEqual(("The cat chased the mouse.",), follow_up.answers)
+
+    def test_subject_and_object_pronouns_resolve_to_distinct_discourse_roles(self):
+        first = self.planner.plan("The cat chased the mouse.")
+        follow_up = self.planner.plan("It chased it.")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("confirmation", follow_up.response_type)
+        self.assertEqual("cat", follow_up.meanings[0]["subject"]["value"])
+        self.assertEqual(
+            "mouse",
+            follow_up.meanings[0]["verb_phrase"]["complement"]["object"]["value"],
+        )
 
     def test_unresolved_pronoun_is_not_guessed_without_discourse_context(self):
         planner = DialoguePlanner(SymbolicLanguageContinuation())

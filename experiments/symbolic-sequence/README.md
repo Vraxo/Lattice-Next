@@ -42,6 +42,7 @@ This is a small sequence-pattern capability, not ordinary-language continuation.
 
 ## Semantic dialogue planning
 The planner owns a temporary, role-aware `DialogueContext` separate from static language and world knowledge. It tracks the latest subject and object arguments, allowing `it` to resolve according to whether it appears in the subject or object position. Unresolved pronouns are not guessed, and `:reset` clears this discourse state.
+Resolved referents are retained after questions as well as statements. For example, after `Where is the cat?`, a follow-up `Is it black?` resolves `it` to `cat`; `What color is it?` uses the same discourse binding. Answering a question therefore does not accidentally erase or fail to establish the topic of the conversation.
 
 The planner returns semantic response meanings for affirmation and uncertainty. The planner also returns semantic meanings for uncertainty caused by unsupported language and for ambiguous answers. These are realized through declared grammar constructions (`I don't understand.` and `There is more than one possible answer.`), so the REPL does not manufacture those sentences itself.
 
