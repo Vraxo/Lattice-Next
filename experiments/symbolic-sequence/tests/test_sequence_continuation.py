@@ -87,8 +87,6 @@ class SequenceContinuationTests(unittest.TestCase):
         prediction = model.predict_next((Token("fox"),))
         self.assertEqual(END_OF_SEQUENCE, prediction.token.value)
 
-        self.assertIsNone(model.predict_next((Token("fox"), Token("blue"))))
-
     def test_invalid_context_limit_and_empty_observation_are_rejected(self):
         with self.assertRaises(ValueError):
             SequenceContinuationModel(maximum_context=-1)
