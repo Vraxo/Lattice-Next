@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from .tokens import tokenize
+from .stream import TokenStream
+from .tokens import Token, tokenize
 
 
 _EDGE_PUNCTUATION = ".,!?;:()[]{}\"'"
@@ -69,8 +70,11 @@ class SymbolicLanguageContinuation:
         self._start_symbol = self._require_string(knowledge, "start_symbol")
 
         self._verb_frames = {
-            (self._require_string(frame, "verb"), self._require_string(frame, "preposition")):
-            self._require_string(frame, "predicate")
+            (
+                self._require_string(frame, "verb"),
+                self._require_string(frame, "complement_kind"),
+                str(frame.get("preposition", "")).casefold(),
+            ): self._require_string(frame, "predicate")
             for frame in knowledge.get("verb_frames", ())
         }
         self._world_facts = frozenset(
@@ -134,51 +138,208 @@ class SymbolicLanguageContinuation:
         )
 
     def continue_text(self, prefix: str) -> LanguageContinuationResult:
-        """Derive a continuation from raw text and the static symbolic world model."""
+        """Continue raw text through the same stream operation used by dialogue."""
         if not isinstance(prefix, str):
             raise TypeError("Prefix must be a string.")
 
-        prefix_tokens = self._normalize(prefix)
+        stream = TokenStream()
+        stream.append(Token("<assistant>"))
+        stream.append_many(tokenize(prefix))
+        return self.continue_sequence(stream)
+
+    def continue_sequence(self, stream: TokenStream) -> LanguageContinuationResult:
+        """Continue a flat sequence, honoring its current speaker/turn boundary."""
+        if not isinstance(stream, TokenStream):
+            raise TypeError("Sequence continuation requires a TokenStream.")
+
+        values = stream.values()
+        if not values:
+            return LanguageContinuationResult("underdetermined")
+
+        structural = {"<user>", "<assistant>", "</turn>"}
+        last_structural_index = max(
+            (index for index, value in enumerate(values) if value in structural),
+            default=-1,
+        )
+
+        if last_structural_index < 0:
+            prefix_tokens = self._normalize(" ".join(values))
+            return self._continue_tokens(prefix_tokens)
+
+        last_structural = values[last_structural_index]
+        if last_structural == "</turn>":
+            previous_speaker = next(
+                (
+                    value
+                    for value in reversed(values[:last_structural_index])
+                    if value in ("<user>", "<assistant>")
+                ),
+                None,
+            )
+            if previous_speaker == "<user>":
+                return LanguageContinuationResult(
+                    "proposed",
+                    next_symbol="<assistant>",
+                )
+            if previous_speaker == "<assistant>":
+                return LanguageContinuationResult("complete")
+            return LanguageContinuationResult("underdetermined")
+
+        if last_structural == "<user>":
+            return LanguageContinuationResult("underdetermined")
+
+        prefix_tokens = self._normalize(" ".join(values[last_structural_index + 1:]))
+        return self._continue_tokens(prefix_tokens)
+
+    def _continue_tokens(
+        self,
+        prefix_tokens: tuple[str, ...],
+    ) -> LanguageContinuationResult:
+        """Apply grammar search and world-model constraints to the active text prefix."""
         if not prefix_tokens:
             return LanguageContinuationResult("underdetermined")
 
         complete = self._supported_derivations(prefix_tokens)
         if complete:
+            return LanguageContinuationResult("complete", derivations=complete)
+
+        completions, limited = self._find_completions(prefix_tokens)
+        if limited:
             return LanguageContinuationResult(
-                "complete",
-                derivations=complete,
-            )
-
-        next_symbols: dict[str, list[LanguageDerivation]] = {}
-        for word in self._lexicon:
-            if word in prefix_tokens:
-                # A word may still legitimately repeat, so do not exclude it.
-                pass
-            candidate_tokens = (*prefix_tokens, word)
-            for derivation in self._supported_derivations(candidate_tokens):
-                next_symbols.setdefault(word, []).append(derivation)
-
-        if not next_symbols:
-            return LanguageContinuationResult("underdetermined")
-
-        if len(next_symbols) > 1:
-            return LanguageContinuationResult(
-                "ambiguous",
-                alternatives=tuple(sorted(next_symbols)),
+                "limited",
+                alternatives=tuple(sorted(completions)),
                 derivations=tuple(
                     derivation
-                    for values in next_symbols.values()
+                    for values in completions.values()
                     for derivation in values
                 ),
             )
 
-        word, derivations = next(iter(next_symbols.items()))
-        unique_derivations = tuple(dict.fromkeys(derivations))
+        if not completions:
+            return LanguageContinuationResult("underdetermined")
+
+        if len(completions) > 1:
+            return LanguageContinuationResult(
+                "ambiguous",
+                alternatives=tuple(sorted(completions)),
+                derivations=tuple(
+                    derivation
+                    for values in completions.values()
+                    for derivation in values
+                ),
+            )
+
+        word, derivations = next(iter(completions.items()))
         return LanguageContinuationResult(
             "proposed",
             next_symbol=word,
-            derivations=unique_derivations,
+            derivations=tuple(dict.fromkeys(derivations)),
         )
+
+    def _find_completions(
+        self,
+        prefix: tuple[str, ...],
+    ) -> tuple[dict[str, list[LanguageDerivation]], bool]:
+        completions: dict[str, list[LanguageDerivation]] = {}
+        visited: set[tuple[str, ...]] = set()
+        budget = 0
+        limited = False
+        maximum_completion_tokens = 8
+        maximum_search_states = 10000
+
+        def search(
+            tokens: tuple[str, ...],
+            first_symbol: str | None,
+            depth: int,
+        ) -> None:
+            nonlocal budget, limited
+            if tokens in visited:
+                return
+            visited.add(tokens)
+
+            derivations = self._supported_derivations(tokens)
+            if derivations:
+                if first_symbol is not None:
+                    completions.setdefault(first_symbol, []).extend(derivations)
+                return
+
+            expected = self._expected_categories(tokens)
+            if not expected:
+                return
+            if depth >= maximum_completion_tokens:
+                limited = True
+                return
+
+            for category in expected:
+                for word, entries in self._lexicon.items():
+                    if not any(entry.category == category for entry in entries):
+                        continue
+                    budget += 1
+                    if budget > maximum_search_states:
+                        limited = True
+                        return
+                    search(
+                        (*tokens, word),
+                        first_symbol or word,
+                        depth + 1,
+                    )
+                    if limited:
+                        return
+
+        search(prefix, None, 0)
+        return completions, limited
+
+    def _expected_categories(self, tokens: tuple[str, ...]) -> frozenset[str]:
+        """Run Earley prediction/completion over a prefix and return its lexical frontier."""
+        State = tuple[str, tuple[str, ...], int, int]
+        chart: list[set[State]] = [set() for _ in range(len(tokens) + 1)]
+        chart[0].add(("$start", (self._start_symbol,), 0, 0))
+        expected: set[str] = set()
+
+        for position in range(len(tokens) + 1):
+            agenda = list(chart[position])
+            processed: set[State] = set()
+            cursor = 0
+
+            while cursor < len(agenda):
+                state = agenda[cursor]
+                cursor += 1
+                if state in processed:
+                    continue
+                processed.add(state)
+
+                left, right, dot, origin = state
+                if dot == len(right):
+                    for parent in tuple(chart[origin]):
+                        if parent[2] >= len(parent[1]) or parent[1][parent[2]] != left:
+                            continue
+                        advanced = (parent[0], parent[1], parent[2] + 1, parent[3])
+                        if advanced not in chart[position]:
+                            chart[position].add(advanced)
+                            agenda.append(advanced)
+                    continue
+
+                symbol = right[dot]
+                productions = self._by_left.get(symbol)
+                if productions is not None:
+                    for production in productions:
+                        predicted = (production.left, production.right, 0, position)
+                        if predicted not in chart[position]:
+                            chart[position].add(predicted)
+                            agenda.append(predicted)
+                    continue
+
+                if position == len(tokens):
+                    expected.add(symbol)
+                    continue
+
+                for entry in self._lexicon.get(tokens[position], ()):
+                    if entry.category == symbol:
+                        chart[position + 1].add(
+                            (left, right, dot + 1, origin)
+                        )
+
+        return frozenset(expected)
 
     def _supported_derivations(
         self,
@@ -194,17 +355,28 @@ class SymbolicLanguageContinuation:
             if not isinstance(verb_phrase, dict) or verb_phrase.get("kind") != "verb_phrase":
                 continue
             complement = verb_phrase.get("complement")
-            if not isinstance(complement, dict) or complement.get("kind") != "prepositional_phrase":
+            if not isinstance(complement, dict):
                 continue
 
             verb = verb_phrase.get("lemma")
-            preposition = complement.get("relation")
+            complement_kind = complement.get("kind")
             subject = meaning.get("subject")
             object_value = complement.get("object")
-            if not all(isinstance(value, str) and value for value in (verb, preposition, subject, object_value)):
+            if complement_kind == "prepositional_phrase":
+                preposition = complement.get("relation")
+            elif complement_kind == "direct_object":
+                preposition = ""
+            else:
+                continue
+            if not all(
+                isinstance(value, str) and value
+                for value in (verb, complement_kind, subject, object_value)
+            ):
+                continue
+            if not isinstance(preposition, str):
                 continue
 
-            predicate = self._verb_frames.get((verb, preposition))
+            predicate = self._verb_frames.get((verb, complement_kind, preposition))
             if predicate is None or (predicate, subject, object_value) not in self._world_facts:
                 continue
 

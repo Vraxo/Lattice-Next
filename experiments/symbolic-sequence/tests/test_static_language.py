@@ -1,12 +1,55 @@
 import copy
 import unittest
 
-from symbolic_sequence import SymbolicLanguageContinuation
+from symbolic_sequence import SymbolicLanguageContinuation, Token, TokenStream
 
 
 class SymbolicLanguageContinuationTests(unittest.TestCase):
     def setUp(self):
         self.model = SymbolicLanguageContinuation()
+
+    def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
+        result = self.model.continue_text("the cat sat")
+
+        self.assertEqual("proposed", result.status)
+        self.assertEqual("on", result.next_symbol)
+
+    def test_preserves_ambiguity_when_the_next_word_has_multiple_valid_forms(self):
+        result = self.model.continue_text("the cat")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertCountEqual(("chased", "chases", "sat", "sits"), result.alternatives)
+
+    def test_raw_text_and_open_assistant_turn_use_the_same_continuation(self):
+        raw = self.model.continue_text("the cat sat on the")
+
+        stream = TokenStream()
+        stream.append_turn("user", "Continue this prefix.")
+        stream.append(Token("<assistant>"))
+        stream.append_text("the cat sat on the")
+        conversational = self.model.continue_sequence(stream)
+
+        self.assertEqual(("proposed", "mat"), (raw.status, raw.next_symbol))
+        self.assertEqual((raw.status, raw.next_symbol), (conversational.status, conversational.next_symbol))
+        self.assertEqual("<user>", stream.values()[0])
+        self.assertEqual("<assistant>", stream.values()[5])
+
+    def test_completed_user_turn_is_followed_by_assistant_marker(self):
+        stream = TokenStream()
+        stream.append_turn("user", "Please continue.")
+
+        result = self.model.continue_sequence(stream)
+
+        self.assertEqual(("proposed", "<assistant>"), (result.status, result.next_symbol))
+
+    def test_completed_assistant_turn_does_not_generate_another_text_token(self):
+        stream = TokenStream()
+        stream.append_turn("assistant", "The cat sat on the mat.")
+
+        result = self.model.continue_sequence(stream)
+
+        self.assertEqual("complete", result.status)
+        self.assertIsNone(result.next_symbol)
 
     def test_completes_the_cat_sentence_from_static_world_knowledge(self):
         result = self.model.continue_text("the cat sat on the")
@@ -29,6 +72,21 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("proposed", result.status)
         self.assertEqual("branch", result.next_symbol)
+
+    def test_uses_the_same_grammar_engine_for_a_direct_object(self):
+        result = self.model.continue_text("the cat chased the")
+
+        self.assertEqual("proposed", result.status)
+        self.assertEqual("mouse", result.next_symbol)
+        self.assertEqual(
+            (("chases", "cat", "mouse"),),
+            tuple((item.predicate, item.subject, item.object) for item in result.derivations),
+        )
+
+    def test_direct_object_frame_generalizes_to_another_entity_pair(self):
+        result = self.model.continue_text("the dog chased the")
+
+        self.assertEqual(("proposed", "squirrel"), (result.status, result.next_symbol))
 
     def test_world_model_conflict_is_reported_as_ambiguity(self):
         knowledge = self.model._load_default_knowledge()

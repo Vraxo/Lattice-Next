@@ -1,54 +1,80 @@
-# Natural-language acquisition: architecture contract
+# Static symbolic language architecture
 
-## Why this exists
+> This document supersedes the earlier interactive language-acquisition proposal. The filename is retained so existing links continue to work.
 
-The symbolic-sequence prototype has useful isolated mechanisms, but it is not a natural-language system. Its inference REPL requires predicate notation, its reference learner asks the speaker to identify every back-reference, and its earlier construction learners depend on narrow scene comparisons. None of those components can independently understand or carry on an ordinary English conversation.
+## Architectural decision
 
-This document changes the experiment's acceptance criteria. New work in this directory must move toward ordinary-language understanding and generation, not merely add more symbolic syntax or another domain-specific reasoning engine.
+The system does **not** train, learn, or acquire its generalized language or world knowledge from examples, conversation, or a corpus.
 
-## Non-negotiable constraints
+Its language knowledge and world model are authored before runtime as symbolic code and declarative data. Runtime input is interpreted using that existing knowledge. Reasoning may derive temporary conclusions, but it does not modify the language model or permanently add facts from dialogue.
 
-- The user communicates in ordinary language. No predicate notation, protocol markers, special commands, or token-index instructions are required for conversation.
-- No pretrained neural model, embeddings, pretrained weights, or corpus lookup at runtime.
-- No hand-authored English grammar, finite intent catalog, canned response catalog, or per-task handlers.
-- General mechanisms may be programmed. Particular lexical meanings, constructions, and semantic relations must be acquired from evidence or explicitly supplied as knowledge, not silently hard-coded.
-- The system must distinguish observations, learned hypotheses, confirmed knowledge, and unresolved ambiguity.
-- When evidence is insufficient, it should ask a meaningful clarification rather than invent an interpretation.
-- Understanding and generation are both required. A system that only stores input, substitutes pronouns, or emits symbolic structures is not conversational.
+## What is defined up front
 
-## The missing central mechanism
+The static knowledge layer contains:
 
-The missing component is a bidirectional language-acquisition process:
+- **Lexicon:** words, lexical categories, lemmas, inflections, and semantic identities.
+- **Grammar:** reusable compositional constructions and constraints over their parts.
+- **Semantic frames:** how grammatical structures compose into predicates and roles.
+- **World model:** entities, properties, relations, events, and explicit facts.
+- **Realization knowledge:** how symbolic meanings are expressed as ordinary language.
 
-1. **Observe** ordinary utterances in context.
-2. **Form hypotheses** about reusable symbolic units and how they compose, using general sequence comparison, alignment, abstraction, and memory mechanisms.
-3. **Ground** those hypotheses in interaction or observable context. Do not require the teacher to label every word position or provide a hand-written parse.
-4. **Compose** a meaning representation from previously acquired units when a new utterance arrives.
-5. **Reason** over that representation using general mechanisms, including the inference kernel where appropriate.
-6. **Realize** a response as ordinary language using acquired constructions, not fixed response templates.
-7. **Correct** hypotheses when the speaker rejects an interpretation, and carry the correction into later, structurally different utterances.
+These are generalized structures and facts, not a catalog of example sentences or prewritten answers. A new combination should work because the same grammar and semantic rules apply to its parts.
 
-The inference engine is downstream of language understanding. It is not the language interface. A proof-directed continuation kernel now provides a possible realization mechanism: it expands a symbolic goal one output symbol at a time, requiring unification and any declared logical premises to succeed. Its contract and limits are documented in [SYMBOLIC_CONTINUATION.md](SYMBOLIC_CONTINUATION.md). The kernel does not parse English or supply the missing acquisition process.
+## What is programmed
 
-## First falsifiable milestone
+The runtime consists of general mechanisms:
 
-Build one end-to-end, deliberately small acquisition experiment around ordinary sentences describing relations between entities. The target is not broad English competence; it is proof that the system can acquire and reuse a compositional mapping rather than memorize whole sentences.
+1. Tokenize and maintain one ordered stream, including ordinary words and structural turn markers.
+2. Parse prefixes and complete utterances using the declared grammar.
+3. Compose lexical meanings and grammatical structures into symbolic expressions.
+4. Resolve variables and constraints against the declared world model.
+5. Apply general inference and preserve multiple supported interpretations.
+6. Realize a justified expression as a sequence of ordinary-language tokens.
+7. Emit the next token only when the available derivations support it; otherwise expose ambiguity, insufficient knowledge, or a search limit.
 
-A successful experiment must demonstrate all of the following:
+The runtime must not use token frequencies, learned weights, probabilities, training examples, or arbitrary rule-order preferences to choose an output.
 
-- Accept unmodified English sentences as input.
-- Acquire a reusable relation/construction from multiple examples through interaction or grounded evidence, without token-index labels or a supplied grammar.
-- Represent the acquired meaning symbolically, with provenance showing which evidence supports it.
-- Interpret a held-out sentence containing new entity words and a changed surface arrangement when the evidence supports that interpretation.
-- Answer a natural-language question about the represented meaning.
-- Generate an ordinary-language answer from the meaning representation.
-- Reject or correct a mistaken interpretation and use the correction on a later turn.
-- Include negative tests showing that ambiguous or unsupported sentences are not confidently interpreted.
+## Runtime boundaries
 
-The exact learned fragment and examples must be chosen so the experiment tests compositional generalization, not a prewritten English rule. Tests must include unseen combinations, not just paraphrases of training strings.
+- Conversation can provide temporary context for reasoning, but it does not train or mutate the model.
+- Explicit facts in the initial world-data files are model knowledge.
+- A user correction can clarify the current interpretation, but it must not silently rewrite the static lexicon or grammar.
+- Missing or ambiguous knowledge must not be replaced with a confident guess.
+- No task-specific handler or prewritten response is a substitute for compositional rules.
 
-## Architectural boundary
+## Current static continuation prototype
 
-Keep this work in experiments/symbolic-sequence/ while it is experimental. Do not wire it into production Lattice or claim general English understanding. Reuse the token stream and inference engine where useful, but do not make either one the public conversational interface.
+`SymbolicLanguageContinuation` is the first non-learning end-to-end slice. Its declarative data is in `symbolic_sequence/english_core.json`:
 
-A milestone is complete only when the end-to-end tests above pass. More predicates, rules, commands, demos, or stored utterances do not count as progress toward this milestone by themselves.
+- Grammar: sentence, noun phrase, verb phrase, prepositional phrase.
+- Verb constructions: prepositional complements and direct objects.
+- Lexical entries: determiners, nouns, verbs, and prepositions.
+- Semantic frames: mappings from verb/complement structures to predicates.
+- World facts: explicit relations such as `sits_on(cat, mat)` and `chases(cat, mouse)`.
+
+The same grammar and runtime mechanism can complete:
+
+~~~text
+the cat sat on the  -> mat
+the dog sat on the  -> rug
+the cat chased the  -> mouse
+the dog chased the  -> squirrel
+~~~
+
+These outputs are supported by the predeclared world facts. The system does not learn from the displayed examples. They are not training data.
+
+This is still a deliberately tiny English fragment. It does not yet support general questions, modifiers, clauses, pronouns, broad morphology, or open-ended conversation. The current implementation also bounds completion search and reports when the bound is insufficient.
+
+## Legacy experiments
+
+Earlier experiments in this directory explored interactive language learning, manual role selection, phrase confirmation, reference correction, and narrow scene grounding. They remain historical prototypes only. They are **not** the intended architecture and must not be extended as the route to general language competence.
+
+The active direction is static symbolic knowledge plus general parsing, semantic composition, reasoning, and generation.
+
+## Next milestones
+
+1. Broaden the declarative grammar and lexicon without introducing per-example handlers.
+2. Continue extending the shared `TokenStream` protocol. The current prototype recognizes completed user-turn boundaries and open assistant segments; user-turn meaning is not yet interpreted.
+3. Add general question constructions and answer realization over the world model.
+4. Support compositional modifiers, multiple clauses, reference, and tense/aspect using static linguistic/world knowledge.
+5. Verify held-out combinations, ambiguity, and unsupported cases without any runtime learning.

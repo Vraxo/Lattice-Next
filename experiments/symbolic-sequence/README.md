@@ -46,9 +46,9 @@ This is a small sequence-pattern capability, not ordinary-language continuation.
 
 All declarative knowledge is in `symbolic_sequence/english_core.json`:
 
-- A small compositional grammar (sentence, noun phrase, verb phrase, prepositional phrase).
-- Lexical categories and meanings, including the verb lemma and preposition relation.
-- Verb/preposition semantic frames that map syntax to a world predicate.
+- A small compositional grammar (sentence, noun phrase, intransitive/prepositional verb phrase, and direct-object verb phrase).
+- Lexical categories and meanings, including verb lemmas, tense, and preposition relations.
+- Verb/complement semantic frames that map both prepositional and direct-object syntax to world predicates.
 - Explicit world facts.
 
 The implementation supplies generic parsing, semantic-template evaluation, frame resolution, and fact lookup. It does not contain a special handler for the cat sentence.
@@ -66,13 +66,33 @@ print(model.continue_text("the dog sat on the"))
 
 print(model.continue_text("the bird sat on the"))
 # proposed: branch
+
+print(model.continue_text("the cat sat"))
+# proposed: on, because a supported complete sentence exists after that preposition
+
+print(model.continue_text("the cat chased the"))
+# proposed: mouse, through the direct-object construction
+
+from symbolic_sequence import Token, TokenStream
+
+stream = TokenStream()
+stream.append_turn("user", "Please finish this prefix.")
+stream.append(Token("<assistant>"))
+stream.append_text("the cat sat on the")
+print(model.continue_sequence(stream).next_symbol)
+# mat; same continuation mechanism, with prior turns retained in the flat stream
 ~~~
 
-For the first prefix, the grammar says the final determiner must be followed by a noun. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. If multiple facts support different objects, the result is ambiguous; without a supporting fact, it is underdetermined.
+For the first prefix, the grammar says the final determiner must be followed by a noun. For a shorter prefix such as `the cat sat`, the same parser searches through the remaining grammar categories and returns only the first token of a supported completion. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. If multiple facts support different objects, the result is ambiguous; without a supporting fact, it is underdetermined.
+
+The same engine accepts the shared flat `TokenStream`: a completed user turn is followed by `<assistant>`, and an open assistant segment is continued with the same grammar/world-model operation. The user utterance is retained in the stream but is not yet semantically interpreted, so this is turn-structure integration rather than complete dialogue understanding.
 
 This is an intentionally tiny English fragment, not general English competence. It demonstrates the intended architecture: predeclared symbolic knowledge plus general composition and reasoning. Expanding language coverage means adding accurate declarative linguistic/world knowledge and general mechanisms—not learning from conversational examples.
 
-## Current experiments
+## Existing components and historical experiments
+
+> The interactive learners, manual relation dialogue, and reference-acquisition experiments below are historical prototypes. They are not part of the target model architecture. The target uses predeclared symbolic language and world knowledge; see [the static symbolic language architecture](LANGUAGE_ACQUISITION.md).
+
 
 - **Raw sequence continuation:** direct analysis of ordinary token prefixes for repeating blocks and constant-step integer patterns. Returns explicit hypotheses or an underdetermined result.
 - **Proof-directed symbolic continuation:** unification-driven expansion with optional logical premises and proof-preserving ambiguity. General kernel only; no built-in English grammar.

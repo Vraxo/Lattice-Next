@@ -53,6 +53,28 @@
       }
     },
     {
+      "name": "transitive-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "NounPhrase"
+      ],
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "direct_object",
+          "object": {
+            "child": 1,
+            "field": "value"
+          }
+        }
+      }
+    },
+    {
       "name": "prepositional-phrase",
       "left": "PrepositionalPhrase",
       "right": [
@@ -172,13 +194,49 @@
       "meaning": {
         "relation": "on"
       }
+    },
+    {
+      "word": "mouse",
+      "category": "Noun",
+      "meaning": {
+        "entity": "mouse"
+      }
+    },
+    {
+      "word": "squirrel",
+      "category": "Noun",
+      "meaning": {
+        "entity": "squirrel"
+      }
+    },
+    {
+      "word": "chased",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "chase",
+        "tense": "past"
+      }
+    },
+    {
+      "word": "chases",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "chase",
+        "tense": "present"
+      }
     }
   ],
   "verb_frames": [
     {
       "verb": "sit",
+      "complement_kind": "prepositional_phrase",
       "preposition": "on",
       "predicate": "sits_on"
+    },
+    {
+      "verb": "chase",
+      "complement_kind": "direct_object",
+      "predicate": "chases"
     }
   ],
   "world_facts": [
@@ -196,6 +254,16 @@
       "predicate": "sits_on",
       "subject": "bird",
       "object": "branch"
+    },
+    {
+      "predicate": "chases",
+      "subject": "cat",
+      "object": "mouse"
+    },
+    {
+      "predicate": "chases",
+      "subject": "dog",
+      "object": "squirrel"
     }
   ]
 }
