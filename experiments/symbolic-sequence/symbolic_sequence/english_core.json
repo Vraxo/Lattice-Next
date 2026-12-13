@@ -1,0 +1,201 @@
+{
+  "start_symbol": "Sentence",
+  "productions": [
+    {
+      "name": "sentence",
+      "left": "Sentence",
+      "right": [
+        "NounPhrase",
+        "VerbPhrase"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0,
+          "field": "value"
+        },
+        "verb_phrase": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "noun-phrase",
+      "left": "NounPhrase",
+      "right": [
+        "Determiner",
+        "Noun"
+      ],
+      "meaning": {
+        "kind": "entity",
+        "value": {
+          "child": 1,
+          "field": "entity"
+        }
+      }
+    },
+    {
+      "name": "verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "PrepositionalPhrase"
+      ],
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "prepositional-phrase",
+      "left": "PrepositionalPhrase",
+      "right": [
+        "Preposition",
+        "NounPhrase"
+      ],
+      "meaning": {
+        "kind": "prepositional_phrase",
+        "relation": {
+          "child": 0,
+          "field": "relation"
+        },
+        "object": {
+          "child": 1,
+          "field": "value"
+        }
+      }
+    }
+  ],
+  "lexicon": [
+    {
+      "word": "the",
+      "category": "Determiner",
+      "meaning": {
+        "definiteness": "definite"
+      }
+    },
+    {
+      "word": "a",
+      "category": "Determiner",
+      "meaning": {
+        "definiteness": "indefinite"
+      }
+    },
+    {
+      "word": "an",
+      "category": "Determiner",
+      "meaning": {
+        "definiteness": "indefinite"
+      }
+    },
+    {
+      "word": "cat",
+      "category": "Noun",
+      "meaning": {
+        "entity": "cat"
+      }
+    },
+    {
+      "word": "dog",
+      "category": "Noun",
+      "meaning": {
+        "entity": "dog"
+      }
+    },
+    {
+      "word": "bird",
+      "category": "Noun",
+      "meaning": {
+        "entity": "bird"
+      }
+    },
+    {
+      "word": "mat",
+      "category": "Noun",
+      "meaning": {
+        "entity": "mat"
+      }
+    },
+    {
+      "word": "rug",
+      "category": "Noun",
+      "meaning": {
+        "entity": "rug"
+      }
+    },
+    {
+      "word": "branch",
+      "category": "Noun",
+      "meaning": {
+        "entity": "branch"
+      }
+    },
+    {
+      "word": "cushion",
+      "category": "Noun",
+      "meaning": {
+        "entity": "cushion"
+      }
+    },
+    {
+      "word": "chair",
+      "category": "Noun",
+      "meaning": {
+        "entity": "chair"
+      }
+    },
+    {
+      "word": "sat",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "sit",
+        "tense": "past"
+      }
+    },
+    {
+      "word": "sits",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "sit",
+        "tense": "present"
+      }
+    },
+    {
+      "word": "on",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "on"
+      }
+    }
+  ],
+  "verb_frames": [
+    {
+      "verb": "sit",
+      "preposition": "on",
+      "predicate": "sits_on"
+    }
+  ],
+  "world_facts": [
+    {
+      "predicate": "sits_on",
+      "subject": "cat",
+      "object": "mat"
+    },
+    {
+      "predicate": "sits_on",
+      "subject": "dog",
+      "object": "rug"
+    },
+    {
+      "predicate": "sits_on",
+      "subject": "bird",
+      "object": "branch"
+    }
+  ]
+}
