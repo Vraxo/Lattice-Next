@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .stream import TokenStream
-from .tokens import Token, tokenize_text
+from .tokens import Token, render, tokenize_text
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +70,14 @@ class LanguageUnderstandingResult:
 
     status: str
     interpretations: tuple[LanguageInterpretation, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class LanguageQuestionResult:
+    """Answers resolved by binding an unknown semantic argument to world facts."""
+
+    status: str
+    answers: tuple[str, ...] = ()
 
 
 class SymbolicLanguageContinuation:
@@ -201,6 +209,101 @@ class SymbolicLanguageContinuation:
         if len(interpretations) > 1:
             return LanguageUnderstandingResult("ambiguous", tuple(interpretations))
         return LanguageUnderstandingResult("complete", tuple(interpretations))
+
+    def answer_question(self, text: str) -> LanguageQuestionResult | None:
+        """Resolve a declared wh-question by querying an unbound frame argument.
+
+        The question word and verb frame declare which semantic slot is unknown.
+        Matching facts supply bindings; the ordinary meaning realizer constructs
+        the response. No question-specific answer strings are stored.
+        """
+        if not isinstance(text, str):
+            raise TypeError("Question text must be a string.")
+
+        nodes = self._parse_full(self._normalize(text))
+        meanings = [
+            self._evaluate(node)
+            for node in nodes
+            if isinstance(self._evaluate(node), Mapping)
+        ]
+        questions = [
+            meaning for meaning in meanings
+            if meaning.get("kind") == "wh_question"
+        ]
+        if not questions:
+            return None
+        if len(questions) != 1:
+            return LanguageQuestionResult("ambiguous")
+
+        meaning = questions[0]
+        subject_meaning = meaning.get("subject")
+        verb_phrase = meaning.get("verb_phrase")
+        if not isinstance(subject_meaning, Mapping) or not isinstance(verb_phrase, Mapping):
+            return LanguageQuestionResult("unsupported")
+        subject = subject_meaning.get("value")
+        verb = verb_phrase.get("lemma")
+        if not isinstance(subject, str) or not isinstance(verb, str):
+            return LanguageQuestionResult("unsupported")
+
+        query_frame = meaning.get("query_frame")
+        answers: set[str] = set()
+        for (frame_verb, complement_kind, preposition), predicate in self._verb_frames.items():
+            if frame_verb != verb:
+                continue
+            if query_frame is not None and query_frame != complement_kind:
+                continue
+
+            for fact_predicate, fact_subject, fact_object in self._world_facts:
+                if fact_predicate != predicate or fact_subject != subject:
+                    continue
+
+                if complement_kind == "prepositional_phrase":
+                    complement = {
+                        "kind": "prepositional_phrase",
+                        "relation": preposition,
+                        "object": {
+                            "kind": "entity",
+                            "value": fact_object,
+                            "definiteness": "definite",
+                        },
+                    }
+                elif complement_kind == "direct_object":
+                    complement = {
+                        "kind": "direct_object",
+                        "object": {
+                            "kind": "entity",
+                            "value": fact_object,
+                            "definiteness": "definite",
+                        },
+                    }
+                else:
+                    continue
+
+                clause = {
+                    "kind": "clause",
+                    "subject": dict(subject_meaning),
+                    "verb_phrase": {
+                        "kind": "verb_phrase",
+                        "lemma": verb,
+                        "tense": verb_phrase.get("tense"),
+                        "complement": complement,
+                    },
+                    "ending": {
+                        "kind": "terminal_punctuation",
+                        "mark": ".",
+                        "sentence_type": "declarative",
+                    },
+                }
+                realization = self.generate_from_meaning(clause)
+                if realization.status == "complete":
+                    answers.add(render(Token(symbol) for symbol in realization.generated_symbols))
+
+        ordered = tuple(sorted(answers))
+        if not ordered:
+            return LanguageQuestionResult("unknown")
+        if len(ordered) > 1:
+            return LanguageQuestionResult("ambiguous", ordered)
+        return LanguageQuestionResult("complete", ordered)
 
     def continue_text(self, prefix: str) -> LanguageContinuationResult:
         """Continue raw text through the same stream operation used by dialogue."""
