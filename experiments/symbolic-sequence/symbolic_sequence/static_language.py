@@ -1017,14 +1017,15 @@ class SymbolicLanguageContinuation:
         self,
         tokens: tuple[str, ...],
     ) -> tuple[LanguageDerivation, ...]:
-        results = (
+        results = tuple(
             self._evaluate_meaning(self._evaluate(node))
             for node in self._parse_full(tokens)
         )
+        if not results or any(result.status != "true" for result in results):
+            return ()
         return tuple(dict.fromkeys(
             derivation
             for result in results
-            if result.status == "true"
             for derivation in result.derivations
         ))
 
