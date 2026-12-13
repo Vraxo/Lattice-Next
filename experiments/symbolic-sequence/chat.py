@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from symbolic_sequence import InferenceEngine, SymbolicLanguageContinuation
+from symbolic_sequence.tokens import Token, render
 
 
 _DIVIDER = "────────────────────────"
@@ -26,7 +27,7 @@ def _write_response(
 
 def _format_continuation(result) -> str:
     """Render generated language only; symbolic stop states remain internal."""
-    return " ".join(result.generated_symbols)
+    return render(Token(symbol) for symbol in result.generated_symbols)
 
 def run_chat(
     input_line: Callable[[str], str],
