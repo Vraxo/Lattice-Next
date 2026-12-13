@@ -55,6 +55,16 @@ class DialoguePlanner:
                 return DialoguePlan("answer", parsed.meanings, result.answers)
             return DialoguePlan("unrecognized", parsed.meanings)
 
+        if kind in {"clause", "yes_no_question"}:
+            grounded = self._language.understand_meanings(parsed.meanings)
+            if grounded.status == "complete":
+                return self._confirmation_plan(parsed.meanings)
+            if grounded.status == "ambiguous":
+                return DialoguePlan("ambiguous", parsed.meanings)
+            return self._unknown_plan(parsed.meanings)
+
+        return DialoguePlan("unrecognized", parsed.meanings)
+
     @staticmethod
     def _confirmation_plan(meanings: tuple[Mapping[str, Any], ...]) -> DialoguePlan:
         return DialoguePlan(
@@ -90,13 +100,3 @@ class DialoguePlanner:
                 },
             },
         )
-
-        if kind in {"clause", "yes_no_question"}:
-            grounded = self._language.understand_meanings(parsed.meanings)
-            if grounded.status == "complete":
-                return self._confirmation_plan(parsed.meanings)
-            if grounded.status == "ambiguous":
-                return DialoguePlan("ambiguous", parsed.meanings)
-            return self._unknown_plan(parsed.meanings)
-
-        return DialoguePlan("unrecognized", parsed.meanings)
