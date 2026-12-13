@@ -46,9 +46,9 @@ This is a small sequence-pattern capability, not ordinary-language continuation.
 
 All declarative knowledge is in `symbolic_sequence/english_core.json`:
 
-- A small compositional grammar (sentence, noun phrase, verb phrase, prepositional phrase).
-- Lexical categories and meanings, including the verb lemma and preposition relation.
-- Verb/preposition semantic frames that map syntax to a world predicate.
+- A small compositional grammar (sentence, noun phrase, intransitive/prepositional verb phrase, and direct-object verb phrase).
+- Lexical categories and meanings, including verb lemmas, tense, and preposition relations.
+- Verb/complement semantic frames that map both prepositional and direct-object syntax to world predicates.
 - Explicit world facts.
 
 The implementation supplies generic parsing, semantic-template evaluation, frame resolution, and fact lookup. It does not contain a special handler for the cat sentence.
@@ -69,6 +69,9 @@ print(model.continue_text("the bird sat on the"))
 
 print(model.continue_text("the cat sat"))
 # proposed: on, because a supported complete sentence exists after that preposition
+
+print(model.continue_text("the cat chased the"))
+# proposed: mouse, through the direct-object construction
 ~~~
 
 For the first prefix, the grammar says the final determiner must be followed by a noun. For a shorter prefix such as `the cat sat`, the same parser searches through the remaining grammar categories and returns only the first token of a supported completion. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. If multiple facts support different objects, the result is ambiguous; without a supporting fact, it is underdetermined.
