@@ -65,7 +65,19 @@ class DialoguePlanner:
         if not parsed.meanings:
             return self._unrecognized_plan()
 
-        meanings = tuple(self._resolve_references(meaning) for meaning in parsed.meanings)
+        original_context = DialogueContext(
+            self._context.salient_subject,
+            self._context.salient_object,
+        )
+        resolved_values: list[Mapping[str, Any] | None] = []
+        for meaning in parsed.meanings:
+            self._context = DialogueContext(
+                original_context.salient_subject,
+                original_context.salient_object,
+            )
+            resolved_values.append(self._resolve_references(meaning))
+        self._context = original_context
+        meanings = tuple(resolved_values)
         if any(meaning is None for meaning in meanings):
             return (
                 self._ambiguous_plan(parsed.meanings)
@@ -119,6 +131,23 @@ class DialoguePlanner:
         return self._unrecognized_plan(resolved_meanings)
 
     def _resolve_references(self, value: Any, role: str | None = None) -> Any:
+        if isinstance(value, Mapping) and value.get("kind") == "logical_compound":
+            operands = value.get("operands")
+            if not isinstance(operands, list) or not operands:
+                return None
+
+            resolved_operands: list[Mapping[str, Any]] = []
+            for operand in operands:
+                if not isinstance(operand, Mapping):
+                    return None
+                resolved = self._resolve_references(operand)
+                if not isinstance(resolved, Mapping):
+                    return None
+                resolved_operands.append(resolved)
+                self._remember_subject(resolved)
+
+            return {**value, "operands": resolved_operands}
+
         if isinstance(value, Mapping):
             resolved = {
                 key: self._resolve_references(
