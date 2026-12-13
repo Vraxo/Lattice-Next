@@ -442,7 +442,6 @@ class DialoguePlannerTests(unittest.TestCase):
 
     def test_follow_up_pronoun_resolves_to_the_previous_clause_subject(self):
         first = self.planner.plan("The cat sat on the mat.")
-        print("DEBUG_WH_PARSE", self.planner._language.parse_text("Where did it sit?"))
         follow_up = self.planner.plan("Where did it sit?")
 
         self.assertEqual("confirmation", first.response_type)

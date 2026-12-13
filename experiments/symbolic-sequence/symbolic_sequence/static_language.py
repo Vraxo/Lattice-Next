@@ -996,16 +996,20 @@ class SymbolicLanguageContinuation:
                 symbol = right[dot]
                 productions = self._by_left.get(symbol)
                 if productions is not None:
-                    has_explicit_conjunction = any(
-                        entry.category == "LogicalConnective"
+                    has_and = any(
+                        entry.category == "AndWord"
+                        for token in tokens
+                        for entry in self._lexicon.get(token, ())
+                    )
+                    has_or = any(
+                        entry.category == "OrWord"
                         for token in tokens
                         for entry in self._lexicon.get(token, ())
                     )
                     for production in productions:
-                        if (
-                            "LogicalConnective" in production.right
-                            and not has_explicit_conjunction
-                        ):
+                        if "AndWord" in production.right and not has_and:
+                            continue
+                        if "OrWord" in production.right and not has_or:
                             continue
                         predicted = (production.left, production.right, 0, position)
                         if predicted not in chart[position]:

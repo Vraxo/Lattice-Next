@@ -19,7 +19,21 @@
         "DeclarativeEnding"
       ],
       "meaning": {
-        "child": 0
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
+        "subject": {
+          "child": 0,
+          "field": "subject"
+        },
+        "verb_phrase": {
+          "child": 0,
+          "field": "verb_phrase"
+        },
+        "ending": {
+          "child": 1
+        }
       }
     },
     {
@@ -30,7 +44,21 @@
         "DeclarativeEnding"
       ],
       "meaning": {
-        "child": 0
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
+        "operator": {
+          "child": 0,
+          "field": "operator"
+        },
+        "operands": {
+          "child": 0,
+          "field": "operands"
+        },
+        "ending": {
+          "child": 1
+        }
       }
     },
     {
