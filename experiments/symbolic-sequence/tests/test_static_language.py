@@ -363,5 +363,39 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
             self.model.continue_text(["the", "cat", "sat", "on", "the"])
 
 
+    def test_understands_a_grounded_sentence_compositionally(self):
+        result = self.model.understand_text("The cat sat on the mat.")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(1, len(result.interpretations))
+        interpretation = result.interpretations[0]
+        self.assertEqual("clause", interpretation.meaning["kind"])
+        self.assertEqual("cat", interpretation.meaning["subject"]["value"])
+        self.assertEqual("sit", interpretation.meaning["verb_phrase"]["lemma"])
+        self.assertEqual("past", interpretation.meaning["verb_phrase"]["tense"])
+        self.assertEqual(
+            "mat",
+            interpretation.meaning["verb_phrase"]["complement"]["object"]["value"],
+        )
+        self.assertEqual("sits_on", interpretation.derivation.predicate)
+
+    def test_understands_a_grounded_transitive_sentence(self):
+        result = self.model.understand_text("The cat chased the mouse.")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("chases", result.interpretations[0].derivation.predicate)
+        self.assertEqual("mouse", result.interpretations[0].derivation.object)
+
+    def test_does_not_claim_to_understand_unknown_or_unsupported_sentences(self):
+        unknown = self.model.understand_text("The horse sat on the mat.")
+        unsupported = self.model.understand_text("The cat sat on the chair.")
+        malformed = self.model.understand_text("cat the mat sat.")
+
+        self.assertEqual("unsupported", unknown.status)
+        self.assertEqual("unsupported", unsupported.status)
+        self.assertEqual("unrecognized", malformed.status)
+
+
+
 if __name__ == "__main__":
     unittest.main()
