@@ -90,12 +90,19 @@ class SymbolicLanguageContinuation:
 
     @classmethod
     def _load_default_knowledge(cls) -> Mapping[str, Any]:
-        path = Path(__file__).with_name("english_core.json")
-        with path.open("r", encoding="utf-8") as file:
-            value = json.load(file)
-        if not isinstance(value, dict):
+        directory = Path(__file__).parent
+        with (directory / "english_core.json").open("r", encoding="utf-8") as file:
+            language = json.load(file)
+        with (directory / "world_core.json").open("r", encoding="utf-8") as file:
+            world = json.load(file)
+
+        if not isinstance(language, dict):
             raise ValueError("The language knowledge file must contain an object.")
-        return value
+        if not isinstance(world, dict) or not isinstance(world.get("facts"), list):
+            raise ValueError("The world knowledge file must contain a facts array.")
+
+        language["world_facts"] = world["facts"]
+        return language
 
     @classmethod
     def _read_knowledge(
