@@ -452,6 +452,37 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("cat", parsed.meanings[0]["subject"]["value"])
         self.assertEqual("be", parsed.meanings[0]["verb_phrase"]["lemma"])
 
+    def test_parses_and_realizes_a_conjoined_sentence(self):
+        text = "The cat sat on the mat and the dog sat on the rug."
+        parsed = self.model.parse_text(text)
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("conjunction", parsed.meanings[0]["kind"])
+        self.assertEqual(2, len(parsed.meanings[0]["operands"]))
+        realized = self.model.realize_meaning(parsed.meanings[0])
+        grounded = self.model.understand_text(text)
+        generated = self.model.generate_from_meaning(parsed.meanings[0])
+        expected = (
+            "the", "cat", "sat", "on", "the", "mat", "and",
+            "the", "dog", "sat", "on", "the", "rug", ".",
+        )
+
+        self.assertEqual("complete", realized.status)
+        self.assertEqual(expected, realized.generated_symbols)
+        self.assertEqual("complete", grounded.status)
+        self.assertEqual(2, len(grounded.interpretations[0].derivations))
+        self.assertEqual("complete", generated.status)
+        self.assertEqual(expected, generated.generated_symbols)
+
+    def test_conjunction_parser_supports_right_recursive_three_clause_sentences(self):
+        parsed = self.model.parse_text(
+            "The cat sat on the mat and the dog sat on the rug and the cat chased the mouse."
+        )
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("conjunction", parsed.meanings[0]["kind"])
+        self.assertEqual("conjunction", parsed.meanings[0]["operands"][1]["kind"])
+
     def test_copular_adjective_clause_uses_the_same_verb_frame_grounding(self):
         positive = self.model.understand_text("The cat is black.")
         negative = self.model.understand_text("The cat is white.")
