@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from .tokens import tokenize
+from .stream import TokenStream
+from .tokens import Token, tokenize
 
 
 _EDGE_PUNCTUATION = ".,!?;:()[]{}\"'"
@@ -137,11 +138,64 @@ class SymbolicLanguageContinuation:
         )
 
     def continue_text(self, prefix: str) -> LanguageContinuationResult:
-        """Derive the next token by searching grammar-valid, world-supported completions."""
+        """Continue raw text through the same stream operation used by dialogue."""
         if not isinstance(prefix, str):
             raise TypeError("Prefix must be a string.")
 
-        prefix_tokens = self._normalize(prefix)
+        stream = TokenStream()
+        stream.append(Token("<assistant>"))
+        stream.append_many(tokenize(prefix))
+        return self.continue_sequence(stream)
+
+    def continue_sequence(self, stream: TokenStream) -> LanguageContinuationResult:
+        """Continue a flat sequence, honoring its current speaker/turn boundary."""
+        if not isinstance(stream, TokenStream):
+            raise TypeError("Sequence continuation requires a TokenStream.")
+
+        values = stream.values()
+        if not values:
+            return LanguageContinuationResult("underdetermined")
+
+        structural = {"<user>", "<assistant>", "</turn>"}
+        last_structural_index = max(
+            (index for index, value in enumerate(values) if value in structural),
+            default=-1,
+        )
+
+        if last_structural_index < 0:
+            prefix_tokens = self._normalize(" ".join(values))
+            return self._continue_tokens(prefix_tokens)
+
+        last_structural = values[last_structural_index]
+        if last_structural == "</turn>":
+            previous_speaker = next(
+                (
+                    value
+                    for value in reversed(values[:last_structural_index])
+                    if value in ("<user>", "<assistant>")
+                ),
+                None,
+            )
+            if previous_speaker == "<user>":
+                return LanguageContinuationResult(
+                    "proposed",
+                    next_symbol="<assistant>",
+                )
+            if previous_speaker == "<assistant>":
+                return LanguageContinuationResult("complete")
+            return LanguageContinuationResult("underdetermined")
+
+        if last_structural == "<user>":
+            return LanguageContinuationResult("underdetermined")
+
+        prefix_tokens = self._normalize(" ".join(values[last_structural_index + 1:]))
+        return self._continue_tokens(prefix_tokens)
+
+    def _continue_tokens(
+        self,
+        prefix_tokens: tuple[str, ...],
+    ) -> LanguageContinuationResult:
+        """Apply grammar search and world-model constraints to the active text prefix."""
         if not prefix_tokens:
             return LanguageContinuationResult("underdetermined")
 
