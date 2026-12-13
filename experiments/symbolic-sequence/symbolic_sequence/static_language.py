@@ -968,7 +968,11 @@ class SymbolicLanguageContinuation:
         if fact is None:
             return None
         predicate, subject, object_value, tense = fact
-        if (predicate, subject, object_value) not in self._world_facts:
+        key = (predicate, subject, object_value)
+        if meaning.get("polarity") == "negative":
+            if key not in self._world_negative_facts:
+                return None
+        elif key not in self._world_facts:
             return None
         return LanguageDerivation(predicate, subject, object_value, tense)
 
