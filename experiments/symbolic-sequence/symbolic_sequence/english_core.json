@@ -7,7 +7,7 @@
       "right": [
         "NounPhrase",
         "VerbPhrase",
-        "SentenceEnding"
+        "DeclarativeEnding"
       ],
       "meaning": {
         "kind": "clause",
@@ -119,11 +119,11 @@
       "name": "yes-no-question",
       "left": "Sentence",
       "right": [
-        "Auxiliary",
+        "PastAuxiliary",
         "NounPhrase",
-        "Verb",
+        "BaseVerb",
         "PrepositionalPhrase",
-        "SentenceEnding"
+        "QuestionEnding"
       ],
       "meaning": {
         "kind": "yes_no_question",
@@ -161,7 +161,7 @@
   "lexicon": [
     {
       "word": ".",
-      "category": "SentenceEnding",
+      "category": "DeclarativeEnding",
       "meaning": {
         "kind": "terminal_punctuation",
         "mark": ".",
@@ -321,14 +321,14 @@
     },
     {
       "word": "did",
-      "category": "Auxiliary",
+      "category": "PastAuxiliary",
       "meaning": {
         "tense": "past"
       }
     },
     {
       "word": "sit",
-      "category": "Verb",
+      "category": "BaseVerb",
       "meaning": {
         "lemma": "sit",
         "tense": "base"
@@ -336,7 +336,7 @@
     },
     {
       "word": "?",
-      "category": "SentenceEnding",
+      "category": "QuestionEnding",
       "meaning": {
         "kind": "terminal_punctuation",
         "mark": "?",
