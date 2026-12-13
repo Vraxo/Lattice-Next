@@ -17,8 +17,32 @@ The new `SymbolicContinuation` kernel expands an explicit symbolic goal one term
 
 This is not statistical training or next-token prediction. The kernel does not count token transitions or rank likely words. It is also not an English parser: the symbolic goal and language constructions must already exist. See [the continuation architecture and limitations](SYMBOLIC_CONTINUATION.md).
 
+## Raw sequence continuation
+
+`RawSequenceContinuation` accepts an ordinary text prefix directly and analyzes its tokens without a symbolic goal, rewrite rules, corpus, or training phase.
+
+~~~python
+from symbolic_sequence import RawSequenceContinuation
+
+continuation = RawSequenceContinuation()
+
+print(continuation.continue_text("1 2 3"))
+# proposed: 4, under the constant-difference hypothesis
+
+print(continuation.continue_text("red blue red blue"))
+# proposed: red, under the repeating-block hypothesis
+
+print(continuation.continue_text("the cat sat on the"))
+# underdetermined: no continuation is justified by the implemented patterns
+~~~
+
+The first implementation recognizes two general inductive structures: constant-step integer sequences and repeated symbolic blocks. These are explicit pattern hypotheses, not logical entailments: every finite prefix admits alternative futures. A result marked `proposed` therefore exposes the pattern and its explanation. A prefix outside these structures returns `underdetermined` rather than an arbitrary word.
+
+This is a small sequence-pattern capability, not ordinary-language continuation. It does not yet know that "the cat sat on the" could be continued with "mat"; that requires acquired linguistic structure and context, which remain separate work.
+
 ## Current experiments
 
+- **Raw sequence continuation:** direct analysis of ordinary token prefixes for repeating blocks and constant-step integer patterns. Returns explicit hypotheses or an underdetermined result.
 - **Proof-directed symbolic continuation:** unification-driven expansion with optional logical premises and proof-preserving ambiguity. General kernel only; no built-in English grammar.
 - **Symbolic inference:** open-vocabulary predicates, variables, unification, reusable rules, and query evaluation. Its REPL requires explicit symbolic notation; it is not an English interface.
 - **Reference memory:** stores speaker-confirmed lexical back-references across turns. It does not infer pronouns or sentence meaning.
