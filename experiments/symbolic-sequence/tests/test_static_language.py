@@ -363,6 +363,32 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
             self.model.continue_text(["the", "cat", "sat", "on", "the"])
 
 
+    def test_parses_a_grammatical_sentence_without_a_matching_world_fact(self):
+        parsed = self.model.parse_text("The cat sat on the rug.")
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual(1, len(parsed.meanings))
+        meaning = parsed.meanings[0]
+        self.assertEqual("clause", meaning["kind"])
+        self.assertEqual("cat", meaning["subject"]["value"])
+        self.assertEqual("sit", meaning["verb_phrase"]["lemma"])
+        self.assertEqual(
+            "rug",
+            meaning["verb_phrase"]["complement"]["object"]["value"],
+        )
+        self.assertEqual("unsupported", self.model.understand_text("The cat sat on the rug.").status)
+
+    def test_parses_question_meaning_before_fact_resolution(self):
+        parsed = self.model.parse_text("Where did the cat sit?")
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("wh_question", parsed.meanings[0]["kind"])
+        self.assertEqual("prepositional_phrase", parsed.meanings[0]["query_frame"])
+
+    def test_reports_unrecognized_text_separately_from_ungrounded_meaning(self):
+        self.assertEqual("unrecognized", self.model.parse_text("blorp the cat.").status)
+        self.assertEqual("complete", self.model.parse_text("The cat sat on the rug.").status)
+
     def test_understands_a_grounded_sentence_compositionally(self):
         result = self.model.understand_text("The cat sat on the mat.")
 
