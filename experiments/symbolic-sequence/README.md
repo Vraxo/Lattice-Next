@@ -81,7 +81,7 @@ print(model.generate_text("the cat sat on the"))
 # complete: generated_symbols=("mat",)
 
 print(model.generate_text("the cat sat"))
-# generated "on", then ambiguous between "a" and "the"
+# complete: generated_symbols=("on", "the", "mat")
 
 print(model.continue_text("the dog sat on an"))
 # proposed: ottoman; "an" requires a vowel-initial noun
@@ -99,7 +99,7 @@ print(model.continue_sequence(stream).next_symbol)
 # mat; same continuation mechanism, with prior turns retained in the flat stream
 ~~~
 
-For the first prefix, the grammar says the final determiner must be followed by a noun. For a shorter prefix such as `the cat sat`, the same parser searches through the remaining grammar categories and returns only the first token of a supported completion. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. If multiple facts support different objects, the result is ambiguous; without a supporting fact, it is underdetermined.
+For the first prefix, the grammar says the final determiner must be followed by a noun. For a prefix such as `the cat sat`, the same parser searches through the remaining grammar categories and emits a complete supported continuation when the world model identifies a unique referent. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. When alternative forms express the same single grounded fact, the realizer uses the declared definite form. If alternatives point to different facts, ambiguity remains an internal stop condition; the REPL shows generated text only, not diagnostic labels.
 
 The same engine accepts the shared flat `TokenStream`: a completed user turn is followed by `<assistant>`, and an open assistant segment is continued with the same grammar/world-model operation. The user utterance is retained in the stream but is not yet semantically interpreted, so this is turn-structure integration rather than complete dialogue understanding.
 
