@@ -134,7 +134,7 @@ class SymbolicLanguageContinuation:
         )
 
     def continue_text(self, prefix: str) -> LanguageContinuationResult:
-        """Derive a continuation from raw text and the static symbolic world model."""
+        """Derive the next token by searching grammar-valid, world-supported completions."""
         if not isinstance(prefix, str):
             raise TypeError("Prefix must be a string.")
 
@@ -144,41 +144,145 @@ class SymbolicLanguageContinuation:
 
         complete = self._supported_derivations(prefix_tokens)
         if complete:
+            return LanguageContinuationResult("complete", derivations=complete)
+
+        completions, limited = self._find_completions(prefix_tokens)
+        if limited:
             return LanguageContinuationResult(
-                "complete",
-                derivations=complete,
-            )
-
-        next_symbols: dict[str, list[LanguageDerivation]] = {}
-        for word in self._lexicon:
-            if word in prefix_tokens:
-                # A word may still legitimately repeat, so do not exclude it.
-                pass
-            candidate_tokens = (*prefix_tokens, word)
-            for derivation in self._supported_derivations(candidate_tokens):
-                next_symbols.setdefault(word, []).append(derivation)
-
-        if not next_symbols:
-            return LanguageContinuationResult("underdetermined")
-
-        if len(next_symbols) > 1:
-            return LanguageContinuationResult(
-                "ambiguous",
-                alternatives=tuple(sorted(next_symbols)),
+                "limited",
+                alternatives=tuple(sorted(completions)),
                 derivations=tuple(
                     derivation
-                    for values in next_symbols.values()
+                    for values in completions.values()
                     for derivation in values
                 ),
             )
 
-        word, derivations = next(iter(next_symbols.items()))
-        unique_derivations = tuple(dict.fromkeys(derivations))
+        if not completions:
+            return LanguageContinuationResult("underdetermined")
+
+        if len(completions) > 1:
+            return LanguageContinuationResult(
+                "ambiguous",
+                alternatives=tuple(sorted(completions)),
+                derivations=tuple(
+                    derivation
+                    for values in completions.values()
+                    for derivation in values
+                ),
+            )
+
+        word, derivations = next(iter(completions.items()))
         return LanguageContinuationResult(
             "proposed",
             next_symbol=word,
-            derivations=unique_derivations,
+            derivations=tuple(dict.fromkeys(derivations)),
         )
+
+    def _find_completions(
+        self,
+        prefix: tuple[str, ...],
+    ) -> tuple[dict[str, list[LanguageDerivation]], bool]:
+        completions: dict[str, list[LanguageDerivation]] = {}
+        visited: set[tuple[str, ...]] = set()
+        budget = 0
+        limited = False
+        maximum_completion_tokens = 8
+        maximum_search_states = 10000
+
+        def search(
+            tokens: tuple[str, ...],
+            first_symbol: str | None,
+            depth: int,
+        ) -> None:
+            nonlocal budget, limited
+            if tokens in visited:
+                return
+            visited.add(tokens)
+
+            derivations = self._supported_derivations(tokens)
+            if derivations:
+                if first_symbol is not None:
+                    completions.setdefault(first_symbol, []).extend(derivations)
+                return
+
+            expected = self._expected_categories(tokens)
+            if not expected:
+                return
+            if depth >= maximum_completion_tokens:
+                limited = True
+                return
+
+            for category in expected:
+                for word, entries in self._lexicon.items():
+                    if not any(entry.category == category for entry in entries):
+                        continue
+                    budget += 1
+                    if budget > maximum_search_states:
+                        limited = True
+                        return
+                    search(
+                        (*tokens, word),
+                        first_symbol or word,
+                        depth + 1,
+                    )
+                    if limited:
+                        return
+
+        search(prefix, None, 0)
+        return completions, limited
+
+    def _expected_categories(self, tokens: tuple[str, ...]) -> frozenset[str]:
+        """Run Earley prediction/completion over a prefix and return its lexical frontier."""
+        State = tuple[str, tuple[str, ...], int, int]
+        chart: list[set[State]] = [set() for _ in range(len(tokens) + 1)]
+        chart[0].add(("$start", (self._start_symbol,), 0, 0))
+        expected: set[str] = set()
+
+        for position in range(len(tokens) + 1):
+            agenda = list(chart[position])
+            processed: set[State] = set()
+            cursor = 0
+
+            while cursor < len(agenda):
+                state = agenda[cursor]
+                cursor += 1
+                if state in processed:
+                    continue
+                processed.add(state)
+
+                left, right, dot, origin = state
+                if dot == len(right):
+                    for parent in tuple(chart[origin]):
+                        if parent[2] >= len(parent[1]) or parent[1][parent[2]] != left:
+                            continue
+                        advanced = (parent[0], parent[1], parent[2] + 1, parent[3])
+                        if advanced not in chart[position]:
+                            chart[position].add(advanced)
+                            agenda.append(advanced)
+                    continue
+
+                symbol = right[dot]
+                productions = self._by_left.get(symbol)
+                if productions is not None:
+                    for production in productions:
+                        predicted = (production.left, production.right, 0, position)
+                        if predicted not in chart[position]:
+                            chart[position].add(predicted)
+                            agenda.append(predicted)
+                    continue
+
+                if position == len(tokens):
+                    expected.add(symbol)
+                    continue
+
+                for entry in self._lexicon.get(tokens[position], ()):
+                    if entry.category == symbol:
+                        chart[position + 1].add(
+                            (left, right, dot + 1, origin)
+                        )
+
+        return frozenset(expected)
 
     def _supported_derivations(
         self,
