@@ -102,6 +102,9 @@ class SequenceContinuationModel:
         longest_context = min(self.maximum_context, len(values))
 
         for context_length in range(longest_context, -1, -1):
+            if values and context_length == 0:
+                break
+
             start = len(values) - context_length
             key = tuple(values[start:]) if context_length else ()
             distribution = self._transitions.get(key)
