@@ -69,6 +69,34 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", follow_up.response_type)
         self.assertEqual("dog", follow_up.meanings[0]["subject"]["value"])
 
+    def test_disjunction_is_true_when_at_least_one_clause_is_supported(self):
+        plan = self.planner.plan(
+            "The cat sat on the mat or the dog sat on the chair."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+
+    def test_disjunction_is_unknown_when_neither_clause_has_evidence(self):
+        plan = self.planner.plan(
+            "The cat sat on the chair or the dog sat on the chair."
+        )
+
+        self.assertEqual("unknown", plan.response_type)
+
+    def test_disjunction_is_false_when_every_clause_is_explicitly_refuted(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"},
+            {"predicate": "sits_on", "subject": "dog", "object": "chair"},
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the chair or the dog sat on the chair."
+        )
+
+        self.assertEqual("negation", plan.response_type)
+
     def test_one_explicitly_false_conjunct_refutes_the_whole_conjunction(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [
