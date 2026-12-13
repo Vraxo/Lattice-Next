@@ -124,7 +124,7 @@ class InteractiveChatTests(unittest.TestCase):
     def test_repl_uses_the_final_conjunct_as_the_follow_up_referent(self):
         output, _ = self.run_script([
             "The cat sat on the mat and the dog sat on the rug.",
-            "Where did it sit?",
+            "Who did it chase?",
             ":quit",
         ])
 
