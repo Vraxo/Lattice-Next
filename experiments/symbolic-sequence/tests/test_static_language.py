@@ -160,10 +160,10 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("complete", result.status)
         self.assertEqual(("mat",), result.generated_symbols)
 
-    def test_generation_limit_is_explicit(self):
+    def test_token_limit_preserves_the_next_symbolic_stop_condition(self):
         result = self.model.generate_text("the cat sat", max_tokens=1)
 
-        self.assertEqual("generation_limit", result.status)
+        self.assertEqual("ambiguous", result.status)
         self.assertEqual(("on",), result.generated_symbols)
 
     def test_generation_rejects_an_invalid_token_limit(self):
