@@ -172,7 +172,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual(("proposed", "ottoman"), (vowel_article.status, vowel_article.next_symbol))
 
     def test_an_is_valid_with_a_declared_vowel_onset_noun(self):
-        result = self.model.continue_text("the dog sat on an ottoman")
+        result = self.model.continue_text("the dog sat on an ottoman.")
 
         self.assertEqual("complete", result.status)
         self.assertEqual(1, len(result.derivations))
