@@ -67,6 +67,15 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", plan.response_type)
         self.assertEqual("cat", plan.meanings[0]["operands"][1]["subject"]["value"])
 
+    def test_same_turn_coreference_is_retained_for_the_next_user_turn(self):
+        first = self.planner.plan(
+            "The cat sat on the mat and it chased the mouse."
+        )
+        follow_up = self.planner.plan("Where did it sit?")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
     def test_nested_conjuncts_update_referents_in_sequence(self):
         plan = self.planner.plan(
             "The cat sat on the mat and the dog sat on the rug and it chased the squirrel."
