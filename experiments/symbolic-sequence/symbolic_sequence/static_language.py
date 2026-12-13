@@ -514,6 +514,7 @@ class SymbolicLanguageContinuation:
                 return False
 
         return True
+
     def _evaluate(self, node: ParseNode | LexicalEntry) -> Any:
         if isinstance(node, LexicalEntry):
             return dict(node.meaning)
