@@ -25,24 +25,8 @@ def _write_response(
 
 
 def _format_continuation(result) -> str:
-    if result.generated_symbols:
-        generated = " ".join(result.generated_symbols)
-        if result.status == "complete":
-            return generated
-        if result.status == "ambiguous":
-            return generated + "\nambiguous: " + ", ".join(result.alternatives)
-        if result.status == "limited":
-            return generated + "\ncontinuation search limit reached"
-        return generated + "\n" + result.status
-    if result.status == "proposed" and result.next_symbol is not None:
-        return result.next_symbol
-    if result.status == "ambiguous":
-        return "ambiguous: " + ", ".join(result.alternatives)
-    if result.status == "limited":
-        alternatives = ", ".join(result.alternatives)
-        return "continuation search limit reached" + (f": {alternatives}" if alternatives else "")
-    return result.status
-
+    """Render generated language only; symbolic stop states remain internal."""
+    return " ".join(result.generated_symbols)
 
 def run_chat(
     input_line: Callable[[str], str],
@@ -165,7 +149,8 @@ def run_chat(
                 result = language.generate_text(text)
                 response = _format_continuation(result)
 
-            _write_response(output_line, response, color)
+            if response:
+                _write_response(output_line, response, color)
         except (TypeError, ValueError, RuntimeError) as error:
             output_line(_paint(f"Input error: {error}", "1;31", color))
 
