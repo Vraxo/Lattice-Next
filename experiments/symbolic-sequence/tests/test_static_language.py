@@ -396,5 +396,22 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("unrecognized", malformed.status)
 
 
+    def test_understands_a_grounded_yes_no_question(self):
+        result = self.model.understand_text("Did the cat sit on the mat?")
+
+        self.assertEqual("complete", result.status)
+        interpretation = result.interpretations[0]
+        self.assertEqual("yes_no_question", interpretation.meaning["kind"])
+        self.assertEqual("cat", interpretation.meaning["subject"]["value"])
+        self.assertEqual("sit", interpretation.meaning["verb_phrase"]["lemma"])
+        self.assertEqual("past", interpretation.meaning["verb_phrase"]["tense"])
+        self.assertEqual("mat", interpretation.derivation.object)
+
+    def test_does_not_ground_a_yes_no_question_without_a_matching_fact(self):
+        result = self.model.understand_text("Did the cat sit on the rug?")
+
+        self.assertEqual("unsupported", result.status)
+
+
 if __name__ == "__main__":
     unittest.main()

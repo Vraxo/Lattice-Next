@@ -181,10 +181,12 @@ class SymbolicLanguageContinuation:
         interpretations: list[LanguageInterpretation] = []
         for node in nodes:
             meaning = self._evaluate(node)
-            if not isinstance(meaning, Mapping) or meaning.get("kind") != "clause":
+            if not isinstance(meaning, Mapping) or meaning.get("kind") not in {"clause", "yes_no_question"}:
                 continue
 
-            derivation = self._derivation_for_meaning(meaning)
+            clause_meaning = dict(meaning)
+            clause_meaning["kind"] = "clause"
+            derivation = self._derivation_for_meaning(clause_meaning)
             if derivation is None:
                 continue
             if any(

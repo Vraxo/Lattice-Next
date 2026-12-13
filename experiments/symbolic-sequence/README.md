@@ -206,3 +206,17 @@ print(result.interpretations[0].meaning)
 The interpreter parses the full sentence, composes its meaning from grammar and lexical entries, then checks the resulting predicate and arguments against the world model. It distinguishes malformed/unrecognized input from syntactically valid but unsupported claims. Multiple distinct supported meanings remain explicitly ambiguous.
 
 This is still a narrow declarative-sentence fragment. It does not yet interpret questions, negation, pronouns, arbitrary clauses, or conversational intent. The next layer must use these meanings and the dialogue context to determine what response meaning to express; it must not select a canned response from the input wording.
+
+
+### First dialogue question
+
+The declarative grammar now also contains a yes/no question construction:
+
+~~~python
+result = model.understand_text("Did the cat sit on the mat?")
+# complete: a composed yes_no_question meaning grounded by sits_on(cat, mat)
+~~~
+
+The REPL answers "Yes." only when the parsed proposition is supported by an explicit world fact. A question that parses but has no matching fact receives "I don't know." The world model remains unchanged; dialogue does not silently turn user statements into permanent facts.
+
+This is the first narrow dialogue act, not a general dialogue planner. It currently handles past-tense yes/no questions for the declared "sit on" construction. It does not infer a negative answer from absence, because the world model uses open-world reasoning.

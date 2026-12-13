@@ -7,7 +7,7 @@
       "right": [
         "NounPhrase",
         "VerbPhrase",
-        "SentenceEnding"
+        "DeclarativeEnding"
       ],
       "meaning": {
         "kind": "clause",
@@ -114,12 +114,54 @@
           "child": 1
         }
       }
+    },
+    {
+      "name": "yes-no-question",
+      "left": "Sentence",
+      "right": [
+        "PastAuxiliary",
+        "NounPhrase",
+        "BaseVerb",
+        "PrepositionalPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 2,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "prepositional_phrase",
+            "relation": {
+              "child": 3,
+              "field": "relation"
+            },
+            "object": {
+              "child": 3,
+              "field": "object"
+            }
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
     }
   ],
   "lexicon": [
     {
       "word": ".",
-      "category": "SentenceEnding",
+      "category": "DeclarativeEnding",
       "meaning": {
         "kind": "terminal_punctuation",
         "mark": ".",
@@ -275,6 +317,30 @@
       "meaning": {
         "entity": "ottoman",
         "initial_sound": "vowel"
+      }
+    },
+    {
+      "word": "did",
+      "category": "PastAuxiliary",
+      "meaning": {
+        "tense": "past"
+      }
+    },
+    {
+      "word": "sit",
+      "category": "BaseVerb",
+      "meaning": {
+        "lemma": "sit",
+        "tense": "base"
+      }
+    },
+    {
+      "word": "?",
+      "category": "QuestionEnding",
+      "meaning": {
+        "kind": "terminal_punctuation",
+        "mark": "?",
+        "sentence_type": "yes_no_question"
       }
     }
   ],
