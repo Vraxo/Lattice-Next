@@ -48,6 +48,30 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("ambiguous", plan.response_type)
         self.assertEqual(2, len(plan.answers))
 
+    def test_conjunction_requires_every_clause_to_be_supported(self):
+        supported = self.planner.plan(
+            "The cat sat on the mat and the dog sat on the rug."
+        )
+        unknown = self.planner.plan(
+            "The cat sat on the mat and the cat sat on the chair."
+        )
+
+        self.assertEqual("confirmation", supported.response_type)
+        self.assertEqual("unknown", unknown.response_type)
+
+    def test_one_explicitly_false_conjunct_refutes_the_whole_conjunction(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the mat and the cat sat on the chair."
+        )
+
+        self.assertEqual("negation", plan.response_type)
+
     def test_explicit_negative_fact_produces_a_negative_response_meaning(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [
