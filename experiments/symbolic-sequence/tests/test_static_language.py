@@ -407,6 +407,16 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("uncertainty_response", uncertainty.meanings[0]["kind"])
         self.assertEqual("know", uncertainty.meanings[0]["verb"])
 
+    def test_parses_grammar_realized_ambiguity_and_comprehension_responses(self):
+        ambiguity = self.model.parse_text("There is more than one possible answer.")
+        comprehension = self.model.parse_text("I don't understand.")
+
+        self.assertEqual("complete", ambiguity.status)
+        self.assertEqual("ambiguity_response", ambiguity.meanings[0]["kind"])
+        self.assertEqual("complete", comprehension.status)
+        self.assertEqual("uncertainty_response", comprehension.meanings[0]["kind"])
+        self.assertEqual("understand", comprehension.meanings[0]["verb"])
+
     def test_parses_a_compositional_negative_declarative_clause(self):
         parsed = self.model.parse_text("The cat did not sit on the rug.")
 
