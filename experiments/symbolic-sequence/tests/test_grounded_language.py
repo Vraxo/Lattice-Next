@@ -69,6 +69,8 @@ class GroundedPhraseLearnerTests(unittest.TestCase):
             ),
         )
         self.assertEqual(question.hypothesis.phrase, "daxes")
+        next_question = learner.answer(False)
+        self.assertEqual(next_question.hypothesis.phrase, "the")
         self.assertIsNone(learner.answer(False))
         self.assertEqual(learner.knowledge, [])
 
