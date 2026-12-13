@@ -126,6 +126,41 @@
       }
     },
     {
+      "name": "negative-declarative-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "PastAuxiliary",
+        "NegationParticle",
+        "BaseVerb",
+        "PrepositionalPhrase"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 3,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "polarity": {
+            "child": 2,
+            "field": "polarity"
+          },
+          "complement": {
+            "child": 4
+          }
+        }
+      }
+    },
+    {
       "name": "sentence",
       "left": "SimpleSentence",
       "right": [
