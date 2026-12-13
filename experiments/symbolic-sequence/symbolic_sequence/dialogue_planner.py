@@ -71,12 +71,11 @@ class DialoguePlanner:
         )
         resolved_values: list[Mapping[str, Any] | None] = []
         for meaning in parsed.meanings:
-            self._context = DialogueContext(
-                original_context.salient_subject,
-                original_context.salient_object,
-            )
+            self._context.salient_subject = original_context.salient_subject
+            self._context.salient_object = original_context.salient_object
             resolved_values.append(self._resolve_references(meaning))
-        self._context = original_context
+        self._context.salient_subject = original_context.salient_subject
+        self._context.salient_object = original_context.salient_object
         meanings = tuple(resolved_values)
         if any(meaning is None for meaning in meanings):
             return (
