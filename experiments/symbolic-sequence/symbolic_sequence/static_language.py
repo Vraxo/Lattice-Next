@@ -61,7 +61,8 @@ class LanguageInterpretation:
     """A compositional sentence meaning supported by the world model."""
 
     meaning: Mapping[str, Any]
-    derivation: LanguageDerivation
+    derivation: LanguageDerivation | None
+    derivations: tuple[LanguageDerivation, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,6 +248,16 @@ class SymbolicLanguageContinuation:
 
         interpretations: list[LanguageInterpretation] = []
         for meaning in meanings:
+            if meaning.get("kind") == "conjunction":
+                truth = self.evaluate_meanings((meaning,))
+                if truth.status != "true":
+                    continue
+                derivation = truth.derivations[0] if truth.derivations else None
+                interpretations.append(
+                    LanguageInterpretation(meaning, derivation, truth.derivations)
+                )
+                continue
+
             if meaning.get("kind") not in {"clause", "yes_no_question"}:
                 continue
 
@@ -255,7 +266,7 @@ class SymbolicLanguageContinuation:
             derivation = self._derivation_for_meaning(clause_meaning)
             if derivation is None:
                 continue
-            interpretations.append(LanguageInterpretation(meaning, derivation))
+            interpretations.append(LanguageInterpretation(meaning, derivation, (derivation,)))
 
         if not interpretations:
             return LanguageUnderstandingResult("unsupported")
@@ -332,7 +343,10 @@ class SymbolicLanguageContinuation:
             if positive:
                 return LanguageTruthResult("false")
             if negative:
-                return LanguageTruthResult("true")
+                return LanguageTruthResult(
+                    "true",
+                    (LanguageDerivation(predicate, subject, object_value, tense),),
+                )
             return LanguageTruthResult("unknown")
 
         if positive:
@@ -961,14 +975,15 @@ class SymbolicLanguageContinuation:
         self,
         tokens: tuple[str, ...],
     ) -> tuple[LanguageDerivation, ...]:
-        derivations = (
-            self._derivation_for_meaning(self._evaluate(node))
+        results = (
+            self._evaluate_meaning(self._evaluate(node))
             for node in self._parse_full(tokens)
         )
         return tuple(dict.fromkeys(
             derivation
-            for derivation in derivations
-            if derivation is not None
+            for result in results
+            if result.status == "true"
+            for derivation in result.derivations
         ))
 
     def _fact_for_meaning(
