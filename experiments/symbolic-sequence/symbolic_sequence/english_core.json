@@ -57,6 +57,45 @@
       }
     },
     {
+      "name": "negative-copular-adjective-clause",
+      "left": "Sentence",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "NegationParticle",
+        "ColorAdjective",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "polarity": {
+            "child": 2,
+            "field": "polarity"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 3,
+              "field": "value"
+            }
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
       "name": "copular-adjective-question",
       "left": "Sentence",
       "right": [
