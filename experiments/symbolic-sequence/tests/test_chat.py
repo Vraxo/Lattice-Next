@@ -65,6 +65,14 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertIn("Fact retracted.", output)
         self.assertIn("I don't know.", output)
 
+    def test_startup_guidance_matches_plain_text_turn_behavior(self):
+        output, _ = self.run_script([":quit"])
+
+        self.assertIn(
+            "Plain text is interpreted as a user turn; use :continue for explicit prefix continuation.",
+            output,
+        )
+
     def test_plain_text_is_interpreted_as_a_user_turn_not_a_generation_prefix(self):
         output, _ = self.run_script(["The cat sat on the mat.", ":quit"])
 
