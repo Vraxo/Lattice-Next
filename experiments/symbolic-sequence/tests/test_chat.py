@@ -104,6 +104,15 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertIn("<user> The cat sat on the mat. </turn>", stream)
         self.assertIn("<assistant> Yes. </turn>", stream)
 
+    def test_repl_resolves_a_pronoun_in_a_follow_up_turn(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat.",
+            "Where did it sit?",
+            ":quit",
+        ])
+
+        self.assertIn("The cat sat on the mat.", output)
+
     def test_reset_clears_dialogue_references(self):
         output, _ = self.run_script([
             "The cat sat on the mat.",
