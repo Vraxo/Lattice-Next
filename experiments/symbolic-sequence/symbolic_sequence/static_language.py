@@ -56,6 +56,22 @@ class LanguageContinuationResult:
     candidate_completions: tuple[tuple[str, ...], ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class LanguageInterpretation:
+    """A compositional sentence meaning supported by the world model."""
+
+    meaning: Mapping[str, Any]
+    derivation: LanguageDerivation
+
+
+@dataclass(frozen=True, slots=True)
+class LanguageUnderstandingResult:
+    """The result of interpreting a complete natural-language sentence."""
+
+    status: str
+    interpretations: tuple[LanguageInterpretation, ...] = ()
+
+
 class SymbolicLanguageContinuation:
     """Continue raw text using predeclared grammar, lexical data and world facts.
 
@@ -148,6 +164,41 @@ class SymbolicLanguageContinuation:
             {key: tuple(value) for key, value in by_left.items()},
             {key: tuple(value) for key, value in lexicon.items()},
         )
+
+    def understand_text(self, text: str) -> LanguageUnderstandingResult:
+        """Compose a complete sentence into meaning and verify its world grounding."""
+        if not isinstance(text, str):
+            raise TypeError("Input text must be a string.")
+
+        tokens = self._normalize(text)
+        if not tokens:
+            return LanguageUnderstandingResult("empty")
+
+        nodes = self._parse_full(tokens)
+        if not nodes:
+            return LanguageUnderstandingResult("unrecognized")
+
+        interpretations: list[LanguageInterpretation] = []
+        for node in nodes:
+            meaning = self._evaluate(node)
+            if not isinstance(meaning, Mapping) or meaning.get("kind") != "clause":
+                continue
+
+            derivation = self._derivation_for_meaning(meaning)
+            if derivation is None:
+                continue
+            if any(
+                existing.meaning == meaning
+                for existing in interpretations
+            ):
+                continue
+            interpretations.append(LanguageInterpretation(meaning, derivation))
+
+        if not interpretations:
+            return LanguageUnderstandingResult("unsupported")
+        if len(interpretations) > 1:
+            return LanguageUnderstandingResult("ambiguous", tuple(interpretations))
+        return LanguageUnderstandingResult("complete", tuple(interpretations))
 
     def continue_text(self, prefix: str) -> LanguageContinuationResult:
         """Continue raw text through the same stream operation used by dialogue."""
@@ -622,55 +673,62 @@ class SymbolicLanguageContinuation:
         self,
         tokens: tuple[str, ...],
     ) -> tuple[LanguageDerivation, ...]:
-        derivations: list[LanguageDerivation] = []
-        for node in self._parse_full(tokens):
-            meaning = self._evaluate(node)
-            if not isinstance(meaning, dict) or meaning.get("kind") != "clause":
-                continue
+        derivations = (
+            self._derivation_for_meaning(self._evaluate(node))
+            for node in self._parse_full(tokens)
+        )
+        return tuple(dict.fromkeys(
+            derivation
+            for derivation in derivations
+            if derivation is not None
+        ))
 
-            subject_meaning = meaning.get("subject")
-            verb_phrase = meaning.get("verb_phrase")
-            if not isinstance(subject_meaning, dict) or not isinstance(verb_phrase, dict):
-                continue
-            if verb_phrase.get("kind") != "verb_phrase":
-                continue
+    def _derivation_for_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> LanguageDerivation | None:
+        """Resolve a composed clause meaning against its declared verb frame and facts."""
+        subject_meaning = meaning.get("subject")
+        verb_phrase = meaning.get("verb_phrase")
+        if not isinstance(subject_meaning, Mapping) or not isinstance(verb_phrase, Mapping):
+            return None
+        if verb_phrase.get("kind") != "verb_phrase":
+            return None
 
-            complement = verb_phrase.get("complement")
-            if not isinstance(complement, dict):
-                continue
+        complement = verb_phrase.get("complement")
+        if not isinstance(complement, Mapping):
+            return None
 
-            verb = verb_phrase.get("lemma")
-            tense = verb_phrase.get("tense")
-            subject = subject_meaning.get("value")
-            object_meaning = complement.get("object")
-            if not isinstance(object_meaning, dict):
-                continue
-            object_value = object_meaning.get("value")
+        verb = verb_phrase.get("lemma")
+        tense = verb_phrase.get("tense")
+        subject = subject_meaning.get("value")
+        object_meaning = complement.get("object")
+        if not isinstance(object_meaning, Mapping):
+            return None
+        object_value = object_meaning.get("value")
 
-            if complement.get("kind") == "prepositional_phrase":
-                complement_kind = "prepositional_phrase"
-                preposition = complement.get("relation")
-            elif complement.get("kind") == "direct_object":
-                complement_kind = "direct_object"
-                preposition = ""
-            else:
-                continue
+        if complement.get("kind") == "prepositional_phrase":
+            complement_kind = "prepositional_phrase"
+            preposition = complement.get("relation")
+        elif complement.get("kind") == "direct_object":
+            complement_kind = "direct_object"
+            preposition = ""
+        else:
+            return None
 
-            if not all(
-                isinstance(value, str) and value
-                for value in (verb, tense, subject, object_value)
-            ):
-                continue
-            if not isinstance(preposition, str):
-                continue
+        if not all(
+            isinstance(value, str) and value
+            for value in (verb, tense, subject, object_value)
+        ):
+            return None
+        if not isinstance(preposition, str):
+            return None
 
-            predicate = self._verb_frames.get((verb, complement_kind, preposition))
-            if predicate is None or (predicate, subject, object_value) not in self._world_facts:
-                continue
+        predicate = self._verb_frames.get((verb, complement_kind, preposition))
+        if predicate is None or (predicate, subject, object_value) not in self._world_facts:
+            return None
 
-            derivations.append(LanguageDerivation(predicate, subject, object_value, tense))
-
-        return tuple(dict.fromkeys(derivations))
+        return LanguageDerivation(predicate, subject, object_value, tense)
 
     def _parse_full(self, tokens: tuple[str, ...]) -> tuple[ParseNode, ...]:
         active: set[tuple[str, int]] = set()
