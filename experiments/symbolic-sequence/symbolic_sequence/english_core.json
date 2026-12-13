@@ -2,8 +2,167 @@
   "start_symbol": "Sentence",
   "productions": [
     {
-      "name": "sentence",
+      "name": "sentence-from-simple",
       "left": "Sentence",
+      "right": [
+        "SimpleSentence"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "logical-compound-sentence",
+      "left": "Sentence",
+      "right": [
+        "Clause",
+        "LogicalConnective",
+        "Sentence"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": {
+          "child": 1,
+          "field": "operator"
+        },
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "declarative-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "VerbPhrase"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "copular-property-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 2,
+              "field": "value"
+            },
+            "property": {
+              "child": 2,
+              "field": "property"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "negative-copular-property-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "NegationParticle",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "polarity": {
+            "child": 2,
+            "field": "polarity"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 3,
+              "field": "value"
+            },
+            "property": {
+              "child": 3,
+              "field": "property"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "negative-declarative-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "PastAuxiliary",
+        "NegationParticle",
+        "BaseVerb",
+        "PrepositionalPhrase"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 3,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "polarity": {
+            "child": 2,
+            "field": "polarity"
+          },
+          "complement": {
+            "child": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "sentence",
+      "left": "SimpleSentence",
       "right": [
         "NounPhrase",
         "VerbPhrase",
@@ -24,7 +183,7 @@
     },
     {
       "name": "copular-adjective-clause",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "NounPhrase",
         "Copula",
@@ -62,7 +221,7 @@
     },
     {
       "name": "negative-copular-adjective-clause",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "NounPhrase",
         "Copula",
@@ -105,7 +264,7 @@
     },
     {
       "name": "locative-copular-wh-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "WhereWord",
         "Copula",
@@ -136,7 +295,7 @@
     },
     {
       "name": "copular-property-wh-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "PropertyWhWord",
         "PropertyNoun",
@@ -172,7 +331,7 @@
     },
     {
       "name": "copular-adjective-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "Copula",
         "NounPhrase",
@@ -210,7 +369,7 @@
     },
     {
       "name": "negative-declarative-sentence",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "NounPhrase",
         "PastAuxiliary",
@@ -249,7 +408,7 @@
     },
     {
       "name": "ambiguity-response",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "ExistentialPronoun",
         "Copula",
@@ -316,7 +475,7 @@
     },
     {
       "name": "confirmation-response",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "ResponseWord",
         "DeclarativeEnding"
@@ -334,7 +493,7 @@
     },
     {
       "name": "uncertainty-response",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "FirstPersonPronoun",
         "NegativeAuxiliary",
@@ -455,7 +614,7 @@
     },
     {
       "name": "yes-no-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "PastAuxiliary",
         "NounPhrase",
@@ -497,7 +656,7 @@
     },
     {
       "name": "wh-object-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "WhQuestionWord",
         "PastAuxiliary",
@@ -938,6 +1097,20 @@
       "category": "PropertyNoun",
       "meaning": {
         "property": "size"
+      }
+    },
+    {
+      "word": "and",
+      "category": "LogicalConnective",
+      "meaning": {
+        "operator": "and"
+      }
+    },
+    {
+      "word": "or",
+      "category": "LogicalConnective",
+      "meaning": {
+        "operator": "or"
       }
     }
   ],

@@ -452,6 +452,76 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("cat", parsed.meanings[0]["subject"]["value"])
         self.assertEqual("be", parsed.meanings[0]["verb_phrase"]["lemma"])
 
+    def test_parses_and_realizes_a_conjoined_sentence(self):
+        text = "The cat sat on the mat and the dog sat on the rug."
+        parsed = self.model.parse_text(text)
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("logical_compound", parsed.meanings[0]["kind"])
+        self.assertEqual(2, len(parsed.meanings[0]["operands"]))
+        realized = self.model.realize_meaning(parsed.meanings[0])
+        grounded = self.model.understand_text(text)
+        generated = self.model.generate_from_meaning(parsed.meanings[0])
+        expected = (
+            "the", "cat", "sat", "on", "the", "mat", "and",
+            "the", "dog", "sat", "on", "the", "rug", ".",
+        )
+
+        self.assertEqual("complete", realized.status)
+        self.assertEqual(expected, realized.generated_symbols)
+        self.assertEqual("complete", grounded.status)
+        self.assertEqual(2, len(grounded.interpretations[0].derivations))
+        self.assertEqual("complete", generated.status)
+        self.assertEqual(expected, generated.generated_symbols)
+
+    def test_disjunction_generation_requires_only_one_supported_disjunct(self):
+        text = "The cat sat on the mat or the cat sat on the chair."
+        parsed = self.model.parse_text(text)
+
+        self.assertEqual("complete", parsed.status)
+        generated = self.model.generate_from_meaning(parsed.meanings[0])
+        self.assertEqual("complete", generated.status)
+        self.assertEqual(
+            ("the", "cat", "sat", "on", "the", "mat", "or",
+             "the", "cat", "sat", "on", "the", "chair", "."),
+            generated.generated_symbols,
+        )
+
+    def test_grounded_reading_does_not_hide_an_unknown_ambiguous_reading(self):
+        knowledge = self.model._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        model = SymbolicLanguageContinuation(knowledge)
+        parsed = model.parse_text("The cat sat on the mat.")
+
+        self.assertEqual("ambiguous", parsed.status)
+        generated = model.generate_from_meaning(parsed.meanings[0])
+        self.assertEqual("underdetermined", generated.status)
+
+    def test_unverified_conjunction_can_be_realized_but_not_grounded(self):
+        parsed = self.model.parse_text(
+            "The cat sat on the mat and the cat sat on the chair."
+        )
+
+        self.assertEqual("complete", parsed.status)
+        realized = self.model.realize_meaning(parsed.meanings[0])
+        grounded = self.model.generate_from_meaning(parsed.meanings[0])
+
+        self.assertEqual("complete", realized.status)
+        self.assertEqual("underdetermined", grounded.status)
+
+    def test_conjunction_parser_supports_right_recursive_three_clause_sentences(self):
+        parsed = self.model.parse_text(
+            "The cat sat on the mat and the dog sat on the rug and the cat chased the mouse."
+        )
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("logical_compound", parsed.meanings[0]["kind"])
+        self.assertEqual("logical_compound", parsed.meanings[0]["operands"][1]["kind"])
+
     def test_copular_adjective_clause_uses_the_same_verb_frame_grounding(self):
         positive = self.model.understand_text("The cat is black.")
         negative = self.model.understand_text("The cat is white.")

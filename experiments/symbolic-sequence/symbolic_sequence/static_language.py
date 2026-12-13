@@ -61,7 +61,8 @@ class LanguageInterpretation:
     """A compositional sentence meaning supported by the world model."""
 
     meaning: Mapping[str, Any]
-    derivation: LanguageDerivation
+    derivation: LanguageDerivation | None
+    derivations: tuple[LanguageDerivation, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,7 +216,7 @@ class SymbolicLanguageContinuation:
             return LanguageParsingResult("unrecognized")
 
         meanings: list[Mapping[str, Any]] = []
-        supported_kinds = {"clause", "yes_no_question", "wh_question", "confirmation_response", "uncertainty_response", "ambiguity_response"}
+        supported_kinds = {"clause", "yes_no_question", "wh_question", "logical_compound", "confirmation_response", "uncertainty_response", "ambiguity_response"}
         for node in nodes:
             meaning = self._evaluate(node)
             if not isinstance(meaning, Mapping) or meaning.get("kind") not in supported_kinds:
@@ -247,6 +248,16 @@ class SymbolicLanguageContinuation:
 
         interpretations: list[LanguageInterpretation] = []
         for meaning in meanings:
+            if meaning.get("kind") == "logical_compound":
+                truth = self.evaluate_meanings((meaning,))
+                if truth.status != "true":
+                    continue
+                derivation = truth.derivations[0] if truth.derivations else None
+                interpretations.append(
+                    LanguageInterpretation(meaning, derivation, truth.derivations)
+                )
+                continue
+
             if meaning.get("kind") not in {"clause", "yes_no_question"}:
                 continue
 
@@ -255,7 +266,7 @@ class SymbolicLanguageContinuation:
             derivation = self._derivation_for_meaning(clause_meaning)
             if derivation is None:
                 continue
-            interpretations.append(LanguageInterpretation(meaning, derivation))
+            interpretations.append(LanguageInterpretation(meaning, derivation, (derivation,)))
 
         if not interpretations:
             return LanguageUnderstandingResult("unsupported")
@@ -271,42 +282,103 @@ class SymbolicLanguageContinuation:
         if not meanings:
             return LanguageTruthResult("unknown")
 
-        statuses: set[str] = set()
-        derivations: list[LanguageDerivation] = []
-        for meaning in meanings:
-            fact = self._fact_for_meaning(meaning)
-            if fact is None:
-                statuses.add("unknown")
-                continue
-
-            predicate, subject, object_value, tense = fact
-            key = (predicate, subject, object_value)
-            positive = key in self._world_facts
-            negative = key in self._world_negative_facts
-            if positive and negative:
-                statuses.add("ambiguous")
-            elif (
-                isinstance(meaning.get("verb_phrase"), Mapping)
-                and meaning["verb_phrase"].get("polarity") == "negative"
-            ):
-                if positive:
-                    statuses.add("false")
-                elif negative:
-                    statuses.add("true")
-                else:
-                    statuses.add("unknown")
-            elif positive:
-                statuses.add("true")
-                derivations.append(LanguageDerivation(predicate, subject, object_value, tense))
-            elif negative:
-                statuses.add("false")
-            else:
-                statuses.add("unknown")
-
+        results = tuple(self._evaluate_meaning(meaning) for meaning in meanings)
+        statuses = {result.status for result in results}
+        derivations = tuple(
+            dict.fromkeys(
+                derivation
+                for result in results
+                for derivation in result.derivations
+            )
+        )
         if len(statuses) != 1:
-            return LanguageTruthResult("ambiguous", tuple(dict.fromkeys(derivations)))
-        status = next(iter(statuses))
-        return LanguageTruthResult(status, tuple(dict.fromkeys(derivations)))
+            return LanguageTruthResult("ambiguous", derivations)
+        return LanguageTruthResult(next(iter(statuses)), derivations)
+
+    def _evaluate_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> LanguageTruthResult:
+        """Evaluate one proposition, recursively composing logical connectives."""
+        if meaning.get("kind") == "logical_compound":
+            operands = meaning.get("operands")
+            if not isinstance(operands, list) or not operands:
+                return LanguageTruthResult("unknown")
+            if any(not isinstance(operand, Mapping) for operand in operands):
+                return LanguageTruthResult("unknown")
+
+            results = tuple(
+                self._evaluate_meaning(operand)
+                for operand in operands
+            )
+            statuses = tuple(result.status for result in results)
+            operator = meaning.get("operator")
+
+            if operator == "and":
+                if "false" in statuses:
+                    return LanguageTruthResult("false")
+                if "ambiguous" in statuses:
+                    return LanguageTruthResult("ambiguous")
+                if not all(status == "true" for status in statuses):
+                    return LanguageTruthResult("unknown")
+            elif operator == "or":
+                if "true" in statuses:
+                    derivations = tuple(
+                        dict.fromkeys(
+                            derivation
+                            for result in results
+                            if result.status == "true"
+                            for derivation in result.derivations
+                        )
+                    )
+                    return LanguageTruthResult("true", derivations)
+                if "ambiguous" in statuses:
+                    return LanguageTruthResult("ambiguous")
+                if not all(status == "false" for status in statuses):
+                    return LanguageTruthResult("unknown")
+                return LanguageTruthResult("false")
+            else:
+                return LanguageTruthResult("unknown")
+
+            derivations = tuple(
+                dict.fromkeys(
+                    derivation
+                    for result in results
+                    for derivation in result.derivations
+                )
+            )
+            return LanguageTruthResult("true", derivations)
+
+        fact = self._fact_for_meaning(meaning)
+        if fact is None:
+            return LanguageTruthResult("unknown")
+
+        predicate, subject, object_value, tense = fact
+        key = (predicate, subject, object_value)
+        positive = key in self._world_facts
+        negative = key in self._world_negative_facts
+        if positive and negative:
+            return LanguageTruthResult("ambiguous")
+
+        verb_phrase = meaning.get("verb_phrase")
+        if isinstance(verb_phrase, Mapping) and verb_phrase.get("polarity") == "negative":
+            if positive:
+                return LanguageTruthResult("false")
+            if negative:
+                return LanguageTruthResult(
+                    "true",
+                    (LanguageDerivation(predicate, subject, object_value, tense),),
+                )
+            return LanguageTruthResult("unknown")
+
+        if positive:
+            return LanguageTruthResult(
+                "true",
+                (LanguageDerivation(predicate, subject, object_value, tense),),
+            )
+        if negative:
+            return LanguageTruthResult("false")
+        return LanguageTruthResult("unknown")
 
     @classmethod
     def _instantiate_template(
@@ -678,7 +750,7 @@ class SymbolicLanguageContinuation:
         self,
         symbol: str,
         target: Any,
-        active: set[str],
+        active: set[tuple[str, str]],
         budget: list[Any],
     ) -> tuple[ParseNode | LexicalEntry, ...]:
         """Invert grammar meaning templates to find supported surface realizations."""
@@ -699,10 +771,11 @@ class SymbolicLanguageContinuation:
                 and all(entry.meaning.get(key) == value for key, value in target.items())
             )
 
-        if symbol in active:
+        active_key = (symbol, repr(target))
+        if active_key in active:
             return ()
 
-        active.add(symbol)
+        active.add(active_key)
         results: list[ParseNode] = []
         try:
             for production in productions:
@@ -750,7 +823,7 @@ class SymbolicLanguageContinuation:
                 if budget[1]:
                     break
         finally:
-            active.remove(symbol)
+            active.remove(active_key)
 
         return tuple(results)
 
@@ -854,7 +927,16 @@ class SymbolicLanguageContinuation:
                 limited = True
                 return
 
-            for category in expected:
+            def category_priority(category: str) -> tuple[int, str]:
+                terminal = any(
+                    entry.category == category
+                    and entry.meaning.get("kind") == "terminal_punctuation"
+                    for entries in self._lexicon.values()
+                    for entry in entries
+                )
+                return (0 if terminal else 1, category)
+
+            for category in sorted(expected, key=category_priority):
                 for word, entries in self._lexicon.items():
                     if not any(entry.category == category for entry in entries):
                         continue
@@ -902,7 +984,17 @@ class SymbolicLanguageContinuation:
                 symbol = right[dot]
                 productions = self._by_left.get(symbol)
                 if productions is not None:
+                    has_explicit_conjunction = any(
+                        entry.category == "LogicalConnective"
+                        for token in tokens
+                        for entry in self._lexicon.get(token, ())
+                    )
                     for production in productions:
+                        if (
+                            "LogicalConnective" in production.right
+                            and not has_explicit_conjunction
+                        ):
+                            continue
                         predicted = (production.left, production.right, 0, position)
                         if predicted not in chart[position]:
                             chart[position].add(predicted)
@@ -925,14 +1017,16 @@ class SymbolicLanguageContinuation:
         self,
         tokens: tuple[str, ...],
     ) -> tuple[LanguageDerivation, ...]:
-        derivations = (
-            self._derivation_for_meaning(self._evaluate(node))
+        results = tuple(
+            self._evaluate_meaning(self._evaluate(node))
             for node in self._parse_full(tokens)
         )
+        if not results or any(result.status != "true" for result in results):
+            return ()
         return tuple(dict.fromkeys(
             derivation
-            for derivation in derivations
-            if derivation is not None
+            for result in results
+            for derivation in result.derivations
         ))
 
     def _fact_for_meaning(

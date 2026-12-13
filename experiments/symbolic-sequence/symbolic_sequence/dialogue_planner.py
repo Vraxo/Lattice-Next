@@ -65,7 +65,18 @@ class DialoguePlanner:
         if not parsed.meanings:
             return self._unrecognized_plan()
 
-        meanings = tuple(self._resolve_references(meaning) for meaning in parsed.meanings)
+        original_context = DialogueContext(
+            self._context.salient_subject,
+            self._context.salient_object,
+        )
+        resolved_values: list[Mapping[str, Any] | None] = []
+        for meaning in parsed.meanings:
+            self._context.salient_subject = original_context.salient_subject
+            self._context.salient_object = original_context.salient_object
+            resolved_values.append(self._resolve_references(meaning))
+        self._context.salient_subject = original_context.salient_subject
+        self._context.salient_object = original_context.salient_object
+        meanings = tuple(resolved_values)
         if any(meaning is None for meaning in meanings):
             return (
                 self._ambiguous_plan(parsed.meanings)
@@ -104,7 +115,7 @@ class DialoguePlanner:
                 return DialoguePlan("answer", resolved_meanings, result.answers)
             return self._unrecognized_plan(resolved_meanings)
 
-        if kind in {"clause", "yes_no_question"}:
+        if kind in {"clause", "yes_no_question", "logical_compound"}:
             truth = self._language.evaluate_meanings(resolved_meanings)
             if truth.status == "true":
                 plan = self._confirmation_plan(resolved_meanings)
@@ -119,6 +130,23 @@ class DialoguePlanner:
         return self._unrecognized_plan(resolved_meanings)
 
     def _resolve_references(self, value: Any, role: str | None = None) -> Any:
+        if isinstance(value, Mapping) and value.get("kind") == "logical_compound":
+            operands = value.get("operands")
+            if not isinstance(operands, list) or not operands:
+                return None
+
+            resolved_operands: list[Mapping[str, Any]] = []
+            for operand in operands:
+                if not isinstance(operand, Mapping):
+                    return None
+                resolved = self._resolve_references(operand)
+                if not isinstance(resolved, Mapping):
+                    return None
+                resolved_operands.append(resolved)
+                self._remember_subject(resolved)
+
+            return {**value, "operands": resolved_operands}
+
         if isinstance(value, Mapping):
             resolved = {
                 key: self._resolve_references(
@@ -145,6 +173,14 @@ class DialoguePlanner:
         return value
 
     def _remember_subject(self, meaning: Mapping[str, Any]) -> None:
+        if meaning.get("kind") == "logical_compound":
+            operands = meaning.get("operands")
+            if isinstance(operands, list):
+                for operand in operands:
+                    if isinstance(operand, Mapping):
+                        self._remember_subject(operand)
+            return
+
         subject = meaning.get("subject")
         if isinstance(subject, Mapping):
             value = subject.get("value")

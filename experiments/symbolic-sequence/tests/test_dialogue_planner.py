@@ -48,6 +48,156 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("ambiguous", plan.response_type)
         self.assertEqual(2, len(plan.answers))
 
+    def test_conjunction_requires_every_clause_to_be_supported(self):
+        supported = self.planner.plan(
+            "The cat sat on the mat and the dog sat on the rug."
+        )
+        unknown = self.planner.plan(
+            "The cat sat on the mat and the cat sat on the chair."
+        )
+
+        self.assertEqual("confirmation", supported.response_type)
+        self.assertEqual("unknown", unknown.response_type)
+
+    def test_pronoun_in_a_later_conjunct_resolves_to_the_previous_clause(self):
+        plan = self.planner.plan(
+            "The cat sat on the mat and it chased the mouse."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual("cat", plan.meanings[0]["operands"][1]["subject"]["value"])
+
+    def test_world_evidence_disambiguates_a_compound_with_same_turn_coreference(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        knowledge["world_negative_facts"] = [
+            {"predicate": "chases", "subject": "dog", "object": "mouse"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        first = planner.plan(
+            "The cat sat on the mat and it chased the mouse."
+        )
+        follow_up = planner.plan("Where did it sit?")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("cat", first.meanings[0]["operands"][0]["subject"]["value"])
+        self.assertEqual("cat", planner._context.salient_subject)
+        self.assertEqual("unknown", follow_up.response_type)
+
+    def test_same_turn_coreference_is_retained_for_the_next_user_turn(self):
+        first = self.planner.plan(
+            "The cat sat on the mat and it chased the mouse."
+        )
+        follow_up = self.planner.plan("Where did it sit?")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
+    def test_nested_conjuncts_update_referents_in_sequence(self):
+        plan = self.planner.plan(
+            "The cat sat on the mat and the dog sat on the rug and it chased the squirrel."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+        final_clause = plan.meanings[0]["operands"][1]["operands"][1]
+        self.assertEqual("dog", final_clause["subject"]["value"])
+
+    def test_last_conjunct_becomes_the_subject_of_the_next_turn(self):
+        first = self.planner.plan(
+            "The cat sat on the mat and the dog sat on the rug."
+        )
+        follow_up = self.planner.plan("It chased the squirrel.")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("confirmation", follow_up.response_type)
+        self.assertEqual("dog", follow_up.meanings[0]["subject"]["value"])
+
+    def test_negative_clause_can_participate_in_a_logical_compound(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat did not sit on the chair and the dog sat on the rug."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+
+    def test_contradictory_evidence_propagates_through_conjunction(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "mat"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the mat and the dog sat on the rug."
+        )
+
+        self.assertEqual("ambiguous", plan.response_type)
+
+    def test_contradictory_evidence_propagates_through_disjunction(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "mat"},
+            {"predicate": "sits_on", "subject": "dog", "object": "chair"},
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the mat or the dog sat on the chair."
+        )
+
+        self.assertEqual("ambiguous", plan.response_type)
+
+    def test_disjunction_is_true_when_at_least_one_clause_is_supported(self):
+        plan = self.planner.plan(
+            "The cat sat on the mat or the dog sat on the chair."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+
+    def test_disjunction_is_unknown_when_neither_clause_has_evidence(self):
+        plan = self.planner.plan(
+            "The cat sat on the chair or the dog sat on the chair."
+        )
+
+        self.assertEqual("unknown", plan.response_type)
+
+    def test_disjunction_is_false_when_every_clause_is_explicitly_refuted(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"},
+            {"predicate": "sits_on", "subject": "dog", "object": "chair"},
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the chair or the dog sat on the chair."
+        )
+
+        self.assertEqual("negation", plan.response_type)
+
+    def test_one_explicitly_false_conjunct_refutes_the_whole_conjunction(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the mat and the cat sat on the chair."
+        )
+
+        self.assertEqual("negation", plan.response_type)
+
     def test_explicit_negative_fact_produces_a_negative_response_meaning(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [

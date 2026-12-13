@@ -65,6 +65,14 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertIn("Fact retracted.", output)
         self.assertIn("I don't know.", output)
 
+    def test_startup_guidance_matches_plain_text_turn_behavior(self):
+        output, _ = self.run_script([":quit"])
+
+        self.assertIn(
+            "Plain text is interpreted as a user turn; use :continue for explicit prefix continuation.",
+            output,
+        )
+
     def test_plain_text_is_interpreted_as_a_user_turn_not_a_generation_prefix(self):
         output, _ = self.run_script(["The cat sat on the mat.", ":quit"])
 
@@ -112,6 +120,40 @@ class InteractiveChatTests(unittest.TestCase):
         ])
 
         self.assertIn("The cat sat on the mat.", output)
+
+    def test_repl_answers_a_compound_statement(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat and the dog sat on the rug.",
+            ":quit",
+        ])
+
+        self.assertIn("Yes.", output)
+
+    def test_repl_uses_the_final_conjunct_as_the_follow_up_referent(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat and the dog sat on the rug.",
+            "Who did it chase?",
+            ":quit",
+        ])
+
+        self.assertIn("The dog chased the squirrel.", output)
+
+    def test_repl_resolves_a_pronoun_inside_a_compound_turn(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat and the dog sat on the rug and it chased the squirrel.",
+            ":quit",
+        ])
+
+        self.assertIn("Yes.", output)
+        self.assertNotIn("There is more than one possible answer.", output)
+
+    def test_repl_answers_a_supported_disjunction(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat or the dog sat on the chair.",
+            ":quit",
+        ])
+
+        self.assertIn("Yes.", output)
 
     def test_reset_clears_dialogue_references(self):
         output, _ = self.run_script([
