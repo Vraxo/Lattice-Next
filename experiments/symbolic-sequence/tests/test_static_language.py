@@ -490,6 +490,45 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("unsupported", result.status)
 
 
+    def test_question_resolution_uses_declarative_templates_for_new_verb_frames(self):
+        knowledge = self.model._load_default_knowledge()
+        knowledge["lexicon"].extend([
+            {
+                "word": "carried",
+                "category": "Verb",
+                "meaning": {"lemma": "carry", "tense": "past"},
+            },
+            {
+                "word": "carry",
+                "category": "BaseVerb",
+                "meaning": {"lemma": "carry", "tense": "base"},
+            },
+        ])
+        knowledge["verb_frames"].append({
+            "verb": "carry",
+            "complement_kind": "direct_object",
+            "predicate": "carries",
+            "answer_template": {
+                "kind": "direct_object",
+                "object": {
+                    "kind": "entity",
+                    "value": {"slot": "object"},
+                    "definiteness": "definite",
+                },
+            },
+        })
+        knowledge["world_facts"].append({
+            "predicate": "carries",
+            "subject": "cat",
+            "object": "mouse",
+        })
+        model = SymbolicLanguageContinuation(knowledge)
+
+        result = model.answer_question("What did the cat carry?")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(("The cat carried the mouse.",), result.answers)
+
     def test_resolves_where_question_through_the_unknown_object_slot(self):
         result = self.model.answer_question("Where did the cat sit?")
 
