@@ -21,7 +21,7 @@ class DialoguePlannerTests(unittest.TestCase):
 
     def test_response_decisions_include_meanings_for_the_language_generator(self):
         confirmation = self.planner.plan("The cat sat on the mat.")
-        uncertainty = self.planner.plan("The cat sat on the rug.")
+        uncertainty = self.planner.plan("The cat sat on the chair.")
 
         self.assertEqual("confirmation_response", confirmation.response_meaning["kind"])
         self.assertEqual("uncertainty_response", uncertainty.response_meaning["kind"])
@@ -32,7 +32,7 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual(("i", "don't", "know", "."), unknown.generated_symbols)
 
     def test_ungrounded_claim_is_unknown_not_false(self):
-        plan = self.planner.plan("The cat sat on the rug.")
+        plan = self.planner.plan("The cat sat on the chair.")
 
         self.assertEqual("unknown", plan.response_type)
 
@@ -51,7 +51,7 @@ class DialoguePlannerTests(unittest.TestCase):
     def test_explicit_negative_fact_produces_a_negative_response_meaning(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [
-            {"predicate": "sits_on", "subject": "cat", "object": "rug"}
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
         ]
         language = SymbolicLanguageContinuation(knowledge)
         planner = DialoguePlanner(language)
@@ -95,7 +95,7 @@ class DialoguePlannerTests(unittest.TestCase):
     def test_negative_clause_is_evaluated_against_positive_and_negative_facts(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [
-            {"predicate": "sits_on", "subject": "cat", "object": "rug"}
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
         ]
         language = SymbolicLanguageContinuation(knowledge)
         planner = DialoguePlanner(language)
@@ -155,21 +155,12 @@ class DialoguePlannerTests(unittest.TestCase):
             "meaning": {"entity": "dog", "initial_sound": "consonant"},
         })
         knowledge["world_negative_facts"] = [
-            {"predicate": "sits_on", "subject": "cat", "object": "rug"},
-            {"predicate": "sits_on", "subject": "dog", "object": "rug"},
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"},
+            {"predicate": "sits_on", "subject": "dog", "object": "chair"},
         ]
         planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
 
-        parsed = planner._language.parse_text("The cat sat on the rug.")
-        print("DEBUG_PARSE", parsed.status, parsed.meanings)
-        print(
-            "DEBUG_EVIDENCE",
-            tuple(
-                planner._language.evaluate_meanings((meaning,)).status
-                for meaning in parsed.meanings
-            ),
-        )
-        plan = planner.plan("The cat sat on the rug.")
+        plan = planner.plan("The cat sat on the chair.")
 
         self.assertEqual("negation", plan.response_type)
 
