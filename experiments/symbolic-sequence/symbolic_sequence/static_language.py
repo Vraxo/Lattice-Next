@@ -69,8 +69,11 @@ class SymbolicLanguageContinuation:
         self._start_symbol = self._require_string(knowledge, "start_symbol")
 
         self._verb_frames = {
-            (self._require_string(frame, "verb"), self._require_string(frame, "preposition")):
-            self._require_string(frame, "predicate")
+            (
+                self._require_string(frame, "verb"),
+                self._require_string(frame, "complement_kind"),
+                str(frame.get("preposition", "")).casefold(),
+            ): self._require_string(frame, "predicate")
             for frame in knowledge.get("verb_frames", ())
         }
         self._world_facts = frozenset(
@@ -298,17 +301,28 @@ class SymbolicLanguageContinuation:
             if not isinstance(verb_phrase, dict) or verb_phrase.get("kind") != "verb_phrase":
                 continue
             complement = verb_phrase.get("complement")
-            if not isinstance(complement, dict) or complement.get("kind") != "prepositional_phrase":
+            if not isinstance(complement, dict):
                 continue
 
             verb = verb_phrase.get("lemma")
-            preposition = complement.get("relation")
+            complement_kind = complement.get("kind")
             subject = meaning.get("subject")
             object_value = complement.get("object")
-            if not all(isinstance(value, str) and value for value in (verb, preposition, subject, object_value)):
+            if complement_kind == "prepositional_phrase":
+                preposition = complement.get("relation")
+            elif complement_kind == "direct_object":
+                preposition = ""
+            else:
+                continue
+            if not all(
+                isinstance(value, str) and value
+                for value in (verb, complement_kind, subject, object_value)
+            ):
+                continue
+            if not isinstance(preposition, str):
                 continue
 
-            predicate = self._verb_frames.get((verb, preposition))
+            predicate = self._verb_frames.get((verb, complement_kind, preposition))
             if predicate is None or (predicate, subject, object_value) not in self._world_facts:
                 continue
 
