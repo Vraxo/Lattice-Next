@@ -59,6 +59,16 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", supported.response_type)
         self.assertEqual("unknown", unknown.response_type)
 
+    def test_last_conjunct_becomes_the_subject_of_the_next_turn(self):
+        first = self.planner.plan(
+            "The cat sat on the mat and the dog sat on the rug."
+        )
+        follow_up = self.planner.plan("It chased the squirrel.")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("confirmation", follow_up.response_type)
+        self.assertEqual("dog", follow_up.meanings[0]["subject"]["value"])
+
     def test_one_explicitly_false_conjunct_refutes_the_whole_conjunction(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [
