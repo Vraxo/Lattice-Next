@@ -19,10 +19,7 @@
         "DeclarativeEnding"
       ],
       "meaning": {
-        "child": 0,
-        "ending": {
-          "child": 1
-        }
+        "child": 0
       }
     },
     {
