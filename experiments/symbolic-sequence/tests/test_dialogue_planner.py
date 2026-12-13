@@ -117,6 +117,47 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("ambiguous", plan.response_type)
 
+    def test_open_world_evidence_does_not_guess_between_ambiguous_meanings(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan("The cat sat on the mat.")
+
+        self.assertEqual("ambiguous", plan.response_type)
+
+    def test_explicit_negative_evidence_can_eliminate_an_ambiguous_meaning(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "dog", "object": "mat"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan("The cat sat on the mat.")
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual("cat", plan.meanings[0]["subject"]["value"])
+
+    def test_all_explicitly_refuted_readings_produce_a_negative_response(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "mat"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan("The cat sat on the mat.")
+
+        self.assertEqual("negation", plan.response_type)
+
     def test_absence_of_positive_and_negative_facts_remains_unknown(self):
         plan = self.planner.plan("Did the cat sit on the rug?")
 
