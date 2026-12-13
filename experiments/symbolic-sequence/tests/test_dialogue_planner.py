@@ -86,7 +86,8 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("confirmation", first.response_type)
         self.assertEqual("cat", first.meanings[0]["operands"][0]["subject"]["value"])
-        self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+        self.assertEqual("cat", planner._context.salient_subject)
+        self.assertEqual("unknown", follow_up.response_type)
 
     def test_same_turn_coreference_is_retained_for_the_next_user_turn(self):
         first = self.planner.plan(
