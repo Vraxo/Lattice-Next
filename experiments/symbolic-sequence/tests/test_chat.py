@@ -156,5 +156,17 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertEqual("", output[help_title + 1])
 
 
+    def test_grounded_yes_no_question_gets_a_fact_supported_answer(self):
+        output, _ = self.run_script(["Did the cat sit on the mat?", ":quit"])
+
+        self.assertIn("Yes.", output)
+
+    def test_unknown_yes_no_question_does_not_receive_a_guessed_answer(self):
+        output, _ = self.run_script(["Did the cat sit on the rug?", ":quit"])
+
+        self.assertIn("I don't know.", output)
+        self.assertNotIn("Yes.", output)
+
+
 if __name__ == "__main__":
     unittest.main()
