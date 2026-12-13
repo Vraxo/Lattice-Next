@@ -65,47 +65,44 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertIn("Fact retracted.", output)
         self.assertIn("I don't know.", output)
 
-    def test_plain_text_prefix_uses_static_symbolic_continuation(self):
-        output, _ = self.run_script(["the cat sat on the", ":quit"])
+    def test_plain_text_is_interpreted_as_a_user_turn_not_a_generation_prefix(self):
+        output, _ = self.run_script(["The cat sat on the mat.", ":quit"])
 
-        self.assertIn("mat.", output)
-        self.assertNotIn(
-            "I retained the turn, but cannot interpret it as a general reply.",
-            output,
-        )
+        self.assertIn("Yes.", output)
+        self.assertNotIn("Possible continuations:", output)
 
-    def test_plain_text_generation_renders_a_natural_supported_continuation(self):
-        output, _ = self.run_script(["the cat sat", ":quit"])
+    def test_unknown_plain_text_claim_is_not_completed_as_if_it_were_assistant_text(self):
+        output, _ = self.run_script(["The cat sat on the rug.", ":quit"])
+
+        self.assertIn("I don't know.", output)
+        self.assertNotIn("Possible continuations:", output)
+
+    def test_prefix_continuation_is_an_explicit_operation(self):
+        output, _ = self.run_script([":continue the cat sat", ":quit"])
 
         self.assertIn("on the mat.", output)
 
-    def test_plain_text_generation_shows_candidates_after_a_shared_prefix(self):
-        output, _ = self.run_script(["the dog sat", ":quit"])
+    def test_explicit_prefix_continuation_preserves_ambiguity(self):
+        output, _ = self.run_script([":continue the dog sat", ":quit"])
 
         response = "\n".join(output)
         self.assertIn("Possible continuations:", response)
         self.assertIn("- on the rug.", response)
-        self.assertIn("- on a rug.", response)
-        self.assertIn("- on the ottoman.", response)
         self.assertIn("- on an ottoman.", response)
         self.assertNotIn("ambiguous", response)
-        self.assertNotIn("underdetermined", response)
 
-    def test_ambiguous_plain_text_prefix_shows_complete_sentences(self):
-        output, _ = self.run_script(["the cat", ":quit"])
+    def test_unrecognized_plain_text_gets_a_user_facing_response(self):
+        output, _ = self.run_script(["hi", ":quit"])
 
-        response = "\n".join(output)
-        self.assertIn("Possible continuations:", response)
-        self.assertIn("- sat on the mat.", response)
-        self.assertIn("- sits on the mat.", response)
-        self.assertIn("- chased the mouse.", response)
-        self.assertIn("- chases the mouse.", response)
+        self.assertIn("I don't understand that yet.", output)
+        self.assertFalse(any("unrecognized" in line for line in output))
 
-    def test_ambiguous_and_unsupported_prefixes_do_not_emit_debug_status(self):
-        output, _ = self.run_script(["the cat", "hi", ":quit"])
+    def test_plain_language_turns_are_retained_in_the_shared_stream(self):
+        output, _ = self.run_script(["The cat sat on the mat.", ":stream", ":quit"])
 
-        self.assertFalse(any("ambiguous" in line for line in output))
-        self.assertFalse(any("underdetermined" in line for line in output))
+        stream = next(line for line in output if "<user>" in line)
+        self.assertIn("<user> The cat sat on the mat. </turn>", stream)
+        self.assertIn("<assistant> Yes. </turn>", stream)
 
     def test_reset_clears_reasoning_state(self):
         output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])

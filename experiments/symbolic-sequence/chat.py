@@ -119,6 +119,19 @@ def run_chat(
             output_line(_paint("Facts and rules cleared.", "2", color))
             continue
 
+        if command.startswith(":continue "):
+            prefix = text[len(":continue "):].strip()
+            if not prefix:
+                output_line(_paint("Usage: :continue <text prefix>", "1;31", color))
+                continue
+            engine.append_user_turn(text)
+            result = language.generate_text(prefix)
+            response = _format_continuation(result)
+            if response:
+                engine.append_assistant_turn(response)
+                _write_response(output_line, response, color)
+            continue
+
         if command.startswith(":") and not command.startswith(":rule "):
             output_line(_paint(f"Unknown command: {text}. Enter :help.", "1;31", color))
             continue
@@ -153,6 +166,7 @@ def run_chat(
                     response = "true"
                 engine.append_assistant_turn(response)
             else:
+                engine.append_user_turn(text)
                 question = language.answer_question(text)
                 if question is not None:
                     if question.status == "complete":
@@ -162,19 +176,17 @@ def run_chat(
                     else:
                         response = "I don't know."
                 else:
+                    parsed = language.parse_text(text)
                     understanding = language.understand_text(text)
-                    if (
-                        understanding.status == "complete"
-                        and understanding.interpretations[0].meaning.get("kind") == "yes_no_question"
-                    ):
-                        response = "Yes."
-                    elif text.rstrip().endswith("?"):
-                        response = "I don't know."
+                    if parsed.status == "complete" and parsed.meanings[0].get("kind") == "yes_no_question":
+                        response = "Yes." if understanding.status == "complete" else "I don't know."
+                    elif parsed.status == "complete" and parsed.meanings[0].get("kind") == "clause":
+                        response = "Yes." if understanding.status == "complete" else "I don't know."
                     else:
-                        result = language.generate_text(text)
-                        response = _format_continuation(result)
+                        response = "I don't understand that yet."
 
             if response:
+                engine.append_assistant_turn(response)
                 _write_response(output_line, response, color)
         except (TypeError, ValueError, RuntimeError) as error:
             output_line(_paint(f"Input error: {error}", "1;31", color))
@@ -192,7 +204,8 @@ def _show_help(
         ("  :rule head(?x) <- body(?x)    Add a reusable inference rule", None),
         ("  ? predicate(term, ?variable)  Query with variables", None),
         ("", None),
-        ("Plain text                     Continue a prefix using static language knowledge", None),
+        ("Plain text                     Interpret a sentence or ask a question", None),
+        ("  :continue <prefix>            Continue a text prefix explicitly", None),
         ("", None),
         ("Inspection: :facts, :rules, :status, :stream, :reset, :help, :quit", None),
         ("Variables begin with ?. Rules use <- and comma-separated body expressions.", "2"),

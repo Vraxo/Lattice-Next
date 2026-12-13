@@ -217,7 +217,7 @@ result = model.understand_text("Did the cat sit on the mat?")
 # complete: a composed yes_no_question meaning grounded by sits_on(cat, mat)
 ~~~
 
-The REPL answers "Yes." only when the parsed proposition is supported by an explicit world fact. A question that parses but has no matching fact receives "I don't know." The world model remains unchanged; dialogue does not silently turn user statements into permanent facts.
+The REPL treats ordinary text as a completed user turn, not as an assistant generation prefix. It answers "Yes." only when the parsed proposition is supported by an explicit world fact. Prefix continuation remains available through the explicit `:continue <prefix>` command. A question that parses but has no matching fact receives "I don't know." The world model remains unchanged; dialogue does not silently turn user statements into permanent facts.
 
 This is the first narrow dialogue act, not a general dialogue planner. It currently handles past-tense yes/no questions for the declared "sit on" construction. It does not infer a negative answer from absence, because the world model uses open-world reasoning.
 
