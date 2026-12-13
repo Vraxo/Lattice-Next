@@ -2,6 +2,7 @@ import unittest
 
 from symbolic_sequence import (
     END_OF_SEQUENCE,
+    END_OF_TURN,
     SequenceContinuationModel,
     Token,
     TokenStream,
@@ -40,11 +41,11 @@ class SequenceContinuationTests(unittest.TestCase):
         )
         dialogue_result = model.continue_from(
             dialogue_prefix,
-            stop_tokens=("</turn>",),
+            stop_tokens=(END_OF_TURN,),
         )
 
         self.assertEqual(
-            ("Hello", "there.", "</turn>"),
+            ("Hello", "there.", END_OF_TURN),
             tuple(token.value for token in dialogue_result.tokens),
         )
         self.assertTrue(dialogue_result.stopped)
