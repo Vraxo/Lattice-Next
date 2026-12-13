@@ -686,7 +686,9 @@
           "value": {
             "slot": "object"
           },
-          "definiteness": "definite"
+          "definiteness": {
+            "default": "definite"
+          }
         }
       }
     },
@@ -701,7 +703,9 @@
           "value": {
             "slot": "object"
           },
-          "definiteness": "definite"
+          "definiteness": {
+            "default": "definite"
+          }
         }
       }
     }
