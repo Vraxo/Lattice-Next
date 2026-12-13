@@ -4,6 +4,7 @@ from .conversation_session import ConversationResolution, ConversationSession, D
 from .dialogue import SequenceDialogue
 from .engine import SequenceEngine
 from .fragment_session import UnpointedFragment, UnpointedFragmentSession
+from .grounded_language import GroundedExample, GroundedInterpretation, GroundedPhraseLearner, GroundingQuestion, PhraseHypothesis
 from .inference import Atom, InferenceEngine, Rule, parse_atom
 from .relation_session import RelationAnswer, RelationFact, RelationQuestion, RelationalDialogueSession
 from .learning import ActiveLanguageLearner, Construction, Interpretation, Question
@@ -18,13 +19,14 @@ from .world import EntityState, Observation, Scene
 
 __all__ = [
     "ActiveLanguageLearner", "Atom", "Construction", "ConversationResolution",
-    "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "InferenceEngine",
-    "Interpretation", "Observation", "Query", "Question", "ReferenceBinding",
-    "RelationAnswer", "RelationFact", "RelationQuestion", "RelationalDialogueSession",
-    "Rule", "Scene", "SequenceDialogue", "SequenceEngine", "SymbolicState", "Token",
-    "TokenStream", "ToolCallError", "ToolRegistry", "ToolResult", "UnpointedComposition",
-    "UnpointedConstruction", "UnpointedFragment", "UnpointedFragmentSession",
-    "UnpointedInterpretation", "UnpointedLanguageLearner", "UnpointedMultiSession",
-    "UnpointedObservation", "UnpointedQuestion", "UnpointedSequenceDialogue",
-    "UnsupportedInputError", "parse_atom", "render", "tokenize",
+    "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
+    "GroundedInterpretation", "GroundedPhraseLearner", "GroundingQuestion", "InferenceEngine",
+    "Interpretation", "Observation", "PhraseHypothesis", "Query", "Question",
+    "ReferenceBinding", "RelationAnswer", "RelationFact", "RelationQuestion",
+    "RelationalDialogueSession", "Rule", "Scene", "SequenceDialogue", "SequenceEngine",
+    "SymbolicState", "Token", "TokenStream", "ToolCallError", "ToolRegistry", "ToolResult",
+    "UnpointedComposition", "UnpointedConstruction", "UnpointedFragment",
+    "UnpointedFragmentSession", "UnpointedInterpretation", "UnpointedLanguageLearner",
+    "UnpointedMultiSession", "UnpointedObservation", "UnpointedQuestion",
+    "UnpointedSequenceDialogue", "UnsupportedInputError", "parse_atom", "render", "tokenize",
 ]
