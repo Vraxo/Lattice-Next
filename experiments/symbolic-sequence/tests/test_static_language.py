@@ -450,6 +450,19 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("unrecognized", malformed.status)
 
 
+    def test_negative_clause_requires_an_explicit_negative_fact(self):
+        knowledge = self.model._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "rug"}
+        ]
+        model = SymbolicLanguageContinuation(knowledge)
+
+        supported = model.understand_text("The cat did not sit on the rug.")
+        unsupported = model.understand_text("The cat did not sit on the mat.")
+
+        self.assertEqual("complete", supported.status)
+        self.assertEqual("unsupported", unsupported.status)
+
     def test_understands_a_grounded_yes_no_question(self):
         result = self.model.understand_text("Did the cat sit on the mat?")
 
