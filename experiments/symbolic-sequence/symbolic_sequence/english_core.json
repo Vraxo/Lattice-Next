@@ -96,6 +96,42 @@
       }
     },
     {
+      "name": "copular-property-wh-question",
+      "left": "Sentence",
+      "right": [
+        "WhColorWord",
+        "ColorNoun",
+        "Copula",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": {
+          "child": 0,
+          "field": "query_frame"
+        },
+        "property": {
+          "child": 1,
+          "field": "property"
+        },
+        "subject": {
+          "child": 3
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 2,
+            "field": "tense"
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
       "name": "copular-adjective-question",
       "left": "Sentence",
       "right": [
@@ -797,6 +833,20 @@
       "category": "ColorAdjective",
       "meaning": {
         "value": "blue"
+      }
+    },
+    {
+      "word": "what",
+      "category": "WhColorWord",
+      "meaning": {
+        "query_frame": "adjective"
+      }
+    },
+    {
+      "word": "color",
+      "category": "ColorNoun",
+      "meaning": {
+        "property": "color"
       }
     }
   ],
