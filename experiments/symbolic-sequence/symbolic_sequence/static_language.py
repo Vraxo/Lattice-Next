@@ -435,6 +435,37 @@ class SymbolicLanguageContinuation:
             generated_symbols=ordered[0],
         )
 
+    def realize_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> LanguageContinuationResult:
+        """Realize a semantic structure using grammar without asserting its truth."""
+        target = self._require_mapping(meaning, "generation meaning")
+        budget: list[Any] = [0, False]
+        trees = self._realize_symbol(self._start_symbol, target, set(), budget)
+        if budget[1]:
+            return LanguageContinuationResult("limited")
+
+        candidates = {
+            self._surface_symbols(tree)
+            for tree in trees
+        }
+        if not candidates:
+            return LanguageContinuationResult("underdetermined")
+
+        ordered = tuple(sorted(candidates))
+        if len(ordered) > 1:
+            return LanguageContinuationResult(
+                "ambiguous",
+                alternatives=tuple(sorted({candidate[0] for candidate in ordered if candidate})),
+                candidate_completions=ordered,
+            )
+
+        return LanguageContinuationResult(
+            "complete",
+            generated_symbols=ordered[0],
+        )
+
     def continue_sequence(self, stream: TokenStream) -> LanguageContinuationResult:
         """Continue a flat sequence, honoring its current speaker/turn boundary."""
         if not isinstance(stream, TokenStream):
