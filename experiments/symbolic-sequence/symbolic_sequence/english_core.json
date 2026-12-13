@@ -2,8 +2,38 @@
   "start_symbol": "Sentence",
   "productions": [
     {
-      "name": "sentence",
+      "name": "sentence-from-simple",
       "left": "Sentence",
+      "right": [
+        "SimpleSentence"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "conjoined-sentence",
+      "left": "Sentence",
+      "right": [
+        "SimpleSentence",
+        "Conjunction",
+        "Sentence"
+      ],
+      "meaning": {
+        "kind": "conjunction",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "sentence",
+      "left": "SimpleSentence",
       "right": [
         "NounPhrase",
         "VerbPhrase",
@@ -24,7 +54,7 @@
     },
     {
       "name": "copular-adjective-clause",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "NounPhrase",
         "Copula",
@@ -62,7 +92,7 @@
     },
     {
       "name": "negative-copular-adjective-clause",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "NounPhrase",
         "Copula",
@@ -105,7 +135,7 @@
     },
     {
       "name": "locative-copular-wh-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "WhereWord",
         "Copula",
@@ -136,7 +166,7 @@
     },
     {
       "name": "copular-property-wh-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "PropertyWhWord",
         "PropertyNoun",
@@ -172,7 +202,7 @@
     },
     {
       "name": "copular-adjective-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "Copula",
         "NounPhrase",
@@ -210,7 +240,7 @@
     },
     {
       "name": "negative-declarative-sentence",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "NounPhrase",
         "PastAuxiliary",
@@ -249,7 +279,7 @@
     },
     {
       "name": "ambiguity-response",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "ExistentialPronoun",
         "Copula",
@@ -316,7 +346,7 @@
     },
     {
       "name": "confirmation-response",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "ResponseWord",
         "DeclarativeEnding"
@@ -334,7 +364,7 @@
     },
     {
       "name": "uncertainty-response",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "FirstPersonPronoun",
         "NegativeAuxiliary",
@@ -455,7 +485,7 @@
     },
     {
       "name": "yes-no-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "PastAuxiliary",
         "NounPhrase",
@@ -497,7 +527,7 @@
     },
     {
       "name": "wh-object-question",
-      "left": "Sentence",
+      "left": "SimpleSentence",
       "right": [
         "WhQuestionWord",
         "PastAuxiliary",
@@ -938,6 +968,13 @@
       "category": "PropertyNoun",
       "meaning": {
         "property": "size"
+      }
+    },
+    {
+      "word": "and",
+      "category": "Conjunction",
+      "meaning": {
+        "operator": "and"
       }
     }
   ],
