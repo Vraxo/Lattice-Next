@@ -104,7 +104,7 @@ class DialoguePlanner:
                 return DialoguePlan("answer", resolved_meanings, result.answers)
             return self._unrecognized_plan(resolved_meanings)
 
-        if kind in {"clause", "yes_no_question"}:
+        if kind in {"clause", "yes_no_question", "conjunction"}:
             truth = self._language.evaluate_meanings(resolved_meanings)
             if truth.status == "true":
                 plan = self._confirmation_plan(resolved_meanings)
@@ -145,6 +145,14 @@ class DialoguePlanner:
         return value
 
     def _remember_subject(self, meaning: Mapping[str, Any]) -> None:
+        if meaning.get("kind") == "conjunction":
+            operands = meaning.get("operands")
+            if isinstance(operands, list):
+                for operand in operands:
+                    if isinstance(operand, Mapping):
+                        self._remember_subject(operand)
+            return
+
         subject = meaning.get("subject")
         if isinstance(subject, Mapping):
             value = subject.get("value")
