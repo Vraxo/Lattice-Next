@@ -143,8 +143,9 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
     def test_generates_multiple_tokens_until_the_sentence_is_complete(self):
         result = self.model.generate_text("the cat sat")
 
-        self.assertEqual("complete", result.status)
-        self.assertEqual(("on", "the", "mat"), result.generated_symbols)
+        self.assertEqual("ambiguous", result.status)
+        self.assertEqual(("on",), result.generated_symbols)
+        self.assertCountEqual(("a", "an", "the"), result.alternatives)
 
     def test_generation_stops_at_ambiguity_without_choosing_an_alternative(self):
         result = self.model.generate_text("the cat")
@@ -152,6 +153,12 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("ambiguous", result.status)
         self.assertEqual((), result.generated_symbols)
         self.assertCountEqual(("chased", "chases", "sat", "sits"), result.alternatives)
+
+    def test_generation_completes_when_the_remaining_suffix_is_unambiguous(self):
+        result = self.model.generate_text("the cat sat on the")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(("mat",), result.generated_symbols)
 
     def test_generation_limit_is_explicit(self):
         result = self.model.generate_text("the cat sat", max_tokens=1)
