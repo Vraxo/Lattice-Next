@@ -904,7 +904,14 @@ class SymbolicLanguageContinuation:
                 limited = True
                 return
 
-            for category in expected:
+            def category_priority(category: str) -> tuple[int, str]:
+                terminal = any(
+                    entry.meaning.get("kind") == "terminal_punctuation"
+                    for entry in self._lexicon.get(category, ())
+                )
+                return (0 if terminal else 1, category)
+
+            for category in sorted(expected, key=category_priority):
                 for word, entries in self._lexicon.items():
                     if not any(entry.category == category for entry in entries):
                         continue
