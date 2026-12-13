@@ -36,6 +36,12 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("unknown", plan.response_type)
 
+    def test_what_binds_the_direct_object_slot(self):
+        plan = self.planner.plan("What did the cat chase?")
+
+        self.assertEqual("answer", plan.response_type)
+        self.assertEqual(("The cat chased the mouse.",), plan.answers)
+
     def test_wh_question_binds_a_frame_argument_and_returns_a_realized_answer(self):
         plan = self.planner.plan("Who did the cat chase?")
 
@@ -121,6 +127,15 @@ class DialoguePlannerTests(unittest.TestCase):
         plan = self.planner.plan("Did the cat sit on the rug?")
 
         self.assertEqual("unknown", plan.response_type)
+
+    def test_one_discourse_reference_resolves_across_property_and_location_queries(self):
+        self.planner.plan("The cat sat on the mat.")
+
+        color = self.planner.plan("What color is it?")
+        location = self.planner.plan("Where is it?")
+
+        self.assertEqual(("The cat is black.",), color.answers)
+        self.assertEqual(("The cat is in the house.",), location.answers)
 
     def test_follow_up_pronoun_resolves_to_the_previous_clause_subject(self):
         first = self.planner.plan("The cat sat on the mat.")

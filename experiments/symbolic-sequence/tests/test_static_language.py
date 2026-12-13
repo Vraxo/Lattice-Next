@@ -451,6 +451,35 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("cat", parsed.meanings[0]["subject"]["value"])
         self.assertEqual("be", parsed.meanings[0]["verb_phrase"]["lemma"])
 
+    def test_semantic_field_mismatch_discards_only_the_invalid_parse(self):
+        knowledge = self.model._load_default_knowledge()
+        knowledge["productions"].append({
+            "name": "invalid-color-interpretation",
+            "left": "Sentence",
+            "right": ["NounPhrase", "Copula", "ColorAdjective", "DeclarativeEnding"],
+            "meaning": {
+                "kind": "clause",
+                "subject": {"child": 0},
+                "verb_phrase": {
+                    "kind": "verb_phrase",
+                    "lemma": "be",
+                    "tense": {"child": 1, "field": "tense"},
+                    "complement": {
+                        "kind": "adjective",
+                        "value": {"child": 2, "field": "quality"},
+                    },
+                },
+                "ending": {"child": 3},
+            },
+        })
+        model = SymbolicLanguageContinuation(knowledge)
+
+        parsed = model.parse_text("The cat is black.")
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual(1, len(parsed.meanings))
+        self.assertEqual("black", parsed.meanings[0]["verb_phrase"]["complement"]["value"])
+
     def test_copular_adjective_clause_uses_the_same_verb_frame_grounding(self):
         positive = self.model.understand_text("The cat is black.")
         negative = self.model.understand_text("The cat is white.")
