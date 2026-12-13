@@ -429,6 +429,16 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("yes_no_question", parsed_question.meanings[0]["kind"])
         self.assertEqual("be", parsed_question.meanings[0]["verb_phrase"]["lemma"])
 
+    def test_copular_property_meaning_uses_the_shared_realizer_without_world_support(self):
+        parsed = self.model.parse_text("The cat is blue.")
+        realization = self.model.realize_meaning(parsed.meanings[0])
+        grounded = self.model.generate_from_meaning(parsed.meanings[0])
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(("the", "cat", "is", "blue", "."), realization.generated_symbols)
+        self.assertEqual("underdetermined", grounded.status)
+
     def test_parses_a_compositional_negative_declarative_clause(self):
         parsed = self.model.parse_text("The cat did not sit on the rug.")
 
