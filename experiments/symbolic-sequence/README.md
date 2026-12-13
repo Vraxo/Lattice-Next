@@ -44,13 +44,12 @@ This is a small sequence-pattern capability, not ordinary-language continuation.
 
 `SymbolicLanguageContinuation` uses language knowledge and world knowledge that are already present when it starts. There is no example acquisition, training, weight update, or adaptation from dialogue.
 
-All declarative knowledge is in `symbolic_sequence/english_core.json`:
+Declarative knowledge is separated by purpose:
 
-- A small compositional grammar (sentence, noun phrase, intransitive/prepositional verb phrase, and direct-object verb phrase).
-- Lexical categories and meanings, including verb lemmas, tense, preposition relations, and noun onset features.
-- Declarative feature-agreement constraints that enforce the correct choice between "a" and "an" while leaving "the" unrestricted.
-- Verb/complement semantic frames that map both prepositional and direct-object syntax to world predicates.
-- Explicit world facts.
+- `symbolic_sequence/english_core.json` contains the compositional grammar, lexical categories and meanings, feature-agreement constraints, and verb/complement semantic frames.
+- `symbolic_sequence/world_core.json` contains explicit facts about entities and their relationships.
+
+The loader combines both files into the same knowledge structure used by the reasoning engine. Language rules therefore remain independent of any particular world model.
 
 The implementation supplies generic parsing, semantic-template evaluation, frame resolution, and fact lookup. It does not contain a special handler for the cat sentence.
 

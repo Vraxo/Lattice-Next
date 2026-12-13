@@ -1,4 +1,6 @@
 import copy
+import json
+from pathlib import Path
 import unittest
 
 from symbolic_sequence import SymbolicLanguageContinuation, Token, TokenStream
@@ -7,6 +9,17 @@ from symbolic_sequence import SymbolicLanguageContinuation, Token, TokenStream
 class SymbolicLanguageContinuationTests(unittest.TestCase):
     def setUp(self):
         self.model = SymbolicLanguageContinuation()
+
+    def test_default_language_and_world_knowledge_load_from_separate_files(self):
+        knowledge_directory = Path(__file__).parents[1] / "symbolic_sequence"
+        with (knowledge_directory / "english_core.json").open("r", encoding="utf-8") as file:
+            language = json.load(file)
+        with (knowledge_directory / "world_core.json").open("r", encoding="utf-8") as file:
+            world = json.load(file)
+
+        self.assertNotIn("world_facts", language)
+        self.assertEqual(world["facts"], self.model._load_default_knowledge()["world_facts"])
+        self.assertEqual(6, len(world["facts"]))
 
     def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
         result = self.model.continue_text("the cat sat")
