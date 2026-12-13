@@ -160,6 +160,15 @@ class DialoguePlannerTests(unittest.TestCase):
         ]
         planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
 
+        parsed = planner._language.parse_text("The cat sat on the rug.")
+        print("DEBUG_PARSE", parsed.status, parsed.meanings)
+        print(
+            "DEBUG_EVIDENCE",
+            tuple(
+                planner._language.evaluate_meanings((meaning,)).status
+                for meaning in parsed.meanings
+            ),
+        )
         plan = planner.plan("The cat sat on the rug.")
 
         self.assertEqual("negation", plan.response_type)
