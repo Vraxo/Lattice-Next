@@ -62,6 +62,25 @@
       }
     },
     {
+      "name": "pronoun-noun-phrase",
+      "left": "NounPhrase",
+      "right": [
+        "Pronoun"
+      ],
+      "meaning": {
+        "kind": "entity",
+        "value": {
+          "child": 0,
+          "field": "entity"
+        },
+        "definiteness": "definite",
+        "reference": {
+          "child": 0,
+          "field": "reference"
+        }
+      }
+    },
+    {
       "name": "confirmation-response",
       "left": "Sentence",
       "right": [
@@ -537,6 +556,14 @@
       "category": "NegationParticle",
       "meaning": {
         "polarity": "negative"
+      }
+    },
+    {
+      "word": "it",
+      "category": "Pronoun",
+      "meaning": {
+        "entity": "it",
+        "reference": "salient"
       }
     }
   ],
