@@ -74,6 +74,11 @@ class InteractiveChatTests(unittest.TestCase):
             output,
         )
 
+    def test_plain_text_generation_runs_until_a_symbolic_stop_condition(self):
+        output, _ = self.run_script(["the cat sat", ":quit"])
+
+        self.assertIn("on the mat", output)
+        self.assertNotIn("generation_limit", output)
     def test_ambiguous_plain_text_prefix_reports_alternatives(self):
         output, _ = self.run_script(["the cat", ":quit"])
 
