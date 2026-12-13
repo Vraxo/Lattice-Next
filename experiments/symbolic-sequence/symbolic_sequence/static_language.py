@@ -257,6 +257,14 @@ class SymbolicLanguageContinuation:
             return LanguageContinuationResult("underdetermined")
 
         if len(completions) > 1:
+            preferred = self._preferred_unique_definite_determiner(completions)
+            if preferred is not None:
+                return LanguageContinuationResult(
+                    "proposed",
+                    next_symbol=preferred,
+                    derivations=tuple(dict.fromkeys(completions[preferred])),
+                )
+
             return LanguageContinuationResult(
                 "ambiguous",
                 alternatives=tuple(sorted(completions)),
@@ -273,6 +281,34 @@ class SymbolicLanguageContinuation:
             next_symbol=word,
             derivations=tuple(dict.fromkeys(derivations)),
         )
+
+    def _preferred_unique_definite_determiner(
+        self,
+        completions: Mapping[str, list[LanguageDerivation]],
+    ) -> str | None:
+        """Choose a definite form when all articles name the same unique fact."""
+        if not completions:
+            return None
+
+        for word in completions:
+            entries = self._lexicon.get(word, ())
+            if not any(entry.category == "Determiner" for entry in entries):
+                return None
+
+        meanings = {frozenset(derivations) for derivations in completions.values()}
+        if len(meanings) != 1:
+            return None
+
+        definite_words = [
+            word
+            for word in completions
+            if any(
+                entry.category == "Determiner"
+                and entry.meaning.get("definiteness") == "definite"
+                for entry in self._lexicon.get(word, ())
+            )
+        ]
+        return definite_words[0] if len(definite_words) == 1 else None
 
     def _find_completions(
         self,
