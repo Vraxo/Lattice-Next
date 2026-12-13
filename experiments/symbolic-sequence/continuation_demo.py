@@ -2,6 +2,7 @@
 
 from symbolic_sequence import (
     END_OF_SEQUENCE,
+    END_OF_TURN,
     SequenceContinuationModel,
     Token,
     TokenStream,
@@ -35,7 +36,7 @@ def main() -> None:
     )
     dialogue_result = model.continue_from(
         dialogue_prefix,
-        stop_tokens=("</turn>",),
+        stop_tokens=(END_OF_TURN,),
     )
     print("Dialogue continuation:", dialogue_result.text)
 
