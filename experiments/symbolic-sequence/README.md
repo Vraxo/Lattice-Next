@@ -72,9 +72,20 @@ print(model.continue_text("the cat sat"))
 
 print(model.continue_text("the cat chased the"))
 # proposed: mouse, through the direct-object construction
+
+from symbolic_sequence import Token, TokenStream
+
+stream = TokenStream()
+stream.append_turn("user", "Please finish this prefix.")
+stream.append(Token("<assistant>"))
+stream.append_text("the cat sat on the")
+print(model.continue_sequence(stream).next_symbol)
+# mat; same continuation mechanism, with prior turns retained in the flat stream
 ~~~
 
 For the first prefix, the grammar says the final determiner must be followed by a noun. For a shorter prefix such as `the cat sat`, the same parser searches through the remaining grammar categories and returns only the first token of a supported completion. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. If multiple facts support different objects, the result is ambiguous; without a supporting fact, it is underdetermined.
+
+The same engine accepts the shared flat `TokenStream`: a completed user turn is followed by `<assistant>`, and an open assistant segment is continued with the same grammar/world-model operation. The user utterance is retained in the stream but is not yet semantically interpreted, so this is turn-structure integration rather than complete dialogue understanding.
 
 This is an intentionally tiny English fragment, not general English competence. It demonstrates the intended architecture: predeclared symbolic knowledge plus general composition and reasoning. Expanding language coverage means adding accurate declarative linguistic/world knowledge and general mechanisms—not learning from conversational examples.
 
