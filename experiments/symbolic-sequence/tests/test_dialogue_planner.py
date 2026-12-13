@@ -129,6 +129,33 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("confirmation", plan.response_type)
 
+    def test_contradictory_evidence_propagates_through_conjunction(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "mat"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the mat and the dog sat on the rug."
+        )
+
+        self.assertEqual("ambiguous", plan.response_type)
+
+    def test_contradictory_evidence_propagates_through_disjunction(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "mat"},
+            {"predicate": "sits_on", "subject": "dog", "object": "chair"},
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
+            "The cat sat on the mat or the dog sat on the chair."
+        )
+
+        self.assertEqual("ambiguous", plan.response_type)
+
     def test_disjunction_is_true_when_at_least_one_clause_is_supported(self):
         plan = self.planner.plan(
             "The cat sat on the mat or the dog sat on the chair."
