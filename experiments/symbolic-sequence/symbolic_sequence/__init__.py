@@ -17,6 +17,7 @@ from .inference import Atom, InferenceEngine, Rule, parse_atom
 from .relation_session import RelationAnswer, RelationFact, RelationQuestion, RelationalDialogueSession
 from .learning import ActiveLanguageLearner, Construction, Interpretation, Question
 from .state import Fact, Query, SymbolicState, UnsupportedInputError
+from .static_language import LanguageContinuationResult, LanguageDerivation, SymbolicLanguageContinuation
 from .sequence_induction import RawSequenceContinuation, SequenceContinuationResult, SequenceHypothesis
 from .stream import TokenStream
 from .tokens import Token, render, tokenize
