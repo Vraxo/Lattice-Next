@@ -62,8 +62,11 @@ model = SymbolicLanguageContinuation()
 print(model.continue_text("the cat sat on the"))
 # proposed: mat
 
-print(model.continue_text("the dog sat on the"))
+print(model.continue_text("the dog sat on a"))
 # proposed: rug
+
+print(model.continue_text("the dog sat on the"))
+# ambiguous: ottoman, rug
 
 print(model.continue_text("the bird sat on the"))
 # proposed: branch
