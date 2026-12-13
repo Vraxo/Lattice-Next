@@ -48,6 +48,27 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("ambiguous", plan.response_type)
         self.assertEqual(2, len(plan.answers))
 
+    def test_conditional_resolves_a_pronoun_from_its_antecedent(self):
+        plan = self.planner.plan(
+            "If the cat sat on the mat, then it chased the mouse."
+        )
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual(
+            "cat",
+            plan.meanings[0]["operands"][1]["subject"]["value"],
+        )
+
+    def test_conditional_referent_is_retained_for_the_next_turn(self):
+        first = self.planner.plan(
+            "If the cat sat on the mat, then it chased the mouse."
+        )
+        follow_up = self.planner.plan("Where did it sit?")
+
+        self.assertEqual("confirmation", first.response_type)
+        self.assertEqual("answer", follow_up.response_type)
+        self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
     def test_conditional_is_true_when_both_clauses_are_supported(self):
         plan = self.planner.plan(
             "If the cat sat on the mat, then the dog sat on the rug."
