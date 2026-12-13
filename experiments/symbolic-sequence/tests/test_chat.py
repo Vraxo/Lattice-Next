@@ -101,8 +101,8 @@ class InteractiveChatTests(unittest.TestCase):
         output, _ = self.run_script(["The cat sat on the mat.", ":stream", ":quit"])
 
         stream = next(line for line in output if "<user>" in line)
-        self.assertIn("<user> The cat sat on the mat . </turn>", stream)
-        self.assertIn("<assistant> Yes . </turn>", stream)
+        self.assertIn("<user> The cat sat on the mat. </turn>", stream)
+        self.assertIn("<assistant> Yes. </turn>", stream)
 
     def test_reset_clears_reasoning_state(self):
         output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])
