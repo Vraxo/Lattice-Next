@@ -216,7 +216,7 @@ class SymbolicLanguageContinuation:
             return LanguageParsingResult("unrecognized")
 
         meanings: list[Mapping[str, Any]] = []
-        supported_kinds = {"clause", "yes_no_question", "wh_question", "conjunction", "confirmation_response", "uncertainty_response", "ambiguity_response"}
+        supported_kinds = {"clause", "yes_no_question", "wh_question", "logical_compound", "confirmation_response", "uncertainty_response", "ambiguity_response"}
         for node in nodes:
             meaning = self._evaluate(node)
             if not isinstance(meaning, Mapping) or meaning.get("kind") not in supported_kinds:
@@ -248,7 +248,7 @@ class SymbolicLanguageContinuation:
 
         interpretations: list[LanguageInterpretation] = []
         for meaning in meanings:
-            if meaning.get("kind") == "conjunction":
+            if meaning.get("kind") == "logical_compound":
                 truth = self.evaluate_meanings((meaning,))
                 if truth.status != "true":
                     continue
@@ -300,7 +300,7 @@ class SymbolicLanguageContinuation:
         meaning: Mapping[str, Any],
     ) -> LanguageTruthResult:
         """Evaluate one proposition, recursively composing logical connectives."""
-        if meaning.get("kind") == "conjunction":
+        if meaning.get("kind") == "logical_compound":
             operands = meaning.get("operands")
             if not isinstance(operands, list) or not operands:
                 return LanguageTruthResult("unknown")
@@ -312,20 +312,41 @@ class SymbolicLanguageContinuation:
                 for operand in operands
             )
             statuses = tuple(result.status for result in results)
-            if "false" in statuses:
-                return LanguageTruthResult("false")
-            if "ambiguous" in statuses:
-                return LanguageTruthResult("ambiguous")
-            if all(status == "true" for status in statuses):
-                derivations = tuple(
-                    dict.fromkeys(
-                        derivation
-                        for result in results
-                        for derivation in result.derivations
+            operator = meaning.get("operator")
+
+            if operator == "and":
+                if "false" in statuses:
+                    return LanguageTruthResult("false")
+                if "ambiguous" in statuses:
+                    return LanguageTruthResult("ambiguous")
+                if not all(status == "true" for status in statuses):
+                    return LanguageTruthResult("unknown")
+            elif operator == "or":
+                if "true" in statuses:
+                    derivations = tuple(
+                        dict.fromkeys(
+                            derivation
+                            for result in results
+                            if result.status == "true"
+                            for derivation in result.derivations
+                        )
                     )
+                    return LanguageTruthResult("true", derivations)
+                if "ambiguous" in statuses:
+                    return LanguageTruthResult("ambiguous")
+                if not all(status == "false" for status in statuses):
+                    return LanguageTruthResult("unknown")
+            else:
+                return LanguageTruthResult("unknown")
+
+            derivations = tuple(
+                dict.fromkeys(
+                    derivation
+                    for result in results
+                    for derivation in result.derivations
                 )
-                return LanguageTruthResult("true", derivations)
-            return LanguageTruthResult("unknown")
+            )
+            return LanguageTruthResult("true", derivations)
 
         fact = self._fact_for_meaning(meaning)
         if fact is None:
@@ -963,13 +984,13 @@ class SymbolicLanguageContinuation:
                 productions = self._by_left.get(symbol)
                 if productions is not None:
                     has_explicit_conjunction = any(
-                        entry.category == "Conjunction"
+                        entry.category == "LogicalConnective"
                         for token in tokens
                         for entry in self._lexicon.get(token, ())
                     )
                     for production in productions:
                         if (
-                            "Conjunction" in production.right
+                            "LogicalConnective" in production.right
                             and not has_explicit_conjunction
                         ):
                             continue
