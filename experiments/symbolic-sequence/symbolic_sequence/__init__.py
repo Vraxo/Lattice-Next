@@ -13,6 +13,7 @@ from .dialogue import SequenceDialogue
 from .engine import SequenceEngine
 from .fragment_session import UnpointedFragment, UnpointedFragmentSession
 from .grounded_language import GroundedExample, GroundedInterpretation, GroundedPhraseLearner, GroundingQuestion, PhraseHypothesis
+from .grounded_continuation import ConstructionQuestion, EntitySlot, GroundedContinuationResult, GroundedRelationExample, GroundedSequenceContinuation, SurfaceConstruction
 from .inference import Atom, InferenceEngine, Rule, parse_atom
 from .relation_session import RelationAnswer, RelationFact, RelationQuestion, RelationalDialogueSession
 from .learning import ActiveLanguageLearner, Construction, Interpretation, Question
@@ -29,6 +30,8 @@ from .world import EntityState, Observation, Scene
 __all__ = [
     "ActiveLanguageLearner", "Atom", "Construction", "ConversationResolution",
     "ContinuationDecision", "Expression", "SequenceRewriteRule",
+    "ConstructionQuestion", "EntitySlot", "GroundedContinuationResult",
+    "GroundedRelationExample", "GroundedSequenceContinuation", "SurfaceConstruction",
     "RawSequenceContinuation", "SequenceContinuationResult", "SequenceHypothesis",
     "SymbolicContinuation", "Terminal", "Variable",
     "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
