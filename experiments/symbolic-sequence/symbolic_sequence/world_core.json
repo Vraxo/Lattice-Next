@@ -29,7 +29,18 @@
       "predicate": "sits_on",
       "subject": "dog",
       "object": "ottoman"
+    },
+    {
+      "predicate": "has_color",
+      "subject": "cat",
+      "object": "black"
     }
   ],
-  "negative_facts": []
+  "negative_facts": [
+    {
+      "predicate": "has_color",
+      "subject": "cat",
+      "object": "white"
+    }
+  ]
 }
