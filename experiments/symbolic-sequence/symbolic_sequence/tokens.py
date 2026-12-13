@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 import re
-
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 
@@ -20,7 +19,7 @@ class Token:
 
 
 _TOKEN_PATTERN = re.compile(
-    r"<[^>\\s]+>|[\\w]+(?:['’][\\w]+)*|[.,!?;:()\\[\\]{}\"“”‘’]|[^\\s]",
+    r"<[^>\s]+>|[\w]+(?:['’][\w]+)*|[.,!?;:()\[\]{}\"“”‘’]|[^\s]",
     re.UNICODE,
 )
 _CLOSING_PUNCTUATION = frozenset(".,!?;:%)]}»”’")
