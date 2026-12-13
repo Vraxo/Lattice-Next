@@ -1,4 +1,12 @@
 """Experimental symbolic sequence engine and active language learners."""
+from .symbolic_continuation import (
+    ContinuationDecision,
+    Expression,
+    SequenceRewriteRule,
+    SymbolicContinuation,
+    Terminal,
+    Variable,
+)
 from .composition import UnpointedComposition
 from .conversation_session import ConversationResolution, ConversationSession, DialogueQuestion, ReferenceBinding
 from .dialogue import SequenceDialogue
@@ -19,6 +27,8 @@ from .world import EntityState, Observation, Scene
 
 __all__ = [
     "ActiveLanguageLearner", "Atom", "Construction", "ConversationResolution",
+    "ContinuationDecision", "Expression", "SequenceRewriteRule",
+    "SymbolicContinuation", "Terminal", "Variable",
     "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
     "GroundedInterpretation", "GroundedPhraseLearner", "GroundingQuestion", "InferenceEngine",
     "Interpretation", "Observation", "PhraseHypothesis", "Query", "Question",
