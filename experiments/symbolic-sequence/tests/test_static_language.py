@@ -413,5 +413,35 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("unsupported", result.status)
 
 
+    def test_resolves_where_question_through_the_unknown_object_slot(self):
+        result = self.model.answer_question("Where did the cat sit?")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(("The cat sat on the mat.",), result.answers)
+
+    def test_resolves_who_question_through_a_direct_object_frame(self):
+        result = self.model.answer_question("Who did the cat chase?")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(("The cat chased the mouse.",), result.answers)
+
+    def test_preserves_multiple_bindings_instead_of_choosing_one(self):
+        result = self.model.answer_question("Where did the dog sit?")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertCountEqual(
+            ("The dog sat on an ottoman.", "The dog sat on the rug."),
+            result.answers,
+        )
+
+    def test_unknown_wh_question_does_not_invent_a_binding(self):
+        result = self.model.answer_question("Where did the horse sit?")
+
+        self.assertEqual("unknown", result.status)
+
+    def test_non_wh_text_is_not_claimed_as_a_wh_question(self):
+        self.assertIsNone(self.model.answer_question("The cat sat on the mat."))
+
+
 if __name__ == "__main__":
     unittest.main()
