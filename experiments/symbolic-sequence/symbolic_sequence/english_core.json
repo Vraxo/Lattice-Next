@@ -156,6 +156,44 @@
           "child": 4
         }
       }
+    },
+    {
+      "name": "wh-object-question",
+      "left": "Sentence",
+      "right": [
+        "WhQuestionWord",
+        "PastAuxiliary",
+        "NounPhrase",
+        "BaseVerb",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": {
+          "child": 0,
+          "field": "query_frame"
+        },
+        "subject": {
+          "child": 2
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 3,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "query_object"
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
     }
   ],
   "lexicon": [
@@ -341,6 +379,37 @@
         "kind": "terminal_punctuation",
         "mark": "?",
         "sentence_type": "yes_no_question"
+      }
+    },
+    {
+      "word": "where",
+      "category": "WhQuestionWord",
+      "meaning": {
+        "query_frame": "prepositional_phrase",
+        "answer_type": "location"
+      }
+    },
+    {
+      "word": "who",
+      "category": "WhQuestionWord",
+      "meaning": {
+        "query_frame": "direct_object",
+        "answer_type": "person"
+      }
+    },
+    {
+      "word": "what",
+      "category": "WhQuestionWord",
+      "meaning": {
+        "answer_type": "thing"
+      }
+    },
+    {
+      "word": "chase",
+      "category": "BaseVerb",
+      "meaning": {
+        "lemma": "chase",
+        "tense": "base"
       }
     }
   ],

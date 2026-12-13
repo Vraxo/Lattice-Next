@@ -153,17 +153,26 @@ def run_chat(
                     response = "true"
                 engine.append_assistant_turn(response)
             else:
-                understanding = language.understand_text(text)
-                if (
-                    understanding.status == "complete"
-                    and understanding.interpretations[0].meaning.get("kind") == "yes_no_question"
-                ):
-                    response = "Yes."
-                elif text.rstrip().endswith("?"):
-                    response = "I don't know."
+                question = language.answer_question(text)
+                if question is not None:
+                    if question.status == "complete":
+                        response = question.answers[0]
+                    elif question.status == "ambiguous":
+                        response = "There is more than one possible answer."
+                    else:
+                        response = "I don't know."
                 else:
-                    result = language.generate_text(text)
-                    response = _format_continuation(result)
+                    understanding = language.understand_text(text)
+                    if (
+                        understanding.status == "complete"
+                        and understanding.interpretations[0].meaning.get("kind") == "yes_no_question"
+                    ):
+                        response = "Yes."
+                    elif text.rstrip().endswith("?"):
+                        response = "I don't know."
+                    else:
+                        result = language.generate_text(text)
+                        response = _format_continuation(result)
 
             if response:
                 _write_response(output_line, response, color)

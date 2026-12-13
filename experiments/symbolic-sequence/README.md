@@ -220,3 +220,21 @@ result = model.understand_text("Did the cat sit on the mat?")
 The REPL answers "Yes." only when the parsed proposition is supported by an explicit world fact. A question that parses but has no matching fact receives "I don't know." The world model remains unchanged; dialogue does not silently turn user statements into permanent facts.
 
 This is the first narrow dialogue act, not a general dialogue planner. It currently handles past-tense yes/no questions for the declared "sit on" construction. It does not infer a negative answer from absence, because the world model uses open-world reasoning.
+
+
+### Symbolic wh-question resolution
+
+The same grammar now represents a wh-question as a semantic query with an unbound object argument. The question word declares the expected verb-frame kind; the resolver binds that argument from matching world facts and sends the completed clause meaning through the existing realizer.
+
+```python
+print(model.answer_question("Where did the cat sit?"))
+# complete: ("The cat sat on the mat.",)
+
+print(model.answer_question("Who did the cat chase?"))
+# complete: ("The cat chased the mouse.",)
+
+print(model.answer_question("Where did the dog sit?"))
+# ambiguous: two grounded answers; no arbitrary choice
+```
+
+This is still a small declared question grammar, not general English question understanding. It demonstrates one reusable operation: parse a question into a variable-bearing semantic structure, query the relevant relation frame, bind the unknown argument, and realize the resulting meaning. Multiple bindings remain ambiguous; missing facts do not become guessed answers.
