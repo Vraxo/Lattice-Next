@@ -107,7 +107,7 @@ class InteractiveChatTests(unittest.TestCase):
     def test_repl_resolves_a_pronoun_in_a_follow_up_turn(self):
         output, _ = self.run_script([
             "The cat sat on the mat.",
-            "Who did it chase?",
+            "Where did it sit?",
             ":quit",
         ])
 
