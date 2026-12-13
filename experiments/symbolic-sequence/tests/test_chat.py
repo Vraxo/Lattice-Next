@@ -122,7 +122,7 @@ class InteractiveChatTests(unittest.TestCase):
         ])
 
         self.assertIn("Yes.", output)
-        self.assertIn("I don't understand that yet.", output)
+        self.assertIn("I don't understand.", output)
 
     def test_reset_clears_reasoning_state(self):
         output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])
