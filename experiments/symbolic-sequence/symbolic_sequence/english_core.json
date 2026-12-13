@@ -12,15 +12,19 @@
       }
     },
     {
-      "name": "conjoined-sentence",
+      "name": "logical-compound-sentence",
       "left": "Sentence",
       "right": [
         "Clause",
-        "Conjunction",
+        "LogicalConnective",
         "Sentence"
       ],
       "meaning": {
-        "kind": "conjunction",
+        "kind": "logical_compound",
+        "operator": {
+          "child": 1,
+          "field": "operator"
+        },
         "operands": [
           {
             "child": 0
@@ -1062,9 +1066,16 @@
     },
     {
       "word": "and",
-      "category": "Conjunction",
+      "category": "LogicalConnective",
       "meaning": {
         "operator": "and"
+      }
+    },
+    {
+      "word": "or",
+      "category": "LogicalConnective",
+      "meaning": {
+        "operator": "or"
       }
     }
   ],
