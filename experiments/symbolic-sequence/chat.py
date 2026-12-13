@@ -168,7 +168,7 @@ def run_chat(
                 engine.append_assistant_turn(response)
             else:
                 engine.append_user_turn(text)
-                response = _render_dialogue_plan(dialogue.plan(text))
+                response = _render_dialogue_plan(dialogue.plan(text), language)
 
             if response:
                 engine.append_assistant_turn(response)
@@ -177,8 +177,12 @@ def run_chat(
             output_line(_paint(f"Input error: {error}", "1;31", color))
 
 
-def _render_dialogue_plan(plan) -> str:
+def _render_dialogue_plan(plan, language: SymbolicLanguageContinuation) -> str:
     """Realize a semantic dialogue decision as user-facing language."""
+    if plan.response_meaning is not None:
+        realization = language.realize_meaning(plan.response_meaning)
+        if realization.status == "complete":
+            return render(Token(symbol) for symbol in realization.generated_symbols)
     if plan.response_type == "answer":
         return plan.answers[0]
     if plan.response_type == "confirmation":
