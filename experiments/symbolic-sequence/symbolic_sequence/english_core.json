@@ -96,6 +96,37 @@
       }
     },
     {
+      "name": "locative-copular-wh-question",
+      "left": "Sentence",
+      "right": [
+        "WhereWord",
+        "Copula",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": {
+          "child": 0,
+          "field": "query_frame"
+        },
+        "subject": {
+          "child": 2
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          }
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
       "name": "copular-property-wh-question",
       "left": "Sentence",
       "right": [
@@ -848,6 +879,36 @@
       "meaning": {
         "property": "color"
       }
+    },
+    {
+      "word": "where",
+      "category": "WhereWord",
+      "meaning": {
+        "query_frame": "prepositional_phrase"
+      }
+    },
+    {
+      "word": "is",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "be",
+        "tense": "present"
+      }
+    },
+    {
+      "word": "in",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "in"
+      }
+    },
+    {
+      "word": "house",
+      "category": "Noun",
+      "meaning": {
+        "entity": "house",
+        "initial_sound": "consonant"
+      }
     }
   ],
   "verb_frames": [
@@ -895,6 +956,25 @@
         "kind": "adjective",
         "value": {
           "slot": "object"
+        }
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "prepositional_phrase",
+      "preposition": "in",
+      "predicate": "located_in",
+      "answer_template": {
+        "kind": "prepositional_phrase",
+        "relation": "in",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
         }
       }
     }
