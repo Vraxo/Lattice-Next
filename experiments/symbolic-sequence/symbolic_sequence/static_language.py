@@ -282,7 +282,10 @@ class SymbolicLanguageContinuation:
             negative = key in self._world_negative_facts
             if positive and negative:
                 statuses.add("ambiguous")
-            elif meaning.get("polarity") == "negative":
+            elif (
+                isinstance(meaning.get("verb_phrase"), Mapping)
+                and meaning["verb_phrase"].get("polarity") == "negative"
+            ):
                 if positive:
                     statuses.add("false")
                 elif negative:
@@ -969,7 +972,8 @@ class SymbolicLanguageContinuation:
             return None
         predicate, subject, object_value, tense = fact
         key = (predicate, subject, object_value)
-        if meaning.get("polarity") == "negative":
+        verb_phrase = meaning.get("verb_phrase")
+        if isinstance(verb_phrase, Mapping) and verb_phrase.get("polarity") == "negative":
             if key not in self._world_negative_facts:
                 return None
         elif key not in self._world_facts:
