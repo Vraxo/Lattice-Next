@@ -8,10 +8,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .stream import TokenStream
-from .tokens import Token, tokenize
-
-
-_EDGE_PUNCTUATION = ".,!?;:()[]{}\"'"
+from .tokens import Token, tokenize_text
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,7 +147,7 @@ class SymbolicLanguageContinuation:
 
         stream = TokenStream()
         stream.append(Token("<assistant>"))
-        stream.append_many(tokenize(prefix))
+        stream.append_many(tokenize_text(prefix))
         return self.continue_sequence(stream)
 
     def generate_text(self, prefix: str, *, max_tokens: int = 32) -> LanguageContinuationResult:
@@ -162,7 +159,7 @@ class SymbolicLanguageContinuation:
 
         stream = TokenStream()
         stream.append(Token("<assistant>"))
-        stream.append_many(tokenize(prefix))
+        stream.append_many(tokenize_text(prefix))
         generated: list[str] = []
         for _ in range(max_tokens):
             result = self.continue_sequence(stream)
@@ -585,11 +582,7 @@ class SymbolicLanguageContinuation:
 
     @classmethod
     def _normalize(cls, text: str) -> tuple[str, ...]:
-        return tuple(
-            value
-            for token in tokenize(text)
-            if (value := token.value.strip(_EDGE_PUNCTUATION).casefold())
-        )
+        return tuple(token.value.casefold() for token in tokenize_text(text))
 
     @staticmethod
     def _require_string(mapping: Mapping[str, Any], key: str) -> str:

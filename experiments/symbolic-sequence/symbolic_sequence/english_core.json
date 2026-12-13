@@ -6,7 +6,8 @@
       "left": "Sentence",
       "right": [
         "NounPhrase",
-        "VerbPhrase"
+        "VerbPhrase",
+        "SentenceEnding"
       ],
       "meaning": {
         "kind": "clause",
@@ -16,6 +17,9 @@
         },
         "verb_phrase": {
           "child": 1
+        },
+        "ending": {
+          "child": 2
         }
       }
     },
@@ -104,6 +108,15 @@
     }
   ],
   "lexicon": [
+    {
+      "word": ".",
+      "category": "SentenceEnding",
+      "meaning": {
+        "kind": "terminal_punctuation",
+        "mark": ".",
+        "sentence_type": "declarative"
+      }
+    },
     {
       "word": "the",
       "category": "Determiner",

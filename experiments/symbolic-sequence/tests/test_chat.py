@@ -68,7 +68,7 @@ class InteractiveChatTests(unittest.TestCase):
     def test_plain_text_prefix_uses_static_symbolic_continuation(self):
         output, _ = self.run_script(["the cat sat on the", ":quit"])
 
-        self.assertIn("mat", output)
+        self.assertIn("mat.", output)
         self.assertNotIn(
             "I retained the turn, but cannot interpret it as a general reply.",
             output,
@@ -77,7 +77,7 @@ class InteractiveChatTests(unittest.TestCase):
     def test_plain_text_generation_renders_a_natural_supported_continuation(self):
         output, _ = self.run_script(["the cat sat", ":quit"])
 
-        self.assertIn("on the mat", output)
+        self.assertIn("on the mat.", output)
 
     def test_plain_text_generation_hides_internal_ambiguity(self):
         output, _ = self.run_script(["the dog sat", ":quit"])

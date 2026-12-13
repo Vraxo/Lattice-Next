@@ -1,4 +1,4 @@
-# Symbolic sequence experiment 0.13
+# Symbolic sequence experiment 0.14
 
 An isolated symbolic research prototype. It contains a small first-order inference kernel and several deliberately narrow language-acquisition experiments.
 
@@ -78,10 +78,10 @@ print(model.continue_text("the cat chased the"))
 # proposed: mouse, through the direct-object construction
 
 print(model.generate_text("the cat sat on the"))
-# complete: generated_symbols=("mat",)
+# complete: generated_symbols=("mat", ".")
 
 print(model.generate_text("the cat sat"))
-# complete: generated_symbols=("on", "the", "mat")
+# complete: generated_symbols=("on", "the", "mat", ".")
 
 print(model.continue_text("the dog sat on an"))
 # proposed: ottoman; "an" requires a vowel-initial noun
@@ -100,6 +100,8 @@ print(model.continue_sequence(stream).next_symbol)
 ~~~
 
 For the first prefix, the grammar says the final determiner must be followed by a noun. For a prefix such as `the cat sat`, the same parser searches through the remaining grammar categories and emits a complete supported continuation when the world model identifies a unique referent. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. When alternative forms express the same single grounded fact, the realizer uses the declared definite form. If alternatives point to different facts, ambiguity remains an internal stop condition; the REPL shows generated text only, not diagnostic labels.
+
+Punctuation is part of the token sequence and grammar, not a post-generation formatter rule. The tokenizer separates punctuation from adjacent words while preserving protocol markers as single tokens. The declarative sentence production requires a `SentenceEnding` terminal, currently licensed as a period (`.`). A completed clause therefore proposes `.` as its final token, and the renderer attaches it to the preceding word for display. Other punctuation characters are preserved as distinct tokens, but question, exclamation, and clause-combination constructions are not yet in this grammar; the system does not guess when they are appropriate.
 
 The same engine accepts the shared flat `TokenStream`: a completed user turn is followed by `<assistant>`, and an open assistant segment is continued with the same grammar/world-model operation. The user utterance is retained in the stream but is not yet semantically interpreted, so this is turn-structure integration rather than complete dialogue understanding.
 

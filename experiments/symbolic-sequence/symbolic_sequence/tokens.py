@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import re
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +18,14 @@ class Token:
             raise ValueError("Token values cannot be empty.")
 
 
+_TEXT_TOKEN_PATTERN = re.compile(
+    r"<[^>\s]+>|[\w]+(?:['’][\w]+)*|[.,!?;:()\[\]{}\"“”‘’]|[^\s]",
+    re.UNICODE,
+)
+_CLOSING_PUNCTUATION = frozenset(".,!?;:%)]}»”’")
+_OPENING_PUNCTUATION = frozenset("([{«“‘")
+
+
 def tokenize(text: str) -> tuple[Token, ...]:
     """Split on whitespace while preserving protocol markers as single tokens."""
     if not isinstance(text, str):
@@ -24,6 +33,22 @@ def tokenize(text: str) -> tuple[Token, ...]:
     return tuple(Token(value) for value in text.split())
 
 
+def tokenize_text(text: str) -> tuple[Token, ...]:
+    """Split natural-language words and punctuation into separate tokens."""
+    if not isinstance(text, str):
+        raise TypeError("Text must be a string.")
+    return tuple(Token(value) for value in _TEXT_TOKEN_PATTERN.findall(text))
+
+
 def render(tokens: Iterable[Token]) -> str:
-    """Render a token sequence with single spaces between token values."""
-    return " ".join(token.value for token in tokens)
+    """Render tokens as text, attaching punctuation to the appropriate word."""
+    output = ""
+    previous = ""
+    for token in tokens:
+        value = token.value
+        if not output or value in _CLOSING_PUNCTUATION or previous in _OPENING_PUNCTUATION:
+            output += value
+        else:
+            output += " " + value
+        previous = value
+    return output

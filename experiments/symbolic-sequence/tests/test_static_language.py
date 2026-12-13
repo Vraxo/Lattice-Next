@@ -150,12 +150,17 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         result = self.model.generate_text("the cat sat")
 
         self.assertEqual("complete", result.status)
-        self.assertEqual(("on", "the", "mat"), result.generated_symbols)
+        self.assertEqual(("on", "the", "mat", "."), result.generated_symbols)
 
     def test_unique_grounded_referent_uses_the_definite_article(self):
         result = self.model.continue_text("the cat sat on")
 
         self.assertEqual(("proposed", "the"), (result.status, result.next_symbol))
+
+    def test_a_supported_clause_continues_with_its_declared_sentence_ending(self):
+        result = self.model.continue_text("the cat sat on the mat")
+
+        self.assertEqual(("proposed", "."), (result.status, result.next_symbol))
 
     def test_article_selection_agrees_with_the_noun_initial_sound(self):
         invalid = self.model.continue_text("the cat sat on an")
@@ -167,7 +172,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual(("proposed", "ottoman"), (vowel_article.status, vowel_article.next_symbol))
 
     def test_an_is_valid_with_a_declared_vowel_onset_noun(self):
-        result = self.model.continue_text("the dog sat on an ottoman")
+        result = self.model.continue_text("the dog sat on an ottoman.")
 
         self.assertEqual("complete", result.status)
         self.assertEqual(1, len(result.derivations))
@@ -182,7 +187,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         result = self.model.generate_text("the cat sat on the")
 
         self.assertEqual("complete", result.status)
-        self.assertEqual(("mat",), result.generated_symbols)
+        self.assertEqual(("mat", "."), result.generated_symbols)
 
     def test_token_limit_reports_that_more_generation_remains(self):
         result = self.model.generate_text("the cat sat", max_tokens=1)
