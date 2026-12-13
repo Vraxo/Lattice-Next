@@ -39,6 +39,11 @@
       "predicate": "located_in",
       "subject": "cat",
       "object": "house"
+    },
+    {
+      "predicate": "has_size",
+      "subject": "cat",
+      "object": "small"
     }
   ],
   "negative_facts": [
