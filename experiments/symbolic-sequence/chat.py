@@ -51,7 +51,7 @@ def run_chat(
     output_line(_paint("Rules", "1;34", color) + "   :rule grandparent(?x, ?z) <- parent(?x, ?y), parent(?y, ?z)")
     output_line(_paint("Queries", "1;34", color) + "  ? grandparent(Mira, ?who)")
     output_line(_paint(
-        "Plain text continues a prefix when the declared grammar and world knowledge support it.",
+        "Plain text is interpreted as a user turn; use :continue for explicit prefix continuation.",
         "2",
         color,
     ))
