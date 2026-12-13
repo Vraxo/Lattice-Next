@@ -1,30 +1,18 @@
-# Symbolic sequence experiment 0.13
+# Symbolic sequence experiment 0.12
 
-An isolated symbolic research prototype. It contains a small first-order inference kernel, narrow language-acquisition experiments, and a shared next-token continuation baseline.
+An isolated symbolic research prototype. It contains a small first-order inference kernel and several deliberately narrow language-acquisition experiments.
 
-**This is not a general conversational English system.** It uses no neural weights, pretrained models, embeddings, or production Lattice code. The continuation baseline learns only from sequences explicitly supplied to it; it does not understand their meaning or generalize compositionally.
+**This is not a general conversational English system.** It uses no neural weights, pretrained models, embeddings, corpus lookup, or production Lattice code.
 
 ## Run
 
 ~~~sh
 python -m unittest discover -s tests -v
-python continuation_demo.py
 python chat.py
 ~~~
 
-## Unified sequence continuation
-
-`SequenceContinuationModel` provides one next-token operation for both ordinary text and conversational streams. It learns observed token transitions with bounded context and uses the same `continue_from` method in either case.
-
-A conversation is already a single flat `TokenStream`: speaker markers such as `<user>` and `<assistant>`, ordinary text tokens, and `</turn>` boundaries are all part of the same sequence. There is no separate dialogue generator. A caller supplies the prefix ending in `<assistant>`; continuation stops when the model emits `</turn>`. Plain text uses the same method and can stop at `<|end|>`.
-
-The baseline backs off to shorter non-empty contexts when necessary, resolves ties deterministically, and returns no prediction when it has no matching context evidence. Training observations are independent, so it does not invent a transition from the end of one example to the start of another.
-
-This is deliberately only a **continuation baseline**. It is an observed-context transition model, not the intended symbolic language architecture: it memorizes local sequence regularities, does not interpret meaning, cannot reliably answer unseen questions, and does not demonstrate compositional understanding. The demo proves only that one continuation mechanism handles both flat text and turn-marked streams.
-
 ## Current experiments
 
-- **Unified sequence continuation:** one context-based next-token operation for text and multi-turn streams, using explicit speaker and turn-boundary tokens from the beginning. Diagnostic baseline only; not language understanding.
 - **Symbolic inference:** open-vocabulary predicates, variables, unification, reusable rules, and query evaluation. Its REPL requires explicit symbolic notation; it is not an English interface.
 - **Reference memory:** stores speaker-confirmed lexical back-references across turns. It does not infer pronouns or sentence meaning.
 - **Grounded phrase acquisition:** compares two ordinary utterances paired with before/after scenes, proposes shared lexical candidates, and asks the speaker to confirm a phrase-to-observed-property association. Scene entity IDs must occur as words in the utterance. It can reuse a confirmed phrase with a new entity name in a held-out utterance.
