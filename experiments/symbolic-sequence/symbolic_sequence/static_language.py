@@ -906,8 +906,10 @@ class SymbolicLanguageContinuation:
 
             def category_priority(category: str) -> tuple[int, str]:
                 terminal = any(
-                    entry.meaning.get("kind") == "terminal_punctuation"
-                    for entry in self._lexicon.get(category, ())
+                    entry.category == category
+                    and entry.meaning.get("kind") == "terminal_punctuation"
+                    for entries in self._lexicon.values()
+                    for entry in entries
                 )
                 return (0 if terminal else 1, category)
 
