@@ -430,7 +430,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("ambiguous", result.status)
         self.assertCountEqual(
-            ("The dog sat on an ottoman.", "The dog sat on the rug."),
+            ("The dog sat on the ottoman.", "The dog sat on the rug."),
             result.answers,
         )
 
