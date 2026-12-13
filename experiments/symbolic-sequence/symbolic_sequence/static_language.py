@@ -278,10 +278,14 @@ class SymbolicLanguageContinuation:
 
             predicate, subject, object_value, tense = fact
             key = (predicate, subject, object_value)
-            if key in self._world_facts:
+            positive = key in self._world_facts
+            negative = key in self._world_negative_facts
+            if positive and negative:
+                statuses.add("ambiguous")
+            elif positive:
                 statuses.add("true")
                 derivations.append(LanguageDerivation(predicate, subject, object_value, tense))
-            elif key in self._world_negative_facts:
+            elif negative:
                 statuses.add("false")
             else:
                 statuses.add("unknown")
