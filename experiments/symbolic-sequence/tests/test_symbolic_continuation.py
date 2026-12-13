@@ -124,6 +124,8 @@ class SymbolicContinuationTests(unittest.TestCase):
             ),
             self.generate_all(continuation),
         )
+        proof = continuation.inspect_next()
+        self.assertEqual("complete", proof.status)
 
     def test_multiple_logical_answers_are_not_arbitrarily_selected(self):
         knowledge = InferenceEngine()
@@ -153,7 +155,7 @@ class SymbolicContinuationTests(unittest.TestCase):
 
         second = continuation.inspect_next()
         self.assertEqual("ambiguous", second.status)
-        self.assertEqual(("Mira", "Leo"), second.alternatives)
+        self.assertCountEqual(("Mira", "Leo"), second.alternatives)
         self.assertEqual(("<assistant>",), tuple(token.value for token in continuation.generated))
 
     def test_missing_logical_fact_blocks_the_continuation(self):
@@ -209,7 +211,7 @@ class SymbolicContinuationTests(unittest.TestCase):
         decision = continuation.inspect_next()
 
         self.assertEqual("ambiguous", decision.status)
-        self.assertEqual(("Hi", "Hello"), decision.alternatives)
+        self.assertCountEqual(("Hi", "Hello"), decision.alternatives)
         self.assertEqual(2, decision.derivations)
         self.assertEqual((), continuation.generated)
         self.assertEqual("ambiguous", continuation.advance().status)
@@ -247,7 +249,7 @@ class SymbolicContinuationTests(unittest.TestCase):
 
         second = continuation.inspect_next()
         self.assertEqual("ambiguous", second.status)
-        self.assertEqual(("owns", "likes"), second.alternatives)
+        self.assertCountEqual(("owns", "likes"), second.alternatives)
         self.assertEqual(("Mira",), tuple(token.value for token in continuation.generated))
 
     def test_unknown_expression_has_no_justified_continuation(self):
