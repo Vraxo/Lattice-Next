@@ -62,6 +62,15 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("negative", plan.response_meaning["response"])
         self.assertEqual(("no", "."), language.realize_meaning(plan.response_meaning).generated_symbols)
 
+    def test_copular_property_questions_use_true_false_and_unknown_evidence(self):
+        positive = self.planner.plan("Is the cat black?")
+        negative = self.planner.plan("Is the cat white?")
+        unknown = self.planner.plan("Is the cat blue?")
+
+        self.assertEqual("confirmation", positive.response_type)
+        self.assertEqual("negation", negative.response_type)
+        self.assertEqual("unknown", unknown.response_type)
+
     def test_negative_clause_is_evaluated_against_positive_and_negative_facts(self):
         knowledge = self.planner._language._load_default_knowledge()
         knowledge["world_negative_facts"] = [
