@@ -122,6 +122,15 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("unknown", plan.response_type)
 
+    def test_one_discourse_reference_resolves_across_property_and_location_queries(self):
+        self.planner.plan("The cat sat on the mat.")
+
+        color = self.planner.plan("What color is it?")
+        location = self.planner.plan("Where is it?")
+
+        self.assertEqual(("The cat is black.",), color.answers)
+        self.assertEqual(("The cat is in the house.",), location.answers)
+
     def test_follow_up_pronoun_resolves_to_the_previous_clause_subject(self):
         first = self.planner.plan("The cat sat on the mat.")
         follow_up = self.planner.plan("Where did it sit?")
