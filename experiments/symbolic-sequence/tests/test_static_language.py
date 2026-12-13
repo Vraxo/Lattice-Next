@@ -417,6 +417,17 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("uncertainty_response", comprehension.meanings[0]["kind"])
         self.assertEqual("understand", comprehension.meanings[0]["verb"])
 
+    def test_copular_adjective_clause_uses_the_same_verb_frame_grounding(self):
+        positive = self.model.understand_text("The cat is black.")
+        negative = self.model.understand_text("The cat is white.")
+        parsed_question = self.model.parse_text("Is the cat black?")
+
+        self.assertEqual("complete", positive.status)
+        self.assertEqual("unsupported", negative.status)
+        self.assertEqual("complete", parsed_question.status)
+        self.assertEqual("yes_no_question", parsed_question.meanings[0]["kind"])
+        self.assertEqual("be", parsed_question.meanings[0]["verb_phrase"]["lemma"])
+
     def test_parses_a_compositional_negative_declarative_clause(self):
         parsed = self.model.parse_text("The cat did not sit on the rug.")
 
