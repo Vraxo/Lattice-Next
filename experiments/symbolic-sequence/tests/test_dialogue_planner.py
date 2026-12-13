@@ -71,6 +71,14 @@ class DialoguePlannerTests(unittest.TestCase):
 
     def test_conditional_is_vacuously_true_when_antecedent_is_false(self):
         knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_facts"] = [
+            fact for fact in knowledge["world_facts"]
+            if not (
+                fact["predicate"] == "sits_on"
+                and fact["subject"] == "cat"
+                and fact["object"] == "mat"
+            )
+        ]
         knowledge["world_negative_facts"] = [
             {"predicate": "sits_on", "subject": "cat", "object": "mat"}
         ]
