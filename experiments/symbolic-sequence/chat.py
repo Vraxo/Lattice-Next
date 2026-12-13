@@ -25,6 +25,8 @@ def _write_response(
 
 
 def _format_continuation(result) -> str:
+    if result.generated_symbols:
+        return " ".join(result.generated_symbols)
     if result.status == "proposed" and result.next_symbol is not None:
         return result.next_symbol
     if result.status == "ambiguous":
@@ -153,7 +155,7 @@ def run_chat(
                     response = "true"
                 engine.append_assistant_turn(response)
             else:
-                result = language.continue_text(text)
+                result = language.generate_text(text)
                 response = _format_continuation(result)
 
             _write_response(output_line, response, color)
