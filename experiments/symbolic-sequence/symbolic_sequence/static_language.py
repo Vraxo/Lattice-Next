@@ -296,7 +296,7 @@ class SymbolicLanguageContinuation:
                 return None
 
         meanings = {frozenset(derivations) for derivations in completions.values()}
-        if len(meanings) != 1:
+        if len(meanings) != 1 or len(next(iter(meanings))) != 1:
             return None
 
         definite_words = [
