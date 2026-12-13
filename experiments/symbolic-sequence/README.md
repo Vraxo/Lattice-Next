@@ -186,3 +186,23 @@ A later utterance such as "Leo daxes the crate" can be checked against a scene i
 The grounded learner does **not** infer grammar, argument structure, tense, negation, quantification, questions, or arbitrary word meanings. It uses exact entity-name matching and a single changed entity/property signature. Its candidate selection can include function words such as "the"; confirmation is required. Its generated interpretation is a structured result, not a natural-language conversational answer.
 
 The broader goal remains bidirectional natural-language understanding and generation. None of the current experiments meets that goal. More predicates, rules, commands, demos, or stored utterances do not count as progress by themselves.
+
+
+### Compositional input understanding
+
+A complete sentence can now be interpreted through the same declared grammar and semantic templates used by generation:
+
+~~~python
+result = model.understand_text("The cat sat on the mat.")
+
+print(result.status)
+# complete
+
+print(result.interpretations[0].meaning)
+# A compositional clause meaning with subject, verb phrase, tense,
+# prepositional relation, object, definiteness, and sentence ending.
+~~~
+
+The interpreter parses the full sentence, composes its meaning from grammar and lexical entries, then checks the resulting predicate and arguments against the world model. It distinguishes malformed/unrecognized input from syntactically valid but unsupported claims. Multiple distinct supported meanings remain explicitly ambiguous.
+
+This is still a narrow declarative-sentence fragment. It does not yet interpret questions, negation, pronouns, arbitrary clauses, or conversational intent. The next layer must use these meanings and the dialogue context to determine what response meaning to express; it must not select a canned response from the input wording.
