@@ -12,10 +12,10 @@
       }
     },
     {
-      "name": "compound-sentence",
+      "name": "simple-declarative-sentence",
       "left": "Sentence",
       "right": [
-        "Disjunction",
+        "Clause",
         "DeclarativeEnding"
       ],
       "meaning": {
@@ -23,8 +23,19 @@
       }
     },
     {
-      "name": "disjunction-base",
-      "left": "Disjunction",
+      "name": "compound-sentence",
+      "left": "Sentence",
+      "right": [
+        "CompoundSentence",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "compound-conjunction",
+      "left": "CompoundSentence",
       "right": [
         "Conjunction"
       ],
@@ -33,16 +44,26 @@
       }
     },
     {
-      "name": "disjunction-compound",
-      "left": "Disjunction",
+      "name": "compound-disjunction",
+      "left": "CompoundSentence",
       "right": [
-        "Conjunction",
-        "OrWord",
         "Disjunction"
       ],
       "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "conjunction-two",
+      "left": "Conjunction",
+      "right": [
+        "Clause",
+        "AndWord",
+        "Clause"
+      ],
+      "meaning": {
         "kind": "logical_compound",
-        "operator": "or",
+        "operator": "and",
         "operands": [
           {
             "child": 0
@@ -54,17 +75,7 @@
       }
     },
     {
-      "name": "conjunction-base",
-      "left": "Conjunction",
-      "right": [
-        "Clause"
-      ],
-      "meaning": {
-        "child": 0
-      }
-    },
-    {
-      "name": "conjunction-compound",
+      "name": "conjunction-more",
       "left": "Conjunction",
       "right": [
         "Clause",
@@ -82,6 +93,68 @@
             "child": 2
           }
         ]
+      }
+    },
+    {
+      "name": "disjunction-two",
+      "left": "Disjunction",
+      "right": [
+        "OrTerm",
+        "OrWord",
+        "OrTerm"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "or",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "disjunction-more",
+      "left": "Disjunction",
+      "right": [
+        "OrTerm",
+        "OrWord",
+        "Disjunction"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "or",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "disjunction-term-clause",
+      "left": "OrTerm",
+      "right": [
+        "Clause"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "disjunction-term-conjunction",
+      "left": "OrTerm",
+      "right": [
+        "Conjunction"
+      ],
+      "meaning": {
+        "child": 0
       }
     },
     {
