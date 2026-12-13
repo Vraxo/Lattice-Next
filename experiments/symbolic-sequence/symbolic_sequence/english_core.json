@@ -553,7 +553,8 @@
       "word": "what",
       "category": "WhQuestionWord",
       "meaning": {
-        "answer_type": "thing"
+        "answer_type": "thing",
+        "query_frame": "direct_object"
       }
     },
     {
