@@ -48,6 +48,50 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("ambiguous", plan.response_type)
         self.assertEqual(2, len(plan.answers))
 
+    def test_explicit_negative_fact_produces_a_negative_response_meaning(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "rug"}
+        ]
+        language = SymbolicLanguageContinuation(knowledge)
+        planner = DialoguePlanner(language)
+
+        plan = planner.plan("Did the cat sit on the rug?")
+
+        self.assertEqual("negation", plan.response_type)
+        self.assertEqual("negative", plan.response_meaning["response"])
+        self.assertEqual(("no", "."), language.realize_meaning(plan.response_meaning).generated_symbols)
+
+    def test_negative_clause_is_evaluated_against_positive_and_negative_facts(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "rug"}
+        ]
+        language = SymbolicLanguageContinuation(knowledge)
+        planner = DialoguePlanner(language)
+
+        refuted = planner.plan("The cat did not sit on the mat.")
+        supported = planner.plan("The cat did not sit on the rug.")
+
+        self.assertEqual("negation", refuted.response_type)
+        self.assertEqual("confirmation", supported.response_type)
+
+    def test_conflicting_positive_and_negative_facts_are_not_resolved_by_precedence(self):
+        knowledge = self.planner._language._load_default_knowledge()
+        fact = {"predicate": "sits_on", "subject": "cat", "object": "mat"}
+        knowledge["world_negative_facts"] = [fact]
+        language = SymbolicLanguageContinuation(knowledge)
+        planner = DialoguePlanner(language)
+
+        plan = planner.plan("Did the cat sit on the mat?")
+
+        self.assertEqual("ambiguous", plan.response_type)
+
+    def test_absence_of_positive_and_negative_facts_remains_unknown(self):
+        plan = self.planner.plan("Did the cat sit on the rug?")
+
+        self.assertEqual("unknown", plan.response_type)
+
     def test_unknown_wh_binding_is_not_guessed(self):
         plan = self.planner.plan("Where did the horse sit?")
 

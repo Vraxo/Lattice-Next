@@ -88,6 +88,14 @@ class LanguageQuestionResult:
     answers: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class LanguageTruthResult:
+    """Truth status resolved from explicit positive and negative world facts."""
+
+    status: str
+    derivations: tuple[LanguageDerivation, ...] = ()
+
+
 class SymbolicLanguageContinuation:
     """Continue raw text using predeclared grammar, lexical data and world facts.
 
@@ -118,6 +126,14 @@ class SymbolicLanguageContinuation:
             )
             for fact in knowledge.get("world_facts", ())
         )
+        self._world_negative_facts = frozenset(
+            (
+                self._require_string(fact, "predicate"),
+                self._require_string(fact, "subject"),
+                self._require_string(fact, "object"),
+            )
+            for fact in knowledge.get("world_negative_facts", ())
+        )
 
         if self._start_symbol not in self._by_left:
             raise ValueError("The start symbol must have at least one production.")
@@ -136,6 +152,7 @@ class SymbolicLanguageContinuation:
             raise ValueError("The world knowledge file must contain a facts array.")
 
         language["world_facts"] = world["facts"]
+        language["world_negative_facts"] = world.get("negative_facts", [])
         return language
 
     @classmethod
@@ -242,6 +259,51 @@ class SymbolicLanguageContinuation:
         if len(interpretations) > 1:
             return LanguageUnderstandingResult("ambiguous", tuple(interpretations))
         return LanguageUnderstandingResult("complete", tuple(interpretations))
+
+    def evaluate_meanings(
+        self,
+        meanings: tuple[Mapping[str, Any], ...],
+    ) -> LanguageTruthResult:
+        """Evaluate parsed propositions under an explicit open-world fact model."""
+        if not meanings:
+            return LanguageTruthResult("unknown")
+
+        statuses: set[str] = set()
+        derivations: list[LanguageDerivation] = []
+        for meaning in meanings:
+            fact = self._fact_for_meaning(meaning)
+            if fact is None:
+                statuses.add("unknown")
+                continue
+
+            predicate, subject, object_value, tense = fact
+            key = (predicate, subject, object_value)
+            positive = key in self._world_facts
+            negative = key in self._world_negative_facts
+            if positive and negative:
+                statuses.add("ambiguous")
+            elif (
+                isinstance(meaning.get("verb_phrase"), Mapping)
+                and meaning["verb_phrase"].get("polarity") == "negative"
+            ):
+                if positive:
+                    statuses.add("false")
+                elif negative:
+                    statuses.add("true")
+                else:
+                    statuses.add("unknown")
+            elif positive:
+                statuses.add("true")
+                derivations.append(LanguageDerivation(predicate, subject, object_value, tense))
+            elif negative:
+                statuses.add("false")
+            else:
+                statuses.add("unknown")
+
+        if len(statuses) != 1:
+            return LanguageTruthResult("ambiguous", tuple(dict.fromkeys(derivations)))
+        status = next(iter(statuses))
+        return LanguageTruthResult(status, tuple(dict.fromkeys(derivations)))
 
     def answer_question(self, text: str) -> LanguageQuestionResult | None:
         """Resolve a declared wh-question by querying an unbound frame argument.
@@ -854,11 +916,11 @@ class SymbolicLanguageContinuation:
             if derivation is not None
         ))
 
-    def _derivation_for_meaning(
+    def _fact_for_meaning(
         self,
         meaning: Mapping[str, Any],
-    ) -> LanguageDerivation | None:
-        """Resolve a composed clause meaning against its declared verb frame and facts."""
+    ) -> tuple[str, str, str, str] | None:
+        """Resolve a clause's semantic frame to a proposition key."""
         subject_meaning = meaning.get("subject")
         verb_phrase = meaning.get("verb_phrase")
         if not isinstance(subject_meaning, Mapping) or not isinstance(verb_phrase, Mapping):
@@ -896,9 +958,26 @@ class SymbolicLanguageContinuation:
             return None
 
         predicate = self._verb_frames.get((verb, complement_kind, preposition))
-        if predicate is None or (predicate, subject, object_value) not in self._world_facts:
+        if predicate is None:
             return None
+        return predicate, subject, object_value, tense
 
+    def _derivation_for_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> LanguageDerivation | None:
+        """Resolve a composed clause only when a positive world fact supports it."""
+        fact = self._fact_for_meaning(meaning)
+        if fact is None:
+            return None
+        predicate, subject, object_value, tense = fact
+        key = (predicate, subject, object_value)
+        verb_phrase = meaning.get("verb_phrase")
+        if isinstance(verb_phrase, Mapping) and verb_phrase.get("polarity") == "negative":
+            if key not in self._world_negative_facts:
+                return None
+        elif key not in self._world_facts:
+            return None
         return LanguageDerivation(predicate, subject, object_value, tense)
 
     def _parse_full(self, tokens: tuple[str, ...]) -> tuple[ParseNode, ...]:

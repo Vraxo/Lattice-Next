@@ -56,10 +56,12 @@ class DialoguePlanner:
             return DialoguePlan("unrecognized", parsed.meanings)
 
         if kind in {"clause", "yes_no_question"}:
-            grounded = self._language.understand_meanings(parsed.meanings)
-            if grounded.status == "complete":
+            truth = self._language.evaluate_meanings(parsed.meanings)
+            if truth.status == "true":
                 return self._confirmation_plan(parsed.meanings)
-            if grounded.status == "ambiguous":
+            if truth.status == "false":
+                return self._negation_plan(parsed.meanings)
+            if truth.status == "ambiguous":
                 return DialoguePlan("ambiguous", parsed.meanings)
             return self._unknown_plan(parsed.meanings)
 
@@ -73,6 +75,22 @@ class DialoguePlanner:
             response_meaning={
                 "kind": "confirmation_response",
                 "response": "affirmative",
+                "ending": {
+                    "kind": "terminal_punctuation",
+                    "mark": ".",
+                    "sentence_type": "declarative",
+                },
+            },
+        )
+
+    @staticmethod
+    def _negation_plan(meanings: tuple[Mapping[str, Any], ...]) -> DialoguePlan:
+        return DialoguePlan(
+            "negation",
+            meanings,
+            response_meaning={
+                "kind": "confirmation_response",
+                "response": "negative",
                 "ending": {
                     "kind": "terminal_punctuation",
                     "mark": ".",
