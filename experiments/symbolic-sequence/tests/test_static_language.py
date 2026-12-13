@@ -62,10 +62,16 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         )
 
     def test_same_general_grammar_completes_a_different_sentence(self):
-        result = self.model.continue_text("the dog sat on the")
+        result = self.model.continue_text("the dog sat on a")
 
         self.assertEqual("proposed", result.status)
         self.assertEqual("rug", result.next_symbol)
+
+    def test_multiple_supported_objects_remain_ambiguous(self):
+        result = self.model.continue_text("the dog sat on the")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertCountEqual(("ottoman", "rug"), result.alternatives)
 
     def test_reuses_static_grammar_for_a_third_entity(self):
         result = self.model.continue_text("the bird sat on the")
@@ -145,8 +151,22 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("ambiguous", result.status)
         self.assertEqual(("on",), result.generated_symbols)
-        self.assertCountEqual(("a", "an", "the"), result.alternatives)
+        self.assertCountEqual(("a", "the"), result.alternatives)
 
+    def test_article_selection_agrees_with_the_noun_initial_sound(self):
+        invalid = self.model.continue_text("the cat sat on an")
+        consonant_article = self.model.continue_text("the dog sat on a")
+        vowel_article = self.model.continue_text("the dog sat on an")
+
+        self.assertEqual("underdetermined", invalid.status)
+        self.assertEqual(("proposed", "rug"), (consonant_article.status, consonant_article.next_symbol))
+        self.assertEqual(("proposed", "ottoman"), (vowel_article.status, vowel_article.next_symbol))
+
+    def test_an_is_valid_with_a_declared_vowel_onset_noun(self):
+        result = self.model.continue_text("the dog sat on an ottoman")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(1, len(result.derivations))
     def test_generation_stops_at_ambiguity_without_choosing_an_alternative(self):
         result = self.model.generate_text("the cat")
 
@@ -169,6 +189,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
     def test_generation_rejects_an_invalid_token_limit(self):
         with self.assertRaises(ValueError):
             self.model.generate_text("the cat", max_tokens=0)
+
     def test_has_no_runtime_example_acquisition_api(self):
         self.assertFalse(hasattr(self.model, "observe"))
         self.assertFalse(hasattr(self.model, "learn"))
