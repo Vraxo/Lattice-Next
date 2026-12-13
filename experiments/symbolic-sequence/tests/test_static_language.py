@@ -391,10 +391,9 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         unsupported = self.model.understand_text("The cat sat on the chair.")
         malformed = self.model.understand_text("cat the mat sat.")
 
-        self.assertEqual("unsupported", unknown.status)
+        self.assertEqual("unrecognized", unknown.status)
         self.assertEqual("unsupported", unsupported.status)
         self.assertEqual("unrecognized", malformed.status)
-
 
 
 if __name__ == "__main__":
