@@ -15,7 +15,7 @@
       "name": "conjoined-sentence",
       "left": "Sentence",
       "right": [
-        "SimpleSentence",
+        "Clause",
         "Conjunction",
         "Sentence"
       ],
@@ -29,6 +29,96 @@
             "child": 2
           }
         ]
+      }
+    },
+    {
+      "name": "declarative-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "VerbPhrase"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "copular-property-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 2,
+              "field": "value"
+            },
+            "property": {
+              "child": 2,
+              "field": "property"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "negative-copular-property-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "NegationParticle",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "polarity": {
+            "child": 2,
+            "field": "polarity"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 3,
+              "field": "value"
+            },
+            "property": {
+              "child": 3,
+              "field": "property"
+            }
+          }
+        }
       }
     },
     {
