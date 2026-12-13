@@ -61,15 +61,15 @@ class DialoguePlanner:
             unresolved_question = self._language.answer_question(text)
             if unresolved_question is not None and unresolved_question.status == "unknown":
                 return self._unknown_plan()
-            return DialoguePlan("unrecognized")
+            return self._unrecognized_plan()
         if parsed.status == "ambiguous":
-            return DialoguePlan("ambiguous", parsed.meanings)
+            return self._ambiguous_plan(parsed.meanings)
         if not parsed.meanings:
-            return DialoguePlan("unrecognized")
+            return self._unrecognized_plan()
 
         meanings = tuple(self._resolve_references(meaning) for meaning in parsed.meanings)
         if any(meaning is None for meaning in meanings):
-            return DialoguePlan("unrecognized", parsed.meanings)
+            return self._unrecognized_plan(parsed.meanings)
         resolved_meanings = tuple(meaning for meaning in meanings if meaning is not None)
         meaning = resolved_meanings[0]
         kind = meaning.get("kind")
@@ -79,10 +79,10 @@ class DialoguePlanner:
             if result.status == "unknown":
                 return self._unknown_plan(resolved_meanings)
             if result.status == "ambiguous":
-                return DialoguePlan("ambiguous", resolved_meanings, result.answers)
+                return self._ambiguous_plan(resolved_meanings, result.answers)
             if result.status == "complete":
                 return DialoguePlan("answer", resolved_meanings, result.answers)
-            return DialoguePlan("unrecognized", resolved_meanings)
+            return self._unrecognized_plan(resolved_meanings)
 
         if kind in {"clause", "yes_no_question"}:
             truth = self._language.evaluate_meanings(resolved_meanings)
@@ -91,13 +91,13 @@ class DialoguePlanner:
             elif truth.status == "false":
                 plan = self._negation_plan(resolved_meanings)
             elif truth.status == "ambiguous":
-                plan = DialoguePlan("ambiguous", resolved_meanings)
+                plan = self._ambiguous_plan(resolved_meanings)
             else:
                 plan = self._unknown_plan(resolved_meanings)
             self._remember_subject(meaning)
             return plan
 
-        return DialoguePlan("unrecognized", resolved_meanings)
+        return self._unrecognized_plan(resolved_meanings)
 
     def _resolve_references(self, value: Any, role: str | None = None) -> Any:
         if isinstance(value, Mapping):
@@ -169,6 +169,52 @@ class DialoguePlanner:
             response_meaning={
                 "kind": "confirmation_response",
                 "response": "negative",
+                "ending": {
+                    "kind": "terminal_punctuation",
+                    "mark": ".",
+                    "sentence_type": "declarative",
+                },
+            },
+        )
+
+    @staticmethod
+    def _unrecognized_plan(
+        meanings: tuple[Mapping[str, Any], ...] = (),
+    ) -> DialoguePlan:
+        return DialoguePlan(
+            "unrecognized",
+            meanings,
+            response_meaning={
+                "kind": "uncertainty_response",
+                "speaker": "first_person",
+                "polarity": "negative",
+                "verb": "understand",
+                "ending": {
+                    "kind": "terminal_punctuation",
+                    "mark": ".",
+                    "sentence_type": "declarative",
+                },
+            },
+        )
+
+    @staticmethod
+    def _ambiguous_plan(
+        meanings: tuple[Mapping[str, Any], ...] = (),
+        answers: tuple[str, ...] = (),
+    ) -> DialoguePlan:
+        return DialoguePlan(
+            "ambiguous",
+            meanings,
+            answers,
+            response_meaning={
+                "kind": "ambiguity_response",
+                "subject": "existential",
+                "copula": "present",
+                "degree": "comparative",
+                "comparison": "than",
+                "count": "one",
+                "quality": "possible",
+                "entity": "answer",
                 "ending": {
                     "kind": "terminal_punctuation",
                     "mark": ".",
