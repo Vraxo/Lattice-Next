@@ -1,6 +1,6 @@
 import unittest
 
-from symbolic_sequence import DialoguePlanner, SymbolicLanguageContinuation
+from symbolic_sequence import DialogueContext, DialoguePlanner, SymbolicLanguageContinuation
 
 
 class DialoguePlannerTests(unittest.TestCase):
@@ -99,6 +99,14 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", first.response_type)
         self.assertEqual("answer", follow_up.response_type)
         self.assertEqual(("The cat sat on the mat.",), follow_up.answers)
+
+    def test_dialogue_context_is_separate_and_tracks_the_salient_entity(self):
+        context = DialogueContext()
+        planner = DialoguePlanner(SymbolicLanguageContinuation(), context)
+
+        planner.plan("The cat sat on the mat.")
+
+        self.assertEqual("cat", context.salient_entity)
 
     def test_unresolved_pronoun_is_not_guessed_without_discourse_context(self):
         planner = DialoguePlanner(SymbolicLanguageContinuation())
