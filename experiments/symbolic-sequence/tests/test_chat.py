@@ -104,6 +104,17 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertIn("<user> The cat sat on the mat. </turn>", stream)
         self.assertIn("<assistant> Yes. </turn>", stream)
 
+    def test_reset_clears_dialogue_references(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat.",
+            ":reset",
+            "Where did it sit?",
+            ":quit",
+        ])
+
+        self.assertIn("Yes.", output)
+        self.assertIn("I don't understand that yet.", output)
+
     def test_reset_clears_reasoning_state(self):
         output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])
 
