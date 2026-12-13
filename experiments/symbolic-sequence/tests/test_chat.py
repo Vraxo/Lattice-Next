@@ -74,27 +74,23 @@ class InteractiveChatTests(unittest.TestCase):
             output,
         )
 
-    def test_plain_text_generation_emits_shared_prefix_then_stops_at_ambiguity(self):
+    def test_plain_text_generation_renders_a_natural_supported_continuation(self):
         output, _ = self.run_script(["the cat sat", ":quit"])
 
-        self.assertTrue(any(line.startswith("on\n") for line in output))
-        self.assertTrue(any("ambiguous:" in line for line in output))
+        self.assertIn("on the mat", output)
 
-    def test_plain_text_generation_finishes_an_unambiguous_suffix(self):
-        output, _ = self.run_script(["the cat sat on the", ":quit"])
+    def test_plain_text_generation_hides_internal_ambiguity(self):
+        output, _ = self.run_script(["the dog sat", ":quit"])
 
-        self.assertIn("mat", output)
-        self.assertNotIn("ambiguous", output)
+        self.assertTrue(any(line == "on" for line in output))
+        self.assertFalse(any("ambiguous" in line for line in output))
+        self.assertFalse(any("underdetermined" in line for line in output))
 
-    def test_ambiguous_plain_text_prefix_reports_alternatives(self):
-        output, _ = self.run_script(["the cat", ":quit"])
+    def test_ambiguous_and_unsupported_prefixes_do_not_emit_debug_status(self):
+        output, _ = self.run_script(["the cat", "hi", ":quit"])
 
-        self.assertIn("ambiguous: chased, chases, sat, sits", output)
-
-    def test_unsupported_plain_text_is_reported_as_underdetermined(self):
-        output, _ = self.run_script(["hi", ":quit"])
-
-        self.assertIn("underdetermined", output)
+        self.assertFalse(any("ambiguous" in line for line in output))
+        self.assertFalse(any("underdetermined" in line for line in output))
 
     def test_reset_clears_reasoning_state(self):
         output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])
