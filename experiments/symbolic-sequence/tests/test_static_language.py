@@ -407,6 +407,16 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("uncertainty_response", uncertainty.meanings[0]["kind"])
         self.assertEqual("know", uncertainty.meanings[0]["verb"])
 
+    def test_parses_a_compositional_negative_declarative_clause(self):
+        parsed = self.model.parse_text("The cat did not sit on the rug.")
+
+        self.assertEqual("complete", parsed.status)
+        meaning = parsed.meanings[0]
+        self.assertEqual("clause", meaning["kind"])
+        self.assertEqual("negative", meaning["verb_phrase"]["polarity"])
+        self.assertEqual("cat", meaning["subject"]["value"])
+        self.assertEqual("rug", meaning["verb_phrase"]["complement"]["object"]["value"])
+
     def test_understands_a_grounded_sentence_compositionally(self):
         result = self.model.understand_text("The cat sat on the mat.")
 
