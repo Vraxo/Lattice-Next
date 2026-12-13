@@ -149,9 +149,13 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
     def test_generates_multiple_tokens_until_the_sentence_is_complete(self):
         result = self.model.generate_text("the cat sat")
 
-        self.assertEqual("ambiguous", result.status)
-        self.assertEqual(("on",), result.generated_symbols)
-        self.assertCountEqual(("a", "the"), result.alternatives)
+        self.assertEqual("complete", result.status)
+        self.assertEqual(("on", "the", "mat"), result.generated_symbols)
+
+    def test_unique_grounded_referent_uses_the_definite_article(self):
+        result = self.model.continue_text("the cat sat on")
+
+        self.assertEqual(("proposed", "the"), (result.status, result.next_symbol))
 
     def test_article_selection_agrees_with_the_noun_initial_sound(self):
         invalid = self.model.continue_text("the cat sat on an")
