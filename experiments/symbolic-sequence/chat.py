@@ -26,7 +26,14 @@ def _write_response(
 
 def _format_continuation(result) -> str:
     if result.generated_symbols:
-        return " ".join(result.generated_symbols)
+        generated = " ".join(result.generated_symbols)
+        if result.status == "complete":
+            return generated
+        if result.status == "ambiguous":
+            return generated + "\\nambiguous: " + ", ".join(result.alternatives)
+        if result.status == "limited":
+            return generated + "\\ncontinuation search limit reached"
+        return generated + "\\n" + result.status
     if result.status == "proposed" and result.next_symbol is not None:
         return result.next_symbol
     if result.status == "ambiguous":
