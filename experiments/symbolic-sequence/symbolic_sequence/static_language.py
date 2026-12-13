@@ -11,6 +11,10 @@ from .stream import TokenStream
 from .tokens import Token, render, tokenize_text
 
 
+class SemanticTemplateMismatch(Exception):
+    """A parse tree does not provide a field required by its semantic template."""
+
+
 @dataclass(frozen=True, slots=True)
 class LexicalEntry:
     word: str
@@ -740,7 +744,11 @@ class SymbolicLanguageContinuation:
                     if not self._satisfies_constraints(production, children):
                         continue
                     node = ParseNode(symbol, production, children)
-                    if self._evaluate(node) == target:
+                    try:
+                        meaning = self._evaluate(node)
+                    except SemanticTemplateMismatch:
+                        continue
+                    if meaning == target:
                         results.append(node)
                 if budget[1]:
                     break
@@ -1083,11 +1091,16 @@ class SymbolicLanguageContinuation:
 
             return tuple(results)
 
-        return tuple(
-            node
-            for end_position, node in parse_symbol(self._start_symbol, 0)
-            if end_position == len(tokens) and isinstance(node, ParseNode)
-        )
+        complete: list[ParseNode] = []
+        for end_position, node in parse_symbol(self._start_symbol, 0):
+            if end_position != len(tokens) or not isinstance(node, ParseNode):
+                continue
+            try:
+                self._evaluate(node)
+            except SemanticTemplateMismatch:
+                continue
+            complete.append(node)
+        return tuple(complete)
 
     def _satisfies_constraints(
         self,
@@ -1113,8 +1126,11 @@ class SymbolicLanguageContinuation:
 
             left_field = self._require_string(constraint, "left_field")
             right_field = self._require_string(constraint, "right_field")
-            left_meaning = self._evaluate(children[left_index])
-            right_meaning = self._evaluate(children[right_index])
+            try:
+                left_meaning = self._evaluate(children[left_index])
+                right_meaning = self._evaluate(children[right_index])
+            except SemanticTemplateMismatch:
+                return False
             if not isinstance(left_meaning, dict) or not isinstance(right_meaning, dict):
                 return False
 
@@ -1146,7 +1162,7 @@ class SymbolicLanguageContinuation:
                 if field is None:
                     return value
                 if not isinstance(value, dict) or field not in value:
-                    raise ValueError(f"Semantic field is not available: {field}")
+                    raise SemanticTemplateMismatch(field)
                 return value[field]
 
             return {
