@@ -215,7 +215,7 @@ class SymbolicLanguageContinuation:
             return LanguageParsingResult("unrecognized")
 
         meanings: list[Mapping[str, Any]] = []
-        supported_kinds = {"clause", "yes_no_question", "wh_question", "confirmation_response", "uncertainty_response", "ambiguity_response"}
+        supported_kinds = {"clause", "yes_no_question", "wh_question", "conjunction", "confirmation_response", "uncertainty_response", "ambiguity_response"}
         for node in nodes:
             meaning = self._evaluate(node)
             if not isinstance(meaning, Mapping) or meaning.get("kind") not in supported_kinds:
@@ -271,42 +271,78 @@ class SymbolicLanguageContinuation:
         if not meanings:
             return LanguageTruthResult("unknown")
 
-        statuses: set[str] = set()
-        derivations: list[LanguageDerivation] = []
-        for meaning in meanings:
-            fact = self._fact_for_meaning(meaning)
-            if fact is None:
-                statuses.add("unknown")
-                continue
-
-            predicate, subject, object_value, tense = fact
-            key = (predicate, subject, object_value)
-            positive = key in self._world_facts
-            negative = key in self._world_negative_facts
-            if positive and negative:
-                statuses.add("ambiguous")
-            elif (
-                isinstance(meaning.get("verb_phrase"), Mapping)
-                and meaning["verb_phrase"].get("polarity") == "negative"
-            ):
-                if positive:
-                    statuses.add("false")
-                elif negative:
-                    statuses.add("true")
-                else:
-                    statuses.add("unknown")
-            elif positive:
-                statuses.add("true")
-                derivations.append(LanguageDerivation(predicate, subject, object_value, tense))
-            elif negative:
-                statuses.add("false")
-            else:
-                statuses.add("unknown")
-
+        results = tuple(self._evaluate_meaning(meaning) for meaning in meanings)
+        statuses = {result.status for result in results}
+        derivations = tuple(
+            dict.fromkeys(
+                derivation
+                for result in results
+                for derivation in result.derivations
+            )
+        )
         if len(statuses) != 1:
-            return LanguageTruthResult("ambiguous", tuple(dict.fromkeys(derivations)))
-        status = next(iter(statuses))
-        return LanguageTruthResult(status, tuple(dict.fromkeys(derivations)))
+            return LanguageTruthResult("ambiguous", derivations)
+        return LanguageTruthResult(next(iter(statuses)), derivations)
+
+    def _evaluate_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> LanguageTruthResult:
+        """Evaluate one proposition, recursively composing logical connectives."""
+        if meaning.get("kind") == "conjunction":
+            operands = meaning.get("operands")
+            if not isinstance(operands, list) or not operands:
+                return LanguageTruthResult("unknown")
+            if any(not isinstance(operand, Mapping) for operand in operands):
+                return LanguageTruthResult("unknown")
+
+            results = tuple(
+                self._evaluate_meaning(operand)
+                for operand in operands
+            )
+            statuses = tuple(result.status for result in results)
+            if "false" in statuses:
+                return LanguageTruthResult("false")
+            if "ambiguous" in statuses:
+                return LanguageTruthResult("ambiguous")
+            if all(status == "true" for status in statuses):
+                derivations = tuple(
+                    dict.fromkeys(
+                        derivation
+                        for result in results
+                        for derivation in result.derivations
+                    )
+                )
+                return LanguageTruthResult("true", derivations)
+            return LanguageTruthResult("unknown")
+
+        fact = self._fact_for_meaning(meaning)
+        if fact is None:
+            return LanguageTruthResult("unknown")
+
+        predicate, subject, object_value, tense = fact
+        key = (predicate, subject, object_value)
+        positive = key in self._world_facts
+        negative = key in self._world_negative_facts
+        if positive and negative:
+            return LanguageTruthResult("ambiguous")
+
+        verb_phrase = meaning.get("verb_phrase")
+        if isinstance(verb_phrase, Mapping) and verb_phrase.get("polarity") == "negative":
+            if positive:
+                return LanguageTruthResult("false")
+            if negative:
+                return LanguageTruthResult("true")
+            return LanguageTruthResult("unknown")
+
+        if positive:
+            return LanguageTruthResult(
+                "true",
+                (LanguageDerivation(predicate, subject, object_value, tense),),
+            )
+        if negative:
+            return LanguageTruthResult("false")
+        return LanguageTruthResult("unknown")
 
     @classmethod
     def _instantiate_template(
