@@ -1,0 +1,51 @@
+import unittest
+
+from symbolic_sequence import DialoguePlanner, SymbolicLanguageContinuation
+
+
+class DialoguePlannerTests(unittest.TestCase):
+    def setUp(self):
+        self.planner = DialoguePlanner(SymbolicLanguageContinuation())
+
+    def test_grounded_statement_becomes_confirmation(self):
+        plan = self.planner.plan("The cat sat on the mat.")
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual("clause", plan.meanings[0]["kind"])
+
+    def test_grounded_yes_no_question_uses_the_same_grounding_operation(self):
+        plan = self.planner.plan("Did the cat sit on the mat?")
+
+        self.assertEqual("confirmation", plan.response_type)
+        self.assertEqual("yes_no_question", plan.meanings[0]["kind"])
+
+    def test_ungrounded_claim_is_unknown_not_false(self):
+        plan = self.planner.plan("The cat sat on the rug.")
+
+        self.assertEqual("unknown", plan.response_type)
+
+    def test_wh_question_binds_a_frame_argument_and_returns_a_realized_answer(self):
+        plan = self.planner.plan("Who did the cat chase?")
+
+        self.assertEqual("answer", plan.response_type)
+        self.assertEqual(("The cat chased the mouse.",), plan.answers)
+
+    def test_multiple_world_bindings_remain_ambiguous(self):
+        plan = self.planner.plan("Where did the dog sit?")
+
+        self.assertEqual("ambiguous", plan.response_type)
+        self.assertEqual(2, len(plan.answers))
+
+    def test_unknown_wh_binding_is_not_guessed(self):
+        plan = self.planner.plan("Where did the horse sit?")
+
+        self.assertEqual("unknown", plan.response_type)
+
+    def test_unrecognized_language_is_distinct_from_unknown_world_facts(self):
+        plan = self.planner.plan("blorp the cat.")
+
+        self.assertEqual("unrecognized", plan.response_type)
+
+
+if __name__ == "__main__":
+    unittest.main()

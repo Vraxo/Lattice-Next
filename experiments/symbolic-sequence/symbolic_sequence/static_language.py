@@ -213,11 +213,20 @@ class SymbolicLanguageContinuation:
     def understand_text(self, text: str) -> LanguageUnderstandingResult:
         """Parse a sentence, then verify its proposition against world knowledge."""
         parsed = self.parse_text(text)
-        if not parsed.meanings:
-            return LanguageUnderstandingResult(parsed.status)
+        return self.understand_meanings(parsed.meanings, status=parsed.status)
+
+    def understand_meanings(
+        self,
+        meanings: tuple[Mapping[str, Any], ...],
+        *,
+        status: str = "complete",
+    ) -> LanguageUnderstandingResult:
+        """Ground already-composed meanings without parsing the surface text again."""
+        if not meanings:
+            return LanguageUnderstandingResult(status)
 
         interpretations: list[LanguageInterpretation] = []
-        for meaning in parsed.meanings:
+        for meaning in meanings:
             if meaning.get("kind") not in {"clause", "yes_no_question"}:
                 continue
 

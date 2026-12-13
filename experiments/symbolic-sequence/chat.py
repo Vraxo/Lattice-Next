@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from symbolic_sequence import InferenceEngine, SymbolicLanguageContinuation
+from symbolic_sequence import DialoguePlanner, InferenceEngine, SymbolicLanguageContinuation
 from symbolic_sequence.tokens import Token, render
 
 
@@ -43,6 +43,7 @@ def run_chat(
 ) -> int:
     engine = InferenceEngine()
     language = SymbolicLanguageContinuation()
+    dialogue = DialoguePlanner(language)
 
     output_line(_paint("Symbolic-sequence · static language continuation", "1;36", color))
     output_line("")
@@ -167,29 +168,26 @@ def run_chat(
                 engine.append_assistant_turn(response)
             else:
                 engine.append_user_turn(text)
-                question = language.answer_question(text)
-                if question is not None:
-                    if question.status == "complete":
-                        response = question.answers[0]
-                    elif question.status == "ambiguous":
-                        response = "There is more than one possible answer."
-                    else:
-                        response = "I don't know."
-                else:
-                    parsed = language.parse_text(text)
-                    understanding = language.understand_text(text)
-                    if parsed.status == "complete" and parsed.meanings[0].get("kind") == "yes_no_question":
-                        response = "Yes." if understanding.status == "complete" else "I don't know."
-                    elif parsed.status == "complete" and parsed.meanings[0].get("kind") == "clause":
-                        response = "Yes." if understanding.status == "complete" else "I don't know."
-                    else:
-                        response = "I don't understand that yet."
+                response = _render_dialogue_plan(dialogue.plan(text))
 
             if response:
                 engine.append_assistant_turn(response)
                 _write_response(output_line, response, color)
         except (TypeError, ValueError, RuntimeError) as error:
             output_line(_paint(f"Input error: {error}", "1;31", color))
+
+
+def _render_dialogue_plan(plan) -> str:
+    """Realize a semantic dialogue decision as user-facing language."""
+    if plan.response_type == "answer":
+        return plan.answers[0]
+    if plan.response_type == "confirmation":
+        return "Yes."
+    if plan.response_type == "ambiguous":
+        return "There is more than one possible answer."
+    if plan.response_type == "unknown":
+        return "I don't know."
+    return "I don't understand that yet."
 
 
 def _show_help(
