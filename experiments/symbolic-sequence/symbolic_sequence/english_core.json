@@ -12,6 +12,82 @@
       }
     },
     {
+      "name": "compound-sentence",
+      "left": "Sentence",
+      "right": [
+        "Disjunction",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "child": 0,
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "disjunction-base",
+      "left": "Disjunction",
+      "right": [
+        "Conjunction"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "disjunction-compound",
+      "left": "Disjunction",
+      "right": [
+        "Conjunction",
+        "OrWord",
+        "Disjunction"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "or",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "conjunction-base",
+      "left": "Conjunction",
+      "right": [
+        "Clause"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "conjunction-compound",
+      "left": "Conjunction",
+      "right": [
+        "Clause",
+        "AndWord",
+        "Conjunction"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "and",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
       "name": "conditional-sentence",
       "left": "Sentence",
       "right": [
@@ -31,30 +107,6 @@
           },
           {
             "child": 4
-          }
-        ]
-      }
-    },
-    {
-      "name": "logical-compound-sentence",
-      "left": "Sentence",
-      "right": [
-        "Clause",
-        "LogicalConnective",
-        "Sentence"
-      ],
-      "meaning": {
-        "kind": "logical_compound",
-        "operator": {
-          "child": 1,
-          "field": "operator"
-        },
-        "operands": [
-          {
-            "child": 0
-          },
-          {
-            "child": 2
           }
         ]
       }
@@ -1125,14 +1177,14 @@
     },
     {
       "word": "and",
-      "category": "LogicalConnective",
+      "category": "AndWord",
       "meaning": {
         "operator": "and"
       }
     },
     {
       "word": "or",
-      "category": "LogicalConnective",
+      "category": "OrWord",
       "meaning": {
         "operator": "or"
       }
