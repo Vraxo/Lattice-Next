@@ -32,7 +32,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual(("proposed", "mat"), (raw.status, raw.next_symbol))
         self.assertEqual((raw.status, raw.next_symbol), (conversational.status, conversational.next_symbol))
         self.assertEqual("<user>", stream.values()[0])
-        self.assertEqual("<assistant>", stream.values()[5])
+        self.assertEqual("<assistant>", stream.values()[6])
 
     def test_completed_user_turn_is_followed_by_assistant_marker(self):
         stream = TokenStream()
@@ -150,12 +150,17 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         result = self.model.generate_text("the cat sat")
 
         self.assertEqual("complete", result.status)
-        self.assertEqual(("on", "the", "mat"), result.generated_symbols)
+        self.assertEqual(("on", "the", "mat", "."), result.generated_symbols)
 
     def test_unique_grounded_referent_uses_the_definite_article(self):
         result = self.model.continue_text("the cat sat on")
 
         self.assertEqual(("proposed", "the"), (result.status, result.next_symbol))
+
+    def test_a_supported_clause_continues_with_its_declared_sentence_ending(self):
+        result = self.model.continue_text("the cat sat on the mat")
+
+        self.assertEqual(("proposed", "."), (result.status, result.next_symbol))
 
     def test_article_selection_agrees_with_the_noun_initial_sound(self):
         invalid = self.model.continue_text("the cat sat on an")
@@ -182,7 +187,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         result = self.model.generate_text("the cat sat on the")
 
         self.assertEqual("complete", result.status)
-        self.assertEqual(("mat",), result.generated_symbols)
+        self.assertEqual(("mat", "."), result.generated_symbols)
 
     def test_token_limit_reports_that_more_generation_remains(self):
         result = self.model.generate_text("the cat sat", max_tokens=1)
