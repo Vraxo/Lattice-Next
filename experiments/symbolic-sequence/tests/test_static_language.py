@@ -19,7 +19,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertNotIn("world_facts", language)
         self.assertEqual(world["facts"], self.model._load_default_knowledge()["world_facts"])
-        self.assertEqual(7, len(world["facts"]))
+        self.assertEqual(8, len(world["facts"]))
 
     def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
         result = self.model.continue_text("the cat sat")
@@ -205,6 +205,8 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
                 ("chases", "a", "mouse", "."),
                 ("is", "black", "."),
                 ("is", "not", "white", "."),
+                ("is", "in", "a", "house", "."),
+                ("is", "in", "the", "house", "."),
             ),
             result.candidate_completions,
         )
@@ -425,6 +427,20 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("complete", parsed.status)
         self.assertEqual("negative", parsed.meanings[0]["verb_phrase"]["polarity"])
         self.assertEqual("white", parsed.meanings[0]["verb_phrase"]["complement"]["value"])
+
+    def test_parses_a_locative_copular_wh_question(self):
+        parsed = self.model.parse_text("Where is the cat?")
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("wh_question", parsed.meanings[0]["kind"])
+        self.assertEqual("prepositional_phrase", parsed.meanings[0]["query_frame"])
+        self.assertEqual("be", parsed.meanings[0]["verb_phrase"]["lemma"])
+
+    def test_locative_copular_clause_uses_the_shared_frame_grounder(self):
+        result = self.model.understand_text("The cat is in the house.")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("located_in", result.interpretations[0].derivation.predicate)
 
     def test_parses_a_copular_property_wh_question(self):
         parsed = self.model.parse_text("What color is the cat?")
