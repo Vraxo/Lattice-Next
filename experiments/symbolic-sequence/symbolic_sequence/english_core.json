@@ -114,6 +114,48 @@
           "child": 1
         }
       }
+    },
+    {
+      "name": "yes-no-question",
+      "left": "Sentence",
+      "right": [
+        "Auxiliary",
+        "NounPhrase",
+        "Verb",
+        "PrepositionalPhrase",
+        "SentenceEnding"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": {
+            "child": 2,
+            "field": "lemma"
+          },
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "prepositional_phrase",
+            "relation": {
+              "child": 3,
+              "field": "relation"
+            },
+            "object": {
+              "child": 3,
+              "field": "object"
+            }
+          }
+        },
+        "ending": {
+          "child": 4
+        }
+      }
     }
   ],
   "lexicon": [
@@ -275,6 +317,30 @@
       "meaning": {
         "entity": "ottoman",
         "initial_sound": "vowel"
+      }
+    },
+    {
+      "word": "did",
+      "category": "Auxiliary",
+      "meaning": {
+        "tense": "past"
+      }
+    },
+    {
+      "word": "sit",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "sit",
+        "tense": "base"
+      }
+    },
+    {
+      "word": "?",
+      "category": "SentenceEnding",
+      "meaning": {
+        "kind": "terminal_punctuation",
+        "mark": "?",
+        "sentence_type": "yes_no_question"
       }
     }
   ],
