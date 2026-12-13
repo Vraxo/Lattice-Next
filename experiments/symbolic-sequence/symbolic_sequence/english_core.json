@@ -19,7 +19,10 @@
         "DeclarativeEnding"
       ],
       "meaning": {
-        "kind": "clause",
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
         "subject": {
           "child": 0,
           "field": "subject"
@@ -41,7 +44,10 @@
         "DeclarativeEnding"
       ],
       "meaning": {
-        "kind": "logical_compound",
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
         "operator": {
           "child": 0,
           "field": "operator"
