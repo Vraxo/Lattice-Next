@@ -31,7 +31,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         result = self.model.continue_text("the cat")
 
         self.assertEqual("ambiguous", result.status)
-        self.assertCountEqual(("chased", "chases", "sat", "sits"), result.alternatives)
+        self.assertCountEqual(("chased", "chases", "is", "sat", "sits"), result.alternatives)
 
     def test_raw_text_and_open_assistant_turn_use_the_same_continuation(self):
         raw = self.model.continue_text("the cat sat on the")
@@ -203,6 +203,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
                 ("chased", "a", "mouse", "."),
                 ("chases", "the", "mouse", "."),
                 ("chases", "a", "mouse", "."),
+                ("is", "black", "."),
             ),
             result.candidate_completions,
         )
