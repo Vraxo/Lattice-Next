@@ -62,6 +62,12 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("negative", plan.response_meaning["response"])
         self.assertEqual(("no", "."), language.realize_meaning(plan.response_meaning).generated_symbols)
 
+    def test_copular_property_wh_question_binds_the_adjective_slot(self):
+        plan = self.planner.plan("What color is the cat?")
+
+        self.assertEqual("answer", plan.response_type)
+        self.assertEqual(("The cat is black.",), plan.answers)
+
     def test_copular_property_questions_use_true_false_and_unknown_evidence(self):
         positive = self.planner.plan("Is the cat black?")
         negative = self.planner.plan("Is the cat white?")
