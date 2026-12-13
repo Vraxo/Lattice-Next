@@ -108,7 +108,7 @@ class GroundedSequenceContinuation:
             raise RuntimeError("Confirm or reject the pending construction first.")
 
         if self.construction is not None:
-            if surface != self.construction:
+            if surface != self.construction.parts or self._normalize_relation(relation) != self.construction.relation:
                 return None
             self.add_fact(subject, relation, object)
             return None
