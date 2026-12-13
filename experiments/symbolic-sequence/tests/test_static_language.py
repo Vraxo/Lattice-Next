@@ -42,6 +42,21 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("proposed", result.status)
         self.assertEqual("branch", result.next_symbol)
 
+    def test_uses_the_same_grammar_engine_for_a_direct_object(self):
+        result = self.model.continue_text("the cat chased the")
+
+        self.assertEqual("proposed", result.status)
+        self.assertEqual("mouse", result.next_symbol)
+        self.assertEqual(
+            (("chases", "cat", "mouse"),),
+            tuple((item.predicate, item.subject, item.object) for item in result.derivations),
+        )
+
+    def test_direct_object_frame_generalizes_to_another_entity_pair(self):
+        result = self.model.continue_text("the dog chased the")
+
+        self.assertEqual(("proposed", "squirrel"), (result.status, result.next_symbol))
+
     def test_world_model_conflict_is_reported_as_ambiguity(self):
         knowledge = self.model._load_default_knowledge()
         knowledge = copy.deepcopy(knowledge)
