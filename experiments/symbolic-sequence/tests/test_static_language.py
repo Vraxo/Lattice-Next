@@ -8,6 +8,18 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
     def setUp(self):
         self.model = SymbolicLanguageContinuation()
 
+    def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
+        result = self.model.continue_text("the cat sat")
+
+        self.assertEqual("proposed", result.status)
+        self.assertEqual("on", result.next_symbol)
+
+    def test_preserves_ambiguity_when_the_next_word_has_multiple_valid_forms(self):
+        result = self.model.continue_text("the cat")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertCountEqual(("sat", "sits"), result.alternatives)
+
     def test_completes_the_cat_sentence_from_static_world_knowledge(self):
         result = self.model.continue_text("the cat sat on the")
 
