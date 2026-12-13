@@ -15,6 +15,7 @@ class DialoguePlan:
     response_type: str
     meanings: tuple[Mapping[str, Any], ...] = ()
     answers: tuple[str, ...] = ()
+    response_meaning: Mapping[str, Any] | None = None
 
 
 class DialoguePlanner:
@@ -35,7 +36,7 @@ class DialoguePlanner:
         if parsed.status in {"empty", "unrecognized", "unsupported"}:
             unresolved_question = self._language.answer_question(text)
             if unresolved_question is not None and unresolved_question.status == "unknown":
-                return DialoguePlan("unknown")
+                return self._unknown_plan()
             return DialoguePlan("unrecognized")
         if parsed.status == "ambiguous":
             return DialoguePlan("ambiguous", parsed.meanings)
@@ -47,19 +48,55 @@ class DialoguePlanner:
         if kind == "wh_question":
             result = self._language.answer_question(text)
             if result is None or result.status == "unknown":
-                return DialoguePlan("unknown", parsed.meanings)
+                return self._unknown_plan(parsed.meanings)
             if result.status == "ambiguous":
                 return DialoguePlan("ambiguous", parsed.meanings, result.answers)
             if result.status == "complete":
                 return DialoguePlan("answer", parsed.meanings, result.answers)
             return DialoguePlan("unrecognized", parsed.meanings)
 
+    @staticmethod
+    def _confirmation_plan(meanings: tuple[Mapping[str, Any], ...]) -> DialoguePlan:
+        return DialoguePlan(
+            "confirmation",
+            meanings,
+            response_meaning={
+                "kind": "confirmation_response",
+                "response": "affirmative",
+                "ending": {
+                    "kind": "terminal_punctuation",
+                    "mark": ".",
+                    "sentence_type": "declarative",
+                },
+            },
+        )
+
+    @staticmethod
+    def _unknown_plan(
+        meanings: tuple[Mapping[str, Any], ...] = (),
+    ) -> DialoguePlan:
+        return DialoguePlan(
+            "unknown",
+            meanings,
+            response_meaning={
+                "kind": "uncertainty_response",
+                "speaker": "first_person",
+                "polarity": "negative",
+                "verb": "know",
+                "ending": {
+                    "kind": "terminal_punctuation",
+                    "mark": ".",
+                    "sentence_type": "declarative",
+                },
+            },
+        )
+
         if kind in {"clause", "yes_no_question"}:
             grounded = self._language.understand_meanings(parsed.meanings)
             if grounded.status == "complete":
-                return DialoguePlan("confirmation", parsed.meanings)
+                return self._confirmation_plan(parsed.meanings)
             if grounded.status == "ambiguous":
                 return DialoguePlan("ambiguous", parsed.meanings)
-            return DialoguePlan("unknown", parsed.meanings)
+            return self._unknown_plan(parsed.meanings)
 
         return DialoguePlan("unrecognized", parsed.meanings)
