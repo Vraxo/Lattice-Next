@@ -490,6 +490,21 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("unsupported", result.status)
 
 
+    def test_debug_frame_template_match(self):
+        meaning = self.model.parse_text("The cat sat on the mat.").meanings[0]
+        template = self.model._verb_frame_data[("sit", "prepositional_phrase", "on")]["answer_template"]
+        slots = {}
+        matched = self.model._match_template(
+            template,
+            meaning["verb_phrase"]["complement"],
+            slots,
+        )
+        print("DEBUG_MEANING", meaning)
+        print("DEBUG_TEMPLATE", template)
+        print("DEBUG_SLOTS", slots, matched)
+        print("DEBUG_FACT", self.model._fact_for_meaning(meaning))
+        self.assertTrue(matched)
+
     def test_question_resolution_uses_declarative_templates_for_new_verb_frames(self):
         knowledge = self.model._load_default_knowledge()
         knowledge["lexicon"].extend([
