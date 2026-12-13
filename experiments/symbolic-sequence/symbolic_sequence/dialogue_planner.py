@@ -33,6 +33,9 @@ class DialoguePlanner:
         """Interpret one user turn and derive the most specific supported response."""
         parsed = self._language.parse_text(text)
         if parsed.status in {"empty", "unrecognized", "unsupported"}:
+            unresolved_question = self._language.answer_question(text)
+            if unresolved_question is not None and unresolved_question.status == "unknown":
+                return DialoguePlan("unknown")
             return DialoguePlan("unrecognized")
         if parsed.status == "ambiguous":
             return DialoguePlan("ambiguous", parsed.meanings)
