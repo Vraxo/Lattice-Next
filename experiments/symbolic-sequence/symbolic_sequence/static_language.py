@@ -336,6 +336,7 @@ class SymbolicLanguageContinuation:
                     return LanguageTruthResult("ambiguous")
                 if not all(status == "false" for status in statuses):
                     return LanguageTruthResult("unknown")
+                return LanguageTruthResult("false")
             else:
                 return LanguageTruthResult("unknown")
 
