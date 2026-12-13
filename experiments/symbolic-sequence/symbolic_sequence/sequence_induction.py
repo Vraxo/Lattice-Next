@@ -30,7 +30,7 @@ class RawSequenceContinuation:
     """Analyze an ordinary token prefix without a corpus or supplied goal.
 
     The first version recognizes two general pattern families:
-    - a repeated symbolic block, observed for at least two cycles plus one item;
+    - a repeated symbolic block, observed for at least two complete cycles;
     - an integer sequence with a constant adjacent difference.
 
     These are inductive hypotheses, not logical entailments. A finite prefix
@@ -71,7 +71,7 @@ class RawSequenceContinuation:
         size = len(symbols)
         hypotheses: list[SequenceHypothesis] = []
 
-        for period in range(1, (size - 1) // 2 + 1):
+        for period in range(1, size // 2 + 1):
             if all(symbols[index] == symbols[index % period] for index in range(period, size)):
                 pattern = symbols[:period]
                 rendered = " ".join(pattern)
@@ -117,6 +117,6 @@ class RawSequenceContinuation:
     @staticmethod
     def _parse_integer(symbol: str) -> int | None:
         candidate = symbol[:-1] if symbol.endswith(",") else symbol
-        if not re.fullmatch(r"[+-]?\\d+", candidate):
+        if not re.fullmatch(r"[+-]?\d+", candidate):
             return None
         return int(candidate)
