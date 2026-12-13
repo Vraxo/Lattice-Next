@@ -2,12 +2,12 @@ import unittest
 
 from symbolic_sequence import (
     Atom,
-    ContinuationDecision,
     InferenceEngine,
     Expression,
     SequenceRewriteRule,
     SymbolicContinuation,
     Terminal,
+    TokenStream,
     Variable,
 )
 
@@ -174,6 +174,29 @@ class SymbolicContinuationTests(unittest.TestCase):
 
         self.assertEqual("blocked", continuation.inspect_next().status)
         self.assertEqual((), continuation.generated)
+
+    def test_generated_symbols_append_to_the_same_conversation_stream(self):
+        stream = TokenStream()
+        stream.append_turn("user", "Who owns the bicycle?")
+        continuation = SymbolicContinuation(
+            Expression("Statement", ("Mira", "owns", "bicycle")),
+            statement_rules(),
+        )
+
+        while True:
+            decision = continuation.advance()
+            if decision.status == "complete":
+                break
+            self.assertEqual("ready", decision.status)
+            stream.append(decision.token)
+
+        self.assertEqual(
+            (
+                "<user>", "Who", "owns", "the", "bicycle?", "</turn>",
+                "<assistant>", "Mira", "owns", "bicycle", "</turn>",
+            ),
+            stream.values(),
+        )
 
     def test_multiple_valid_first_symbols_are_reported_as_ambiguous(self):
         goal = Expression("Greeting")
