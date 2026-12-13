@@ -73,6 +73,7 @@ class DialoguePlanner:
         resolved_meanings = tuple(meaning for meaning in meanings if meaning is not None)
         meaning = resolved_meanings[0]
         kind = meaning.get("kind")
+        self._remember_subject(meaning)
 
         if kind == "wh_question":
             result = self._language.answer_question_meaning(meaning)
@@ -94,7 +95,6 @@ class DialoguePlanner:
                 plan = self._ambiguous_plan(resolved_meanings)
             else:
                 plan = self._unknown_plan(resolved_meanings)
-            self._remember_subject(meaning)
             return plan
 
         return self._unrecognized_plan(resolved_meanings)
