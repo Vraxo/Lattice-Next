@@ -282,6 +282,13 @@ class SymbolicLanguageContinuation:
             negative = key in self._world_negative_facts
             if positive and negative:
                 statuses.add("ambiguous")
+            elif meaning.get("polarity") == "negative":
+                if positive:
+                    statuses.add("false")
+                elif negative:
+                    statuses.add("true")
+                else:
+                    statuses.add("unknown")
             elif positive:
                 statuses.add("true")
                 derivations.append(LanguageDerivation(predicate, subject, object_value, tense))
