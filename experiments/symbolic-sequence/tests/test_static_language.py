@@ -396,6 +396,17 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("unrecognized", self.model.parse_text("blorp the cat.").status)
         self.assertEqual("complete", self.model.parse_text("The cat sat on the rug.").status)
 
+    def test_parses_declared_dialogue_response_sentences(self):
+        affirmative = self.model.parse_text("Yes.")
+        uncertainty = self.model.parse_text("I don't know.")
+
+        self.assertEqual("complete", affirmative.status)
+        self.assertEqual("confirmation_response", affirmative.meanings[0]["kind"])
+        self.assertEqual("affirmative", affirmative.meanings[0]["response"])
+        self.assertEqual("complete", uncertainty.status)
+        self.assertEqual("uncertainty_response", uncertainty.meanings[0]["kind"])
+        self.assertEqual("know", uncertainty.meanings[0]["verb"])
+
     def test_understands_a_grounded_sentence_compositionally(self):
         result = self.model.understand_text("The cat sat on the mat.")
 
