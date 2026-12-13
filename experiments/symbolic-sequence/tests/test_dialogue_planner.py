@@ -91,18 +91,6 @@ class DialoguePlannerTests(unittest.TestCase):
         ]
         planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
 
-        parsed = planner._language.parse_text(
-            "The cat sat on the chair or the dog sat on the chair."
-        )
-        print("DEBUG_OR", parsed.status, parsed.meanings)
-        print(
-            "DEBUG_OR_EVIDENCE",
-            tuple(
-                planner._language._evaluate_meaning(meaning).status
-                for meaning in parsed.meanings
-            ),
-        )
-        print("DEBUG_OR_FACTS", planner._language._world_facts, planner._language._world_negative_facts)
         plan = planner.plan(
             "The cat sat on the chair or the dog sat on the chair."
         )
