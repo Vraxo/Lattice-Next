@@ -281,37 +281,5 @@
       "complement_kind": "direct_object",
       "predicate": "chases"
     }
-  ],
-  "world_facts": [
-    {
-      "predicate": "sits_on",
-      "subject": "cat",
-      "object": "mat"
-    },
-    {
-      "predicate": "sits_on",
-      "subject": "dog",
-      "object": "rug"
-    },
-    {
-      "predicate": "sits_on",
-      "subject": "bird",
-      "object": "branch"
-    },
-    {
-      "predicate": "chases",
-      "subject": "cat",
-      "object": "mouse"
-    },
-    {
-      "predicate": "chases",
-      "subject": "dog",
-      "object": "squirrel"
-    },
-    {
-      "predicate": "sits_on",
-      "subject": "dog",
-      "object": "ottoman"
-    }
   ]
 }
