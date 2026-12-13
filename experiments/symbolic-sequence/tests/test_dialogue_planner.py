@@ -62,6 +62,15 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("negative", plan.response_meaning["response"])
         self.assertEqual(("no", "."), language.realize_meaning(plan.response_meaning).generated_symbols)
 
+    def test_negative_copular_claims_use_explicit_polarity_evidence(self):
+        supported = self.planner.plan("The cat is not white.")
+        refuted = self.planner.plan("The cat is not black.")
+        unknown = self.planner.plan("The cat is not blue.")
+
+        self.assertEqual("confirmation", supported.response_type)
+        self.assertEqual("negation", refuted.response_type)
+        self.assertEqual("unknown", unknown.response_type)
+
     def test_copular_property_questions_use_true_false_and_unknown_evidence(self):
         positive = self.planner.plan("Is the cat black?")
         negative = self.planner.plan("Is the cat white?")
