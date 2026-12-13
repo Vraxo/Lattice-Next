@@ -527,6 +527,24 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("complete", realized.status)
         self.assertEqual("underdetermined", grounded.status)
 
+    def test_conjunction_binds_more_tightly_than_disjunction(self):
+        parsed = self.model.parse_text(
+            "The cat sat on the mat and the dog sat on the rug or the bird sat on the branch."
+        )
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("or", parsed.meanings[0]["operator"])
+        self.assertEqual("and", parsed.meanings[0]["operands"][0]["operator"])
+
+    def test_disjunction_keeps_conjunction_as_its_right_operand(self):
+        parsed = self.model.parse_text(
+            "The cat sat on the mat or the dog sat on the rug and the bird sat on the branch."
+        )
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("or", parsed.meanings[0]["operator"])
+        self.assertEqual("and", parsed.meanings[0]["operands"][1]["operator"])
+
     def test_conjunction_parser_supports_right_recursive_three_clause_sentences(self):
         parsed = self.model.parse_text(
             "The cat sat on the mat and the dog sat on the rug and the cat chased the mouse."
