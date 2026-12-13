@@ -70,7 +70,13 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("dog", follow_up.meanings[0]["subject"]["value"])
 
     def test_negative_clause_can_participate_in_a_logical_compound(self):
-        plan = self.planner.plan(
+        knowledge = self.planner._language._load_default_knowledge()
+        knowledge["world_negative_facts"] = [
+            {"predicate": "sits_on", "subject": "cat", "object": "chair"}
+        ]
+        planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
+
+        plan = planner.plan(
             "The cat did not sit on the chair and the dog sat on the rug."
         )
 
