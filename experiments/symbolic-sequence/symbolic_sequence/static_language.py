@@ -966,9 +966,11 @@ class SymbolicLanguageContinuation:
             ):
                 continue
             object_meaning = slots.get("object")
-            if not isinstance(object_meaning, Mapping):
-                continue
-            object_value = object_meaning.get("value")
+            object_value = (
+                object_meaning.get("value")
+                if isinstance(object_meaning, Mapping)
+                else object_meaning
+            )
             if isinstance(object_value, str) and object_value:
                 return predicate, subject, object_value, tense
 
