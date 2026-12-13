@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from .inference import Atom, InferenceEngine
 from .tokens import Token
 
 
@@ -59,6 +60,7 @@ class SequenceRewriteRule:
     name: str
     pattern: Expression
     replacement: tuple[SequenceSymbol, ...]
+    premises: tuple[Atom, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.name or not self.name.strip():
@@ -68,7 +70,16 @@ class SequenceRewriteRule:
         if any(not isinstance(symbol, (Terminal, Expression)) for symbol in self.replacement):
             raise TypeError("A replacement must contain Terminal or Expression symbols.")
 
+        if any(not isinstance(premise, Atom) for premise in self.premises):
+            raise TypeError("Rule premises must be Atom instances.")
+
         available = _variables(self.pattern)
+        available.update(
+            argument[1:]
+            for premise in self.premises
+            for argument in premise.arguments
+            if argument.startswith("?")
+        )
         required = set()
         for symbol in self.replacement:
             if isinstance(symbol, Terminal) and isinstance(symbol.value, Variable):
@@ -136,6 +147,7 @@ class SymbolicContinuation:
         *,
         maximum_expansions: int = 4096,
         maximum_depth: int = 64,
+        knowledge: InferenceEngine | None = None,
     ) -> None:
         if not isinstance(goal, Expression):
             raise TypeError("A continuation goal must be an Expression.")
@@ -156,8 +168,12 @@ class SymbolicContinuation:
         if any(not isinstance(rule, SequenceRewriteRule) for rule in self._rules):
             raise TypeError("Rules must be SequenceRewriteRule instances.")
 
+        if knowledge is not None and not isinstance(knowledge, InferenceEngine):
+            raise TypeError("Knowledge must be an InferenceEngine instance.")
+
         self._maximum_expansions = maximum_expansions
         self._maximum_depth = maximum_depth
+        self._knowledge = knowledge
         self._branches: tuple[_Branch, ...] = (_Branch((goal,), ()),)
         self._generated: tuple[Token, ...] = ()
         self._completed = False
@@ -308,28 +324,83 @@ class SymbolicContinuation:
             if substitution is None:
                 continue
 
-            budget[0] += 1
-            if budget[0] > self._maximum_expansions:
-                return paths, True
+            substitutions = self._solve_premises(rule.premises, substitution)
+            for resolved_substitution in substitutions:
+                budget[0] += 1
+                if budget[0] > self._maximum_expansions:
+                    return paths, True
 
-            replacement = tuple(
-                _substitute_symbol(symbol, substitution)
-                for symbol in rule.replacement
-            )
-            expanded = _Branch(
-                (*replacement, *remainder),
-                (*branch.proof, rule.name),
-            )
-            child_paths, child_truncated = self._derive_first(
-                expanded,
-                next_ancestors,
-                depth + 1,
-                budget,
-            )
-            paths.extend(child_paths)
-            truncated = truncated or child_truncated
+                replacement = tuple(
+                    _substitute_symbol(symbol, resolved_substitution)
+                    for symbol in rule.replacement
+                )
+                expanded = _Branch(
+                    (*replacement, *remainder),
+                    (*branch.proof, rule.name),
+                )
+                child_paths, child_truncated = self._derive_first(
+                    expanded,
+                    next_ancestors,
+                    depth + 1,
+                    budget,
+                )
+                paths.extend(child_paths)
+                truncated = truncated or child_truncated
 
         return paths, truncated
+
+    def _solve_premises(
+        self,
+        premises: tuple[Atom, ...],
+        initial: Substitution,
+    ) -> tuple[Substitution, ...]:
+        if not premises:
+            return (dict(initial),)
+        if self._knowledge is None:
+            return ()
+
+        solutions: list[Substitution] = [dict(initial)]
+        for premise in premises:
+            next_solutions: list[Substitution] = []
+            for substitution in solutions:
+                query = _instantiate_atom(premise, substitution)
+                if query is None:
+                    continue
+
+                for answer in self._knowledge.query(query):
+                    merged = dict(substitution)
+                    valid = True
+                    for variable, value in answer.items():
+                        name = variable.removeprefix("?")
+                        resolved = _unify(Variable(name), value, merged)
+                        if resolved is None:
+                            valid = False
+                            break
+                        merged = resolved
+                    if valid:
+                        next_solutions.append(merged)
+
+            solutions = next_solutions
+            if not solutions:
+                break
+
+        return tuple(solutions)
+
+
+def _instantiate_atom(atom: Atom, substitution: Substitution) -> str | None:
+    arguments: list[str] = []
+    for argument in atom.arguments:
+        if argument.startswith("?"):
+            value = _walk_term(Variable(argument[1:]), substitution)
+            if isinstance(value, Variable):
+                arguments.append(f"?{value.name}")
+            elif isinstance(value, str):
+                arguments.append(value)
+            else:
+                return None
+        else:
+            arguments.append(argument)
+    return f"{atom.predicate}({', '.join(arguments)})"
 
 
 def _variables(expression: Expression) -> set[str]:
