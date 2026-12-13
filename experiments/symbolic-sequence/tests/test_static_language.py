@@ -32,7 +32,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual(("proposed", "mat"), (raw.status, raw.next_symbol))
         self.assertEqual((raw.status, raw.next_symbol), (conversational.status, conversational.next_symbol))
         self.assertEqual("<user>", stream.values()[0])
-        self.assertEqual("<assistant>", stream.values()[6])
+        self.assertEqual("<assistant>", stream.values()[5])
 
     def test_completed_user_turn_is_followed_by_assistant_marker(self):
         stream = TokenStream()
