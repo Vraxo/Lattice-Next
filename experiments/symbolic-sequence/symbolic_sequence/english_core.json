@@ -23,6 +23,74 @@
       }
     },
     {
+      "name": "copular-adjective-clause",
+      "left": "Sentence",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "ColorAdjective",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "clause",
+        "subject": {
+          "child": 0
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 1,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 2,
+              "field": "value"
+            }
+          }
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
+      "name": "copular-adjective-question",
+      "left": "Sentence",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "ColorAdjective",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 2,
+              "field": "value"
+            }
+          }
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
       "name": "negative-declarative-sentence",
       "left": "Sentence",
       "right": [
@@ -670,6 +738,27 @@
       "meaning": {
         "entity": "answer"
       }
+    },
+    {
+      "word": "black",
+      "category": "ColorAdjective",
+      "meaning": {
+        "value": "black"
+      }
+    },
+    {
+      "word": "white",
+      "category": "ColorAdjective",
+      "meaning": {
+        "value": "white"
+      }
+    },
+    {
+      "word": "blue",
+      "category": "ColorAdjective",
+      "meaning": {
+        "value": "blue"
+      }
     }
   ],
   "verb_frames": [
@@ -706,6 +795,17 @@
           "definiteness": {
             "default": "definite"
           }
+        }
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "predicate": "has_color",
+      "answer_template": {
+        "kind": "adjective",
+        "value": {
+          "slot": "object"
         }
       }
     }
