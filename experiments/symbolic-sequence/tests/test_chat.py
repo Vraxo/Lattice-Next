@@ -113,6 +113,31 @@ class InteractiveChatTests(unittest.TestCase):
 
         self.assertIn("The cat sat on the mat.", output)
 
+    def test_repl_answers_a_compound_statement(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat and the dog sat on the rug.",
+            ":quit",
+        ])
+
+        self.assertIn("Yes.", output)
+
+    def test_repl_uses_the_final_conjunct_as_the_follow_up_referent(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat and the dog sat on the rug.",
+            "Where did it sit?",
+            ":quit",
+        ])
+
+        self.assertIn("The dog sat on the rug.", output)
+
+    def test_repl_answers_a_supported_disjunction(self):
+        output, _ = self.run_script([
+            "The cat sat on the mat or the dog sat on the chair.",
+            ":quit",
+        ])
+
+        self.assertIn("Yes.", output)
+
     def test_reset_clears_dialogue_references(self):
         output, _ = self.run_script([
             "The cat sat on the mat.",
