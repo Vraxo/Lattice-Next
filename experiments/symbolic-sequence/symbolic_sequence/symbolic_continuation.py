@@ -104,18 +104,6 @@ class SequenceRewriteRule:
 
 
 @dataclass(frozen=True, slots=True)
-class ContinuationAlternative:
-    """One symbolically justified next symbol and its derivation evidence."""
-
-    token: Token | None
-    proofs: tuple[tuple[str, ...], ...]
-
-    @property
-    def completes(self) -> bool:
-        return self.token is None
-
-
-@dataclass(frozen=True, slots=True)
 class ContinuationDecision:
     """The result of inspecting or advancing one symbolic continuation."""
 
