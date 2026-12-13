@@ -403,6 +403,14 @@
       "meaning": {
         "answer_type": "thing"
       }
+    },
+    {
+      "word": "chase",
+      "category": "BaseVerb",
+      "meaning": {
+        "lemma": "chase",
+        "tense": "base"
+      }
     }
   ],
   "verb_frames": [
