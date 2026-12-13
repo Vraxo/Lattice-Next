@@ -50,8 +50,11 @@ class Terminal:
     def __post_init__(self) -> None:
         if not isinstance(self.value, (str, Variable)):
             raise TypeError("Terminal values must be strings or bound variables.")
-        if isinstance(self.value, str) and not self.value:
-            raise ValueError("Terminal values cannot be empty.")
+        if isinstance(self.value, str):
+            if not self.value:
+                raise ValueError("Terminal values cannot be empty.")
+            if any(character.isspace() for character in self.value):
+                raise ValueError("A terminal must represent exactly one sequence symbol.")
 
 
 Term: TypeAlias = str | Variable | Expression
@@ -332,7 +335,7 @@ class SymbolicContinuation:
                 )
                 expanded = _Branch(
                     (*replacement, *remainder),
-                    (*branch.proof, rule.name),
+                    (*branch.proof, _proof_step(rule, resolved_substitution)),
                 )
                 child_paths, child_truncated = self._derive_first(
                     expanded,
@@ -381,6 +384,21 @@ class SymbolicContinuation:
                 break
 
         return tuple(solutions)
+
+
+def _proof_step(rule: SequenceRewriteRule, substitution: Substitution) -> str:
+    bindings = ", ".join(
+        f"{name}={_walk_term(value, substitution)!r}"
+        for name, value in sorted(substitution.items())
+    )
+    premises = ", ".join(
+        query
+        for premise in rule.premises
+        if (query := _instantiate_atom(premise, substitution)) is not None
+    )
+    detail = f" [{bindings}]" if bindings else ""
+    support = f" if {premises}" if premises else ""
+    return f"{rule.name}{detail}{support}"
 
 
 def _instantiate_atom(atom: Atom, substitution: Substitution) -> str | None:
