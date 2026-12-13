@@ -18,7 +18,7 @@ class Token:
             raise ValueError("Token values cannot be empty.")
 
 
-_TOKEN_PATTERN = re.compile(
+_TEXT_TOKEN_PATTERN = re.compile(
     r"<[^>\s]+>|[\w]+(?:['’][\w]+)*|[.,!?;:()\[\]{}\"“”‘’]|[^\s]",
     re.UNICODE,
 )
@@ -27,10 +27,17 @@ _OPENING_PUNCTUATION = frozenset("([{«“‘")
 
 
 def tokenize(text: str) -> tuple[Token, ...]:
-    """Split text and punctuation into tokens while preserving control markers."""
+    """Split on whitespace while preserving protocol markers as single tokens."""
     if not isinstance(text, str):
         raise TypeError("Text must be a string.")
-    return tuple(Token(value) for value in _TOKEN_PATTERN.findall(text))
+    return tuple(Token(value) for value in text.split())
+
+
+def tokenize_text(text: str) -> tuple[Token, ...]:
+    """Split natural-language words and punctuation into separate tokens."""
+    if not isinstance(text, str):
+        raise TypeError("Text must be a string.")
+    return tuple(Token(value) for value in _TEXT_TOKEN_PATTERN.findall(text))
 
 
 def render(tokens: Iterable[Token]) -> str:
