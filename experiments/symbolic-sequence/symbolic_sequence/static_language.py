@@ -11,9 +11,6 @@ from .stream import TokenStream
 from .tokens import Token, tokenize
 
 
-_EDGE_PUNCTUATION = ".,!?;:()[]{}\"'"
-
-
 @dataclass(frozen=True, slots=True)
 class LexicalEntry:
     word: str
@@ -585,11 +582,7 @@ class SymbolicLanguageContinuation:
 
     @classmethod
     def _normalize(cls, text: str) -> tuple[str, ...]:
-        return tuple(
-            value
-            for token in tokenize(text)
-            if (value := token.value.strip(_EDGE_PUNCTUATION).casefold())
-        )
+        return tuple(token.value.casefold() for token in tokenize(text))
 
     @staticmethod
     def _require_string(mapping: Mapping[str, Any], key: str) -> str:
