@@ -306,12 +306,7 @@ class SymbolicLanguageContinuation:
         return LanguageTruthResult(status, tuple(dict.fromkeys(derivations)))
 
     def answer_question(self, text: str) -> LanguageQuestionResult | None:
-        """Resolve a declared wh-question by querying an unbound frame argument.
-
-        The question word and verb frame declare which semantic slot is unknown.
-        Matching facts supply bindings; the ordinary meaning realizer constructs
-        the response. No question-specific answer strings are stored.
-        """
+        """Parse and resolve a declared wh-question through its semantic argument slot."""
         if not isinstance(text, str):
             raise TypeError("Question text must be a string.")
 
@@ -330,8 +325,16 @@ class SymbolicLanguageContinuation:
             return None
         if len(questions) != 1:
             return LanguageQuestionResult("ambiguous")
+        return self.answer_question_meaning(questions[0])
 
-        meaning = questions[0]
+    def answer_question_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> LanguageQuestionResult:
+        """Resolve a parsed wh-question meaning after discourse references are bound."""
+        if meaning.get("kind") != "wh_question":
+            return LanguageQuestionResult("unsupported")
+
         subject_meaning = meaning.get("subject")
         verb_phrase = meaning.get("verb_phrase")
         if not isinstance(subject_meaning, Mapping) or not isinstance(verb_phrase, Mapping):
