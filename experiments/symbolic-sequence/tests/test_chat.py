@@ -52,6 +52,7 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertIn("child(?x, ?y) <- parent(?y, ?x)", output)
         self.assertIn("Facts: 1", output)
         self.assertIn("Rules: 1", output)
+        self.assertIn("Language knowledge: static", output)
         self.assertTrue(any("<user>" in line and "<assistant>" in line for line in output))
 
     def test_retraction_updates_queries(self):
@@ -64,34 +65,48 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertIn("Fact retracted.", output)
         self.assertIn("I don't know.", output)
 
-    def test_ordinary_english_is_not_claimed_as_understood(self):
-        output, _ = self.run_script(["hi", ":quit"])
-        self.assertTrue(any(
-            "Ordinary English is retained" in line for line in output
-        ))
-        self.assertTrue(any(
-            "cannot interpret it as a general reply" in line for line in output
-        ))
+    def test_plain_text_prefix_uses_static_symbolic_continuation(self):
+        output, _ = self.run_script(["the cat sat on the", ":quit"])
 
-    def test_reset_clears_reasoning_and_dialogue(self):
-        output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])
-        self.assertIn(
-            "Facts, rules, references, and conversation history cleared.",
+        self.assertIn("mat", output)
+        self.assertNotIn(
+            "I retained the turn, but cannot interpret it as a general reply.",
             output,
         )
+
+    def test_ambiguous_plain_text_prefix_reports_alternatives(self):
+        output, _ = self.run_script(["the cat", ":quit"])
+
+        self.assertIn("ambiguous: chased, chases, sat, sits", output)
+
+    def test_unsupported_plain_text_is_reported_as_underdetermined(self):
+        output, _ = self.run_script(["hi", ":quit"])
+
+        self.assertIn("underdetermined", output)
+
+    def test_reset_clears_reasoning_state(self):
+        output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])
+
+        self.assertIn("Facts and rules cleared.", output)
         self.assertIn("Facts: 0", output)
         self.assertIn("Rules: 0", output)
 
-    def test_turns_are_separated_by_empty_output_lines(self):
+    def test_dividers_surround_each_user_message_not_each_response(self):
         output, _ = self.run_script([
             "+ owns(Mira, bicycle)",
             "? owns(Mira, ?thing)",
             ":quit",
         ])
-        first_response = output.index("Lattice › Fact added.")
-        second_prompt_separator = output.index("", first_response + 1)
-        self.assertEqual("", output[second_prompt_separator])
-        self.assertLess(second_prompt_separator, output.index("?thing = bicycle"))
+
+        self.assertEqual(6, output.count("────────────────────────"))
+        self.assertLess(
+            output.index("────────────────────────"),
+            output.index("Fact added."),
+        )
+        self.assertLess(
+            output.index("Fact added."),
+            output.index("────────────────────────", output.index("Fact added.")),
+        )
 
     def test_color_is_disabled_by_default(self):
         output, prompts = self.run_script(["+ owns(Mira, bicycle)", ":quit"])
@@ -108,13 +123,15 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertTrue(all(prompt == "\033[1;36m> \033[0m" for prompt in prompts))
         self.assertTrue(any("\033[1;32mFact added.\033[0m" in line for line in output))
         self.assertTrue(any("\033[1;36m" in line for line in output))
+        self.assertTrue(any("\033[2m────────────────────────\033[0m" in line for line in output))
 
     def test_help_has_visual_section_spacing(self):
         output, _ = self.run_script([":help", ":quit"])
 
         self.assertIn("", output)
-        help_title = output.index("Symbolic notation (not English parsing)")
+        help_title = output.index("REPL commands")
         self.assertEqual("", output[help_title + 1])
+
 
 if __name__ == "__main__":
     unittest.main()

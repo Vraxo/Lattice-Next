@@ -1,15 +1,13 @@
-"""Interactive shell for symbolic facts, unification, and inference."""
+"""Interactive shell for static language continuation and symbolic inference."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from symbolic_sequence import (
-    ConversationResolution,
-    ConversationSession,
-    DialogueQuestion,
-    InferenceEngine,
-)
+from symbolic_sequence import InferenceEngine, SymbolicLanguageContinuation
+
+
+_DIVIDER = "────────────────────────"
 
 
 def _paint(text: str, code: str | None, enabled: bool) -> str:
@@ -24,7 +22,17 @@ def _write_response(
     color: bool,
 ) -> None:
     output_line(_paint(response, "1;32", color))
-    output_line(_paint("────────────────────────", "2", color))
+
+
+def _format_continuation(result) -> str:
+    if result.status == "proposed" and result.next_symbol is not None:
+        return result.next_symbol
+    if result.status == "ambiguous":
+        return "ambiguous: " + ", ".join(result.alternatives)
+    if result.status == "limited":
+        alternatives = ", ".join(result.alternatives)
+        return "continuation search limit reached" + (f": {alternatives}" if alternatives else "")
+    return result.status
 
 
 def run_chat(
@@ -34,16 +42,15 @@ def run_chat(
     color: bool = False,
 ) -> int:
     engine = InferenceEngine()
-    session = ConversationSession()
-    session.stream = engine.stream
+    language = SymbolicLanguageContinuation()
 
-    output_line(_paint("Symbolic-sequence · symbolic inference REPL", "1;36", color))
+    output_line(_paint("Symbolic-sequence · static language continuation", "1;36", color))
     output_line("")
     output_line(_paint("Facts", "1;34", color) + "   + parent(Mira, Leo)")
     output_line(_paint("Rules", "1;34", color) + "   :rule grandparent(?x, ?z) <- parent(?x, ?y), parent(?y, ?z)")
     output_line(_paint("Queries", "1;34", color) + "  ? grandparent(Mira, ?who)")
     output_line(_paint(
-        "Ordinary English is retained for reference learning, not generally understood.",
+        "Plain text continues a prefix when the declared grammar and world knowledge support it.",
         "2",
         color,
     ))
@@ -56,15 +63,17 @@ def run_chat(
             output_line("")
         first_prompt = False
 
+        output_line(_paint(_DIVIDER, "2", color))
         prompt = _paint("> ", "1;36", color)
 
         try:
             line = input_line(prompt)
         except (EOFError, KeyboardInterrupt):
-            output_line("")
+            output_line(_paint(_DIVIDER, "2", color))
             output_line(_paint("Session ended.", "2", color))
             return 0
 
+        output_line(_paint(_DIVIDER, "2", color))
         text = line.strip()
         if not text:
             continue
@@ -81,9 +90,7 @@ def run_chat(
         if command == ":status":
             output_line(_paint(f"Facts: {len(engine.facts())}", "2", color))
             output_line(_paint(f"Rules: {len(engine.rules())}", "2", color))
-            output_line(_paint(f"Natural-language turns: {len(session.history)}", "2", color))
-            pending = "yes" if session.awaiting_answer else "no"
-            output_line(_paint(f"Pending clarification: {pending}", "2", color))
+            output_line(_paint("Language knowledge: static", "2", color))
             continue
 
         if command in {":facts", ":rules"}:
@@ -109,13 +116,7 @@ def run_chat(
 
         if command == ":reset":
             engine = InferenceEngine()
-            session = ConversationSession()
-            session.stream = engine.stream
-            output_line(_paint(
-                "Facts, rules, references, and conversation history cleared.",
-                "2",
-                color,
-            ))
+            output_line(_paint("Facts and rules cleared.", "2", color))
             continue
 
         if command.startswith(":") and not command.startswith(":rule "):
@@ -128,19 +129,16 @@ def run_chat(
                 response = "Rule added." if added else "That rule already exists."
                 engine.append_user_turn(text)
                 engine.append_assistant_turn(response)
-                _write_response(output_line, response, color)
             elif text.startswith("+ "):
                 added = engine.add_fact(text[2:])
                 response = "Fact added." if added else "That fact already exists."
                 engine.append_user_turn(text)
                 engine.append_assistant_turn(response)
-                _write_response(output_line, response, color)
             elif text.startswith("- "):
                 removed = engine.retract_fact(text[2:])
                 response = "Fact retracted." if removed else "No matching fact."
                 engine.append_user_turn(text)
                 engine.append_assistant_turn(response)
-                _write_response(output_line, response, color)
             elif text.startswith("? "):
                 answers = engine.query(text[2:])
                 engine.append_user_turn(text)
@@ -154,24 +152,11 @@ def run_chat(
                 else:
                     response = "true"
                 engine.append_assistant_turn(response)
-                _write_response(output_line, response, color)
             else:
-                result = session.answer(text) if session.awaiting_answer else session.receive(text)
-                if isinstance(result, DialogueQuestion):
-                    _write_response(output_line, result.text, color)
-                elif isinstance(result, ConversationResolution):
-                    if result.confirmed and result.references:
-                        _write_response(
-                            output_line,
-                            f"Resolved reading: {result.resolved_utterance}",
-                            color,
-                        )
-                    else:
-                        _write_response(
-                            output_line,
-                            "I retained the turn, but cannot interpret it as a general reply.",
-                            color,
-                        )
+                result = language.continue_text(text)
+                response = _format_continuation(result)
+
+            _write_response(output_line, response, color)
         except (TypeError, ValueError, RuntimeError) as error:
             output_line(_paint(f"Input error: {error}", "1;31", color))
 
@@ -181,12 +166,14 @@ def _show_help(
     color: bool = False,
 ) -> None:
     lines = (
-        ("Symbolic notation (not English parsing)", "1;36"),
+        ("REPL commands", "1;36"),
         ("", None),
         ("  + predicate(term, term)       Add a ground fact", None),
         ("  - predicate(term, term)       Retract a ground fact", None),
         ("  :rule head(?x) <- body(?x)    Add a reusable inference rule", None),
         ("  ? predicate(term, ?variable)  Query with variables", None),
+        ("", None),
+        ("Plain text                     Continue a prefix using static language knowledge", None),
         ("", None),
         ("Inspection: :facts, :rules, :status, :stream, :reset, :help, :quit", None),
         ("Variables begin with ?. Rules use <- and comma-separated body expressions.", "2"),
