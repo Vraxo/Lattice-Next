@@ -30,6 +30,14 @@ The missing component is a bidirectional language-acquisition process:
 
 The inference engine is downstream of language understanding. It is not the language interface.
 
+## Unified sequence foundation
+
+The system's internal conversation representation is one flat sequence. Ordinary text tokens, speaker markers, and turn boundaries coexist in that stream. Monologue continuation and assistant-turn continuation must use the same next-token operation; dialogue is not a second generator layered on top of a text model.
+
+The current `SequenceContinuationModel` is only a diagnostic baseline for this interface. It memorizes bounded local transitions from supplied sequences. It demonstrates that plain text and turn-marked conversation can pass through one continuation path, but it does not understand meaning, learn compositional structure, or meet the no-corpus-lookup requirement. It must not be mistaken for the intended symbolic language architecture or used as evidence that Lattice can converse.
+
+Turn markers are internal structure. They are not special syntax that a person must type when speaking to Lattice.
+
 ## First falsifiable milestone
 
 Build one end-to-end, deliberately small acquisition experiment around ordinary sentences describing relations between entities. The target is not broad English competence; it is proof that the system can acquire and reuse a compositional mapping rather than memorize whole sentences.
