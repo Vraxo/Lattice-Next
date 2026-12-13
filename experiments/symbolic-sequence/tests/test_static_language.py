@@ -343,7 +343,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("ambiguous", result.status)
         self.assertEqual((), result.generated_symbols)
-        self.assertCountEqual(("chased", "chases", "sat", "sits"), result.alternatives)
+        self.assertCountEqual(("chased", "chases", "is", "sat", "sits"), result.alternatives)
 
     def test_generation_completes_when_the_remaining_suffix_is_unambiguous(self):
         result = self.model.generate_text("the cat sat on the")
