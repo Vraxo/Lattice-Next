@@ -18,7 +18,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         result = self.model.continue_text("the cat")
 
         self.assertEqual("ambiguous", result.status)
-        self.assertCountEqual(("sat", "sits"), result.alternatives)
+        self.assertCountEqual(("chased", "chases", "sat", "sits"), result.alternatives)
 
     def test_completes_the_cat_sentence_from_static_world_knowledge(self):
         result = self.model.continue_text("the cat sat on the")
