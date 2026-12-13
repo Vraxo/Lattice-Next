@@ -114,6 +114,16 @@ class SymbolicContinuationTests(unittest.TestCase):
             knowledge=knowledge,
         )
 
+        first = continuation.inspect_next()
+        self.assertEqual("ready", first.status)
+        self.assertTrue(
+            any(
+                "owner='Mira'" in step and "owns(Mira, bicycle)" in step
+                for proof in first.proofs
+                for step in proof
+            )
+        )
+
         self.assertEqual(
             (
                 "<assistant>",
@@ -124,8 +134,6 @@ class SymbolicContinuationTests(unittest.TestCase):
             ),
             self.generate_all(continuation),
         )
-        proof = continuation.inspect_next()
-        self.assertEqual("complete", proof.status)
 
     def test_multiple_logical_answers_are_not_arbitrarily_selected(self):
         knowledge = InferenceEngine()
