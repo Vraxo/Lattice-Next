@@ -728,7 +728,7 @@ class SymbolicLanguageContinuation:
         self,
         symbol: str,
         target: Any,
-        active: set[str],
+        active: set[tuple[str, str]],
         budget: list[Any],
     ) -> tuple[ParseNode | LexicalEntry, ...]:
         """Invert grammar meaning templates to find supported surface realizations."""
@@ -749,10 +749,11 @@ class SymbolicLanguageContinuation:
                 and all(entry.meaning.get(key) == value for key, value in target.items())
             )
 
-        if symbol in active:
+        active_key = (symbol, repr(target))
+        if active_key in active:
             return ()
 
-        active.add(symbol)
+        active.add(active_key)
         results: list[ParseNode] = []
         try:
             for production in productions:
@@ -800,7 +801,7 @@ class SymbolicLanguageContinuation:
                 if budget[1]:
                     break
         finally:
-            active.remove(symbol)
+            active.remove(active_key)
 
         return tuple(results)
 
