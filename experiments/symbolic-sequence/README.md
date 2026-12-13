@@ -40,8 +40,30 @@ The first implementation recognizes two general inductive structures: constant-s
 
 This is a small sequence-pattern capability, not ordinary-language continuation. It does not yet know that "the cat sat on the" could be continued with "mat"; that requires acquired linguistic structure and context, which remain separate work.
 
+## Grounded sentence continuation
+
+`GroundedSequenceContinuation` learns a reusable sentence surface from two ordinary sentences paired with grounded relation facts. The caller supplies complete relation facts, but does not supply token positions or a parse. The learner finds the entity phrases in each utterance, replaces them with subject/object slots, and asks the speaker to confirm that the resulting structures correspond.
+
+~~~python
+from symbolic_sequence import GroundedSequenceContinuation
+
+model = GroundedSequenceContinuation()
+model.observe("The cat sat on the mat.", "cat", "sits_on", "mat")
+question = model.observe("The dog sat on the rug.", "dog", "sits_on", "rug")
+model.answer(True)
+
+result = model.continue_text("the cat sat on the")
+print(result.status, result.next_symbol)
+# proposed mat
+~~~
+
+The acquired construction is `the {subject} sat on the {object}`. The next word is supplied by the symbolic fact `sits_on(cat, mat)`, not by token frequency or a stored completion string. Adding `sits_on(bird, branch)` lets the same acquired construction continue `the bird sat on the` as `branch`. Multiple supported objects are reported as ambiguous.
+
+This is a deliberately narrow proof of grounded construction reuse, not general English continuation. The relation facts are supplied as knowledge; the learner does not yet infer arbitrary relations or acquire a broad grammar. It supports the exact acquired surface arrangement and does not silently paraphrase it.
+
 ## Current experiments
 
+- **Grounded sentence continuation:** induces a two-entity surface construction from whole grounded sentences and uses symbolic relation facts to continue raw prefixes.
 - **Raw sequence continuation:** direct analysis of ordinary token prefixes for repeating blocks and constant-step integer patterns. Returns explicit hypotheses or an underdetermined result.
 - **Proof-directed symbolic continuation:** unification-driven expansion with optional logical premises and proof-preserving ambiguity. General kernel only; no built-in English grammar.
 - **Symbolic inference:** open-vocabulary predicates, variables, unification, reusable rules, and query evaluation. Its REPL requires explicit symbolic notation; it is not an English interface.
