@@ -40,6 +40,38 @@ The first implementation recognizes two general inductive structures: constant-s
 
 This is a small sequence-pattern capability, not ordinary-language continuation. It does not yet know that "the cat sat on the" could be continued with "mat"; that requires acquired linguistic structure and context, which remain separate work.
 
+## Static symbolic language continuation (non-learning)
+
+`SymbolicLanguageContinuation` uses language knowledge and world knowledge that are already present when it starts. There is no example acquisition, training, weight update, or adaptation from dialogue.
+
+All declarative knowledge is in `symbolic_sequence/english_core.json`:
+
+- A small compositional grammar (sentence, noun phrase, verb phrase, prepositional phrase).
+- Lexical categories and meanings, including the verb lemma and preposition relation.
+- Verb/preposition semantic frames that map syntax to a world predicate.
+- Explicit world facts.
+
+The implementation supplies generic parsing, semantic-template evaluation, frame resolution, and fact lookup. It does not contain a special handler for the cat sentence.
+
+~~~python
+from symbolic_sequence import SymbolicLanguageContinuation
+
+model = SymbolicLanguageContinuation()
+
+print(model.continue_text("the cat sat on the"))
+# proposed: mat
+
+print(model.continue_text("the dog sat on the"))
+# proposed: rug
+
+print(model.continue_text("the bird sat on the"))
+# proposed: branch
+~~~
+
+For the first prefix, the grammar says the final determiner must be followed by a noun. The parser tries the declared lexical entries, composes the meaning of each complete sentence, and consults the world model. Only `sits_on(cat, mat)` supports the first sentence, so `mat` is proposed. If multiple facts support different objects, the result is ambiguous; without a supporting fact, it is underdetermined.
+
+This is an intentionally tiny English fragment, not general English competence. It demonstrates the intended architecture: predeclared symbolic knowledge plus general composition and reasoning. Expanding language coverage means adding accurate declarative linguistic/world knowledge and general mechanisms—not learning from conversational examples.
+
 ## Current experiments
 
 - **Raw sequence continuation:** direct analysis of ordinary token prefixes for repeating blocks and constant-step integer patterns. Returns explicit hypotheses or an underdetermined result.
