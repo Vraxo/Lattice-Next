@@ -25,9 +25,9 @@ class InteractiveChatTests(unittest.TestCase):
             "? grandparent(Leo, ?who)",
             ":quit",
         ])
-        self.assertIn("Lattice › Rule added.", output)
-        self.assertIn("Lattice › ?who = Ada", output)
-        self.assertIn("Lattice › I don't know.", output)
+        self.assertIn("Rule added.", output)
+        self.assertIn("?who = Ada", output)
+        self.assertIn("I don't know.", output)
 
     def test_multiple_solutions_are_reported(self):
         output, _ = self.run_script([
@@ -36,7 +36,7 @@ class InteractiveChatTests(unittest.TestCase):
             "? owns(Mira, ?thing)",
             ":quit",
         ])
-        self.assertIn("Lattice › ?thing = bicycle; ?thing = scooter", output)
+        self.assertIn("?thing = bicycle; ?thing = scooter", output)
 
     def test_facts_rules_and_stream_are_inspectable(self):
         output, _ = self.run_script([
@@ -61,8 +61,8 @@ class InteractiveChatTests(unittest.TestCase):
             "? owns(Mira, ?thing)",
             ":quit",
         ])
-        self.assertIn("Lattice › Fact retracted.", output)
-        self.assertIn("Lattice › I don't know.", output)
+        self.assertIn("Fact retracted.", output)
+        self.assertIn("I don't know.", output)
 
     def test_ordinary_english_is_not_claimed_as_understood(self):
         output, _ = self.run_script(["hi", ":quit"])
@@ -91,7 +91,7 @@ class InteractiveChatTests(unittest.TestCase):
         first_response = output.index("Lattice › Fact added.")
         second_prompt_separator = output.index("", first_response + 1)
         self.assertEqual("", output[second_prompt_separator])
-        self.assertLess(second_prompt_separator, output.index("Lattice › ?thing = bicycle"))
+        self.assertLess(second_prompt_separator, output.index("?thing = bicycle"))
 
     def test_color_is_disabled_by_default(self):
         output, prompts = self.run_script(["+ owns(Mira, bicycle)", ":quit"])
@@ -105,8 +105,8 @@ class InteractiveChatTests(unittest.TestCase):
             color=True,
         )
 
-        self.assertTrue(any("\033[1;36m" in prompt for prompt in prompts))
-        self.assertTrue(any("\033[1;32mLattice ›\033[0m Fact added." in line for line in output))
+        self.assertTrue(all(prompt == "\033[1;36m> \033[0m" for prompt in prompts))
+        self.assertTrue(any("\033[1;32mFact added.\033[0m" in line for line in output))
         self.assertTrue(any("\033[1;36m" in line for line in output))
 
     def test_help_has_visual_section_spacing(self):
