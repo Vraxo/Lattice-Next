@@ -10,7 +10,7 @@ from .symbolic_continuation import (
 from .composition import UnpointedComposition
 from .conversation_session import ConversationResolution, ConversationSession, DialogueQuestion, ReferenceBinding
 from .dialogue import SequenceDialogue
-from .dialogue_planner import DialoguePlan, DialoguePlanner
+from .dialogue_planner import DialogueContext, DialoguePlan, DialoguePlanner
 from .engine import SequenceEngine
 from .fragment_session import UnpointedFragment, UnpointedFragmentSession
 from .grounded_language import GroundedExample, GroundedInterpretation, GroundedPhraseLearner, GroundingQuestion, PhraseHypothesis
