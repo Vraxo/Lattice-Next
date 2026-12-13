@@ -149,12 +149,18 @@ class DialoguePlannerTests(unittest.TestCase):
 
     def test_all_explicitly_refuted_readings_produce_a_negative_response(self):
         knowledge = self.planner._language._load_default_knowledge()
+        knowledge["lexicon"].append({
+            "word": "cat",
+            "category": "Noun",
+            "meaning": {"entity": "dog", "initial_sound": "consonant"},
+        })
         knowledge["world_negative_facts"] = [
-            {"predicate": "sits_on", "subject": "cat", "object": "mat"}
+            {"predicate": "sits_on", "subject": "cat", "object": "rug"},
+            {"predicate": "sits_on", "subject": "dog", "object": "rug"},
         ]
         planner = DialoguePlanner(SymbolicLanguageContinuation(knowledge))
 
-        plan = planner.plan("The cat sat on the mat.")
+        plan = planner.plan("The cat sat on the rug.")
 
         self.assertEqual("negation", plan.response_type)
 
