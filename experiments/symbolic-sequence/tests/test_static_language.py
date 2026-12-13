@@ -140,6 +140,28 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual(("proposed", "mat"), (result.status, result.next_symbol))
 
+    def test_generates_multiple_tokens_until_the_sentence_is_complete(self):
+        result = self.model.generate_text("the cat sat")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual(("on", "the", "mat"), result.generated_symbols)
+
+    def test_generation_stops_at_ambiguity_without_choosing_an_alternative(self):
+        result = self.model.generate_text("the cat")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertEqual((), result.generated_symbols)
+        self.assertCountEqual(("chased", "chases", "sat", "sits"), result.alternatives)
+
+    def test_generation_limit_is_explicit(self):
+        result = self.model.generate_text("the cat sat", max_tokens=1)
+
+        self.assertEqual("generation_limit", result.status)
+        self.assertEqual(("on",), result.generated_symbols)
+
+    def test_generation_rejects_an_invalid_token_limit(self):
+        with self.assertRaises(ValueError):
+            self.model.generate_text("the cat", max_tokens=0)
     def test_has_no_runtime_example_acquisition_api(self):
         self.assertFalse(hasattr(self.model, "observe"))
         self.assertFalse(hasattr(self.model, "learn"))
