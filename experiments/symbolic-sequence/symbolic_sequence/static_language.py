@@ -172,7 +172,7 @@ class SymbolicLanguageContinuation:
             stream.append(Token(result.next_symbol))
 
         result = self.continue_sequence(stream)
-        status = result.status if result.status == "complete" else "generation_limit"
+        status = result.status if result.status != "proposed" else "generation_limit"
         return LanguageContinuationResult(
             status,
             alternatives=result.alternatives,
