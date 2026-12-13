@@ -56,6 +56,7 @@ Ordinary user turns now pass through a separate meaning-directed dialogue planne
 A locative copular question such as `Where is the cat?` uses the same wh-slot binding and a `be`/prepositional-phrase frame, realizing the answer as `The cat is in the house.`
 
 A `What color is the cat?` construction leaves the adjective slot open and resolves it through the same `be`/adjective verb frame, then realizes the bound meaning as `The cat is black.`
+Adjective meanings carry an explicit property alongside their value. The same grammar and `be`/adjective frame now handle color and size: `What color is the cat?` yields `The cat is black.`, while `What size is the cat?` yields `The cat is small.` The query's property is matched against the declared verb-frame property, preventing answers from unrelated adjective domains from leaking into one another.
 
 The declared grammar also includes a copular adjective frame, so property claims such as `The cat is black.` and questions such as `Is the cat black?` use the same semantic-frame and truth-evaluation path as action clauses. The color adjective category and `has_color` frame are declarative; no copula-specific world-query handler is added.
 

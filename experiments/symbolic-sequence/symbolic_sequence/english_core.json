@@ -28,7 +28,7 @@
       "right": [
         "NounPhrase",
         "Copula",
-        "ColorAdjective",
+        "PropertyAdjective",
         "DeclarativeEnding"
       ],
       "meaning": {
@@ -48,6 +48,10 @@
             "value": {
               "child": 2,
               "field": "value"
+            },
+            "property": {
+              "child": 2,
+              "field": "property"
             }
           }
         },
@@ -63,7 +67,7 @@
         "NounPhrase",
         "Copula",
         "NegationParticle",
-        "ColorAdjective",
+        "PropertyAdjective",
         "DeclarativeEnding"
       ],
       "meaning": {
@@ -87,6 +91,10 @@
             "value": {
               "child": 3,
               "field": "value"
+            },
+            "property": {
+              "child": 3,
+              "field": "property"
             }
           }
         },
@@ -130,8 +138,8 @@
       "name": "copular-property-wh-question",
       "left": "Sentence",
       "right": [
-        "WhColorWord",
-        "ColorNoun",
+        "PropertyWhWord",
+        "PropertyNoun",
         "Copula",
         "NounPhrase",
         "QuestionEnding"
@@ -168,7 +176,7 @@
       "right": [
         "Copula",
         "NounPhrase",
-        "ColorAdjective",
+        "PropertyAdjective",
         "QuestionEnding"
       ],
       "meaning": {
@@ -188,6 +196,10 @@
             "value": {
               "child": 2,
               "field": "value"
+            },
+            "property": {
+              "child": 2,
+              "field": "property"
             }
           }
         },
@@ -847,35 +859,38 @@
     },
     {
       "word": "black",
-      "category": "ColorAdjective",
+      "category": "PropertyAdjective",
       "meaning": {
-        "value": "black"
+        "value": "black",
+        "property": "color"
       }
     },
     {
       "word": "white",
-      "category": "ColorAdjective",
+      "category": "PropertyAdjective",
       "meaning": {
-        "value": "white"
+        "value": "white",
+        "property": "color"
       }
     },
     {
       "word": "blue",
-      "category": "ColorAdjective",
+      "category": "PropertyAdjective",
       "meaning": {
-        "value": "blue"
+        "value": "blue",
+        "property": "color"
       }
     },
     {
       "word": "what",
-      "category": "WhColorWord",
+      "category": "PropertyWhWord",
       "meaning": {
         "query_frame": "adjective"
       }
     },
     {
       "word": "color",
-      "category": "ColorNoun",
+      "category": "PropertyNoun",
       "meaning": {
         "property": "color"
       }
@@ -908,6 +923,21 @@
       "meaning": {
         "entity": "house",
         "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "small",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "property": "size",
+        "value": "small"
+      }
+    },
+    {
+      "word": "size",
+      "category": "PropertyNoun",
+      "meaning": {
+        "property": "size"
       }
     }
   ],
@@ -956,8 +986,10 @@
         "kind": "adjective",
         "value": {
           "slot": "object"
-        }
-      }
+        },
+        "property": "color"
+      },
+      "property": "color"
     },
     {
       "verb": "be",
@@ -975,6 +1007,19 @@
           "definiteness": {
             "default": "definite"
           }
+        }
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "property": "size",
+      "predicate": "has_size",
+      "answer_template": {
+        "kind": "adjective",
+        "property": "size",
+        "value": {
+          "slot": "object"
         }
       }
     }

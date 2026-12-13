@@ -19,7 +19,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertNotIn("world_facts", language)
         self.assertEqual(world["facts"], self.model._load_default_knowledge()["world_facts"])
-        self.assertEqual(8, len(world["facts"]))
+        self.assertEqual(9, len(world["facts"]))
 
     def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
         result = self.model.continue_text("the cat sat")
@@ -204,6 +204,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
                 ("chases", "the", "mouse", "."),
                 ("chases", "a", "mouse", "."),
                 ("is", "black", "."),
+                ("is", "small", "."),
                 ("is", "not", "white", "."),
                 ("is", "in", "a", "house", "."),
                 ("is", "in", "the", "house", "."),
