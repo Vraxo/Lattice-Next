@@ -53,6 +53,7 @@ class LanguageContinuationResult:
     next_symbol: str | None = None
     alternatives: tuple[str, ...] = ()
     derivations: tuple[LanguageDerivation, ...] = ()
+    generated_symbols: tuple[str, ...] = ()
 
 
 class SymbolicLanguageContinuation:
@@ -146,6 +147,38 @@ class SymbolicLanguageContinuation:
         stream.append(Token("<assistant>"))
         stream.append_many(tokenize(prefix))
         return self.continue_sequence(stream)
+
+    def generate_text(self, prefix: str, *, max_tokens: int = 32) -> LanguageContinuationResult:
+        """Generate a supported suffix until the symbolic process reaches a stop state."""
+        if not isinstance(prefix, str):
+            raise TypeError("Prefix must be a string.")
+        if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 1:
+            raise ValueError("Maximum generated tokens must be a positive integer.")
+
+        stream = TokenStream()
+        stream.append(Token("<assistant>"))
+        stream.append_many(tokenize(prefix))
+        generated: list[str] = []
+        for _ in range(max_tokens):
+            result = self.continue_sequence(stream)
+            if result.status != "proposed" or result.next_symbol is None:
+                return LanguageContinuationResult(
+                    result.status,
+                    alternatives=result.alternatives,
+                    derivations=result.derivations,
+                    generated_symbols=tuple(generated),
+                )
+            generated.append(result.next_symbol)
+            stream.append(Token(result.next_symbol))
+
+        result = self.continue_sequence(stream)
+        status = result.status if result.status != "proposed" else "generation_limit"
+        return LanguageContinuationResult(
+            status,
+            alternatives=result.alternatives,
+            derivations=result.derivations,
+            generated_symbols=tuple(generated),
+        )
 
     def continue_sequence(self, stream: TokenStream) -> LanguageContinuationResult:
         """Continue a flat sequence, honoring its current speaker/turn boundary."""

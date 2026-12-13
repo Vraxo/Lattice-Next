@@ -74,6 +74,18 @@ class InteractiveChatTests(unittest.TestCase):
             output,
         )
 
+    def test_plain_text_generation_emits_shared_prefix_then_stops_at_ambiguity(self):
+        output, _ = self.run_script(["the cat sat", ":quit"])
+
+        self.assertTrue(any(line.startswith("on\n") for line in output))
+        self.assertTrue(any("ambiguous:" in line for line in output))
+
+    def test_plain_text_generation_finishes_an_unambiguous_suffix(self):
+        output, _ = self.run_script(["the cat sat on the", ":quit"])
+
+        self.assertIn("mat", output)
+        self.assertNotIn("ambiguous", output)
+
     def test_ambiguous_plain_text_prefix_reports_alternatives(self):
         output, _ = self.run_script(["the cat", ":quit"])
 
