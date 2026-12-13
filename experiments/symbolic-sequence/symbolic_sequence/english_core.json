@@ -12,6 +12,30 @@
       }
     },
     {
+      "name": "conditional-sentence",
+      "left": "Sentence",
+      "right": [
+        "IfWord",
+        "Clause",
+        "ClauseComma",
+        "ThenWord",
+        "Clause",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "implies",
+        "operands": [
+          {
+            "child": 1
+          },
+          {
+            "child": 4
+          }
+        ]
+      }
+    },
+    {
       "name": "logical-compound-sentence",
       "left": "Sentence",
       "right": [
@@ -1111,6 +1135,29 @@
       "category": "LogicalConnective",
       "meaning": {
         "operator": "or"
+      }
+    },
+    {
+      "word": "if",
+      "category": "IfWord",
+      "meaning": {
+        "operator": "implies",
+        "role": "antecedent"
+      }
+    },
+    {
+      "word": ",",
+      "category": "ClauseComma",
+      "meaning": {
+        "kind": "clause_separator"
+      }
+    },
+    {
+      "word": "then",
+      "category": "ThenWord",
+      "meaning": {
+        "operator": "implies",
+        "role": "consequent"
       }
     }
   ],
