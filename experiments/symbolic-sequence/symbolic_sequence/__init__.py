@@ -1,6 +1,7 @@
 """Experimental symbolic sequence engine and active language learners."""
 from .continuation import (
     END_OF_SEQUENCE,
+    END_OF_TURN,
     ContinuationResult,
     SequenceContinuationModel,
     TokenPrediction,
@@ -25,7 +26,7 @@ from .world import EntityState, Observation, Scene
 
 __all__ = [
     "ActiveLanguageLearner", "Atom", "Construction", "ConversationResolution",
-    "ContinuationResult", "END_OF_SEQUENCE", "SequenceContinuationModel", "TokenPrediction",
+    "ContinuationResult", "END_OF_SEQUENCE", "END_OF_TURN", "SequenceContinuationModel", "TokenPrediction",
     "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
     "GroundedInterpretation", "GroundedPhraseLearner", "GroundingQuestion", "InferenceEngine",
     "Interpretation", "Observation", "PhraseHypothesis", "Query", "Question",
