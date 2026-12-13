@@ -418,6 +418,14 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("uncertainty_response", comprehension.meanings[0]["kind"])
         self.assertEqual("understand", comprehension.meanings[0]["verb"])
 
+    def test_parses_a_locative_copular_wh_question(self):
+        parsed = self.model.parse_text("Where is the cat?")
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("wh_question", parsed.meanings[0]["kind"])
+        self.assertEqual("prepositional_phrase", parsed.meanings[0]["query_frame"])
+        self.assertEqual("be", parsed.meanings[0]["verb_phrase"]["lemma"])
+
     def test_parses_a_copular_property_wh_question(self):
         parsed = self.model.parse_text("What color is the cat?")
 
