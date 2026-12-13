@@ -155,10 +155,12 @@ class SymbolicLanguageContinuation:
         if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 1:
             raise ValueError("Maximum generated tokens must be a positive integer.")
 
-        current = prefix
+        stream = TokenStream()
+        stream.append(Token("<assistant>"))
+        stream.append_many(tokenize(prefix))
         generated: list[str] = []
         for _ in range(max_tokens):
-            result = self.continue_text(current)
+            result = self.continue_sequence(stream)
             if result.status != "proposed" or result.next_symbol is None:
                 return LanguageContinuationResult(
                     result.status,
@@ -167,9 +169,9 @@ class SymbolicLanguageContinuation:
                     generated_symbols=tuple(generated),
                 )
             generated.append(result.next_symbol)
-            current = f"{current} {result.next_symbol}"
+            stream.append(Token(result.next_symbol))
 
-        result = self.continue_text(current)
+        result = self.continue_sequence(stream)
         status = result.status if result.status == "complete" else "generation_limit"
         return LanguageContinuationResult(
             status,
@@ -177,6 +179,7 @@ class SymbolicLanguageContinuation:
             derivations=result.derivations,
             generated_symbols=tuple(generated),
         )
+
     def continue_sequence(self, stream: TokenStream) -> LanguageContinuationResult:
         """Continue a flat sequence, honoring its current speaker/turn boundary."""
         if not isinstance(stream, TokenStream):
