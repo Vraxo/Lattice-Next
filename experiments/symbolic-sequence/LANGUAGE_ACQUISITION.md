@@ -28,7 +28,7 @@ The missing component is a bidirectional language-acquisition process:
 6. **Realize** a response as ordinary language using acquired constructions, not fixed response templates.
 7. **Correct** hypotheses when the speaker rejects an interpretation, and carry the correction into later, structurally different utterances.
 
-The inference engine is downstream of language understanding. It is not the language interface.
+The inference engine is downstream of language understanding. It is not the language interface. A proof-directed continuation kernel now provides a possible realization mechanism: it expands a symbolic goal one output symbol at a time, requiring unification and any declared logical premises to succeed. Its contract and limits are documented in [SYMBOLIC_CONTINUATION.md](SYMBOLIC_CONTINUATION.md). The kernel does not parse English or supply the missing acquisition process.
 
 ## First falsifiable milestone
 
