@@ -77,7 +77,7 @@ class InteractiveChatTests(unittest.TestCase):
     def test_plain_text_generation_renders_a_natural_supported_continuation(self):
         output, _ = self.run_script(["the cat sat", ":quit"])
 
-        self.assertIn("on the mat", output)
+        self.assertIn("on the mat.", output)
 
     def test_plain_text_generation_hides_internal_ambiguity(self):
         output, _ = self.run_script(["the dog sat", ":quit"])
