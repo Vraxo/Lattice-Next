@@ -1,0 +1,408 @@
+"""Proof-directed continuation of symbolic sequence expressions.
+
+There are no token counts, learned probabilities, or preferred outputs. A
+symbol can be emitted only when every successful derivation agrees on it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import TypeAlias
+
+from .tokens import Token
+
+
+@dataclass(frozen=True, slots=True)
+class Variable:
+    """A variable in a symbolic expression or rewrite rule."""
+
+    name: str
+
+    def __post_init__(self) -> None:
+        if not self.name or any(character.isspace() for character in self.name):
+            raise ValueError("Variable names must be non-empty single tokens.")
+
+
+@dataclass(frozen=True, slots=True)
+class Expression:
+    """A structured symbolic expression."""
+
+    name: str
+    arguments: tuple[Term, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.name or any(character.isspace() for character in self.name):
+            raise ValueError("Expression names must be non-empty single tokens.")
+
+
+@dataclass(frozen=True, slots=True)
+class Terminal:
+    """A literal output symbol, optionally supplied by a bound variable."""
+
+    value: str | Variable
+
+    def __post_init__(self) -> None:
+        if isinstance(self.value, str) and not self.value:
+            raise ValueError("Terminal values cannot be empty.")
+
+
+Term: TypeAlias = str | Variable | Expression
+SequenceSymbol: TypeAlias = Terminal | Expression
+Substitution: TypeAlias = dict[str, Term]
+
+
+@dataclass(frozen=True, slots=True)
+class SequenceRewriteRule:
+    """A general symbolic expansion rule, not a task-specific handler."""
+
+    name: str
+    pattern: Expression
+    replacement: tuple[SequenceSymbol, ...]
+
+    def __post_init__(self) -> None:
+        if not self.name or not self.name.strip():
+            raise ValueError("A rewrite rule must have a name.")
+        if not isinstance(self.pattern, Expression):
+            raise TypeError("A rewrite pattern must be an Expression.")
+        if any(not isinstance(symbol, (Terminal, Expression)) for symbol in self.replacement):
+            raise TypeError("A replacement must contain Terminal or Expression symbols.")
+
+        available = _variables(self.pattern)
+        required = set()
+        for symbol in self.replacement:
+            if isinstance(symbol, Terminal) and isinstance(symbol.value, Variable):
+                required.add(symbol.value.name)
+            elif isinstance(symbol, Expression):
+                required.update(_variables(symbol))
+
+        missing = required - available
+        if missing:
+            raise ValueError(
+                "Every replacement variable must be bound by the rule pattern: "
+                + ", ".join(sorted(missing))
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class ContinuationAlternative:
+    """One symbolically justified next symbol and its derivation evidence."""
+
+    token: Token | None
+    proofs: tuple[tuple[str, ...], ...]
+
+    @property
+    def completes(self) -> bool:
+        return self.token is None
+
+
+@dataclass(frozen=True, slots=True)
+class ContinuationDecision:
+    """The result of inspecting or advancing one symbolic continuation."""
+
+    status: str
+    token: Token | None = None
+    alternatives: tuple[str, ...] = ()
+    derivations: int = 0
+    proofs: tuple[tuple[str, ...], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class _Branch:
+    pending: tuple[SequenceSymbol, ...]
+    proof: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _Path:
+    token: Token | None
+    branch: _Branch
+
+
+class SymbolicContinuation:
+    """Expand a symbolic goal one terminal token at a time.
+
+    The engine is deliberately independent of English. It does not decide
+    what a user meant, invent a goal, or contain language-specific rules.
+    Those responsibilities belong to interpretation and knowledge acquisition.
+    This kernel applies supplied symbolic rules and preserves ambiguity instead
+    of selecting a statistically preferred continuation.
+    """
+
+    def __init__(
+        self,
+        goal: Expression,
+        rules: Iterable[SequenceRewriteRule],
+        *,
+        maximum_expansions: int = 4096,
+        maximum_depth: int = 64,
+    ) -> None:
+        if not isinstance(goal, Expression):
+            raise TypeError("A continuation goal must be an Expression.")
+        if (
+            isinstance(maximum_expansions, bool)
+            or not isinstance(maximum_expansions, int)
+            or maximum_expansions < 1
+        ):
+            raise ValueError("Maximum expansions must be a positive integer.")
+        if (
+            isinstance(maximum_depth, bool)
+            or not isinstance(maximum_depth, int)
+            or maximum_depth < 1
+        ):
+            raise ValueError("Maximum depth must be a positive integer.")
+
+        self._rules = tuple(rules)
+        if any(not isinstance(rule, SequenceRewriteRule) for rule in self._rules):
+            raise TypeError("Rules must be SequenceRewriteRule instances.")
+
+        self._maximum_expansions = maximum_expansions
+        self._maximum_depth = maximum_depth
+        self._branches: tuple[_Branch, ...] = (_Branch((goal,), ()),)
+        self._generated: tuple[Token, ...] = ()
+        self._completed = False
+
+    @property
+    def generated(self) -> tuple[Token, ...]:
+        """Return the terminal symbols already emitted by this continuation."""
+        return self._generated
+
+    @property
+    def is_complete(self) -> bool:
+        return self._completed
+
+    def inspect_next(self) -> ContinuationDecision:
+        """Inspect all successful derivations without changing continuation state."""
+        if self._completed:
+            return ContinuationDecision("complete")
+
+        budget = [0]
+        paths: list[_Path] = []
+        truncated = False
+
+        for branch in self._branches:
+            branch_paths, branch_truncated = self._derive_first(
+                branch,
+                frozenset(),
+                0,
+                budget,
+            )
+            paths.extend(branch_paths)
+            truncated = truncated or branch_truncated
+
+        if truncated:
+            return ContinuationDecision(
+                "limit",
+                derivations=len(paths),
+            )
+
+        if not paths:
+            return ContinuationDecision("blocked")
+
+        grouped: dict[str | None, list[_Branch]] = {}
+        for path in paths:
+            key = path.token.value if path.token is not None else None
+            grouped.setdefault(key, []).append(path.branch)
+
+        if len(grouped) > 1:
+            alternatives = tuple(
+                "<complete>" if value is None else value
+                for value in grouped
+            )
+            return ContinuationDecision(
+                "ambiguous",
+                alternatives=alternatives,
+                derivations=len(paths),
+                proofs=tuple(path.branch.proof for path in paths),
+            )
+
+        value, branches = next(iter(grouped.items()))
+        proofs = tuple(branch.proof for branch in branches)
+        if value is None:
+            return ContinuationDecision(
+                "complete",
+                derivations=len(paths),
+                proofs=proofs,
+            )
+
+        return ContinuationDecision(
+            "ready",
+            token=Token(value),
+            derivations=len(paths),
+            proofs=proofs,
+        )
+
+    def advance(self) -> ContinuationDecision:
+        """Emit one symbol only when symbolic derivations agree on that symbol."""
+        decision = self.inspect_next()
+
+        if decision.status == "ready":
+            selected = decision.token
+            if selected is None:
+                raise RuntimeError("A ready continuation must contain a token.")
+
+            next_branches: list[_Branch] = []
+            budget = [0]
+            paths: list[_Path] = []
+            for branch in self._branches:
+                branch_paths, truncated = self._derive_first(
+                    branch,
+                    frozenset(),
+                    0,
+                    budget,
+                )
+                if truncated:
+                    return ContinuationDecision("limit")
+                paths.extend(branch_paths)
+
+            for path in paths:
+                if path.token == selected:
+                    next_branches.append(path.branch)
+
+            if not next_branches:
+                raise RuntimeError("The selected symbol has no supporting derivation.")
+
+            self._branches = tuple(next_branches)
+            self._generated = (*self._generated, selected)
+
+        elif decision.status == "complete":
+            self._completed = True
+            self._branches = ()
+
+        return decision
+
+    def _derive_first(
+        self,
+        branch: _Branch,
+        ancestors: frozenset[Expression],
+        depth: int,
+        budget: list[int],
+    ) -> tuple[list[_Path], bool]:
+        if not branch.pending:
+            return [_Path(None, branch)], False
+
+        if depth >= self._maximum_depth:
+            return [], True
+
+        first, remainder = branch.pending[0], branch.pending[1:]
+        if isinstance(first, Terminal):
+            value = first.value
+            if isinstance(value, Variable):
+                return [], False
+            return [
+                _Path(
+                    Token(value),
+                    _Branch(remainder, branch.proof),
+                )
+            ], False
+
+        if first in ancestors:
+            return [], False
+
+        paths: list[_Path] = []
+        truncated = False
+        next_ancestors = ancestors | {first}
+
+        for rule in self._rules:
+            substitution = _unify(rule.pattern, first, {})
+            if substitution is None:
+                continue
+
+            budget[0] += 1
+            if budget[0] > self._maximum_expansions:
+                return paths, True
+
+            replacement = tuple(
+                _substitute_symbol(symbol, substitution)
+                for symbol in rule.replacement
+            )
+            expanded = _Branch(
+                (*replacement, *remainder),
+                (*branch.proof, rule.name),
+            )
+            child_paths, child_truncated = self._derive_first(
+                expanded,
+                next_ancestors,
+                depth + 1,
+                budget,
+            )
+            paths.extend(child_paths)
+            truncated = truncated or child_truncated
+
+        return paths, truncated
+
+
+def _variables(expression: Expression) -> set[str]:
+    result: set[str] = set()
+    for argument in expression.arguments:
+        if isinstance(argument, Variable):
+            result.add(argument.name)
+        elif isinstance(argument, Expression):
+            result.update(_variables(argument))
+    return result
+
+
+def _unify(
+    pattern: Term,
+    value: Term,
+    substitution: Substitution,
+) -> Substitution | None:
+    if isinstance(pattern, Variable):
+        existing = substitution.get(pattern.name)
+        if existing is None:
+            updated = dict(substitution)
+            updated[pattern.name] = value
+            return updated
+        return _unify(existing, value, substitution)
+
+    if isinstance(pattern, Expression):
+        if not isinstance(value, Expression):
+            return None
+        if pattern.name != value.name or len(pattern.arguments) != len(value.arguments):
+            return None
+
+        current = dict(substitution)
+        for pattern_argument, value_argument in zip(pattern.arguments, value.arguments):
+            current = _unify(pattern_argument, value_argument, current)
+            if current is None:
+                return None
+        return current
+
+    if isinstance(value, Variable):
+        return None
+
+    return dict(substitution) if pattern == value else None
+
+
+def _substitute_term(term: Term, substitution: Substitution) -> Term:
+    if isinstance(term, Variable):
+        value = substitution.get(term.name)
+        if value is None:
+            raise ValueError(f"Unbound variable in replacement: {term.name}")
+        return value
+
+    if isinstance(term, Expression):
+        return Expression(
+            term.name,
+            tuple(_substitute_term(argument, substitution) for argument in term.arguments),
+        )
+
+    return term
+
+
+def _substitute_symbol(
+    symbol: SequenceSymbol,
+    substitution: Substitution,
+) -> SequenceSymbol:
+    if isinstance(symbol, Terminal):
+        if isinstance(symbol.value, Variable):
+            value = _substitute_term(symbol.value, substitution)
+            if not isinstance(value, str):
+                raise TypeError("A terminal variable must resolve to a string.")
+            return Terminal(value)
+        return symbol
+
+    value = _substitute_term(symbol, substitution)
+    if not isinstance(value, Expression):
+        raise TypeError("An expression replacement must remain an Expression.")
+    return value
