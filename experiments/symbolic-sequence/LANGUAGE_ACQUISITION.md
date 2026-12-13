@@ -74,7 +74,7 @@ The active direction is static symbolic knowledge plus general parsing, semantic
 ## Next milestones
 
 1. Broaden the declarative grammar and lexicon without introducing per-example handlers.
-2. Integrate `<user>`, `<assistant>`, and `</turn>` into the same flat continuation stream.
+2. Continue extending the shared `TokenStream` protocol. The current prototype recognizes completed user-turn boundaries and open assistant segments; user-turn meaning is not yet interpreted.
 3. Add general question constructions and answer realization over the world model.
 4. Support compositional modifiers, multiple clauses, reference, and tense/aspect using static linguistic/world knowledge.
 5. Verify held-out combinations, ambiguity, and unsupported cases without any runtime learning.
