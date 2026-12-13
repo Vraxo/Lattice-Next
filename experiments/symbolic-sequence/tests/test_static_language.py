@@ -204,6 +204,7 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
                 ("chases", "the", "mouse", "."),
                 ("chases", "a", "mouse", "."),
                 ("is", "black", "."),
+                ("is", "small", "."),
                 ("is", "not", "white", "."),
                 ("is", "in", "a", "house", "."),
                 ("is", "in", "the", "house", "."),
