@@ -283,3 +283,5 @@ This separates three questions that must not be conflated:
 3. Does the current world model support that meaning?
 
 A sentence can therefore be understood without being accepted as true. Parsing does not add facts or update static knowledge. This distinction is a prerequisite for dialogue: response planning must receive what the user meant even when the system cannot verify the proposition.
+
+A derivation whose semantic template requests a field absent from one of its child meanings is discarded as a semantic mismatch rather than crashing the entire parse. Other valid derivations for the same surface sentence remain available.
