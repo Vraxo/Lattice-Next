@@ -503,6 +503,9 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         print("DEBUG_TEMPLATE", template)
         print("DEBUG_SLOTS", slots, matched)
         print("DEBUG_FACT", self.model._fact_for_meaning(meaning))
+        print("DEBUG_WORLD", self.model._world_facts)
+        print("DEBUG_DERIVATION", self.model._derivation_for_meaning(meaning))
+        print("DEBUG_SUPPORTED", self.model._supported_derivations(("the", "cat", "sat", "on", "the", "mat", ".")))
         self.assertTrue(matched)
 
     def test_question_resolution_uses_declarative_templates_for_new_verb_frames(self):
