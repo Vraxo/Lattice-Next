@@ -18,27 +18,34 @@ class DialoguePlan:
     response_meaning: Mapping[str, Any] | None = None
 
 
+@dataclass(slots=True)
+class DialogueContext:
+    """Temporary discourse state; never modifies language or world knowledge."""
+
+    salient_entity: str | None = None
+
+    def reset(self) -> None:
+        self.salient_entity = None
+
+
 class DialoguePlanner:
-    """Choose a response from parsed meaning, evidence, and declared query frames.
+    """Choose responses from parsed meaning, evidence, and temporary context."""
 
-    The planner does not learn from dialogue. It composes existing language
-    interpretations with the static world model and leaves wording to a renderer.
-    """
-
-    def __init__(self, language: SymbolicLanguageContinuation) -> None:
+    def __init__(
+        self,
+        language: SymbolicLanguageContinuation,
+        context: DialogueContext | None = None,
+    ) -> None:
         if not isinstance(language, SymbolicLanguageContinuation):
             raise TypeError("Dialogue planning requires a symbolic language model.")
+        if context is not None and not isinstance(context, DialogueContext):
+            raise TypeError("Dialogue context must be a DialogueContext instance.")
         self._language = language
-
-    def __init__(self, language: SymbolicLanguageContinuation) -> None:
-        if not isinstance(language, SymbolicLanguageContinuation):
-            raise TypeError("Dialogue planning requires a symbolic language model.")
-        self._language = language
-        self._salient_entity: str | None = None
+        self._context = context if context is not None else DialogueContext()
 
     def reset(self) -> None:
         """Clear temporary discourse references without changing static knowledge."""
-        self._salient_entity = None
+        self._context.reset()
 
     def plan(self, text: str) -> DialoguePlan:
         """Interpret one user turn using temporary discourse reference state."""
@@ -92,9 +99,9 @@ class DialoguePlanner:
                 for key, item in value.items()
             }
             if value.get("reference") == "salient":
-                if self._salient_entity is None:
+                if self._context.salient_entity is None:
                     return None
-                resolved["value"] = self._salient_entity
+                resolved["value"] = self._context.salient_entity
                 resolved.pop("reference", None)
             return resolved
         if isinstance(value, list):
@@ -107,7 +114,7 @@ class DialoguePlanner:
             return
         value = subject.get("value")
         if isinstance(value, str) and value and subject.get("reference") != "salient":
-            self._salient_entity = value
+            self._context.salient_entity = value
 
     @staticmethod
     def _confirmation_plan(meanings: tuple[Mapping[str, Any], ...]) -> DialoguePlan:
