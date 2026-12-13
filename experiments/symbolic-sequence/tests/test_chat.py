@@ -168,5 +168,17 @@ class InteractiveChatTests(unittest.TestCase):
         self.assertNotIn("Yes.", output)
 
 
+    def test_where_question_gets_a_fact_grounded_natural_language_answer(self):
+        output, _ = self.run_script(["Where did the cat sit?", ":quit"])
+
+        self.assertIn("The cat sat on the mat.", output)
+
+    def test_ambiguous_wh_question_does_not_choose_a_world_fact(self):
+        output, _ = self.run_script(["Where did the dog sit?", ":quit"])
+
+        self.assertIn("There is more than one possible answer.", output)
+        self.assertNotIn("The dog sat on the rug.", output)
+
+
 if __name__ == "__main__":
     unittest.main()
