@@ -41,6 +41,7 @@ class LanguageDerivation:
     predicate: str
     subject: str
     object: str
+    tense: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +53,7 @@ class LanguageContinuationResult:
     alternatives: tuple[str, ...] = ()
     derivations: tuple[LanguageDerivation, ...] = ()
     generated_symbols: tuple[str, ...] = ()
+    candidate_completions: tuple[tuple[str, ...], ...] = ()
 
 
 class SymbolicLanguageContinuation:
@@ -171,22 +173,75 @@ class SymbolicLanguageContinuation:
         for _ in range(max_tokens):
             result = self.continue_sequence(stream)
             if result.status != "proposed" or result.next_symbol is None:
+                candidates = tuple(
+                    (*generated, *candidate)
+                    for candidate in result.candidate_completions
+                )
                 return LanguageContinuationResult(
                     result.status,
                     alternatives=result.alternatives,
                     derivations=result.derivations,
                     generated_symbols=tuple(generated),
+                    candidate_completions=candidates,
                 )
             generated.append(result.next_symbol)
             stream.append(Token(result.next_symbol))
 
         result = self.continue_sequence(stream)
         status = result.status if result.status != "proposed" else "generation_limit"
+        candidates = tuple(
+            (*generated, *candidate)
+            for candidate in result.candidate_completions
+        )
         return LanguageContinuationResult(
             status,
             alternatives=result.alternatives,
             derivations=result.derivations,
             generated_symbols=tuple(generated),
+            candidate_completions=candidates,
+        )
+
+    def generate_from_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> LanguageContinuationResult:
+        """Realize a complete symbolic meaning through the declared grammar."""
+        target = self._require_mapping(meaning, "generation meaning")
+        budget: list[Any] = [0, False]
+        trees = self._realize_symbol(self._start_symbol, target, set(), budget)
+        if budget[1]:
+            return LanguageContinuationResult("limited")
+
+        candidates: dict[tuple[str, ...], tuple[LanguageDerivation, ...]] = {}
+        for tree in trees:
+            symbols = self._surface_symbols(tree)
+            derivations = self._supported_derivations(symbols)
+            if derivations:
+                candidates[symbols] = derivations
+
+        if not candidates:
+            return LanguageContinuationResult("underdetermined")
+
+        ordered = tuple(sorted(candidates))
+        derivations = tuple(
+            dict.fromkeys(
+                derivation
+                for candidate in ordered
+                for derivation in candidates[candidate]
+            )
+        )
+        if len(ordered) > 1:
+            return LanguageContinuationResult(
+                "ambiguous",
+                alternatives=tuple(sorted({candidate[0] for candidate in ordered if candidate})),
+                derivations=derivations,
+                candidate_completions=ordered,
+            )
+
+        return LanguageContinuationResult(
+            "complete",
+            derivations=candidates[ordered[0]],
+            generated_symbols=ordered[0],
         )
 
     def continue_sequence(self, stream: TokenStream) -> LanguageContinuationResult:
@@ -245,16 +300,21 @@ class SymbolicLanguageContinuation:
         if complete:
             return LanguageContinuationResult("complete", derivations=complete)
 
-        completions, limited = self._find_completions(prefix_tokens)
+        completions, candidates, limited = self._find_completions(prefix_tokens)
+        alternatives = tuple(sorted(completions))
+        derivations = tuple(
+            dict.fromkeys(
+                derivation
+                for values in completions.values()
+                for derivation in values
+            )
+        )
         if limited:
             return LanguageContinuationResult(
                 "limited",
-                alternatives=tuple(sorted(completions)),
-                derivations=tuple(
-                    derivation
-                    for values in completions.values()
-                    for derivation in values
-                ),
+                alternatives=alternatives,
+                derivations=derivations,
+                candidate_completions=candidates,
             )
 
         if not completions:
@@ -271,19 +331,16 @@ class SymbolicLanguageContinuation:
 
             return LanguageContinuationResult(
                 "ambiguous",
-                alternatives=tuple(sorted(completions)),
-                derivations=tuple(
-                    derivation
-                    for values in completions.values()
-                    for derivation in values
-                ),
+                alternatives=alternatives,
+                derivations=derivations,
+                candidate_completions=candidates,
             )
 
-        word, derivations = next(iter(completions.items()))
+        word, word_derivations = next(iter(completions.items()))
         return LanguageContinuationResult(
             "proposed",
             next_symbol=word,
-            derivations=tuple(dict.fromkeys(derivations)),
+            derivations=tuple(dict.fromkeys(word_derivations)),
         )
 
     def _preferred_unique_definite_determiner(
@@ -314,22 +371,166 @@ class SymbolicLanguageContinuation:
         ]
         return definite_words[0] if len(definite_words) == 1 else None
 
+    def _realize_symbol(
+        self,
+        symbol: str,
+        target: Any,
+        active: set[str],
+        budget: list[Any],
+    ) -> tuple[ParseNode | LexicalEntry, ...]:
+        """Invert grammar meaning templates to find supported surface realizations."""
+        budget[0] += 1
+        if budget[0] > 10000:
+            budget[1] = True
+            return ()
+
+        productions = self._by_left.get(symbol)
+        if productions is None:
+            if not isinstance(target, Mapping):
+                return ()
+            return tuple(
+                entry
+                for entries in self._lexicon.values()
+                for entry in entries
+                if entry.category == symbol
+                and all(entry.meaning.get(key) == value for key, value in target.items())
+            )
+
+        if symbol in active:
+            return ()
+
+        active.add(symbol)
+        results: list[ParseNode] = []
+        try:
+            for production in productions:
+                child_targets: list[Any] = [None] * len(production.right)
+                if not self._bind_semantic_template(
+                    production.meaning,
+                    target,
+                    child_targets,
+                ):
+                    continue
+
+                states: list[tuple[ParseNode | LexicalEntry, ...]] = [()]
+                for index, child_symbol in enumerate(production.right):
+                    child_target = child_targets[index]
+                    if child_target is None:
+                        child_target = {}
+                    options = self._realize_symbol(
+                        child_symbol,
+                        child_target,
+                        active,
+                        budget,
+                    )
+                    if not options:
+                        states = []
+                        break
+                    states = [
+                        (*state, option)
+                        for state in states
+                        for option in options
+                    ]
+                    if budget[1]:
+                        states = []
+                        break
+
+                for children in states:
+                    budget[0] += 1
+                    if budget[0] > 10000:
+                        budget[1] = True
+                        break
+                    if not self._satisfies_constraints(production, children):
+                        continue
+                    node = ParseNode(symbol, production, children)
+                    if self._evaluate(node) == target:
+                        results.append(node)
+                if budget[1]:
+                    break
+        finally:
+            active.remove(symbol)
+
+        return tuple(results)
+
+    def _bind_semantic_template(
+        self,
+        template: Any,
+        target: Any,
+        child_targets: list[Any],
+    ) -> bool:
+        """Bind a production's semantic template back to its child meanings."""
+        if isinstance(template, Mapping):
+            if "child" in template:
+                index = template.get("child")
+                if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(child_targets):
+                    raise ValueError("A semantic child reference is outside the production.")
+                field = template.get("field")
+                current = child_targets[index]
+                if field is None:
+                    if current is None:
+                        child_targets[index] = target
+                        return True
+                    return current == target
+                if not isinstance(field, str) or not field:
+                    raise ValueError("A semantic child field must be a non-empty string.")
+                if current is None:
+                    current = {}
+                if not isinstance(current, Mapping):
+                    return False
+                merged = dict(current)
+                if field in merged and merged[field] != target:
+                    return False
+                merged[field] = target
+                child_targets[index] = merged
+                return True
+
+            if not isinstance(target, Mapping) or set(template) != set(target):
+                return False
+            return all(
+                self._bind_semantic_template(value, target[key], child_targets)
+                for key, value in template.items()
+            )
+
+        if isinstance(template, list):
+            return (
+                isinstance(target, list)
+                and len(template) == len(target)
+                and all(
+                    self._bind_semantic_template(value, target[index], child_targets)
+                    for index, value in enumerate(template)
+                )
+            )
+
+        return template == target
+
+    def _surface_symbols(
+        self,
+        node: ParseNode | LexicalEntry,
+    ) -> tuple[str, ...]:
+        if isinstance(node, LexicalEntry):
+            return (node.word,)
+        return tuple(
+            symbol
+            for child in node.children
+            for symbol in self._surface_symbols(child)
+        )
+
     def _find_completions(
         self,
         prefix: tuple[str, ...],
-    ) -> tuple[dict[str, list[LanguageDerivation]], bool]:
+    ) -> tuple[
+        dict[str, list[LanguageDerivation]],
+        tuple[tuple[str, ...], ...],
+        bool,
+    ]:
         completions: dict[str, list[LanguageDerivation]] = {}
+        candidates: list[tuple[str, ...]] = []
         visited: set[tuple[str, ...]] = set()
         budget = 0
         limited = False
         maximum_completion_tokens = 8
         maximum_search_states = 10000
 
-        def search(
-            tokens: tuple[str, ...],
-            first_symbol: str | None,
-            depth: int,
-        ) -> None:
+        def search(tokens: tuple[str, ...], depth: int) -> None:
             nonlocal budget, limited
             if tokens in visited:
                 return
@@ -337,8 +538,10 @@ class SymbolicLanguageContinuation:
 
             derivations = self._supported_derivations(tokens)
             if derivations:
-                if first_symbol is not None:
-                    completions.setdefault(first_symbol, []).extend(derivations)
+                suffix = tokens[len(prefix):]
+                if suffix:
+                    candidates.append(suffix)
+                    completions.setdefault(suffix[0], []).extend(derivations)
                 return
 
             expected = self._expected_categories(tokens)
@@ -356,16 +559,12 @@ class SymbolicLanguageContinuation:
                     if budget > maximum_search_states:
                         limited = True
                         return
-                    search(
-                        (*tokens, word),
-                        first_symbol or word,
-                        depth + 1,
-                    )
+                    search((*tokens, word), depth + 1)
                     if limited:
                         return
 
-        search(prefix, None, 0)
-        return completions, limited
+        search(prefix, 0)
+        return completions, tuple(sorted(set(candidates))), limited
 
     def _expected_categories(self, tokens: tuple[str, ...]) -> frozenset[str]:
         """Run Earley prediction/completion over a prefix and return its lexical frontier."""
@@ -429,26 +628,37 @@ class SymbolicLanguageContinuation:
             if not isinstance(meaning, dict) or meaning.get("kind") != "clause":
                 continue
 
+            subject_meaning = meaning.get("subject")
             verb_phrase = meaning.get("verb_phrase")
-            if not isinstance(verb_phrase, dict) or verb_phrase.get("kind") != "verb_phrase":
+            if not isinstance(subject_meaning, dict) or not isinstance(verb_phrase, dict):
                 continue
+            if verb_phrase.get("kind") != "verb_phrase":
+                continue
+
             complement = verb_phrase.get("complement")
             if not isinstance(complement, dict):
                 continue
 
             verb = verb_phrase.get("lemma")
-            complement_kind = complement.get("kind")
-            subject = meaning.get("subject")
-            object_value = complement.get("object")
-            if complement_kind == "prepositional_phrase":
+            tense = verb_phrase.get("tense")
+            subject = subject_meaning.get("value")
+            object_meaning = complement.get("object")
+            if not isinstance(object_meaning, dict):
+                continue
+            object_value = object_meaning.get("value")
+
+            if complement.get("kind") == "prepositional_phrase":
+                complement_kind = "prepositional_phrase"
                 preposition = complement.get("relation")
-            elif complement_kind == "direct_object":
+            elif complement.get("kind") == "direct_object":
+                complement_kind = "direct_object"
                 preposition = ""
             else:
                 continue
+
             if not all(
                 isinstance(value, str) and value
-                for value in (verb, complement_kind, subject, object_value)
+                for value in (verb, tense, subject, object_value)
             ):
                 continue
             if not isinstance(preposition, str):
@@ -458,7 +668,7 @@ class SymbolicLanguageContinuation:
             if predicate is None or (predicate, subject, object_value) not in self._world_facts:
                 continue
 
-            derivations.append(LanguageDerivation(predicate, subject, object_value))
+            derivations.append(LanguageDerivation(predicate, subject, object_value, tense))
 
         return tuple(dict.fromkeys(derivations))
 
