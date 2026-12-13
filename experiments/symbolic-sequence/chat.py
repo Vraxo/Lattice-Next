@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-
 from symbolic_sequence import (
     ConversationResolution,
     ConversationSession,
