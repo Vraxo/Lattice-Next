@@ -59,6 +59,8 @@ class DialoguePlannerTests(unittest.TestCase):
         parsed = language.parse_text("Did the cat sit on the rug?")
         print("DEBUG_YESNO_PARSE", parsed.status, parsed.meanings)
         print("DEBUG_YESNO_EVIDENCE", tuple(language.evaluate_meanings((meaning,)).status for meaning in parsed.meanings))
+        print("DEBUG_YESNO_FACTS", language._world_negative_facts)
+        print("DEBUG_YESNO_MATCH", language._fact_for_meaning(parsed.meanings[0]))
         plan = planner.plan("Did the cat sit on the rug?")
 
         self.assertEqual("negation", plan.response_type)
@@ -107,6 +109,8 @@ class DialoguePlannerTests(unittest.TestCase):
         parsed = language.parse_text("The cat did not sit on the rug.")
         print("DEBUG_NEG_PARSE", parsed.status, parsed.meanings)
         print("DEBUG_NEG_EVIDENCE", tuple(language.evaluate_meanings((meaning,)).status for meaning in parsed.meanings))
+        print("DEBUG_NEG_FACTS", language._world_negative_facts)
+        print("DEBUG_NEG_MATCH", language._fact_for_meaning(parsed.meanings[0]))
         supported = planner.plan("The cat did not sit on the rug.")
 
         self.assertEqual("negation", refuted.response_type)
