@@ -418,6 +418,15 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertEqual("uncertainty_response", comprehension.meanings[0]["kind"])
         self.assertEqual("understand", comprehension.meanings[0]["verb"])
 
+    def test_parses_a_copular_property_wh_question(self):
+        parsed = self.model.parse_text("What color is the cat?")
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual("wh_question", parsed.meanings[0]["kind"])
+        self.assertEqual("adjective", parsed.meanings[0]["query_frame"])
+        self.assertEqual("cat", parsed.meanings[0]["subject"]["value"])
+        self.assertEqual("be", parsed.meanings[0]["verb_phrase"]["lemma"])
+
     def test_copular_adjective_clause_uses_the_same_verb_frame_grounding(self):
         positive = self.model.understand_text("The cat is black.")
         negative = self.model.understand_text("The cat is white.")
