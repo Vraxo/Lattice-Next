@@ -107,7 +107,7 @@ class InteractiveChatTests(unittest.TestCase):
     def test_repl_resolves_a_pronoun_in_a_follow_up_turn(self):
         output, _ = self.run_script([
             "The cat sat on the mat.",
-            "Where did it sit?",
+            "Who did it chase?",
             ":quit",
         ])
 
@@ -128,7 +128,7 @@ class InteractiveChatTests(unittest.TestCase):
             ":quit",
         ])
 
-        self.assertIn("The dog sat on the rug.", output)
+        self.assertIn("The dog chased the squirrel.", output)
 
     def test_repl_answers_a_supported_disjunction(self):
         output, _ = self.run_script([
