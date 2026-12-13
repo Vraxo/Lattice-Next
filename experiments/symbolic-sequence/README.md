@@ -47,7 +47,8 @@ This is a small sequence-pattern capability, not ordinary-language continuation.
 All declarative knowledge is in `symbolic_sequence/english_core.json`:
 
 - A small compositional grammar (sentence, noun phrase, intransitive/prepositional verb phrase, and direct-object verb phrase).
-- Lexical categories and meanings, including verb lemmas, tense, and preposition relations.
+- Lexical categories and meanings, including verb lemmas, tense, preposition relations, and noun onset features.
+- Declarative feature-agreement constraints that enforce the correct choice between "a" and "an" while leaving "the" unrestricted.
 - Verb/complement semantic frames that map both prepositional and direct-object syntax to world predicates.
 - Explicit world facts.
 
@@ -77,7 +78,13 @@ print(model.generate_text("the cat sat on the"))
 # complete: generated_symbols=("mat",)
 
 print(model.generate_text("the cat sat"))
-# ambiguous after the shared prefix ("on"): the next determiner is not unique
+# generated "on", then ambiguous between "a" and "the"
+
+print(model.continue_text("the dog sat on an"))
+# proposed: ottoman; "an" requires a vowel-initial noun
+
+print(model.continue_text("the dog sat on a"))
+# proposed: rug; "a" requires a consonant-initial noun
 
 from symbolic_sequence import Token, TokenStream
 
