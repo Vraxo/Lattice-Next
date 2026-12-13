@@ -83,6 +83,22 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("answer", plan.response_type)
         self.assertEqual(("The cat is black.",), plan.answers)
 
+    def test_property_queries_filter_by_the_declared_property(self):
+        color = self.planner.plan("What color is the cat?")
+        size = self.planner.plan("What size is the cat?")
+
+        self.assertEqual(("The cat is black.",), color.answers)
+        self.assertEqual(("The cat is small.",), size.answers)
+
+    def test_adjective_property_is_part_of_the_composed_meaning(self):
+        parsed = self.planner._language.parse_text("The cat is small.")
+
+        self.assertEqual("complete", parsed.status)
+        self.assertEqual(
+            {"kind": "adjective", "property": "size", "value": "small"},
+            parsed.meanings[0]["verb_phrase"]["complement"],
+        )
+
     def test_copular_property_questions_use_true_false_and_unknown_evidence(self):
         positive = self.planner.plan("Is the cat black?")
         negative = self.planner.plan("Is the cat white?")
