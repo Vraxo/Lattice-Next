@@ -371,17 +371,21 @@ class SymbolicLanguageContinuation:
 
         query_frame = meaning.get("query_frame")
         answers: set[str] = set()
+        query_property = meaning.get("property")
         for (frame_verb, complement_kind, preposition), predicate in self._verb_frames.items():
             if frame_verb != verb:
                 continue
             if query_frame is not None and query_frame != complement_kind:
                 continue
 
+            frame = self._verb_frame_data[(frame_verb, complement_kind, preposition)]
+            if query_property is not None and frame.get("property") != query_property:
+                continue
+
             for fact_predicate, fact_subject, fact_object in self._world_facts:
                 if fact_predicate != predicate or fact_subject != subject:
                     continue
 
-                frame = self._verb_frame_data[(frame_verb, complement_kind, preposition)]
                 complement = self._instantiate_template(
                     frame.get("answer_template"),
                     {"object": fact_object},
