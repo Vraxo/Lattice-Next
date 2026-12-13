@@ -20,12 +20,19 @@ class DialoguePlan:
 
 @dataclass(slots=True)
 class DialogueContext:
-    """Temporary discourse state; never modifies language or world knowledge."""
+    """Temporary role-aware discourse references, separate from static knowledge."""
 
-    salient_entity: str | None = None
+    salient_subject: str | None = None
+    salient_object: str | None = None
+
+    @property
+    def salient_entity(self) -> str | None:
+        """Compatibility view of the currently salient subject."""
+        return self.salient_subject
 
     def reset(self) -> None:
-        self.salient_entity = None
+        self.salient_subject = None
+        self.salient_object = None
 
 
 class DialoguePlanner:
@@ -92,29 +99,51 @@ class DialoguePlanner:
 
         return DialoguePlan("unrecognized", resolved_meanings)
 
-    def _resolve_references(self, value: Any) -> Any:
+    def _resolve_references(self, value: Any, role: str | None = None) -> Any:
         if isinstance(value, Mapping):
             resolved = {
-                key: self._resolve_references(item)
+                key: self._resolve_references(
+                    item,
+                    key if key in {"subject", "object"} else role,
+                )
                 for key, item in value.items()
             }
             if value.get("reference") == "salient":
-                if self._context.salient_entity is None:
+                referent = (
+                    self._context.salient_subject
+                    if role == "subject"
+                    else self._context.salient_object
+                    if role == "object"
+                    else None
+                )
+                if referent is None:
                     return None
-                resolved["value"] = self._context.salient_entity
+                resolved["value"] = referent
                 resolved.pop("reference", None)
             return resolved
         if isinstance(value, list):
-            return [self._resolve_references(item) for item in value]
+            return [self._resolve_references(item, role) for item in value]
         return value
 
     def _remember_subject(self, meaning: Mapping[str, Any]) -> None:
         subject = meaning.get("subject")
-        if not isinstance(subject, Mapping):
+        if isinstance(subject, Mapping):
+            value = subject.get("value")
+            if isinstance(value, str) and value and subject.get("reference") != "salient":
+                self._context.salient_subject = value
+
+        verb_phrase = meaning.get("verb_phrase")
+        if not isinstance(verb_phrase, Mapping):
             return
-        value = subject.get("value")
-        if isinstance(value, str) and value and subject.get("reference") != "salient":
-            self._context.salient_entity = value
+        complement = verb_phrase.get("complement")
+        if not isinstance(complement, Mapping):
+            return
+        object_meaning = complement.get("object")
+        if not isinstance(object_meaning, Mapping):
+            return
+        object_value = object_meaning.get("value")
+        if isinstance(object_value, str) and object_value and object_meaning.get("reference") != "salient":
+            self._context.salient_object = object_value
 
     @staticmethod
     def _confirmation_plan(meanings: tuple[Mapping[str, Any], ...]) -> DialoguePlan:
