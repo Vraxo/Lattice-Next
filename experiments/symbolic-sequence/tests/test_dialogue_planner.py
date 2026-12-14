@@ -529,6 +529,152 @@ class DialoguePlannerTests(unittest.TestCase):
             language.realize_meaning(ambiguous.response_meaning).generated_symbols,
         )
 
+    def test_physical_transfer_updates_container_contents_across_turns(self):
+        initial = self.planner.plan("A glass contains water.")
+        transfer = self.planner.plan("You pour the water into a bottle.")
+        glass = self.planner.plan("What is now inside the glass?")
+        bottle = self.planner.plan("What is inside the bottle?")
+        language = self.planner._language
+
+        self.assertEqual("confirmation", initial.response_type)
+        self.assertEqual("confirmation", transfer.response_type)
+        self.assertEqual("answer", glass.response_type)
+        self.assertEqual("answer", bottle.response_type)
+        self.assertEqual(
+            ("the", "glass", "is", "empty", "."),
+            language.realize_meaning(glass.response_meaning).generated_symbols,
+        )
+        self.assertEqual(
+            ("the", "bottle", "contains", "the", "water", "."),
+            language.realize_meaning(bottle.response_meaning).generated_symbols,
+        )
+
+    def test_moving_a_container_preserves_its_nested_contents(self):
+        self.planner.plan("A box contains a bottle.")
+        self.planner.plan("The bottle contains water.")
+        moved = self.planner.plan("You move the bottle into a cupboard.")
+        answer = self.planner.plan("What is inside the cupboard?")
+        realization = self.planner._language.realize_meaning(answer.response_meaning)
+
+        self.assertEqual("confirmation", moved.response_type)
+        self.assertEqual("answer", answer.response_type)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(
+            ("the", "cupboard", "contains", "the", "bottle", "and",
+             "the", "cupboard", "contains", "the", "water", "."),
+            realization.generated_symbols,
+        )
+
+    def test_multiple_items_can_share_one_container(self):
+        self.planner.plan("A box contains a key.")
+        self.planner.plan("A box contains a coin.")
+        answer = self.planner.plan("What is inside the box?")
+        realization = self.planner._language.realize_meaning(answer.response_meaning)
+
+        self.assertEqual("answer", answer.response_type)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(
+            ("the", "box", "contains", "the", "coin", "and",
+             "the", "box", "contains", "the", "key", "."),
+            realization.generated_symbols,
+        )
+
+    def test_moving_one_item_preserves_other_items_in_the_source(self):
+        self.planner.plan("A box contains a key.")
+        self.planner.plan("A box contains a coin.")
+        moved = self.planner.plan("You move the key into a drawer.")
+        box = self.planner.plan("What is inside the box?")
+        drawer = self.planner.plan("What is inside the drawer?")
+        language = self.planner._language
+
+        self.assertEqual("confirmation", moved.response_type)
+        self.assertEqual(
+            ("the", "box", "contains", "the", "coin", "."),
+            language.realize_meaning(box.response_meaning).generated_symbols,
+        )
+        self.assertEqual(
+            ("the", "drawer", "contains", "the", "key", "."),
+            language.realize_meaning(drawer.response_meaning).generated_symbols,
+        )
+
+    def test_unavailable_item_is_not_created_by_a_transfer(self):
+        moved = self.planner.plan("You move the key into a drawer.")
+        drawer = self.planner.plan("What is inside the drawer?")
+
+        self.assertEqual("unknown", moved.response_type)
+        self.assertEqual(
+            ("the", "drawer", "is", "empty", "."),
+            self.planner._language.realize_meaning(drawer.response_meaning).generated_symbols,
+        )
+
+    def test_turning_a_lamp_updates_its_power_state(self):
+        initial = self.planner.plan("The lamp is off.")
+        action = self.planner.plan("You turn the lamp on.")
+        on = self.planner.plan("Is the lamp on?")
+        off = self.planner.plan("Is the lamp off?")
+
+        self.assertEqual("confirmation", initial.response_type)
+        self.assertEqual("confirmation", action.response_type)
+        self.assertEqual("confirmation", on.response_type)
+        self.assertEqual("negation", off.response_type)
+
+    def test_closing_a_door_updates_its_state(self):
+        initial = self.planner.plan("The door is open.")
+        action = self.planner.plan("You close the door.")
+        closed = self.planner.plan("Is the door closed?")
+        open_state = self.planner.plan("Is the door open?")
+
+        self.assertEqual("confirmation", initial.response_type)
+        self.assertEqual("confirmation", action.response_type)
+        self.assertEqual("confirmation", closed.response_type)
+        self.assertEqual("negation", open_state.response_type)
+
+    def test_opposite_action_reverses_the_current_property_value(self):
+        self.planner.plan("The door is open.")
+        self.planner.plan("You close the door.")
+        reopened = self.planner.plan("You open the door.")
+        open_state = self.planner.plan("Is the door open?")
+        closed_state = self.planner.plan("Is the door closed?")
+
+        self.assertEqual("confirmation", reopened.response_type)
+        self.assertEqual("confirmation", open_state.response_type)
+        self.assertEqual("negation", closed_state.response_type)
+
+    def test_property_question_is_unknown_without_a_known_state(self):
+        plan = self.planner.plan("Is the lamp on?")
+
+        self.assertEqual("unknown", plan.response_type)
+
+    def test_containment_query_requires_the_inside_relation(self):
+        self.planner.plan("A glass contains water.")
+
+        plan = self.planner.plan("What is on the glass?")
+
+        self.assertNotEqual("answer", plan.response_type)
+
+    def test_transfer_without_a_known_source_does_not_create_contents(self):
+        transfer = self.planner.plan("You pour the water into a bottle.")
+        bottle = self.planner.plan("What is inside the bottle?")
+
+        self.assertEqual("unknown", transfer.response_type)
+        self.assertEqual("answer", bottle.response_type)
+        self.assertEqual(
+            ("the", "bottle", "is", "empty", "."),
+            self.planner._language.realize_meaning(bottle.response_meaning).generated_symbols,
+        )
+
+    def test_reset_clears_physical_state(self):
+        self.planner.plan("A glass contains water.")
+        self.planner.reset()
+
+        bottle = self.planner.plan("What is inside the glass?")
+
+        self.assertEqual("answer", bottle.response_type)
+        self.assertEqual(
+            ("the", "glass", "is", "empty", "."),
+            self.planner._language.realize_meaning(bottle.response_meaning).generated_symbols,
+        )
+
     def test_unrecognized_language_is_distinct_from_unknown_world_facts(self):
         plan = self.planner.plan("blorp the cat.")
 

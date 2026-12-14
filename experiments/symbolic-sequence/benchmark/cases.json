@@ -316,7 +316,86 @@
       "category": "physical-state-change",
       "mode": "dialogue",
       "turns": [
-        "A glass contains water. You pour the water into a bottle. What is now inside the glass, and what is inside the bottle?"
+        "A glass contains water.",
+        "You pour the water into a bottle.",
+        "What is now inside the glass?",
+        "What is inside the bottle?"
+      ]
+    },
+    {
+      "id": "ss-042",
+      "category": "nested-container-transfer",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a bottle.",
+        "The bottle contains water.",
+        "You move the bottle into a cupboard.",
+        "What is inside the cupboard?"
+      ]
+    },
+    {
+      "id": "ss-043",
+      "category": "multiple-contained-items",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "A box contains a coin.",
+        "What is inside the box?"
+      ]
+    },
+    {
+      "id": "ss-044",
+      "category": "unsupported-transfer",
+      "mode": "dialogue",
+      "turns": [
+        "You move the key into a drawer.",
+        "What is inside the drawer?"
+      ]
+    },
+    {
+      "id": "ss-045",
+      "category": "partial-transfer-conservation",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "A box contains a coin.",
+        "You move the key into a drawer.",
+        "What is inside the box?",
+        "What is inside the drawer?"
+      ]
+    },
+    {
+      "id": "ss-046",
+      "category": "property-state-change",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is off.",
+        "You turn the lamp on.",
+        "Is the lamp on?",
+        "Is the lamp off?"
+      ]
+    },
+    {
+      "id": "ss-047",
+      "category": "action-state-change",
+      "mode": "dialogue",
+      "turns": [
+        "The door is open.",
+        "You close the door.",
+        "Is the door closed?",
+        "Is the door open?"
+      ]
+    },
+    {
+      "id": "ss-048",
+      "category": "reversible-property-change",
+      "mode": "dialogue",
+      "turns": [
+        "The door is open.",
+        "You close the door.",
+        "You open the door.",
+        "Is the door open?",
+        "Is the door closed?"
       ]
     }
   ]

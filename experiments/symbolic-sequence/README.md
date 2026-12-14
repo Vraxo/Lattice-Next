@@ -294,7 +294,7 @@ A sentence can therefore be understood without being accepted as true. Parsing d
 
 ## Practical capability benchmark
 
-Development progress is evaluated against actual user-facing prompts and generated responses, not architectural size. The initial 40-case suite covers continuation, grounded language, questions, logical composition, multi-turn context, and deliberate out-of-scope requests.
+Development progress is evaluated against actual user-facing prompts and generated responses, not architectural size. The 48-case suite covers continuation, grounded language, questions, logical composition, multi-turn context, physical state changes, and deliberate out-of-scope requests.
 
 Run it from this directory:
 
@@ -304,3 +304,12 @@ python benchmark.py --review
 ```
 
 The report compares each response with a human-reviewed baseline. Unchanged approved responses and previously rejected exact outputs are skipped; new or changed outputs require review. See [the benchmark protocol](BENCHMARK.md) for the review rules and development cycle.
+
+### Symbolic physical state and action effects
+
+The dialogue planner can maintain a temporary physical world independently of the static fact base. Its current containment relation gives each item at most one immediate container, supports nested containment, and rejects cycles. A declared verb-frame effect can assert containment, transfer an existing item to a destination, or update an entity property. Transferring an item preserves its identity and removes it from its previous container; property changes replace the current value and can be reversed by a later action.
+
+The English grammar declares the relevant constructions and their state effects as data. The planner does not inspect the example sentence or special-case the words "glass", "water", "bottle", or "pour". Dialogue-only vocabulary and productions are excluded from prefix-continuation search so expanding the dialogue grammar does not enlarge the continuation search space.
+
+Benchmark dialogues exercise containment transfer, nested containers, multiple contents, partial transfers, and property changes such as turning a lamp on or closing a door. The expected behavior follows from the updated state, not from memorized example answers. Reset clears this temporary world state.
+
