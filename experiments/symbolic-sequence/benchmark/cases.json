@@ -595,6 +595,17 @@
         "The dog is white.",
         "Is the cat black and is the dog white?"
       ]
+    },
+    {
+      "id": "ss-069",
+      "category": "three-entity-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black.",
+        "The dog is white.",
+        "The bird is small.",
+        "Is the cat black and is the dog white and is the bird small?"
+      ]
     }
   ]
 }
