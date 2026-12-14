@@ -678,6 +678,26 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("confirmation", plan.response_type)
 
+    def test_object_pronoun_resolves_to_the_previous_subject(self):
+        self.planner.plan("The door is open.")
+        action = self.planner.plan("You close it.")
+        closed = self.planner.plan("Is it closed?")
+        opened = self.planner.plan("Is it open?")
+
+        self.assertEqual("confirmation", action.response_type)
+        self.assertEqual("confirmation", closed.response_type)
+        self.assertEqual("negation", opened.response_type)
+
+    def test_action_object_becomes_the_followup_discourse_focus(self):
+        self.planner.plan("The lamp is off.")
+        action = self.planner.plan("You turn it on.")
+        on = self.planner.plan("Is it on?")
+        off = self.planner.plan("Is it off?")
+
+        self.assertEqual("confirmation", action.response_type)
+        self.assertEqual("confirmation", on.response_type)
+        self.assertEqual("negation", off.response_type)
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 
