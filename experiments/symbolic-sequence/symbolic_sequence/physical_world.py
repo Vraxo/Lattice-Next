@@ -1,0 +1,108 @@
+"""Mutable entity properties and containment for symbolic action reasoning."""
+
+from __future__ import annotations
+
+
+class PhysicalWorld:
+    """Track direct containment and apply identity-preserving transfers.
+
+    Each item has at most one immediate container. Containers may themselves
+    be contained, so moving a container preserves everything inside it.
+    """
+
+    def __init__(self) -> None:
+        self._container_by_item: dict[str, str] = {}
+        self._properties: dict[tuple[str, str], str] = {}
+
+    def contain(self, container: str, item: str) -> bool:
+        """Assert that an item is directly inside a container."""
+        self._validate_entity(container)
+        self._validate_entity(item)
+        if container == item or self._would_create_cycle(item, container):
+            return False
+
+        current = self._container_by_item.get(item)
+        if current is not None and current != container:
+            return False
+
+        self._container_by_item[item] = container
+        return True
+
+    def transfer(self, item: str, destination: str) -> bool:
+        """Move an existing item to another container without changing identity."""
+        self._validate_entity(item)
+        self._validate_entity(destination)
+        source = self._container_by_item.get(item)
+        if source is None or source == destination:
+            return False
+        if self._would_create_cycle(item, destination):
+            return False
+
+        self._container_by_item[item] = destination
+        return True
+
+    def set_property(self, entity: str, property_name: str, value: str) -> None:
+        """Set an entity property to a symbolic value."""
+        self._validate_entity(entity)
+        self._validate_entity(property_name)
+        self._validate_entity(value)
+        self._properties[(entity, property_name)] = value
+
+    def property_value(self, entity: str, property_name: str) -> str | None:
+        """Return the current value of an entity property, if known."""
+        self._validate_entity(entity)
+        self._validate_entity(property_name)
+        return self._properties.get((entity, property_name))
+
+    def contents(
+        self,
+        container: str,
+        *,
+        recursive: bool = False,
+    ) -> tuple[str, ...]:
+        """Return direct contents, or every nested item, in stable order."""
+        self._validate_entity(container)
+        if recursive:
+            return tuple(sorted(
+                item
+                for item in self._container_by_item
+                if self.is_inside(item, container)
+            ))
+        return tuple(sorted(
+            item
+            for item, parent in self._container_by_item.items()
+            if parent == container
+        ))
+
+    def is_inside(self, item: str, container: str) -> bool:
+        """Return whether an item is directly or transitively inside a container."""
+        self._validate_entity(item)
+        self._validate_entity(container)
+        current = self._container_by_item.get(item)
+        visited: set[str] = set()
+        while current is not None and current not in visited:
+            if current == container:
+                return True
+            visited.add(current)
+            current = self._container_by_item.get(current)
+        return False
+
+    def container_of(self, item: str) -> str | None:
+        """Return an item's immediate container, if it has one."""
+        self._validate_entity(item)
+        return self._container_by_item.get(item)
+
+    def _would_create_cycle(self, item: str, destination: str) -> bool:
+        current: str | None = destination
+        visited: set[str] = set()
+        while current is not None and current not in visited:
+            if current == item:
+                return True
+            visited.add(current)
+            current = self._container_by_item.get(current)
+        return False
+
+    @staticmethod
+    def _validate_entity(value: str) -> None:
+        if not isinstance(value, str) or not value or any(character.isspace() for character in value):
+            raise ValueError("Physical entity IDs must be non-empty single tokens.")

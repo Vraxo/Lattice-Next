@@ -16,6 +16,7 @@ class LexicalEntry:
     word: str
     category: str
     meaning: Mapping[str, Any]
+    continuation: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +26,7 @@ class Production:
     right: tuple[str, ...]
     meaning: Mapping[str, Any]
     constraints: tuple[Mapping[str, Any], ...] = ()
+    continuation: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +111,18 @@ class SymbolicLanguageContinuation:
         if knowledge is None:
             knowledge = self._load_default_knowledge()
         self._productions, self._by_left, self._lexicon = self._read_knowledge(knowledge)
+        self._continuation_by_left: dict[str, tuple[Production, ...]] = {}
+        for production in self._productions:
+            if production.continuation:
+                self._continuation_by_left.setdefault(production.left, ())
+                self._continuation_by_left[production.left] += (production,)
+        self._continuation_lexicon = {
+            word: tuple(entry for entry in entries if entry.continuation)
+            for word, entries in self._lexicon.items()
+        }
+        self._continuation_lexicon = {
+            word: entries for word, entries in self._continuation_lexicon.items() if entries
+        }
         self._start_symbol = self._require_string(knowledge, "start_symbol")
 
         self._verb_frames: dict[tuple[str, str, str, str], str] = {}
@@ -180,6 +194,7 @@ class SymbolicLanguageContinuation:
                     cls._require_mapping(constraint, "production constraint")
                     for constraint in item.get("constraints", ())
                 ),
+                bool(item.get("continuation", True)),
             )
             if not production.right:
                 raise ValueError("Empty productions are not supported.")
@@ -191,7 +206,9 @@ class SymbolicLanguageContinuation:
             word = cls._require_string(item, "word").casefold()
             category = cls._require_string(item, "category")
             meaning = cls._require_mapping(item.get("meaning"), "lexical meaning")
-            lexicon.setdefault(word, []).append(LexicalEntry(word, category, meaning))
+            lexicon.setdefault(word, []).append(
+                LexicalEntry(word, category, meaning, bool(item.get("continuation", True)))
+            )
 
         if not productions or not lexicon:
             raise ValueError("Language knowledge requires productions and lexical entries.")
@@ -683,7 +700,7 @@ class SymbolicLanguageContinuation:
         if not prefix_tokens:
             return LanguageContinuationResult("underdetermined")
 
-        complete = self._supported_derivations(prefix_tokens)
+        complete = self._supported_derivations(prefix_tokens, continuation_only=True)
         if complete:
             return LanguageContinuationResult("complete", derivations=complete)
 
@@ -924,7 +941,7 @@ class SymbolicLanguageContinuation:
                 return
             visited.add(tokens)
 
-            derivations = self._supported_derivations(tokens)
+            derivations = self._supported_derivations(tokens, continuation_only=True)
             if derivations:
                 suffix = tokens[len(prefix):]
                 if suffix:
@@ -943,13 +960,13 @@ class SymbolicLanguageContinuation:
                 terminal = any(
                     entry.category == category
                     and entry.meaning.get("kind") == "terminal_punctuation"
-                    for entries in self._lexicon.values()
+                    for entries in self._continuation_lexicon.values()
                     for entry in entries
                 )
                 return (0 if terminal else 1, category)
 
             for category in sorted(expected, key=category_priority):
-                for word, entries in self._lexicon.items():
+                for word, entries in self._continuation_lexicon.items():
                     if not any(entry.category == category for entry in entries):
                         continue
                     budget += 1
@@ -994,7 +1011,7 @@ class SymbolicLanguageContinuation:
                     continue
 
                 symbol = right[dot]
-                productions = self._by_left.get(symbol)
+                productions = self._continuation_by_left.get(symbol)
                 if productions is not None:
                     has_and = any(
                         entry.category == "AndWord"
@@ -1021,7 +1038,7 @@ class SymbolicLanguageContinuation:
                     expected.add(symbol)
                     continue
 
-                for entry in self._lexicon.get(tokens[position], ()):
+                for entry in self._continuation_lexicon.get(tokens[position], ()):
                     if entry.category == symbol:
                         chart[position + 1].add(
                             (left, right, dot + 1, origin)
@@ -1032,10 +1049,12 @@ class SymbolicLanguageContinuation:
     def _supported_derivations(
         self,
         tokens: tuple[str, ...],
+        *,
+        continuation_only: bool = False,
     ) -> tuple[LanguageDerivation, ...]:
         results = tuple(
             self._evaluate_meaning(self._evaluate(node))
-            for node in self._parse_full(tokens)
+            for node in self._parse_full(tokens, continuation_only=continuation_only)
         )
         if not results or any(result.status != "true" for result in results):
             return ()
@@ -1044,6 +1063,37 @@ class SymbolicLanguageContinuation:
             for result in results
             for derivation in result.derivations
         ))
+
+    def state_effect_for_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> tuple[Mapping[str, Any], Mapping[str, Any]] | None:
+        """Resolve a declarative state effect and its bound semantic slots."""
+        fact = self._fact_for_meaning(meaning)
+        if fact is None:
+            return None
+
+        predicate, subject, _, _ = fact
+        verb_phrase = meaning.get("verb_phrase")
+        if not isinstance(verb_phrase, Mapping):
+            return None
+        complement = verb_phrase.get("complement")
+        if not isinstance(complement, Mapping):
+            return None
+
+        for frame_key, frame_predicate in self._verb_frames.items():
+            if frame_predicate != predicate:
+                continue
+            frame = self._verb_frame_data[frame_key]
+            effect = frame.get("state_effect")
+            if not isinstance(effect, Mapping):
+                continue
+            slots: dict[str, Any] = {"subject": subject}
+            if not self._match_template(frame.get("answer_template"), complement, slots):
+                continue
+            return effect, slots
+
+        return None
 
     def _fact_for_meaning(
         self,
@@ -1149,17 +1199,24 @@ class SymbolicLanguageContinuation:
             return None
         return LanguageDerivation(predicate, subject, object_value, tense)
 
-    def _parse_full(self, tokens: tuple[str, ...]) -> tuple[ParseNode, ...]:
+    def _parse_full(
+        self,
+        tokens: tuple[str, ...],
+        *,
+        continuation_only: bool = False,
+    ) -> tuple[ParseNode, ...]:
         active: set[tuple[str, int]] = set()
+        by_left = self._continuation_by_left if continuation_only else self._by_left
+        lexicon = self._continuation_lexicon if continuation_only else self._lexicon
 
         def parse_symbol(symbol: str, position: int) -> tuple[tuple[int, ParseNode | LexicalEntry], ...]:
-            productions = self._by_left.get(symbol)
+            productions = by_left.get(symbol)
             if productions is None:
                 if position >= len(tokens):
                     return ()
                 return tuple(
                     (position + 1, entry)
-                    for entry in self._lexicon.get(tokens[position], ())
+                    for entry in lexicon.get(tokens[position], ())
                     if entry.category == symbol
                 )
 

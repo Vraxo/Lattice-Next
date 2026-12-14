@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+import unittest
+
+from symbolic_sequence.physical_world import PhysicalWorld
+
+
+class PhysicalWorldTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.world = PhysicalWorld()
+
+    def test_transfer_moves_the_same_item_between_containers(self):
+        self.assertTrue(self.world.contain("glass", "water"))
+
+        self.assertTrue(self.world.transfer("water", "bottle"))
+
+        self.assertEqual((), self.world.contents("glass"))
+        self.assertEqual(("water",), self.world.contents("bottle"))
+        self.assertEqual("bottle", self.world.container_of("water"))
+
+    def test_transfer_requires_an_existing_source_container(self):
+        self.assertFalse(self.world.transfer("water", "bottle"))
+        self.assertEqual((), self.world.contents("bottle"))
+
+    def test_an_item_cannot_be_in_two_containers(self):
+        self.assertTrue(self.world.contain("glass", "water"))
+        self.assertFalse(self.world.contain("bottle", "water"))
+        self.assertEqual("glass", self.world.container_of("water"))
+
+    def test_nested_containment_is_preserved_when_a_container_moves(self):
+        self.assertTrue(self.world.contain("room", "cabinet"))
+        self.assertTrue(self.world.contain("cabinet", "glass"))
+        self.assertTrue(self.world.contain("glass", "water"))
+
+        self.assertTrue(self.world.transfer("cabinet", "truck"))
+
+        self.assertTrue(self.world.is_inside("water", "truck"))
+        self.assertTrue(self.world.is_inside("glass", "truck"))
+        self.assertEqual(("glass",), self.world.contents("cabinet"))
+
+    def test_recursive_contents_include_nested_items(self):
+        self.assertTrue(self.world.contain("cupboard", "bottle"))
+        self.assertTrue(self.world.contain("bottle", "water"))
+
+        self.assertEqual(("bottle",), self.world.contents("cupboard"))
+        self.assertEqual(("bottle", "water"), self.world.contents("cupboard", recursive=True))
+
+    def test_containment_rejects_cycles(self):
+        self.assertTrue(self.world.contain("box", "small_box"))
+        self.assertFalse(self.world.contain("small_box", "box"))
+        self.assertFalse(self.world.transfer("box", "small_box"))
+
+    def test_entity_properties_can_be_updated_and_queried(self):
+        self.world.set_property("lamp", "power", "off")
+        self.assertEqual("off", self.world.property_value("lamp", "power"))
+
+        self.world.set_property("lamp", "power", "on")
+
+        self.assertEqual("on", self.world.property_value("lamp", "power"))
+        self.assertIsNone(self.world.property_value("lamp", "state"))
+
+    def test_contents_are_stably_ordered(self):
+        self.assertTrue(self.world.contain("box", "zebra"))
+        self.assertTrue(self.world.contain("box", "apple"))
+
+        self.assertEqual(("apple", "zebra"), self.world.contents("box"))
+
+
+if __name__ == "__main__":
+    unittest.main()
