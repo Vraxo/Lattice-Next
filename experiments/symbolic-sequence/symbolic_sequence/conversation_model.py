@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 from .dialogue_planner import DialoguePlan, DialoguePlanner
 from .inference import InferenceEngine
@@ -17,7 +18,7 @@ from .symbolic_continuation import (
     Terminal,
 )
 from .tokens import Token, render, tokenize, tokenize_text
-from .tools import ToolRegistry
+from .tools import ToolRegistry, ToolResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,7 +176,7 @@ class SymbolicConversationModel:
         self._prepare((result.generated_symbols,), include_assistant_marker=False)
         return self.generate_response()
 
-    def register_tool(self, name, handler, *, required_fields=(), allowed_fields=()) -> None:
+    def register_tool(\n        self,\n        name: str,\n        handler: Callable[[dict[str, object]], object],\n        *,\n        required_fields: Iterable[str] = (),\n        allowed_fields: Iterable[str] = (),\n    ) -> None:
         """Register an environment tool; registration does not make it selectable."""
         self.tools.register(
             name,
@@ -184,7 +185,7 @@ class SymbolicConversationModel:
             allowed_fields=allowed_fields,
         )
 
-    def dispatch_tools(self):
+    def dispatch_tools(self) -> tuple[ToolResult, ...]:
         """Execute completed calls emitted in assistant turns on the shared stream."""
         if self._continuation is not None:
             raise RuntimeError("Finish assistant generation before dispatching tools.")
