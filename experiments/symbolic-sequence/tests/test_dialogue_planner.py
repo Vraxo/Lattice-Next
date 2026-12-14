@@ -579,6 +579,34 @@ class DialoguePlannerTests(unittest.TestCase):
             realization.generated_symbols,
         )
 
+    def test_moving_one_item_preserves_other_items_in_the_source(self):
+        self.planner.plan("A box contains a key.")
+        self.planner.plan("A box contains a coin.")
+        moved = self.planner.plan("You move the key into a drawer.")
+        box = self.planner.plan("What is inside the box?")
+        drawer = self.planner.plan("What is inside the drawer?")
+        language = self.planner._language
+
+        self.assertEqual("confirmation", moved.response_type)
+        self.assertEqual(
+            ("the", "box", "contains", "the", "coin", "."),
+            language.realize_meaning(box.response_meaning).generated_symbols,
+        )
+        self.assertEqual(
+            ("the", "drawer", "contains", "the", "key", "."),
+            language.realize_meaning(drawer.response_meaning).generated_symbols,
+        )
+
+    def test_unavailable_item_is_not_created_by_a_transfer(self):
+        moved = self.planner.plan("You move the key into a drawer.")
+        drawer = self.planner.plan("What is inside the drawer?")
+
+        self.assertEqual("unknown", moved.response_type)
+        self.assertEqual(
+            ("the", "drawer", "is", "empty", "."),
+            self.planner._language.realize_meaning(drawer.response_meaning).generated_symbols,
+        )
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 
