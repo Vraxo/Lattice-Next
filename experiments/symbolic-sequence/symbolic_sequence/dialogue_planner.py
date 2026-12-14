@@ -175,7 +175,7 @@ class DialoguePlanner:
         if container is None:
             return self._unknown_plan((meaning,))
 
-        contents = self._physical_world.contents(container)
+        contents = self._physical_world.contents(container, recursive=True)
         subject = {
             "kind": "entity",
             "value": container,
