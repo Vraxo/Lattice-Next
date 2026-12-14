@@ -182,7 +182,12 @@ class SymbolicConversationModel:
 
             decision = self.advance()
             if decision.status != "ready" and decision.status != "complete":
-                return self._generation_result(decision.status, decision.alternatives)
+                alternatives = decision.alternatives
+                if decision.status == "ambiguous" and self._response_type == "prefix_continuation":
+                    alternatives = self._prefix_alternatives()
+                    if not alternatives:
+                        alternatives = decision.alternatives
+                return self._generation_result(decision.status, alternatives)
 
         return self._generation_result(self._last_status)
 
@@ -300,6 +305,18 @@ class SymbolicConversationModel:
                 meaning.get("ending", {}).get("sentence_type") == "declarative"
                 for meaning in plan.meanings
             )
+        )
+
+    def _prefix_alternatives(self) -> tuple[str, ...]:
+        """Render complete candidate suffixes after the common emitted prefix."""
+        emitted = tuple(
+            token.value
+            for token in self._generated
+            if token.value not in {"<assistant>", "</turn>"}
+        )
+        return tuple(
+            render(Token(value) for value in (*emitted, *candidate))
+            for candidate in self.language.prefix_candidates
         )
 
     def _generation_result(
