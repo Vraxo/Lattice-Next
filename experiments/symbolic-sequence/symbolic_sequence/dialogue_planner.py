@@ -147,7 +147,11 @@ class DialoguePlanner:
                         return self._confirmation_plan(resolved_meanings)
                     return self._unknown_plan(resolved_meanings)
 
-        question_operands = self._flatten_question_conjunction(meaning)
+        question_operands = (
+            self._flatten_question_conjunction(meaning)
+            if kind == "logical_compound"
+            else ()
+        )
         if question_operands:
             for operand in question_operands:
                 state_effect = self._language.state_effect_for_meaning(operand)
