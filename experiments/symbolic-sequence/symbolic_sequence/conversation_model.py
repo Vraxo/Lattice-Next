@@ -197,30 +197,19 @@ class SymbolicConversationModel:
         return self.generate_response()
 
     def continue_prefix(self, prefix: str) -> ConversationGeneration:
-        """Continue an explicit text prefix, then emit its suffix through the core."""
+        """Continue a prefix by repeatedly predicting from the growing shared stream."""
         if not isinstance(prefix, str) or not prefix.strip():
             raise ValueError("A continuation prefix must be a non-empty string.")
         self._ensure_idle()
         self.append_user_turn(f":continue {prefix}")
 
-        result = self.language.generate_text(prefix)
-        if result.status == "ambiguous":
-            alternatives = tuple(
-                render(Token(symbol) for symbol in candidate)
-                for candidate in result.candidate_completions
-            )
-            self._last_status = "ambiguous"
-            return ConversationGeneration("ambiguous", alternatives=alternatives)
-
-        if not result.generated_symbols:
-            self._last_status = result.status
-            return ConversationGeneration(result.status)
-
         self.stream.append(Token("<assistant>"))
-        prefix_tokens = tokenize_text(prefix)
-        self.stream.append_many(prefix_tokens)
-        self._response_type = "prefix_continuation"
-        self._prepare((result.generated_symbols,), include_assistant_marker=False)
+        self.stream.append_many(tokenize_text(prefix))
+        continuation = self.language.continuation_for_prefix(self.stream)
+        self.start_continuation(
+            continuation,
+            response_type="prefix_continuation",
+        )
         return self.generate_response()
 
     def register_tool(
