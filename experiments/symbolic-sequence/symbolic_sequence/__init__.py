@@ -8,6 +8,7 @@ from .symbolic_continuation import (
     Variable,
 )
 from .composition import UnpointedComposition
+from .conversation_model import ConversationGeneration, SymbolicConversationModel
 from .conversation_session import ConversationResolution, ConversationSession, DialogueQuestion, ReferenceBinding
 from .dialogue import SequenceDialogue
 from .dialogue_planner import DialogueContext, DialoguePlan, DialoguePlanner
@@ -45,7 +46,7 @@ __all__ = [
     "LanguageUnderstandingResult", "LanguageQuestionResult", "LanguageTruthResult", "LanguageParsingResult", "SymbolicLanguageContinuation",
     "RawSequenceContinuation", "SequenceContinuationResult", "SequenceHypothesis",
     "SymbolicContinuation", "Terminal", "Variable",
-    "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
+    "ConversationGeneration", "SymbolicConversationModel", "ConversationSession", "DialogueQuestion", "EntityState", "Fact", "GroundedExample",
     "GroundedInterpretation", "GroundedPhraseLearner", "GroundingQuestion", "InferenceEngine",
     "Interpretation", "Observation", "PhraseHypothesis", "Query", "Question",
     "ReferenceBinding", "RelationAnswer", "RelationFact", "RelationQuestion",
