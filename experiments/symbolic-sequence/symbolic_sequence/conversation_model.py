@@ -70,7 +70,8 @@ class SymbolicConversationModel:
     def receive(self, text: str) -> DialoguePlan:
         """Interpret one user turn and prepare, but do not emit, its reply."""
         self.append_user_turn(text)
-        plan = self.dialogue.plan(text)
+        interpreted_text = self._latest_user_turn_text()
+        plan = self.dialogue.plan(interpreted_text)
         self.last_plan = plan
         self._response_type = plan.response_type
 
@@ -328,6 +329,25 @@ class SymbolicConversationModel:
         if last_assistant > last_user and values[-1] != "</turn>":
             self.stream.append(Token("</turn>"))
         self._continuation = None
+
+    def _latest_user_turn_text(self) -> str:
+        """Read the latest user utterance from the conversation stream itself."""
+        values = self.stream.values()
+        start = max(
+            (index for index, value in enumerate(values) if value == "<user>"),
+            default=-1,
+        )
+        if start < 0:
+            raise RuntimeError("The conversation stream contains no user turn.")
+        end = next(
+            (
+                index
+                for index in range(start + 1, len(values))
+                if values[index] == "</turn>"
+            ),
+            len(values),
+        )
+        return render(Token(value) for value in values[start + 1:end])
 
     def _ensure_idle(self) -> None:
         if self._continuation is not None:
