@@ -50,6 +50,15 @@ class PhysicalWorldTests(unittest.TestCase):
         self.assertFalse(self.world.contain("small_box", "box"))
         self.assertFalse(self.world.transfer("box", "small_box"))
 
+    def test_entity_properties_can_be_updated_and_queried(self):
+        self.world.set_property("lamp", "power", "off")
+        self.assertEqual("off", self.world.property_value("lamp", "power"))
+
+        self.world.set_property("lamp", "power", "on")
+
+        self.assertEqual("on", self.world.property_value("lamp", "power"))
+        self.assertIsNone(self.world.property_value("lamp", "state"))
+
     def test_contents_are_stably_ordered(self):
         self.assertTrue(self.world.contain("box", "zebra"))
         self.assertTrue(self.world.contain("box", "apple"))
