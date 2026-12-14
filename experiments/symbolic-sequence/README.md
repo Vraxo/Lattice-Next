@@ -294,7 +294,7 @@ A sentence can therefore be understood without being accepted as true. Parsing d
 
 ## Practical capability benchmark
 
-Development progress is evaluated against actual user-facing prompts and generated responses, not architectural size. The 43-case suite covers continuation, grounded language, questions, logical composition, multi-turn context, physical state changes, and deliberate out-of-scope requests.
+Development progress is evaluated against actual user-facing prompts and generated responses, not architectural size. The 45-case suite covers continuation, grounded language, questions, logical composition, multi-turn context, physical state changes, and deliberate out-of-scope requests.
 
 Run it from this directory:
 
