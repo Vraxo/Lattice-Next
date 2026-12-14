@@ -484,6 +484,16 @@
         "A drawer contains the key.",
         "Where is the key?"
       ]
+    },
+    {
+      "id": "ss-057",
+      "category": "quantity-reasoning",
+      "mode": "dialogue",
+      "turns": [
+        "The bowl contains three apples.",
+        "You remove one apple from the bowl.",
+        "How many apples are in the bowl?"
+      ]
     }
   ]
 }
