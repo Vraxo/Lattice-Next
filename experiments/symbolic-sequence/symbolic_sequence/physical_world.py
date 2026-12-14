@@ -245,6 +245,26 @@ class PhysicalWorld:
             if fact.predicate in {self._CONTAINMENT, self._QUANTITY, self._PROPERTY}:
                 self.knowledge.retract_fact_atom(fact)
 
+    def snapshot(self) -> tuple[Atom, ...]:
+        """Capture dynamic physical facts for an atomic multi-effect update."""
+        return tuple(
+            fact
+            for fact in self.knowledge.facts()
+            if fact.predicate in {self._CONTAINMENT, self._QUANTITY, self._PROPERTY}
+        )
+
+    def restore(self, snapshot: tuple[Atom, ...]) -> None:
+        """Restore a prior physical-state snapshot in the same inference engine."""
+        if not isinstance(snapshot, tuple) or any(
+            not isinstance(fact, Atom)
+            or fact.predicate not in {self._CONTAINMENT, self._QUANTITY, self._PROPERTY}
+            for fact in snapshot
+        ):
+            raise ValueError("A physical-world snapshot contains invalid facts.")
+        self.clear()
+        for fact in snapshot:
+            self.knowledge.add_fact_atom(fact)
+
     def _remove_quantity_facts(self, container: str, item: str) -> None:
         answers = self.knowledge.query_atom(
             Atom(self._QUANTITY, (container, item, "?quantity"))
