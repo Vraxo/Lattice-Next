@@ -1,5 +1,5 @@
 import unittest
-from symbolic_sequence import InferenceEngine, TokenStream
+from symbolic_sequence import Atom, InferenceEngine, SymbolicState, TokenStream, tokenize
 
 class InferenceEngineTests(unittest.TestCase):
     def setUp(self): self.engine = InferenceEngine()
@@ -71,5 +71,44 @@ class InferenceEngineTests(unittest.TestCase):
         engine.append_user_turn("+ parent(Mira, Leo)")
         engine.append_assistant_turn("Fact added.")
         self.assertEqual(stream.values(), ("<user>","+","parent(Mira,","Leo)","</turn>","<assistant>","Fact","added.","</turn>"))
+
+    def test_typed_atoms_preserve_multiword_values(self):
+        self.engine.add_fact_atom(Atom("color", ("box", "dark red")))
+
+        self.assertEqual(
+            ({"?value": "dark red"},),
+            self.engine.query_atom(Atom("color", ("box", "?value"))),
+        )
+
+    def test_typed_atoms_can_be_retracted(self):
+        fact = Atom("color", ("box", "dark red"))
+        self.engine.add_fact_atom(fact)
+
+        self.assertTrue(self.engine.retract_fact_atom(fact))
+        self.assertFalse(self.engine.retract_fact_atom(fact))
+        self.assertEqual((), self.engine.query_atom(Atom("color", ("box", "?value"))))
+
+    def test_typed_atoms_still_apply_general_inference_rules(self):
+        self.engine.add_fact_atom(Atom("parent", ("Mira", "Leo")))
+        self.engine.add_fact_atom(Atom("parent", ("Leo", "Ada")))
+        self.engine.add_rule("grandparent(?x, ?z) <- parent(?x, ?y), parent(?y, ?z)")
+
+        self.assertEqual(
+            ({"?grandchild": "Ada"},),
+            self.engine.query_atom(Atom("grandparent", ("Mira", "?grandchild"))),
+        )
+
+    def test_legacy_symbolic_state_is_a_view_over_shared_inference(self):
+        state = SymbolicState(self.engine)
+
+        state.observe(tokenize("+ box color dark red"))
+        query = state.observe(tokenize("? box color"))
+
+        self.assertIs(state.knowledge, self.engine)
+        self.assertEqual("dark red", state.resolve(query))
+        self.assertEqual((("box", "color", "dark red"),), tuple(
+            (fact.subject, fact.relation, fact.value)
+            for fact in state.facts()
+        ))
 
 if __name__ == "__main__": unittest.main()

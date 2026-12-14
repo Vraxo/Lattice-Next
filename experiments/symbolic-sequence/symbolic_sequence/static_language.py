@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .stream import TokenStream
+from .symbolic_continuation import Expression, SequenceRewriteRule, SymbolicContinuation, Terminal
 from .tokens import Token, render, tokenize_text
 
 
@@ -616,6 +617,233 @@ class SymbolicLanguageContinuation:
             derivations=candidates[ordered[0]],
             generated_symbols=ordered[0],
         )
+
+    def continuation_for_meaning(
+        self,
+        meaning: Mapping[str, Any],
+        *,
+        stream: TokenStream | None = None,
+    ) -> SymbolicContinuation:
+        """Create a lazy grammar-backed continuation for one semantic meaning."""
+        target = self._require_mapping(meaning, "generation meaning")
+        serialized = json.dumps(target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        goal = Expression("LanguageResponse", (serialized,))
+        return SymbolicContinuation(
+            goal,
+            (),
+            stream=stream,
+            rule_provider=self._language_rules_for,
+        )
+
+    def _language_rules_for(
+        self,
+        expression: Expression,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Expand one grammar symbol from its meaning, without building a full tree."""
+        if expression.name == "LanguageResponse" and len(expression.arguments) == 1:
+            serialized = expression.arguments[0]
+            if not isinstance(serialized, str):
+                return ()
+            try:
+                json.loads(serialized)
+            except json.JSONDecodeError:
+                return ()
+            language_symbol = Expression(
+                "LanguageSymbol",
+                (self._start_symbol, serialized, "initial"),
+            )
+            return (
+                SequenceRewriteRule(
+                    "language-response-boundary",
+                    expression,
+                    (
+                        Terminal("<assistant>"),
+                        language_symbol,
+                        Terminal("</turn>"),
+                    ),
+                ),
+            )
+
+        if expression.name != "LanguageSymbol" or len(expression.arguments) != 3:
+            return ()
+
+        symbol, serialized, capitalization = expression.arguments
+        if (
+            not isinstance(symbol, str)
+            or not isinstance(serialized, str)
+            or capitalization not in {"initial", "normal"}
+        ):
+            return ()
+        try:
+            target = json.loads(serialized)
+        except json.JSONDecodeError:
+            return ()
+
+        productions = self._by_left.get(symbol)
+        if productions is None:
+            if not isinstance(target, Mapping):
+                return ()
+            rules: list[SequenceRewriteRule] = []
+            lexical_index = 0
+            for word, entries in self._lexicon.items():
+                for entry in entries:
+                    if entry.category != symbol:
+                        continue
+                    if not all(
+                        entry.meaning.get(key) == value
+                        for key, value in target.items()
+                    ):
+                        continue
+                    surface = word.capitalize() if capitalization == "initial" else word
+                    rules.append(
+                        SequenceRewriteRule(
+                            f"lexical-{symbol}-{lexical_index}",
+                            expression,
+                            (Terminal(surface),),
+                        )
+                    )
+                    lexical_index += 1
+            return tuple(rules)
+
+        rules = []
+        for production in productions:
+            child_targets: list[Any] = [None] * len(production.right)
+            if not self._bind_semantic_template(
+                production.meaning,
+                target,
+                child_targets,
+            ):
+                continue
+            constrained_targets = self._constrained_child_targets(
+                production,
+                child_targets,
+            )
+            for variant_index, targets in enumerate(constrained_targets):
+                replacement = tuple(
+                    Expression(
+                        "LanguageSymbol",
+                        (
+                            child_symbol,
+                            json.dumps(
+                                child_target if child_target is not None else {},
+                                ensure_ascii=False,
+                                sort_keys=True,
+                                separators=(",", ":"),
+                            ),
+                            "initial" if capitalization == "initial" and index == 0 else "normal",
+                        ),
+                    )
+                    for index, (child_symbol, child_target) in enumerate(
+                        zip(production.right, targets)
+                    )
+                )
+                rules.append(
+                    SequenceRewriteRule(
+                        f"grammar-{production.name}-{variant_index}",
+                        expression,
+                        replacement,
+                    )
+                )
+        return tuple(rules)
+
+    def _constrained_child_targets(
+        self,
+        production: Production,
+        child_targets: list[Any],
+    ) -> tuple[tuple[Any, ...], ...]:
+        """Resolve local feature constraints and pass their bindings to child rules."""
+        states: list[tuple[Any, ...]] = [tuple(child_targets)]
+        for constraint in production.constraints:
+            kind = self._require_string(constraint, "kind")
+            if kind != "feature_match":
+                raise ValueError(f"Unsupported production constraint: {kind}")
+
+            left_index = constraint.get("left_child")
+            right_index = constraint.get("right_child")
+            if (
+                isinstance(left_index, bool)
+                or not isinstance(left_index, int)
+                or not 0 <= left_index < len(child_targets)
+                or isinstance(right_index, bool)
+                or not isinstance(right_index, int)
+                or not 0 <= right_index < len(child_targets)
+            ):
+                raise ValueError("A production constraint references an invalid child.")
+
+            left_field = self._require_string(constraint, "left_field")
+            right_field = self._require_string(constraint, "right_field")
+            next_states: list[tuple[Any, ...]] = []
+            for state in states:
+                budget: list[Any] = [0, False]
+                left_options = self._realize_symbol(
+                    production.right[left_index],
+                    state[left_index] if state[left_index] is not None else {},
+                    set(),
+                    budget,
+                )
+                right_options = self._realize_symbol(
+                    production.right[right_index],
+                    state[right_index] if state[right_index] is not None else {},
+                    set(),
+                    budget,
+                )
+                if budget[1]:
+                    continue
+
+                for left_option in left_options:
+                    left_meaning = self._evaluate(left_option)
+                    if not isinstance(left_meaning, Mapping):
+                        continue
+                    left_value = left_meaning.get(left_field)
+                    if not isinstance(left_value, str):
+                        continue
+
+                    for right_option in right_options:
+                        right_meaning = self._evaluate(right_option)
+                        if not isinstance(right_meaning, Mapping):
+                            continue
+                        right_value = right_meaning.get(right_field)
+                        if not isinstance(right_value, str):
+                            continue
+                        if (
+                            left_value != "*"
+                            and right_value != "*"
+                            and left_value != right_value
+                        ):
+                            continue
+
+                        updated = list(state)
+                        updated[left_index] = self._merge_target_feature(
+                            updated[left_index],
+                            left_field,
+                            left_value,
+                        )
+                        updated[right_index] = self._merge_target_feature(
+                            updated[right_index],
+                            right_field,
+                            right_value,
+                        )
+                        next_states.append(tuple(updated))
+
+            unique: dict[str, tuple[Any, ...]] = {}
+            for state in next_states:
+                key = json.dumps(state, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                unique.setdefault(key, state)
+            states = list(unique.values())
+            if not states:
+                return ()
+
+        return tuple(states)
+
+    @staticmethod
+    def _merge_target_feature(target: Any, field: str, value: str) -> Mapping[str, Any]:
+        """Add a feature constraint to one child's partial semantic target."""
+        merged = dict(target) if isinstance(target, Mapping) else {}
+        existing = merged.get(field)
+        if existing is not None and existing != value:
+            raise ValueError(f"Conflicting semantic feature: {field}")
+        merged[field] = value
+        return merged
 
     def realize_meaning(
         self,

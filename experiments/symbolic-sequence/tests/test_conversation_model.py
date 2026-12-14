@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from symbolic_sequence import SymbolicConversationModel, Token
+from symbolic_sequence import SymbolicConversationModel, SymbolicLanguageContinuation, Token
 
 
 class SymbolicConversationModelTests(unittest.TestCase):
@@ -38,6 +39,21 @@ class SymbolicConversationModelTests(unittest.TestCase):
             self.model.stream.values()[-4:],
         )
         self.assertIs(self.model.knowledge.stream, self.model.stream)
+
+    def test_conversation_generation_does_not_precompute_a_full_realization(self):
+        with patch.object(
+            SymbolicLanguageContinuation,
+            "realize_meaning",
+            side_effect=AssertionError("whole-sentence realization must not be used"),
+        ):
+            result = self.model.respond_to("Did the cat sit on the mat?")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("Yes.", result.text)
+        self.assertEqual(
+            ("<assistant>", "Yes", ".", "</turn>"),
+            self.model.stream.values()[-4:],
+        )
 
     def test_declarative_confirmation_remains_silent(self):
         result = self.model.respond_to("The cat sat on the mat.")

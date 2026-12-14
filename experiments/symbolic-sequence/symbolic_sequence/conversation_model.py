@@ -70,7 +70,8 @@ class SymbolicConversationModel:
     def receive(self, text: str) -> DialoguePlan:
         """Interpret one user turn and prepare, but do not emit, its reply."""
         self.append_user_turn(text)
-        plan = self.dialogue.plan(text)
+        interpreted_text = self._latest_user_turn_text()
+        plan = self.dialogue.plan(interpreted_text)
         self.last_plan = plan
         self._response_type = plan.response_type
 
@@ -86,6 +87,17 @@ class SymbolicConversationModel:
             # external action planner select an operation on the model's behalf.
             plan = self.dialogue._unknown_plan(plan.meanings)
 
+        if plan.response_meaning is not None:
+            continuation = self.language.continuation_for_meaning(
+                plan.response_meaning,
+                stream=self.stream,
+            )
+            self.start_continuation(continuation, response_type=plan.response_type)
+            if self.predict_next_token().status not in {"ready", "ambiguous", "complete"}:
+                candidates = self._response_candidates(plan)
+                self._prepare(candidates, include_assistant_marker=True)
+            return plan
+
         candidates = self._response_candidates(plan)
         self._prepare(candidates, include_assistant_marker=True)
         return plan
@@ -100,6 +112,40 @@ class SymbolicConversationModel:
         if self._continuation is None:
             return ContinuationDecision(self._last_status)
         return self._continuation.predict_next_token()
+
+    def begin_continuation(
+        self,
+        goal: Expression,
+        rules: Iterable[SequenceRewriteRule],
+        *,
+        rule_provider: Callable[[Expression], Iterable[SequenceRewriteRule]] | None = None,
+    ) -> None:
+        """Start a general symbolic derivation over the current shared stream."""
+        continuation = SymbolicContinuation(
+            goal,
+            rules,
+            knowledge=self.knowledge,
+            stream=self.stream,
+            rule_provider=rule_provider,
+        )
+        self.start_continuation(continuation)
+
+    def start_continuation(
+        self,
+        continuation: SymbolicContinuation,
+        *,
+        response_type: str = "symbolic-continuation",
+    ) -> None:
+        """Adopt a domain-backed continuation without taking over its generation."""
+        self._ensure_idle()
+        if not isinstance(continuation, SymbolicContinuation):
+            raise TypeError("A conversation continuation must be SymbolicContinuation.")
+        if continuation.stream is not self.stream:
+            raise ValueError("A continuation must use the conversation's shared stream.")
+        self._generated = []
+        self._response_type = response_type
+        self._continuation = continuation
+        self._last_status = "ready"
 
     def advance(self) -> ContinuationDecision:
         """Commit exactly one token chosen by the shared symbolic continuation."""
@@ -240,25 +286,12 @@ class SymbolicConversationModel:
         self._last_status = "ready"
 
     def _response_candidates(self, plan: DialoguePlan) -> tuple[tuple[str, ...], ...]:
-        """Obtain surface alternatives without appending any assistant tokens."""
+        """Tokenize only already-grounded fallback answers."""
         sequences: list[tuple[str, ...]] = []
-
-        if plan.response_meaning is not None:
-            realization = self.language.realize_meaning(plan.response_meaning)
-            if realization.status == "complete" and realization.generated_symbols:
-                sequences.append(self._capitalize(realization.generated_symbols))
-            elif realization.status == "ambiguous":
-                sequences.extend(
-                    self._capitalize(candidate)
-                    for candidate in realization.candidate_completions
-                )
-
-        if not sequences:
-            for answer in plan.answers:
-                symbols = tuple(token.value for token in tokenize_text(answer))
-                if symbols:
-                    sequences.append(self._capitalize(symbols))
-
+        for answer in plan.answers:
+            symbols = tuple(token.value for token in tokenize_text(answer))
+            if symbols:
+                sequences.append(self._capitalize(symbols))
         return tuple(dict.fromkeys(sequences))
 
     @staticmethod
@@ -311,6 +344,25 @@ class SymbolicConversationModel:
         if last_assistant > last_user and values[-1] != "</turn>":
             self.stream.append(Token("</turn>"))
         self._continuation = None
+
+    def _latest_user_turn_text(self) -> str:
+        """Read the latest user utterance from the conversation stream itself."""
+        values = self.stream.values()
+        start = max(
+            (index for index, value in enumerate(values) if value == "<user>"),
+            default=-1,
+        )
+        if start < 0:
+            raise RuntimeError("The conversation stream contains no user turn.")
+        end = next(
+            (
+                index
+                for index in range(start + 1, len(values))
+                if values[index] == "</turn>"
+            ),
+            len(values),
+        )
+        return render(Token(value) for value in values[start + 1:end])
 
     def _ensure_idle(self) -> None:
         if self._continuation is not None:
