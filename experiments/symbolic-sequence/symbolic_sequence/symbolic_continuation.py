@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 from .inference import Atom, InferenceEngine
+from .stream import TokenStream
 from .tokens import Token
 
 
@@ -147,6 +148,7 @@ class SymbolicContinuation:
         maximum_expansions: int = 4096,
         maximum_depth: int = 64,
         knowledge: InferenceEngine | None = None,
+        stream: TokenStream | None = None,
     ) -> None:
         if not isinstance(goal, Expression):
             raise TypeError("A continuation goal must be an Expression.")
@@ -169,10 +171,13 @@ class SymbolicContinuation:
 
         if knowledge is not None and not isinstance(knowledge, InferenceEngine):
             raise TypeError("Knowledge must be an InferenceEngine instance.")
+        if stream is not None and not isinstance(stream, TokenStream):
+            raise TypeError("Stream must be a TokenStream instance.")
 
         self._maximum_expansions = maximum_expansions
         self._maximum_depth = maximum_depth
         self._knowledge = knowledge
+        self.stream = stream if stream is not None else TokenStream()
         self._branches: tuple[_Branch, ...] = (_Branch((goal,), ()),)
         self._generated: tuple[Token, ...] = ()
         self._completed = False
@@ -247,9 +252,13 @@ class SymbolicContinuation:
             proofs=proofs,
         )
 
+    def predict_next_token(self) -> ContinuationDecision:
+        """Inspect the next-token decision without changing the stream or state."""
+        return self.inspect_next()
+
     def advance(self) -> ContinuationDecision:
-        """Emit one symbol only when symbolic derivations agree on that symbol."""
-        decision = self.inspect_next()
+        """Commit exactly one justified token to the shared stream."""
+        decision = self.predict_next_token()
 
         if decision.status == "ready":
             selected = decision.token
@@ -279,6 +288,7 @@ class SymbolicContinuation:
 
             self._branches = tuple(next_branches)
             self._generated = (*self._generated, selected)
+            self.stream.append(selected)
 
         elif decision.status == "complete":
             self._completed = True
