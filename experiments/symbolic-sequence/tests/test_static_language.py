@@ -120,6 +120,48 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
             self.model._fact_for_meaning(parsed.meanings[0]),
         )
 
+    def test_removing_a_grammar_production_changes_language_parsing(self):
+        sentence_productions = self.model.knowledge.query_atom(
+            Atom("grammar_production", ("Sentence", "?name", "?payload", "?continuation"))
+        )
+        self.assertTrue(sentence_productions)
+        self.assertEqual("complete", self.model.parse_text("The cat sat on the mat.").status)
+
+        for record in sentence_productions:
+            self.model.knowledge.retract_fact_atom(
+                Atom(
+                    "grammar_production",
+                    (
+                        "Sentence",
+                        record["?name"],
+                        record["?payload"],
+                        record["?continuation"],
+                    ),
+                )
+            )
+
+        self.assertEqual(
+            "unrecognized",
+            self.model.parse_text("The cat sat on the mat.").status,
+        )
+
+    def test_removing_a_lexical_entry_changes_language_parsing(self):
+        determiners = self.model.knowledge.query_atom(
+            Atom("lexical_entry", ("the", "Determiner", "?payload", "?continuation"))
+        )
+        self.assertTrue(determiners)
+        self.assertEqual("complete", self.model.parse_text("The cat sat on the mat.").status)
+
+        for record in determiners:
+            self.model.knowledge.retract_fact_atom(
+                Atom("lexical_entry", ("the", "Determiner", record["?payload"], record["?continuation"]))
+            )
+
+        self.assertEqual(
+            "unrecognized",
+            self.model.parse_text("The cat sat on the mat.").status,
+        )
+
     def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
         result = self.model.continue_text("the cat sat")
 
