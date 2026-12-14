@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+import json
 from typing import Any
 
 from .dialogue_planner import DialoguePlan, DialoguePlanner
@@ -67,40 +68,20 @@ class SymbolicConversationModel:
         self._validate_user_text(text)
         self.knowledge.append_user_turn(text)
 
-    def receive(self, text: str) -> DialoguePlan:
-        """Interpret one user turn and prepare, but do not emit, its reply."""
+    def receive(self, text: str) -> None:
+        """Append a user turn and let the next-token kernel interpret it lazily."""
         self.append_user_turn(text)
-        interpreted_text = self._latest_user_turn_text()
-        plan = self.dialogue.plan(interpreted_text)
-        self.last_plan = plan
-        self._response_type = plan.response_type
-
-        if self._is_silent_confirmation(plan):
-            self._continuation = None
-            self._generated = []
-            self._last_status = "suppressed"
-            return plan
-
-        if plan.goal is not None:
-            # A recognized goal is not yet a tool call. Until the same
-            # generation mechanism derives a justified call, do not let an
-            # external action planner select an operation on the model's behalf.
-            plan = self.dialogue._unknown_plan(plan.meanings)
-
-        if plan.response_meaning is not None:
-            continuation = self.language.continuation_for_meaning(
-                plan.response_meaning,
-                stream=self.stream,
-            )
-            self.start_continuation(continuation, response_type=plan.response_type)
-            if self.predict_next_token().status not in {"ready", "ambiguous", "complete"}:
-                candidates = self._response_candidates(plan)
-                self._prepare(candidates, include_assistant_marker=True)
-            return plan
-
-        candidates = self._response_candidates(plan)
-        self._prepare(candidates, include_assistant_marker=True)
-        return plan
+        self.last_plan = None
+        self._generated = []
+        self._response_type = None
+        self._continuation = SymbolicContinuation(
+            Expression("ConversationResponse"),
+            (),
+            knowledge=self.knowledge,
+            stream=self.stream,
+            rule_provider=self._conversation_rules_for,
+        )
+        self._last_status = "ready"
 
     def respond_to(self, text: str) -> ConversationGeneration:
         """Convenience operation: receive a user turn and generate its reply."""
@@ -279,6 +260,90 @@ class SymbolicConversationModel:
         self._continuation = SymbolicContinuation(goal, rules, stream=self.stream)
         self._last_status = "ready"
 
+    def _conversation_rules_for(
+        self,
+        expression: Expression,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Interpret the stream and expand language using the same token kernel."""
+        if expression.name in {"LanguageResponse", "LanguageSymbol"}:
+            return self.language.generation_rules_for(expression)
+
+        if expression != Expression("ConversationResponse"):
+            return ()
+
+        if self.last_plan is None:
+            self.last_plan = self.dialogue.plan(self._latest_user_turn_text())
+
+        plan = self.last_plan
+        if self._is_silent_confirmation(plan):
+            self._response_type = "suppressed"
+            return (
+                SequenceRewriteRule(
+                    "silent-declarative-turn",
+                    expression,
+                    (),
+                ),
+            )
+
+        response_plan = plan
+        if plan.goal is not None:
+            # Goal understanding is retained, but a tool call must be derived
+            # by this kernel rather than selected by a separate action planner.
+            response_plan = self.dialogue._unknown_plan(plan.meanings)
+
+        self._response_type = response_plan.response_type
+        if response_plan.response_meaning is not None:
+            serialized = json.dumps(
+                response_plan.response_meaning,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            return (
+                SequenceRewriteRule(
+                    "interpret-then-generate-language-response",
+                    expression,
+                    (Expression("LanguageResponse", (serialized,)),),
+                ),
+            )
+
+        candidates = self._response_candidates(response_plan)
+        if candidates:
+            rules = []
+            for index, candidate in enumerate(candidates):
+                output = (
+                    Terminal("<assistant>"),
+                    *(Terminal(symbol) for symbol in candidate),
+                    Terminal("</turn>"),
+                )
+                rules.append(
+                    SequenceRewriteRule(
+                        f"grounded-answer-{index}",
+                        expression,
+                        output,
+                    )
+                )
+            return tuple(rules)
+
+        unknown = self.dialogue._unknown_plan(response_plan.meanings)
+        if unknown.response_meaning is not None:
+            serialized = json.dumps(
+                unknown.response_meaning,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            self._response_type = unknown.response_type
+            return (
+                SequenceRewriteRule(
+                    "unknown-response",
+                    expression,
+                    (Expression("LanguageResponse", (serialized,)),),
+                ),
+            )
+
+        return ()
+
     def _response_candidates(self, plan: DialoguePlan) -> tuple[tuple[str, ...], ...]:
         """Tokenize only already-grounded fallback answers."""
         sequences: list[tuple[str, ...]] = []
@@ -328,6 +393,8 @@ class SymbolicConversationModel:
             token for token in self._generated
             if token.value not in {"<assistant>", "</turn>"}
         )
+        if status == "complete" and self._response_type == "suppressed":
+            status = "suppressed"
         return ConversationGeneration(
             status,
             render(visible),
