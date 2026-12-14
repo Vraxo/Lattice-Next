@@ -307,9 +307,9 @@ The report compares each response with a human-reviewed baseline. Unchanged appr
 
 ### Symbolic physical state and action effects
 
-The dialogue planner can maintain a temporary physical world independently of the static fact base. Its current containment relation gives each item at most one immediate container, supports nested containment, and rejects cycles. A declared verb-frame effect can assert containment or transfer an existing item to a destination; transferring an item preserves its identity and removes it from its previous container.
+The dialogue planner can maintain a temporary physical world independently of the static fact base. Its current containment relation gives each item at most one immediate container, supports nested containment, and rejects cycles. A declared verb-frame effect can assert containment, transfer an existing item to a destination, or update an entity property. Transferring an item preserves its identity and removes it from its previous container; property changes replace the current value and can be reversed by a later action.
 
 The English grammar declares the relevant constructions and their state effects as data. The planner does not inspect the example sentence or special-case the words "glass", "water", "bottle", or "pour". Dialogue-only vocabulary and productions are excluded from prefix-continuation search so expanding the dialogue grammar does not enlarge the continuation search space.
 
-A benchmark dialogue exercises the full path: assert that a glass contains water, pour the water into a bottle, then ask what remains in the glass and what is in the bottle. The expected behavior follows from the updated state, not from memorized example answers. Reset clears this temporary world state.
+Benchmark dialogues exercise containment transfer, nested containers, multiple contents, partial transfers, and property changes such as turning a lamp on or closing a door. The expected behavior follows from the updated state, not from memorized example answers. Reset clears this temporary world state.
 
