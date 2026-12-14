@@ -286,25 +286,12 @@ class SymbolicConversationModel:
         self._last_status = "ready"
 
     def _response_candidates(self, plan: DialoguePlan) -> tuple[tuple[str, ...], ...]:
-        """Obtain surface alternatives without appending any assistant tokens."""
+        """Tokenize only already-grounded fallback answers."""
         sequences: list[tuple[str, ...]] = []
-
-        if plan.response_meaning is not None:
-            realization = self.language.realize_meaning(plan.response_meaning)
-            if realization.status == "complete" and realization.generated_symbols:
-                sequences.append(self._capitalize(realization.generated_symbols))
-            elif realization.status == "ambiguous":
-                sequences.extend(
-                    self._capitalize(candidate)
-                    for candidate in realization.candidate_completions
-                )
-
-        if not sequences:
-            for answer in plan.answers:
-                symbols = tuple(token.value for token in tokenize_text(answer))
-                if symbols:
-                    sequences.append(self._capitalize(symbols))
-
+        for answer in plan.answers:
+            symbols = tuple(token.value for token in tokenize_text(answer))
+            if symbols:
+                sequences.append(self._capitalize(symbols))
         return tuple(dict.fromkeys(sequences))
 
     @staticmethod
