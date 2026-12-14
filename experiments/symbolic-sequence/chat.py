@@ -190,7 +190,7 @@ def _format_continuation(result) -> str:
             "- " + render(Token(symbol) for symbol in candidate)
             for candidate in result.candidate_completions
         )
-        return "Possible continuations:\\n" + "\\n".join(candidates)
+        return "Possible continuations:\n" + "\n".join(candidates)
     return render(Token(symbol) for symbol in result.generated_symbols)
 
 
