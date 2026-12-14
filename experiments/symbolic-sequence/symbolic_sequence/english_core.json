@@ -1095,7 +1095,7 @@
       "right": [
         "HowManyPhrase",
         "PluralCountNoun",
-        "Copula",
+        "PluralCopula",
         "PrepositionalPhrase",
         "QuestionEnding"
       ],
@@ -1979,7 +1979,7 @@
     },
     {
       "word": "are",
-      "category": "Copula",
+      "category": "PluralCopula",
       "meaning": {
         "tense": "present"
       },
