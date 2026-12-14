@@ -101,6 +101,23 @@ class SymbolicConversationModel:
             return ContinuationDecision(self._last_status)
         return self._continuation.predict_next_token()
 
+    def begin_continuation(
+        self,
+        goal: Expression,
+        rules: Iterable[SequenceRewriteRule],
+    ) -> None:
+        """Start a general symbolic derivation over the current shared stream."""
+        self._ensure_idle()
+        self._generated = []
+        self._response_type = "symbolic-continuation"
+        self._continuation = SymbolicContinuation(
+            goal,
+            rules,
+            knowledge=self.knowledge,
+            stream=self.stream,
+        )
+        self._last_status = "ready"
+
     def advance(self) -> ContinuationDecision:
         """Commit exactly one token chosen by the shared symbolic continuation."""
         if self._continuation is None:
