@@ -78,6 +78,27 @@ class PhysicalWorldTests(unittest.TestCase):
 
         self.assertEqual(("key",), self.world.contents("box"))
 
+    def test_quantity_can_be_set_and_decremented(self):
+        self.assertTrue(self.world.set_quantity("bowl", "apple", 3))
+
+        self.assertTrue(self.world.remove_quantity("bowl", "apple", 1))
+
+        self.assertEqual(2, self.world.quantity_in("bowl", "apple"))
+
+    def test_quantity_cannot_become_negative(self):
+        self.assertTrue(self.world.set_quantity("bowl", "apple", 1))
+
+        self.assertFalse(self.world.remove_quantity("bowl", "apple", 2))
+
+        self.assertEqual(1, self.world.quantity_in("bowl", "apple"))
+
+    def test_zero_quantity_removes_the_item_type_from_the_container(self):
+        self.assertTrue(self.world.set_quantity("bowl", "apple", 1))
+        self.assertTrue(self.world.remove_quantity("bowl", "apple", 1))
+
+        self.assertIsNone(self.world.quantity_in("bowl", "apple"))
+        self.assertEqual((), self.world.contents("bowl"))
+
     def test_entity_properties_can_be_updated_and_queried(self):
         self.world.set_property("lamp", "power", "off")
         self.assertEqual("off", self.world.property_value("lamp", "power"))
