@@ -779,6 +779,17 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("complete", realization.status)
         self.assertEqual(("five", "apples", "."), realization.generated_symbols)
 
+    def test_quantity_reasoning_transfers_to_a_different_count_noun(self):
+        self.planner.plan("The box contains four coins.")
+        removed = self.planner.plan("You remove two coins from the box.")
+        answer = self.planner.plan("How many coins are in the box?")
+        realization = self.planner._language.realize_meaning(answer.response_meaning)
+
+        self.assertEqual("confirmation", removed.response_type)
+        self.assertEqual("answer", answer.response_type)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(("two", "coins", "."), realization.generated_symbols)
+
     def test_removing_a_count_updates_the_remaining_quantity(self):
         initial = self.planner.plan("The bowl contains three apples.")
         removed = self.planner.plan("You remove one apple from the bowl.")
