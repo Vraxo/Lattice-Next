@@ -52,12 +52,12 @@ class DialoguePlanner:
             raise TypeError("Dialogue context must be a DialogueContext instance.")
         self._language = language
         self._context = context if context is not None else DialogueContext()
-        self._physical_world = PhysicalWorld()
+        self._physical_world = PhysicalWorld(language.knowledge)
 
     def reset(self) -> None:
-        """Clear temporary discourse references without changing static knowledge."""
+        """Clear temporary discourse references and dynamic physical-state facts."""
         self._context.reset()
-        self._physical_world = PhysicalWorld()
+        self._physical_world.clear()
 
     def plan(self, text: str) -> DialoguePlan:
         """Interpret one user turn using temporary discourse reference state."""
