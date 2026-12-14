@@ -635,6 +635,15 @@
         "Is the person small and is the person in the garden?",
         "Is the person in the garden and is the person small?"
       ]
+    },
+    {
+      "id": "ss-073",
+      "category": "question-disjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "Is the person in the garden or is the person in the room?"
+      ]
     }
   ]
 }
