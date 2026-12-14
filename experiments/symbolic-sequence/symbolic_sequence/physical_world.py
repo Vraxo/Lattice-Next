@@ -12,6 +12,7 @@ class PhysicalWorld:
 
     def __init__(self) -> None:
         self._container_by_item: dict[str, str] = {}
+        self._properties: dict[tuple[str, str], str] = {}
 
     def contain(self, container: str, item: str) -> bool:
         """Assert that an item is directly inside a container."""
@@ -39,6 +40,19 @@ class PhysicalWorld:
 
         self._container_by_item[item] = destination
         return True
+
+    def set_property(self, entity: str, property_name: str, value: str) -> None:
+        """Set an entity property to a symbolic value."""
+        self._validate_entity(entity)
+        self._validate_entity(property_name)
+        self._validate_entity(value)
+        self._properties[(entity, property_name)] = value
+
+    def property_value(self, entity: str, property_name: str) -> str | None:
+        """Return the current value of an entity property, if known."""
+        self._validate_entity(entity)
+        self._validate_entity(property_name)
+        return self._properties.get((entity, property_name))
 
     def contents(
         self,
