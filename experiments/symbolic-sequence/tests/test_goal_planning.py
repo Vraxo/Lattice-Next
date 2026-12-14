@@ -61,15 +61,15 @@ class GoalPlanningTests(unittest.TestCase):
             language.goal_effect_for_meaning(parsed.meanings[0]),
         )
 
-    def test_repl_acknowledges_goal_recognition_without_claiming_execution(self):
+    def test_repl_does_not_select_a_tool_outside_token_generation(self):
         remaining = iter(["Create a file.", ":quit"])
         output = []
 
         run_chat(lambda _: next(remaining), output.append)
 
-        self.assertTrue(any("Operation selected: create_file." in line for line in output))
-        self.assertTrue(any("Missing required input: path." in line for line in output))
-        self.assertTrue(any("Nothing has been executed." in line for line in output))
+        self.assertIn("I don't know.", output)
+        self.assertFalse(any("Operation selected:" in line for line in output))
+        self.assertFalse(any("create_file" in line for line in output))
         self.assertNotIn("File created.", output)
 
     def test_goal_benchmark_records_the_structured_goal(self):
