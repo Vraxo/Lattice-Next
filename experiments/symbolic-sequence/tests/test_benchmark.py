@@ -37,12 +37,12 @@ class BenchmarkBaselineTests(unittest.TestCase):
         }
         self.assertEqual("new", classify(["Yes."], record))
 
-    def test_initial_suite_has_sixty_seven_unique_cases(self):
+    def test_initial_suite_has_sixty_eight_unique_cases(self):
         path = Path(__file__).resolve().parents[1] / "benchmark" / "cases.json"
         with path.open("r", encoding="utf-8") as file:
             cases = json.load(file)["cases"]
         identifiers = [case["id"] for case in cases]
-        self.assertEqual(67, len(cases))
+        self.assertEqual(68, len(cases))
         self.assertEqual(len(identifiers), len(set(identifiers)))
 
 
