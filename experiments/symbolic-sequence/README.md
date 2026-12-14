@@ -304,3 +304,12 @@ python benchmark.py --review
 ```
 
 The report compares each response with a human-reviewed baseline. Unchanged approved responses and previously rejected exact outputs are skipped; new or changed outputs require review. See [the benchmark protocol](BENCHMARK.md) for the review rules and development cycle.
+
+### Symbolic physical state and action effects
+
+The dialogue planner can maintain a temporary physical world independently of the static fact base. Its current containment relation gives each item at most one immediate container, supports nested containment, and rejects cycles. A declared verb-frame effect can assert containment or transfer an existing item to a destination; transferring an item preserves its identity and removes it from its previous container.
+
+The English grammar declares the relevant constructions and their state effects as data. The planner does not inspect the example sentence or special-case the words "glass", "water", "bottle", or "pour". Dialogue-only vocabulary and productions are excluded from prefix-continuation search so expanding the dialogue grammar does not enlarge the continuation search space.
+
+A benchmark dialogue exercises the full path: assert that a glass contains water, pour the water into a bottle, then ask what remains in the glass and what is in the bottle. The expected behavior follows from the updated state, not from memorized example answers. Reset clears this temporary world state.
+
