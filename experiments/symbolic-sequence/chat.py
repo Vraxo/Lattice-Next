@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from symbolic_sequence import ConversationGeneration, SymbolicConversationModel
+from symbolic_sequence import (
+    ActionPlanner,
+    ConversationGeneration,
+    DialoguePlanner,
+    SymbolicConversationModel,
+    SymbolicLanguageContinuation,
+)
 from symbolic_sequence.tokens import Token, render
 
 
@@ -175,6 +181,68 @@ def run_chat(
         except (TypeError, ValueError, RuntimeError) as error:
             output_line(_paint(f"Input error: {error}", "1;31", color))
 
+
+
+def _format_continuation(result) -> str:
+    """Format the legacy language-continuation result for benchmark consumers."""
+    if result.candidate_completions:
+        candidates = (
+            "- " + render(Token(symbol) for symbol in candidate)
+            for candidate in result.candidate_completions
+        )
+        return "Possible continuations:\\n" + "\\n".join(candidates)
+    return render(Token(symbol) for symbol in result.generated_symbols)
+
+
+def _render_dialogue_plan(
+    plan,
+    language: SymbolicLanguageContinuation,
+    action_planner: ActionPlanner | None = None,
+) -> str:
+    """Legacy presentation helper retained for offline benchmark comparisons."""
+    if plan.response_type == "goal" and plan.goal is not None:
+        if action_planner is None:
+            return "Goal understood."
+        action = action_planner.plan(plan.goal)
+        if action.status == "needs_input":
+            missing = ", ".join(action.missing_arguments)
+            return (
+                f"Operation selected: {action.tool_name}. "
+                f"Missing required input: {missing}. Nothing has been executed."
+            )
+        if action.status == "awaiting_confirmation":
+            return (
+                f"Operation planned: {action.tool_name}. "
+                "It requires confirmation before execution. Nothing has been executed."
+            )
+        if action.status == "ready":
+            return f"Operation planned: {action.tool_name}. Nothing has been executed."
+        if action.status == "ambiguous":
+            names = ", ".join(action.candidate_tools)
+            return f"Several operations could achieve this goal: {names}."
+        if action.status == "invalid_arguments":
+            invalid = ", ".join(action.invalid_arguments)
+            return f"The goal produced invalid tool arguments: {invalid}."
+        return "I understand the goal, but no available operation declares that capability."
+    if plan.response_type == "confirmation" and plan.meanings and all(
+        meaning.get("ending", {}).get("sentence_type") == "declarative"
+        for meaning in plan.meanings
+    ):
+        return ""
+    if plan.response_meaning is not None:
+        realization = language.realize_meaning(plan.response_meaning)
+        if realization.status == "complete":
+            response = render(Token(symbol) for symbol in realization.generated_symbols)
+            return response[:1].upper() + response[1:]
+    if plan.response_type == "answer":
+        return plan.answers[0]
+    if plan.response_type == "confirmation":
+        return "Yes."
+    if plan.response_type == "ambiguous":
+        return "There is more than one possible answer."
+    if plan.response_type == "unknown":
+        return "I don't know."
+    return "I don't understand that yet."
 
 def _show_help(
     output_line: Callable[[str], None],
