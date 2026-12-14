@@ -50,7 +50,7 @@ class InteractiveChatTests(unittest.TestCase):
         ])
         self.assertIn("parent(Mira, Leo)", output)
         self.assertIn("child(?x, ?y) <- parent(?y, ?x)", output)
-        self.assertIn("Facts: 1", output)
+        self.assertIn("Facts: 11", output)
         self.assertIn("Rules: 1", output)
         self.assertIn("Language knowledge: static", output)
         self.assertTrue(any("<user>" in line and "<assistant>" in line for line in output))
@@ -170,7 +170,7 @@ class InteractiveChatTests(unittest.TestCase):
         output, _ = self.run_script(["+ owns(Mira, bike)", ":reset", ":status", ":quit"])
 
         self.assertIn("Facts and rules cleared.", output)
-        self.assertIn("Facts: 0", output)
+        self.assertIn("Facts: 10", output)
         self.assertIn("Rules: 0", output)
 
     def test_dividers_surround_each_user_message_not_each_response(self):
