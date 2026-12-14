@@ -629,6 +629,17 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", closed.response_type)
         self.assertEqual("negation", open_state.response_type)
 
+    def test_opposite_action_reverses_the_current_property_value(self):
+        self.planner.plan("The door is open.")
+        self.planner.plan("You close the door.")
+        reopened = self.planner.plan("You open the door.")
+        open_state = self.planner.plan("Is the door open?")
+        closed_state = self.planner.plan("Is the door closed?")
+
+        self.assertEqual("confirmation", reopened.response_type)
+        self.assertEqual("confirmation", open_state.response_type)
+        self.assertEqual("negation", closed_state.response_type)
+
     def test_property_question_is_unknown_without_a_known_state(self):
         plan = self.planner.plan("Is the lamp on?")
 
