@@ -606,6 +606,16 @@
         "The bird is small.",
         "Is the cat black and is the dog white and is the bird small?"
       ]
+    },
+    {
+      "id": "ss-070",
+      "category": "mixed-relation-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "The person is small.",
+        "Is the person in the room and is the person small?"
+      ]
     }
   ]
 }
