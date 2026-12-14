@@ -749,7 +749,7 @@ class SymbolicLanguageContinuation:
         production: Production,
         child_targets: list[Any],
     ) -> bool:
-        """Apply declarative sibling-feature constraints before expansion."""
+        """Check sibling features against meanings the children can realize."""
         for constraint in production.constraints:
             kind = self._require_string(constraint, "kind")
             if kind != "feature_match":
@@ -769,16 +769,49 @@ class SymbolicLanguageContinuation:
 
             left_field = self._require_string(constraint, "left_field")
             right_field = self._require_string(constraint, "right_field")
-            left_meaning = child_targets[left_index] or {}
-            right_meaning = child_targets[right_index] or {}
-            if not isinstance(left_meaning, Mapping) or not isinstance(right_meaning, Mapping):
+            budget: list[Any] = [0, False]
+            left_options = self._realize_symbol(
+                production.right[left_index],
+                child_targets[left_index] if child_targets[left_index] is not None else {},
+                set(),
+                budget,
+            )
+            right_options = self._realize_symbol(
+                production.right[right_index],
+                child_targets[right_index] if child_targets[right_index] is not None else {},
+                set(),
+                budget,
+            )
+            if budget[1] or not left_options or not right_options:
                 return False
 
-            left_value = left_meaning.get(left_field)
-            right_value = right_meaning.get(right_field)
-            if not isinstance(left_value, str) or not isinstance(right_value, str):
-                return False
-            if left_value != "*" and right_value != "*" and left_value != right_value:
+            matches = False
+            for left_option in left_options:
+                left_meaning = self._evaluate(left_option)
+                if not isinstance(left_meaning, Mapping):
+                    continue
+                left_value = left_meaning.get(left_field)
+                if not isinstance(left_value, str):
+                    continue
+
+                for right_option in right_options:
+                    right_meaning = self._evaluate(right_option)
+                    if not isinstance(right_meaning, Mapping):
+                        continue
+                    right_value = right_meaning.get(right_field)
+                    if not isinstance(right_value, str):
+                        continue
+                    if (
+                        left_value == "*"
+                        or right_value == "*"
+                        or left_value == right_value
+                    ):
+                        matches = True
+                        break
+                if matches:
+                    break
+
+            if not matches:
                 return False
 
         return True
