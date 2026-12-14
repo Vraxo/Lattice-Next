@@ -81,6 +81,11 @@ class SymbolicConversationModel:
         self.last_plan = None
         self._generated = []
         self._response_type = None
+        self._tool_status = None
+        self._tool_missing_arguments = ()
+        self._tool_name = None
+        self._tool_alternatives = ()
+        self._set_goal_arguments({})
         self._continuation = SymbolicContinuation(
             Expression("ConversationResponse"),
             (),
@@ -243,7 +248,7 @@ class SymbolicConversationModel:
         if user_text is not None:
             self.append_user_turn(user_text)
 
-        self._set_goal_arguments(arguments or {})
+        self._set_goal_arguments({} if arguments is None else arguments)
         self._tool_status = None
         self._tool_missing_arguments = ()
         self._tool_name = None
