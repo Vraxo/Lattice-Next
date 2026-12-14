@@ -191,6 +191,13 @@ class DialoguePlanner:
                 return False
             return self._physical_world.remove(item, source)
 
+        if effect_kind == "put_contained_item":
+            item = self._slot_value(slots, effect.get("item_slot"))
+            destination = self._slot_value(slots, effect.get("destination_slot"))
+            if item is None or destination is None:
+                return False
+            return self._physical_world.put(item, destination)
+
         if effect_kind == "set_property":
             entity = self._slot_value(slots, effect.get("entity_slot"))
             property_name = effect.get("property")
