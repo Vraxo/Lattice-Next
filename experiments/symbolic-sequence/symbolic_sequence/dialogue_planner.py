@@ -147,57 +147,16 @@ class DialoguePlanner:
                         return self._confirmation_plan(resolved_meanings)
                     return self._unknown_plan(resolved_meanings)
 
-        question_operator = meaning.get("operator") if kind == "logical_compound" else None
-        question_operands = (
-            self._flatten_question_compound(meaning, question_operator)
-            if question_operator in {"and", "or"}
-            else ()
-        )
-        if question_operands:
-            saw_unknown = False
-            saw_ambiguous = False
-            for operand in question_operands:
-                state_effect = self._language.state_effect_for_meaning(operand)
-                if state_effect is None:
-                    saw_unknown = True
-                    continue
-                effect, slots = state_effect
-                if effect.get("kind") == "set_property":
-                    result = self._evaluate_state_property_question(effect, slots, (operand,))
-                elif effect.get("kind") == "assert_containment":
-                    result = self._evaluate_location_question(effect, slots, (operand,))
-                    if result is None:
-                        truth = self._language.evaluate_meanings((operand,))
-                        if truth.status == "true":
-                            result = self._confirmation_plan((operand,))
-                        elif truth.status == "false":
-                            result = self._negation_plan((operand,))
-                        elif truth.status == "ambiguous":
-                            result = self._ambiguous_plan((operand,))
-                        else:
-                            result = self._unknown_plan((operand,))
-                else:
-                    saw_unknown = True
-                    continue
-
-                if result.response_type == "confirmation":
-                    if question_operator == "or":
-                        return self._confirmation_plan(resolved_meanings)
-                elif result.response_type == "negation":
-                    if question_operator == "and":
-                        return self._negation_plan(resolved_meanings)
-                elif result.response_type == "ambiguous":
-                    saw_ambiguous = True
-                else:
-                    saw_unknown = True
-
-            if saw_ambiguous:
-                return self._ambiguous_plan(resolved_meanings)
-            if saw_unknown:
-                return self._unknown_plan(resolved_meanings)
-            if question_operator == "and":
+        if kind == "logical_compound":
+            question_status = self._evaluate_question_expression(meaning)
+            if question_status == "true":
                 return self._confirmation_plan(resolved_meanings)
-            return self._negation_plan(resolved_meanings)
+            if question_status == "false":
+                return self._negation_plan(resolved_meanings)
+            if question_status == "ambiguous":
+                return self._ambiguous_plan(resolved_meanings)
+            if question_status == "unknown":
+                return self._unknown_plan(resolved_meanings)
 
         if kind == "logical_compound" and meaning.get("operator") == "and":
             operands = meaning.get("operands")
@@ -303,32 +262,60 @@ class DialoguePlanner:
         }
         return DialoguePlan("answer", meanings, response_meaning=answer_meaning)
 
-    @classmethod
-    def _flatten_question_compound(
-        cls,
-        meaning: Any,
-        operator: str,
-    ) -> tuple[Mapping[str, Any], ...]:
+    def _evaluate_question_expression(self, meaning: Any) -> str | None:
         if not isinstance(meaning, Mapping):
-            return ()
-        if meaning.get("kind") == "yes_no_question":
-            return (meaning,)
-        if (
-            meaning.get("kind") != "logical_compound"
-            or meaning.get("operator") != operator
-        ):
-            return ()
-        operands = meaning.get("operands")
-        if not isinstance(operands, list) or not operands:
-            return ()
+            return None
 
-        flattened: list[Mapping[str, Any]] = []
-        for operand in operands:
-            nested = cls._flatten_question_compound(operand, operator)
-            if not nested:
-                return ()
-            flattened.extend(nested)
-        return tuple(flattened)
+        kind = meaning.get("kind")
+        if kind == "yes_no_question":
+            state_effect = self._language.state_effect_for_meaning(meaning)
+            result = None
+            if state_effect is not None:
+                effect, slots = state_effect
+                if effect.get("kind") == "set_property":
+                    result = self._evaluate_state_property_question(effect, slots, (meaning,))
+                elif effect.get("kind") == "assert_containment":
+                    result = self._evaluate_location_question(effect, slots, (meaning,))
+
+            if result is not None:
+                if result.response_type == "confirmation":
+                    return "true"
+                if result.response_type == "negation":
+                    return "false"
+                if result.response_type == "ambiguous":
+                    return "ambiguous"
+                return "unknown"
+
+            truth = self._language.evaluate_meanings((meaning,))
+            return truth.status
+
+        if kind != "logical_compound":
+            return None
+        operator = meaning.get("operator")
+        operands = meaning.get("operands")
+        if operator not in {"and", "or"} or not isinstance(operands, list) or not operands:
+            return None
+
+        statuses = tuple(self._evaluate_question_expression(operand) for operand in operands)
+        if any(status is None for status in statuses):
+            return None
+
+        if operator == "and":
+            if "false" in statuses:
+                return "false"
+            if "ambiguous" in statuses:
+                return "ambiguous"
+            if "unknown" in statuses:
+                return "unknown"
+            return "true"
+
+        if "true" in statuses:
+            return "true"
+        if "ambiguous" in statuses:
+            return "ambiguous"
+        if "unknown" in statuses:
+            return "unknown"
+        return "false"
 
     @classmethod
     def _flatten_property_nouns(cls, meaning: Any) -> tuple[str, ...]:
