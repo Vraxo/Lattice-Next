@@ -912,7 +912,7 @@
       "right": [
         "Verb",
         "NounPhrase",
-        "PrepositionalPhrase"
+        "FromPrepositionalPhrase"
       ],
       "continuation": false,
       "meaning": {
@@ -933,6 +933,25 @@
         "tense": {
           "child": 0,
           "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "from-prepositional-phrase",
+      "left": "FromPrepositionalPhrase",
+      "right": [
+        "FromPreposition",
+        "NounPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "prepositional_phrase",
+        "relation": {
+          "child": 0,
+          "field": "relation"
+        },
+        "object": {
+          "child": 1
         }
       }
     }
@@ -1648,7 +1667,7 @@
     },
     {
       "word": "from",
-      "category": "Preposition",
+      "category": "FromPreposition",
       "meaning": {
         "relation": "from"
       },
