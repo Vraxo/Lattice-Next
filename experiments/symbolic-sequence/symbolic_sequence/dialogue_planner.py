@@ -115,6 +115,9 @@ class DialoguePlanner:
         ):
             return self._answer_contained_object(meaning)
 
+        if kind == "wh_question" and meaning.get("query_frame") == "quantity_in_container":
+            return self._answer_quantity_in_container(meaning)
+
         if kind == "wh_question" and meaning.get("query_frame") == "prepositional_phrase":
             location_answer = self._answer_physical_location(meaning)
             if location_answer is not None:
@@ -198,6 +201,22 @@ class DialoguePlanner:
                 return False
             return self._physical_world.put(item, destination)
 
+        if effect_kind == "set_contained_quantity":
+            container = self._slot_value(slots, effect.get("container_slot"))
+            item = self._slot_value(slots, effect.get("item_slot"))
+            quantity = self._slot_number(slots, effect.get("quantity_slot"))
+            if container is None or item is None or quantity is None:
+                return False
+            return self._physical_world.set_quantity(container, item, quantity)
+
+        if effect_kind == "remove_contained_quantity":
+            source = self._slot_value(slots, effect.get("source_slot"))
+            item = self._slot_value(slots, effect.get("item_slot"))
+            quantity = self._slot_number(slots, effect.get("quantity_slot"))
+            if source is None or item is None or quantity is None:
+                return False
+            return self._physical_world.remove_quantity(source, item, quantity)
+
         if effect_kind == "set_property":
             entity = self._slot_value(slots, effect.get("entity_slot"))
             property_name = effect.get("property")
@@ -253,6 +272,32 @@ class DialoguePlanner:
         if self._physical_world.is_inside(item, container):
             return self._confirmation_plan(meanings)
         return self._negation_plan(meanings)
+
+    def _answer_quantity_in_container(self, meaning: Mapping[str, Any]) -> DialoguePlan:
+        item = self._slot_value({"item": meaning.get("item")}, "item")
+        container = self._slot_value({"container": meaning.get("container")}, "container")
+        if item is None or container is None:
+            return self._unknown_plan((meaning,))
+
+        quantity = self._physical_world.quantity_in(container, item)
+        if quantity is None:
+            return self._unknown_plan((meaning,))
+
+        return DialoguePlan(
+            "answer",
+            (meaning,),
+            response_meaning={
+                "kind": "quantity_answer",
+                "quantity": quantity,
+                "item": item,
+                "number": "singular" if quantity == 1 else "plural",
+                "ending": {
+                    "kind": "terminal_punctuation",
+                    "mark": ".",
+                    "sentence_type": "declarative",
+                },
+            },
+        )
 
     def _answer_physical_location(
         self,
@@ -363,6 +408,15 @@ class DialoguePlanner:
                     }
 
         return DialoguePlan("answer", (meaning,), response_meaning=answer_meaning)
+
+    @staticmethod
+    def _slot_number(slots: Mapping[str, Any], slot: Any) -> int | None:
+        if not isinstance(slot, str):
+            return None
+        value = slots.get(slot)
+        if isinstance(value, Mapping):
+            value = value.get("value")
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     @staticmethod
     def _slot_value(slots: Mapping[str, Any], slot: Any) -> str | None:
