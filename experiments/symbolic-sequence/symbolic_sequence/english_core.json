@@ -954,6 +954,230 @@
           "child": 1
         }
       }
+    },
+    {
+      "name": "singular-quantified-noun-phrase",
+      "left": "QuantifiedNounPhrase",
+      "right": [
+        "CardinalNumber",
+        "SingularCountNoun"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "quantified_entity",
+        "value": {
+          "child": 1,
+          "field": "entity"
+        },
+        "quantity": {
+          "child": 0,
+          "field": "value"
+        },
+        "number": {
+          "child": 1,
+          "field": "number"
+        }
+      },
+      "constraints": [
+        {
+          "kind": "feature_match",
+          "left_child": 0,
+          "left_field": "number",
+          "right_child": 1,
+          "right_field": "number"
+        }
+      ]
+    },
+    {
+      "name": "plural-quantified-noun-phrase",
+      "left": "QuantifiedNounPhrase",
+      "right": [
+        "CardinalNumber",
+        "PluralCountNoun"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "quantified_entity",
+        "value": {
+          "child": 1,
+          "field": "entity"
+        },
+        "quantity": {
+          "child": 0,
+          "field": "value"
+        },
+        "number": {
+          "child": 1,
+          "field": "number"
+        }
+      },
+      "constraints": [
+        {
+          "kind": "feature_match",
+          "left_child": 0,
+          "left_field": "number",
+          "right_child": 1,
+          "right_field": "number"
+        }
+      ]
+    },
+    {
+      "name": "quantified-containment-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "QuantifiedNounPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "quantified_direct_object",
+          "object": {
+            "child": 1
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "quantity-removal-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "QuantifiedNounPhrase",
+        "FromPrepositionalPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "quantity_removal",
+          "object": {
+            "child": 1
+          },
+          "source": {
+            "child": 2
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "how-many-phrase",
+      "left": "HowManyPhrase",
+      "right": [
+        "HowWord",
+        "ManyWord"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "how_many"
+      }
+    },
+    {
+      "name": "quantity-in-container-question",
+      "left": "SimpleSentence",
+      "right": [
+        "HowManyPhrase",
+        "PluralCountNoun",
+        "Copula",
+        "PrepositionalPhrase",
+        "QuestionEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": "quantity_in_container",
+        "item": {
+          "kind": "entity",
+          "value": {
+            "child": 1,
+            "field": "entity"
+          }
+        },
+        "container": {
+          "child": 3,
+          "field": "object"
+        },
+        "relation": {
+          "child": 3,
+          "field": "relation"
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
+      "name": "plural-quantity-answer",
+      "left": "SimpleSentence",
+      "right": [
+        "CardinalNumber",
+        "PluralCountNoun",
+        "QuestionEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "quantity_answer",
+        "quantity": {
+          "child": 0,
+          "field": "value"
+        },
+        "item": {
+          "child": 1,
+          "field": "entity"
+        },
+        "number": {
+          "child": 1,
+          "field": "number"
+        },
+        "ending": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "singular-quantity-answer",
+      "left": "SimpleSentence",
+      "right": [
+        "CardinalNumber",
+        "SingularCountNoun",
+        "QuestionEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "quantity_answer",
+        "quantity": {
+          "child": 0,
+          "field": "value"
+        },
+        "item": {
+          "child": 1,
+          "field": "entity"
+        },
+        "number": {
+          "child": 1,
+          "field": "number"
+        },
+        "ending": {
+          "child": 2
+        }
+      }
     }
   ],
   "lexicon": [
@@ -1681,6 +1905,85 @@
         "tense": "present"
       },
       "continuation": false
+    },
+    {
+      "word": "one",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 1,
+        "number": "singular"
+      },
+      "continuation": false
+    },
+    {
+      "word": "two",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 2,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "three",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 3,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "apple",
+      "category": "SingularCountNoun",
+      "meaning": {
+        "entity": "apple",
+        "number": "singular",
+        "initial_sound": "vowel"
+      },
+      "continuation": false
+    },
+    {
+      "word": "apples",
+      "category": "PluralCountNoun",
+      "meaning": {
+        "entity": "apple",
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "bowl",
+      "category": "Noun",
+      "meaning": {
+        "entity": "bowl",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "how",
+      "category": "HowWord",
+      "meaning": {
+        "value": "how"
+      },
+      "continuation": false
+    },
+    {
+      "word": "many",
+      "category": "ManyWord",
+      "meaning": {
+        "value": "many"
+      },
+      "continuation": false
+    },
+    {
+      "word": "are",
+      "category": "Copula",
+      "meaning": {
+        "tense": "present"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
@@ -2059,6 +2362,66 @@
         "kind": "put_contained_item",
         "item_slot": "object",
         "destination_slot": "destination"
+      }
+    },
+    {
+      "verb": "contain",
+      "complement_kind": "quantified_direct_object",
+      "predicate": "contains_quantity",
+      "answer_template": {
+        "kind": "quantified_direct_object",
+        "object": {
+          "kind": "quantified_entity",
+          "value": {
+            "slot": "object"
+          },
+          "quantity": {
+            "slot": "quantity"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "set_contained_quantity",
+        "container_slot": "subject",
+        "item_slot": "object",
+        "quantity_slot": "quantity"
+      }
+    },
+    {
+      "verb": "remove",
+      "complement_kind": "quantity_removal",
+      "preposition": "from",
+      "predicate": "removes_quantity",
+      "answer_template": {
+        "kind": "quantity_removal",
+        "object": {
+          "kind": "quantified_entity",
+          "value": {
+            "slot": "object"
+          },
+          "quantity": {
+            "slot": "quantity"
+          }
+        },
+        "source": {
+          "kind": "prepositional_phrase",
+          "relation": "from",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "source"
+            },
+            "definiteness": {
+              "default": "definite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "remove_contained_quantity",
+        "source_slot": "source",
+        "item_slot": "object",
+        "quantity_slot": "quantity"
       }
     }
   ]
