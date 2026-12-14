@@ -799,6 +799,15 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", size.response_type)
         self.assertEqual("confirmation", both.response_type)
 
+    def test_same_subject_adjective_conjunction_asserts_both_properties(self):
+        combined = self.planner.plan("The cat is black and small.")
+        color = self.planner.plan("Is the cat black?")
+        size = self.planner.plan("Is the cat small?")
+
+        self.assertEqual("confirmation", combined.response_type)
+        self.assertEqual("confirmation", color.response_type)
+        self.assertEqual("confirmation", size.response_type)
+
     def test_removing_a_count_updates_the_remaining_quantity(self):
         initial = self.planner.plan("The bowl contains three apples.")
         removed = self.planner.plan("You remove one apple from the bowl.")
