@@ -691,12 +691,6 @@
     },
     {
       "id": "ss-078",
-      "category": "goal-understanding",
-      "mode": "goal",
-      "input": "Create a file."
-    },
-    {
-      "id": "ss-079",
       "category": "action-planning",
       "mode": "goal",
       "input": "Create a file."
