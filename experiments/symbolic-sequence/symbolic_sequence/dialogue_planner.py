@@ -115,6 +115,9 @@ class DialoguePlanner:
         if kind == "yes_no_property_conjunction":
             return self._evaluate_property_conjunction_question(meaning, resolved_meanings)
 
+        if kind == "wh_property_conjunction":
+            return self._answer_multi_property_question(meaning, resolved_meanings)
+
         if (
             kind == "wh_question"
             and meaning.get("query_frame") == "contained_object"
@@ -203,6 +206,72 @@ class DialoguePlanner:
             return plan
 
         return self._unrecognized_plan(resolved_meanings)
+
+    def _answer_multi_property_question(
+        self,
+        meaning: Mapping[str, Any],
+        meanings: tuple[Mapping[str, Any], ...],
+    ) -> DialoguePlan:
+        subject = meaning.get("subject")
+        entity = self._slot_value({"subject": subject}, "subject")
+        tense = meaning.get("tense")
+        properties = self._flatten_property_nouns(meaning.get("properties"))
+        if entity is None or not isinstance(tense, str) or not properties:
+            return self._unknown_plan(meanings)
+
+        clauses: list[Mapping[str, Any]] = []
+        for property_name in properties:
+            value = self._physical_world.property_value(entity, property_name)
+            if value is None:
+                return self._unknown_plan(meanings)
+            clauses.append({
+                "kind": "clause",
+                "subject": {
+                    "kind": "entity",
+                    "value": entity,
+                    "definiteness": "definite",
+                },
+                "verb_phrase": {
+                    "kind": "verb_phrase",
+                    "lemma": "be",
+                    "tense": tense,
+                    "complement": {
+                        "kind": "adjective",
+                        "value": value,
+                        "property": property_name,
+                    },
+                },
+            })
+
+        ending = {
+            "kind": "terminal_punctuation",
+            "mark": ".",
+            "sentence_type": "declarative",
+        }
+        if len(clauses) == 1:
+            answer_meaning = {**clauses[0], "ending": ending}
+        else:
+            answer_meaning = {
+                "kind": "logical_compound",
+                "operator": "and",
+                "operands": clauses,
+                "ending": ending,
+            }
+        return DialoguePlan("answer", meanings, response_meaning=answer_meaning)
+
+    @classmethod
+    def _flatten_property_nouns(cls, meaning: Any) -> tuple[str, ...]:
+        if not isinstance(meaning, Mapping):
+            return ()
+        if meaning.get("kind") == "property_noun_conjunction":
+            return (
+                *cls._flatten_property_nouns(meaning.get("left")),
+                *cls._flatten_property_nouns(meaning.get("right")),
+            )
+        property_name = meaning.get("property")
+        if isinstance(property_name, str) and property_name:
+            return (property_name,)
+        return ()
 
     def _evaluate_property_conjunction_question(
         self,
