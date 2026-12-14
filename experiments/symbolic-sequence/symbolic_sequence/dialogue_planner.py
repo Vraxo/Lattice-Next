@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from .static_language import SymbolicLanguageContinuation
+from .physical_world import PhysicalWorld
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,10 +50,12 @@ class DialoguePlanner:
             raise TypeError("Dialogue context must be a DialogueContext instance.")
         self._language = language
         self._context = context if context is not None else DialogueContext()
+        self._physical_world = PhysicalWorld()
 
     def reset(self) -> None:
         """Clear temporary discourse references without changing static knowledge."""
         self._context.reset()
+        self._physical_world = PhysicalWorld()
 
     def plan(self, text: str) -> DialoguePlan:
         """Interpret one user turn using temporary discourse reference state."""
@@ -105,6 +108,17 @@ class DialoguePlanner:
         kind = meaning.get("kind")
         self._remember_subject(meaning)
 
+        if kind == "wh_question" and meaning.get("query_frame") == "contained_object":
+            return self._answer_contained_object(meaning)
+
+        if kind == "clause":
+            state_effect = self._language.state_effect_for_meaning(meaning)
+            if state_effect is not None:
+                effect, slots = state_effect
+                if self._apply_state_effect(effect, slots):
+                    return self._confirmation_plan(resolved_meanings)
+                return self._unknown_plan(resolved_meanings)
+
         if kind == "wh_question":
             result = self._language.answer_question_meaning(meaning)
             if result.status == "unknown":
@@ -128,6 +142,104 @@ class DialoguePlanner:
             return plan
 
         return self._unrecognized_plan(resolved_meanings)
+
+    def _apply_state_effect(
+        self,
+        effect: Mapping[str, Any],
+        slots: Mapping[str, Any],
+    ) -> bool:
+        """Apply a declaratively selected physical-world operation."""
+        effect_kind = effect.get("kind")
+        if effect_kind == "assert_containment":
+            container = self._slot_value(slots, effect.get("container_slot"))
+            item = self._slot_value(slots, effect.get("item_slot"))
+            if container is None or item is None:
+                return False
+            return self._physical_world.contain(container, item)
+
+        if effect_kind == "transfer_contained_item":
+            item = self._slot_value(slots, effect.get("item_slot"))
+            destination = self._slot_value(slots, effect.get("destination_slot"))
+            if item is None or destination is None:
+                return False
+            return self._physical_world.transfer(item, destination)
+
+        return False
+
+    def _answer_contained_object(self, meaning: Mapping[str, Any]) -> DialoguePlan:
+        container = self._slot_value({"container": meaning.get("container")}, "container")
+        if container is None:
+            return self._unknown_plan((meaning,))
+
+        contents = self._physical_world.contents(container)
+        subject = {
+            "kind": "entity",
+            "value": container,
+            "definiteness": "definite",
+        }
+        ending = {
+            "kind": "terminal_punctuation",
+            "mark": ".",
+            "sentence_type": "declarative",
+        }
+
+        if not contents:
+            answer_meaning = {
+                "kind": "clause",
+                "subject": subject,
+                "verb_phrase": {
+                    "kind": "verb_phrase",
+                    "lemma": "be",
+                    "tense": "present",
+                    "complement": {
+                        "kind": "adjective",
+                        "value": "empty",
+                        "property": "contents",
+                    },
+                },
+                "ending": ending,
+            }
+        else:
+            clauses = [
+                {
+                    "kind": "clause",
+                    "subject": subject,
+                    "verb_phrase": {
+                        "kind": "verb_phrase",
+                        "lemma": "contain",
+                        "tense": "present",
+                        "complement": {
+                            "kind": "direct_object",
+                            "object": {
+                                "kind": "entity",
+                                "value": item,
+                                "definiteness": "definite",
+                            },
+                        },
+                    },
+                    "ending": ending,
+                }
+                for item in contents
+            ]
+            answer_meaning = clauses[0]
+            for clause in clauses[1:]:
+                answer_meaning = {
+                    "kind": "logical_compound",
+                    "operator": "and",
+                    "operands": [answer_meaning, clause],
+                    "ending": ending,
+                }
+
+        return DialoguePlan("answer", (meaning,), response_meaning=answer_meaning)
+
+    @staticmethod
+    def _slot_value(slots: Mapping[str, Any], slot: Any) -> str | None:
+        if not isinstance(slot, str):
+            return None
+        value = slots.get(slot)
+        if isinstance(value, Mapping):
+            value = value.get("value")
+        return value if isinstance(value, str) and value else None
 
     def _resolve_references(self, value: Any, role: str | None = None) -> Any:
         if isinstance(value, Mapping) and value.get("kind") == "logical_compound":
