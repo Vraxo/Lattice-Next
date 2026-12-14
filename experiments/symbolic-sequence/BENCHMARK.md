@@ -16,7 +16,7 @@ The benchmark does not prescribe a numerical reward or automatically judge natur
 
 ## Initial suite
 
-The current suite contains 50 cases across:
+The current suite contains 52 cases across:
 
 - raw prefix continuation and ambiguity;
 - grounded declarative language;
