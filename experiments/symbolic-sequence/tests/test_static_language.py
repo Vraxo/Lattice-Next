@@ -46,28 +46,12 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         )
 
     def test_dynamic_inference_facts_can_be_used_as_language_world_evidence(self):
-        self.model.knowledge.add_fact_atom(Atom("sits_on", ("fox", "stool")))
-        meaning = {
-            "kind": "clause",
-            "subject": {"kind": "entity", "value": "fox"},
-            "verb_phrase": {
-                "kind": "verb_phrase",
-                "lemma": "sit",
-                "tense": "past",
-                "complement": {
-                    "kind": "prepositional_phrase",
-                    "relation": "on",
-                    "object": {"kind": "entity", "value": "stool"},
-                },
-            },
-            "ending": {
-                "kind": "terminal_punctuation",
-                "mark": ".",
-                "sentence_type": "declarative",
-            },
-        }
+        parsed = self.model.parse_text("The cat sat on the chair.")
+        self.assertEqual("complete", parsed.status)
 
-        self.assertEqual("true", self.model.evaluate_meanings((meaning,)).status)
+        self.model.knowledge.add_fact_atom(Atom("sits_on", ("cat", "chair")))
+
+        self.assertEqual("true", self.model.evaluate_meanings(parsed.meanings).status)
 
     def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
         result = self.model.continue_text("the cat sat")
