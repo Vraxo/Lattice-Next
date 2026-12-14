@@ -738,7 +738,8 @@
           "field": "entity"
         },
         "definiteness": "mass"
-      }
+      },
+      "continuation": false
     },
     {
       "name": "second-person-noun-phrase",
@@ -753,7 +754,8 @@
           "field": "entity"
         },
         "definiteness": "definite"
-      }
+      },
+      "continuation": false
     },
     {
       "name": "transfer-verb-phrase",
@@ -782,7 +784,8 @@
           "child": 0,
           "field": "tense"
         }
-      }
+      },
+      "continuation": false
     },
     {
       "name": "contained-object-wh-question",
@@ -807,7 +810,8 @@
           "child": 2,
           "field": "relation"
         }
-      }
+      },
+      "continuation": false
     },
     {
       "name": "contained-object-wh-question-with-time",
@@ -833,7 +837,8 @@
           "child": 3,
           "field": "relation"
         }
-      }
+      },
+      "continuation": false
     }
   ],
   "lexicon": [
@@ -1285,7 +1290,8 @@
       "meaning": {
         "entity": "water",
         "initial_sound": "consonant"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "glass",
@@ -1293,7 +1299,8 @@
       "meaning": {
         "entity": "glass",
         "initial_sound": "consonant"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "bottle",
@@ -1301,14 +1308,16 @@
       "meaning": {
         "entity": "bottle",
         "initial_sound": "consonant"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "you",
       "category": "SecondPersonPronoun",
       "meaning": {
         "entity": "you"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "contains",
@@ -1316,7 +1325,8 @@
       "meaning": {
         "lemma": "contain",
         "tense": "present"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "pour",
@@ -1324,28 +1334,32 @@
       "meaning": {
         "lemma": "pour",
         "tense": "present"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "into",
       "category": "Preposition",
       "meaning": {
         "relation": "into"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "inside",
       "category": "Preposition",
       "meaning": {
         "relation": "inside"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "now",
       "category": "TimeAdverb",
       "meaning": {
         "value": "now"
-      }
+      },
+      "continuation": false
     },
     {
       "word": "empty",
@@ -1353,7 +1367,17 @@
       "meaning": {
         "value": "empty",
         "property": "contents"
-      }
+      },
+      "continuation": false
+    },
+    {
+      "word": "water",
+      "category": "Noun",
+      "meaning": {
+        "entity": "water",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
