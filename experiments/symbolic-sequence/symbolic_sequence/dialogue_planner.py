@@ -389,7 +389,7 @@ class DialoguePlanner:
                 referent = (
                     self._context.salient_subject
                     if role == "subject"
-                    else self._context.salient_object
+                    else self._context.salient_object or self._context.salient_subject
                     if role == "object"
                     else None
                 )
@@ -412,22 +412,29 @@ class DialoguePlanner:
             return
 
         subject = meaning.get("subject")
-        if isinstance(subject, Mapping):
-            value = subject.get("value")
-            if isinstance(value, str) and value and subject.get("reference") != "salient":
-                self._context.salient_subject = value
+        subject_value = (
+            subject.get("value")
+            if isinstance(subject, Mapping) and subject.get("reference") != "salient"
+            else None
+        )
 
         verb_phrase = meaning.get("verb_phrase")
-        if not isinstance(verb_phrase, Mapping):
-            return
-        complement = verb_phrase.get("complement")
-        if not isinstance(complement, Mapping):
-            return
-        object_meaning = complement.get("object")
-        if not isinstance(object_meaning, Mapping):
-            return
-        object_value = object_meaning.get("value")
-        if isinstance(object_value, str) and object_value and object_meaning.get("reference") != "salient":
+        complement = verb_phrase.get("complement") if isinstance(verb_phrase, Mapping) else None
+        object_meaning = complement.get("object") if isinstance(complement, Mapping) else None
+        object_value = (
+            object_meaning.get("value")
+            if isinstance(object_meaning, Mapping) and object_meaning.get("reference") != "salient"
+            else None
+        )
+
+        if isinstance(subject_value, str) and subject_value:
+            self._context.salient_subject = (
+                object_value
+                if subject_value == "you" and isinstance(object_value, str) and object_value
+                else subject_value
+            )
+
+        if isinstance(object_value, str) and object_value:
             self._context.salient_object = object_value
 
     @staticmethod
