@@ -32,7 +32,7 @@ from .static_language import (
 from .sequence_induction import RawSequenceContinuation, SequenceContinuationResult, SequenceHypothesis
 from .stream import TokenStream
 from .tokens import Token, render, tokenize
-from .tools import ToolCallError, ToolRegistry, ToolResult
+from .tools import ActionPlan, ActionPlanner, ToolCallError, ToolRegistry, ToolResult
 from .unpointed import UnpointedConstruction, UnpointedInterpretation, UnpointedLanguageLearner, UnpointedObservation, UnpointedQuestion
 from .unpointed_dialogue import UnpointedSequenceDialogue
 from .unpointed_session import UnpointedMultiSession
@@ -50,7 +50,7 @@ __all__ = [
     "Interpretation", "Observation", "PhraseHypothesis", "Query", "Question",
     "ReferenceBinding", "RelationAnswer", "RelationFact", "RelationQuestion",
     "RelationalDialogueSession", "Rule", "Scene", "SequenceDialogue", "SequenceEngine",
-    "SymbolicState", "PhysicalWorld", "Token", "TokenStream", "ToolCallError", "ToolRegistry", "ToolResult",
+    "SymbolicState", "PhysicalWorld", "Token", "TokenStream", "ActionPlan", "ActionPlanner", "ToolCallError", "ToolRegistry", "ToolResult",
     "UnpointedComposition", "UnpointedConstruction", "UnpointedFragment",
     "UnpointedFragmentSession", "UnpointedInterpretation", "UnpointedLanguageLearner",
     "UnpointedMultiSession", "UnpointedObservation", "UnpointedQuestion",
