@@ -558,6 +558,15 @@
         "The lamp is black and small and on.",
         "Is the lamp black and small and on?"
       ]
+    },
+    {
+      "id": "ss-065",
+      "category": "pronoun-property-conjunction-question",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is black and small and on.",
+        "Is it black and small and on?"
+      ]
     }
   ]
 }
