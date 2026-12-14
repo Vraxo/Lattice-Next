@@ -38,6 +38,13 @@ class PhysicalWorldTests(unittest.TestCase):
         self.assertTrue(self.world.is_inside("glass", "truck"))
         self.assertEqual(("glass",), self.world.contents("cabinet"))
 
+    def test_recursive_contents_include_nested_items(self):
+        self.assertTrue(self.world.contain("cupboard", "bottle"))
+        self.assertTrue(self.world.contain("bottle", "water"))
+
+        self.assertEqual(("bottle",), self.world.contents("cupboard"))
+        self.assertEqual(("bottle", "water"), self.world.contents("cupboard", recursive=True))
+
     def test_containment_rejects_cycles(self):
         self.assertTrue(self.world.contain("box", "small_box"))
         self.assertFalse(self.world.contain("small_box", "box"))
