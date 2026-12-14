@@ -552,6 +552,51 @@
       }
     },
     {
+      "name": "simple-question-disjunction",
+      "left": "SimpleSentence",
+      "right": [
+        "Disjunction",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
+        "operator": {
+          "child": 0,
+          "field": "operator"
+        },
+        "operands": {
+          "child": 0,
+          "field": "operands"
+        },
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "disjunction-term-question-clause",
+      "left": "OrTerm",
+      "right": [
+        "YesNoQuestionClause"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
+      "name": "disjunction-term-question-conjunction",
+      "left": "OrTerm",
+      "right": [
+        "QuestionConjunction"
+      ],
+      "meaning": {
+        "child": 0
+      }
+    },
+    {
       "name": "question-conjunction-two",
       "left": "QuestionConjunction",
       "right": [
