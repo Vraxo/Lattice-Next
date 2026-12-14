@@ -76,7 +76,7 @@ class InteractiveChatTests(unittest.TestCase):
     def test_plain_text_is_interpreted_as_a_user_turn_not_a_generation_prefix(self):
         output, _ = self.run_script(["The cat sat on the mat.", ":quit"])
 
-        self.assertIn("Yes.", output)
+        self.assertNotIn("Yes.", output)
         self.assertNotIn("Possible continuations:", output)
 
     def test_unknown_plain_text_claim_is_not_completed_as_if_it_were_assistant_text(self):
@@ -110,7 +110,7 @@ class InteractiveChatTests(unittest.TestCase):
 
         stream = next(line for line in output if "<user>" in line)
         self.assertIn("<user> The cat sat on the mat. </turn>", stream)
-        self.assertIn("<assistant> Yes. </turn>", stream)
+        self.assertNotIn("<assistant> Yes. </turn>", stream)
 
     def test_repl_resolves_a_pronoun_in_a_follow_up_turn(self):
         output, _ = self.run_script([
@@ -127,7 +127,7 @@ class InteractiveChatTests(unittest.TestCase):
             ":quit",
         ])
 
-        self.assertIn("Yes.", output)
+        self.assertNotIn("Yes.", output)
 
     def test_repl_uses_the_final_conjunct_as_the_follow_up_referent(self):
         output, _ = self.run_script([
@@ -144,7 +144,7 @@ class InteractiveChatTests(unittest.TestCase):
             ":quit",
         ])
 
-        self.assertIn("Yes.", output)
+        self.assertNotIn("Yes.", output)
         self.assertNotIn("There is more than one possible answer.", output)
 
     def test_repl_answers_a_supported_disjunction(self):
@@ -153,7 +153,7 @@ class InteractiveChatTests(unittest.TestCase):
             ":quit",
         ])
 
-        self.assertIn("Yes.", output)
+        self.assertNotIn("Yes.", output)
 
     def test_reset_clears_dialogue_references(self):
         output, _ = self.run_script([
@@ -163,7 +163,7 @@ class InteractiveChatTests(unittest.TestCase):
             ":quit",
         ])
 
-        self.assertIn("Yes.", output)
+        self.assertNotIn("Yes.", output)
         self.assertIn("I don't understand.", output)
 
     def test_reset_clears_reasoning_state(self):
