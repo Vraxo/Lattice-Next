@@ -120,24 +120,12 @@ class SymbolicLanguageContinuation:
         if inference is not None and not isinstance(inference, InferenceEngine):
             raise TypeError("Language knowledge must be an InferenceEngine.")
         self.knowledge = inference if inference is not None else InferenceEngine()
-        self._productions, self._by_left, self._lexicon = self._read_knowledge(knowledge)
-        self._continuation_by_left: dict[str, tuple[Production, ...]] = {}
-        for production in self._productions:
-            if production.continuation:
-                self._continuation_by_left.setdefault(production.left, ())
-                self._continuation_by_left[production.left] += (production,)
-        self._continuation_lexicon = {
-            word: tuple(entry for entry in entries if entry.continuation)
-            for word, entries in self._lexicon.items()
-        }
-        self._continuation_lexicon = {
-            word: entries for word, entries in self._continuation_lexicon.items() if entries
-        }
+        productions, _, lexicon = self._read_knowledge(knowledge)
         self._start_symbol = self._require_string(knowledge, "start_symbol")
         self._prefix_candidates: tuple[tuple[str, ...], ...] = ()
         self.knowledge.add_fact_atom(Atom("language_start_symbol", (self._start_symbol,)))
 
-        for production in self._productions:
+        for production in productions:
             payload = json.dumps(
                 {
                     "right": production.right,
@@ -160,7 +148,7 @@ class SymbolicLanguageContinuation:
                 )
             )
 
-        for entries in self._lexicon.values():
+        for entries in lexicon.values():
             for entry in entries:
                 payload = json.dumps(
                     entry.meaning,
@@ -219,7 +207,7 @@ class SymbolicLanguageContinuation:
                 Atom("world_negative", (predicate, subject, object_value))
             )
 
-        if self._start_symbol not in self._by_left:
+        if not self._productions_for_symbol(self._start_symbol):
             raise ValueError("The start symbol must have at least one production.")
 
     @classmethod
@@ -511,7 +499,7 @@ class SymbolicLanguageContinuation:
         if not questions:
             if tokens and any(
                 entry.category == "WhQuestionWord"
-                for entry in self._lexicon.get(tokens[0], ())
+                for entry in self._lexical_entries_for("WhQuestionWord", tokens[0])
             ):
                 return LanguageQuestionResult("unknown")
             return None
@@ -1144,7 +1132,7 @@ class SymbolicLanguageContinuation:
             return None
 
         for word in completions:
-            entries = self._lexicon.get(word, ())
+            entries = self._lexical_entries_for("Determiner", word)
             if not any(entry.category == "Determiner" for entry in entries):
                 return None
 
@@ -1158,7 +1146,7 @@ class SymbolicLanguageContinuation:
             if any(
                 entry.category == "Determiner"
                 and entry.meaning.get("definiteness") == "definite"
-                for entry in self._lexicon.get(word, ())
+                for entry in self._lexical_entries_for("Determiner", word)
             )
         ]
         return definite_words[0] if len(definite_words) == 1 else None
@@ -1176,16 +1164,14 @@ class SymbolicLanguageContinuation:
             budget[1] = True
             return ()
 
-        productions = self._by_left.get(symbol)
-        if productions is None:
+        productions = self._productions_for_symbol(symbol)
+        if not productions:
             if not isinstance(target, Mapping):
                 return ()
             return tuple(
                 entry
-                for entries in self._lexicon.values()
-                for entry in entries
-                if entry.category == symbol
-                and all(entry.meaning.get(key) == value for key, value in target.items())
+                for entry in self._lexical_entries_for(symbol)
+                if all(entry.meaning.get(key) == value for key, value in target.items())
             )
 
         active_key = (symbol, repr(target))
@@ -1348,15 +1334,16 @@ class SymbolicLanguageContinuation:
                 terminal = any(
                     entry.category == category
                     and entry.meaning.get("kind") == "terminal_punctuation"
-                    for entries in self._continuation_lexicon.values()
-                    for entry in entries
+                    for entry in self._lexical_entries_for(category, continuation_only=True)
                 )
                 return (0 if terminal else 1, category)
 
             for category in sorted(expected, key=category_priority):
-                for word, entries in self._continuation_lexicon.items():
-                    if not any(entry.category == category for entry in entries):
-                        continue
+                words = tuple(dict.fromkeys(
+                    entry.word
+                    for entry in self._lexical_entries_for(category, continuation_only=True)
+                ))
+                for word in words:
                     budget += 1
                     if budget > maximum_search_states:
                         limited = True
@@ -1399,17 +1386,15 @@ class SymbolicLanguageContinuation:
                     continue
 
                 symbol = right[dot]
-                productions = self._continuation_by_left.get(symbol)
-                if productions is not None:
+                productions = self._productions_for_symbol(symbol, continuation_only=True)
+                if productions:
                     has_and = any(
-                        entry.category == "AndWord"
+                        self._lexical_entries_for("AndWord", token, continuation_only=True)
                         for token in tokens
-                        for entry in self._lexicon.get(token, ())
                     )
                     has_or = any(
-                        entry.category == "OrWord"
+                        self._lexical_entries_for("OrWord", token, continuation_only=True)
                         for token in tokens
-                        for entry in self._lexicon.get(token, ())
                     )
                     for production in productions:
                         if "AndWord" in production.right and not has_and:
@@ -1426,11 +1411,10 @@ class SymbolicLanguageContinuation:
                     expected.add(symbol)
                     continue
 
-                for entry in self._continuation_lexicon.get(tokens[position], ()):
-                    if entry.category == symbol:
-                        chart[position + 1].add(
-                            (left, right, dot + 1, origin)
-                        )
+                if self._lexical_entries_for(symbol, tokens[position], continuation_only=True):
+                    chart[position + 1].add(
+                        (left, right, dot + 1, origin)
+                    )
 
         return frozenset(expected)
 
@@ -1551,13 +1535,20 @@ class SymbolicLanguageContinuation:
             records.append((key, answer["?predicate"], frame))
         return tuple(sorted(records, key=lambda item: (item[0], item[1])))
 
-    def _productions_for_symbol(self, symbol: str) -> tuple[Production, ...]:
-        """Load grammar productions for a symbol from shared declarative knowledge."""
+    def _productions_for_symbol(
+        self,
+        symbol: str,
+        *,
+        continuation_only: bool = False,
+    ) -> tuple[Production, ...]:
+        """Load productions from the shared KB, filtering by generation role."""
         records = self.knowledge.query_atom(
             Atom("grammar_production", (symbol, "?name", "?payload", "?continuation"))
         )
         productions = []
         for record in records:
+            if continuation_only and record["?continuation"] != "true":
+                continue
             try:
                 payload = json.loads(record["?payload"])
             except json.JSONDecodeError:
@@ -1586,13 +1577,24 @@ class SymbolicLanguageContinuation:
             )
         return tuple(productions)
 
-    def _lexical_entries_for(self, category: str) -> tuple[LexicalEntry, ...]:
-        """Load lexical candidates for a category from shared declarative knowledge."""
-        records = self.knowledge.query_atom(
-            Atom("lexical_entry", ("?word", category, "?payload", "?continuation"))
+    def _lexical_entries_for(
+        self,
+        category: str,
+        word: str | None = None,
+        *,
+        continuation_only: bool = False,
+    ) -> tuple[LexicalEntry, ...]:
+        """Load lexical candidates from the shared KB, optionally by surface word."""
+        pattern = (
+            (word, category, "?payload", "?continuation")
+            if word is not None
+            else ("?word", category, "?payload", "?continuation")
         )
+        records = self.knowledge.query_atom(Atom("lexical_entry", pattern))
         entries = []
         for record in records:
+            if continuation_only and record["?continuation"] != "true":
+                continue
             try:
                 meaning = json.loads(record["?payload"])
             except json.JSONDecodeError:
@@ -1600,13 +1602,16 @@ class SymbolicLanguageContinuation:
             if isinstance(meaning, Mapping):
                 entries.append(
                     LexicalEntry(
-                        record["?word"],
+                        record["?word"] if word is None else word,
                         category,
                         meaning,
                         record["?continuation"] == "true",
                     )
                 )
-        return tuple(sorted(entries, key=lambda entry: (entry.word, json.dumps(entry.meaning, sort_keys=True))))
+        return tuple(sorted(
+            entries,
+            key=lambda entry: (entry.word, json.dumps(entry.meaning, ensure_ascii=False, sort_keys=True)),
+        ))
 
     def _has_world_fact(self, predicate: str, subject: str, object_value: str) -> bool:
         """Check positive world evidence through the shared inference mechanism."""
@@ -1735,18 +1740,35 @@ class SymbolicLanguageContinuation:
         continuation_only: bool = False,
     ) -> tuple[ParseNode, ...]:
         active: set[tuple[str, int]] = set()
-        by_left = self._continuation_by_left if continuation_only else self._by_left
-        lexicon = self._continuation_lexicon if continuation_only else self._lexicon
+        production_cache: dict[str, tuple[Production, ...]] = {}
+        lexical_cache: dict[tuple[str, str], tuple[LexicalEntry, ...]] = {}
+
+        def productions_for(symbol: str) -> tuple[Production, ...]:
+            if symbol not in production_cache:
+                production_cache[symbol] = self._productions_for_symbol(
+                    symbol,
+                    continuation_only=continuation_only,
+                )
+            return production_cache[symbol]
+
+        def lexical_for(symbol: str, word: str) -> tuple[LexicalEntry, ...]:
+            key = (symbol, word)
+            if key not in lexical_cache:
+                lexical_cache[key] = self._lexical_entries_for(
+                    symbol,
+                    word,
+                    continuation_only=continuation_only,
+                )
+            return lexical_cache[key]
 
         def parse_symbol(symbol: str, position: int) -> tuple[tuple[int, ParseNode | LexicalEntry], ...]:
-            productions = by_left.get(symbol)
-            if productions is None:
+            productions = productions_for(symbol)
+            if not productions:
                 if position >= len(tokens):
                     return ()
                 return tuple(
                     (position + 1, entry)
-                    for entry in lexicon.get(tokens[position], ())
-                    if entry.category == symbol
+                    for entry in lexical_for(symbol, tokens[position])
                 )
 
             key = (symbol, position)
