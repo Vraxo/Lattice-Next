@@ -790,6 +790,15 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("complete", realization.status)
         self.assertEqual(("two", "coins", "."), realization.generated_symbols)
 
+    def test_property_assertions_compose_with_conjunction(self):
+        cat = self.planner.plan("The cat is black.")
+        dog = self.planner.plan("The dog is small.")
+        both = self.planner.plan("The cat is black and the dog is small.")
+
+        self.assertEqual("confirmation", cat.response_type)
+        self.assertEqual("confirmation", dog.response_type)
+        self.assertEqual("confirmation", both.response_type)
+
     def test_removing_a_count_updates_the_remaining_quantity(self):
         initial = self.planner.plan("The bowl contains three apples.")
         removed = self.planner.plan("You remove one apple from the bowl.")
