@@ -87,6 +87,17 @@ class SymbolicConversationModel:
             # external action planner select an operation on the model's behalf.
             plan = self.dialogue._unknown_plan(plan.meanings)
 
+        if plan.response_meaning is not None:
+            continuation = self.language.continuation_for_meaning(
+                plan.response_meaning,
+                stream=self.stream,
+            )
+            self.start_continuation(continuation, response_type=plan.response_type)
+            if self.predict_next_token().status not in {"ready", "ambiguous", "complete"}:
+                candidates = self._response_candidates(plan)
+                self._prepare(candidates, include_assistant_marker=True)
+            return plan
+
         candidates = self._response_candidates(plan)
         self._prepare(candidates, include_assistant_marker=True)
         return plan
@@ -106,17 +117,34 @@ class SymbolicConversationModel:
         self,
         goal: Expression,
         rules: Iterable[SequenceRewriteRule],
+        *,
+        rule_provider: Callable[[Expression], Iterable[SequenceRewriteRule]] | None = None,
     ) -> None:
         """Start a general symbolic derivation over the current shared stream."""
-        self._ensure_idle()
-        self._generated = []
-        self._response_type = "symbolic-continuation"
-        self._continuation = SymbolicContinuation(
+        continuation = SymbolicContinuation(
             goal,
             rules,
             knowledge=self.knowledge,
             stream=self.stream,
+            rule_provider=rule_provider,
         )
+        self.start_continuation(continuation)
+
+    def start_continuation(
+        self,
+        continuation: SymbolicContinuation,
+        *,
+        response_type: str = "symbolic-continuation",
+    ) -> None:
+        """Adopt a domain-backed continuation without taking over its generation."""
+        self._ensure_idle()
+        if not isinstance(continuation, SymbolicContinuation):
+            raise TypeError("A conversation continuation must be SymbolicContinuation.")
+        if continuation.stream is not self.stream:
+            raise ValueError("A continuation must use the conversation's shared stream.")
+        self._generated = []
+        self._response_type = response_type
+        self._continuation = continuation
         self._last_status = "ready"
 
     def advance(self) -> ContinuationDecision:
