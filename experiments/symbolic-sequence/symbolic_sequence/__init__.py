@@ -15,6 +15,7 @@ from .engine import SequenceEngine
 from .fragment_session import UnpointedFragment, UnpointedFragmentSession
 from .grounded_language import GroundedExample, GroundedInterpretation, GroundedPhraseLearner, GroundingQuestion, PhraseHypothesis
 from .inference import Atom, InferenceEngine, Rule, parse_atom
+from .physical_world import PhysicalWorld
 from .relation_session import RelationAnswer, RelationFact, RelationQuestion, RelationalDialogueSession
 from .learning import ActiveLanguageLearner, Construction, Interpretation, Question
 from .state import Fact, Query, SymbolicState, UnsupportedInputError
@@ -49,7 +50,7 @@ __all__ = [
     "Interpretation", "Observation", "PhraseHypothesis", "Query", "Question",
     "ReferenceBinding", "RelationAnswer", "RelationFact", "RelationQuestion",
     "RelationalDialogueSession", "Rule", "Scene", "SequenceDialogue", "SequenceEngine",
-    "SymbolicState", "Token", "TokenStream", "ToolCallError", "ToolRegistry", "ToolResult",
+    "SymbolicState", "PhysicalWorld", "Token", "TokenStream", "ToolCallError", "ToolRegistry", "ToolResult",
     "UnpointedComposition", "UnpointedConstruction", "UnpointedFragment",
     "UnpointedFragmentSession", "UnpointedInterpretation", "UnpointedLanguageLearner",
     "UnpointedMultiSession", "UnpointedObservation", "UnpointedQuestion",
