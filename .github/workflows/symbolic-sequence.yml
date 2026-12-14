@@ -25,6 +25,17 @@ jobs:
       - name: Run experiment tests
         working-directory: experiments/symbolic-sequence
         run: python -m unittest discover -s tests -v
+      - name: Run user-facing capability benchmark
+        working-directory: experiments/symbolic-sequence
+        run: python benchmark.py
+      - name: Upload capability benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbolic-sequence-benchmark-${{ github.run_id }}
+          path: |
+            experiments/symbolic-sequence/benchmark/results/latest.json
+            experiments/symbolic-sequence/benchmark/results/report.md
+          if-no-files-found: error
       - name: Run sequence-kernel demonstration
         working-directory: experiments/symbolic-sequence
         run: python demo.py
