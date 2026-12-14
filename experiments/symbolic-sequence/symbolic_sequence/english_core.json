@@ -802,6 +802,10 @@
         },
         "ending": {
           "child": 4
+        },
+        "relation": {
+          "child": 2,
+          "field": "relation"
         }
       }
     },
@@ -824,6 +828,10 @@
         },
         "ending": {
           "child": 5
+        },
+        "relation": {
+          "child": 3,
+          "field": "relation"
         }
       }
     }
