@@ -461,6 +461,19 @@
         "You remove the key from the box.",
         "What is inside the box?"
       ]
+    },
+    {
+      "id": "ss-055",
+      "category": "remove-and-place",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "You remove it from the box.",
+        "You put it into a drawer.",
+        "Where is the key?",
+        "What is inside the box?",
+        "What is inside the drawer?"
+      ]
     }
   ]
 }
