@@ -415,7 +415,7 @@ class DialoguePlanner:
             }
             state_effect = self._language.state_effect_for_meaning(clause)
             if state_effect is None or not self._apply_state_effect(*state_effect):
-                self._physical_world = previous_world
+                self._physical_world.restore(previous_world_facts)
                 return self._unknown_plan(meanings)
 
         return self._confirmation_plan(meanings)
