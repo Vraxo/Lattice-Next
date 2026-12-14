@@ -607,6 +607,33 @@ class DialoguePlannerTests(unittest.TestCase):
             self.planner._language.realize_meaning(drawer.response_meaning).generated_symbols,
         )
 
+    def test_turning_a_lamp_updates_its_power_state(self):
+        initial = self.planner.plan("The lamp is off.")
+        action = self.planner.plan("You turn the lamp on.")
+        on = self.planner.plan("Is the lamp on?")
+        off = self.planner.plan("Is the lamp off?")
+
+        self.assertEqual("confirmation", initial.response_type)
+        self.assertEqual("confirmation", action.response_type)
+        self.assertEqual("confirmation", on.response_type)
+        self.assertEqual("negation", off.response_type)
+
+    def test_closing_a_door_updates_its_state(self):
+        initial = self.planner.plan("The door is open.")
+        action = self.planner.plan("You close the door.")
+        closed = self.planner.plan("Is the door closed?")
+        open_state = self.planner.plan("Is the door open?")
+
+        self.assertEqual("confirmation", initial.response_type)
+        self.assertEqual("confirmation", action.response_type)
+        self.assertEqual("confirmation", closed.response_type)
+        self.assertEqual("negation", open_state.response_type)
+
+    def test_property_question_is_unknown_without_a_known_state(self):
+        plan = self.planner.plan("Is the lamp on?")
+
+        self.assertEqual("unknown", plan.response_type)
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 
