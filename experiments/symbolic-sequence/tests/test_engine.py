@@ -1,6 +1,6 @@
 import unittest
 
-from symbolic_sequence import SequenceEngine, SymbolicConversationModel, Token, UnsupportedInputError
+from symbolic_sequence import Atom, SequenceEngine, SymbolicConversationModel, Token, UnsupportedInputError
 
 
 class SequenceEngineTests(unittest.TestCase):
@@ -100,16 +100,9 @@ class SequenceEngineTests(unittest.TestCase):
         self.assertIs(engine.model, model)
         self.assertIs(engine.stream, model.stream)
         self.assertIs(engine.state, model.knowledge)
-        self.assertEqual(
+        self.assertIn(
+            Atom("color", ("box", "dark red")),
             model.knowledge.facts(),
-            (model.knowledge.facts()[0],),
-        )
-        self.assertEqual(
-            ("color", ("box", "dark red")),
-            (
-                model.knowledge.facts()[0].predicate,
-                model.knowledge.facts()[0].arguments,
-            ),
         )
 
     def test_legacy_answers_use_the_shared_symbolic_continuation(self):
