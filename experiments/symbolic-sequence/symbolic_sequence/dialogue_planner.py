@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -124,12 +125,43 @@ class DialoguePlanner:
                 return location_answer
 
         if kind == "clause":
-            state_effect = self._language.state_effect_for_meaning(meaning)
-            if state_effect is not None:
-                effect, slots = state_effect
-                if self._apply_state_effect(effect, slots):
+            verb_phrase = meaning.get("verb_phrase")
+            is_negative = (
+                isinstance(verb_phrase, Mapping)
+                and verb_phrase.get("polarity") == "negative"
+            )
+            if not is_negative:
+                state_effect = self._language.state_effect_for_meaning(meaning)
+                if state_effect is not None:
+                    effect, slots = state_effect
+                    if self._apply_state_effect(effect, slots):
+                        return self._confirmation_plan(resolved_meanings)
+                    return self._unknown_plan(resolved_meanings)
+
+        if kind == "logical_compound" and meaning.get("operator") == "and":
+            operands = meaning.get("operands")
+            if isinstance(operands, (list, tuple)) and operands:
+                previous_world = self._physical_world
+                self._physical_world = deepcopy(previous_world)
+                applied = True
+                for operand in operands:
+                    if not isinstance(operand, Mapping) or operand.get("kind") != "clause":
+                        applied = False
+                        break
+                    verb_phrase = operand.get("verb_phrase")
+                    if (
+                        isinstance(verb_phrase, Mapping)
+                        and verb_phrase.get("polarity") == "negative"
+                    ):
+                        applied = False
+                        break
+                    state_effect = self._language.state_effect_for_meaning(operand)
+                    if state_effect is None or not self._apply_state_effect(*state_effect):
+                        applied = False
+                        break
+                if applied:
                     return self._confirmation_plan(resolved_meanings)
-                return self._unknown_plan(resolved_meanings)
+                self._physical_world = previous_world
 
         if kind == "yes_no_question":
             state_effect = self._language.state_effect_for_meaning(meaning)
@@ -267,6 +299,11 @@ class DialoguePlanner:
 
         actual = self._physical_world.property_value(entity, property_name)
         if actual is None:
+            truth = self._language.evaluate_meanings(meanings)
+            if truth.status == "true":
+                return self._confirmation_plan(meanings)
+            if truth.status == "false":
+                return self._negation_plan(meanings)
             return self._unknown_plan(meanings)
         if actual == expected:
             return self._confirmation_plan(meanings)
