@@ -618,6 +618,92 @@ class SymbolicLanguageContinuation:
             generated_symbols=ordered[0],
         )
 
+    def continuation_for_prefix(
+        self,
+        stream: TokenStream,
+    ) -> SymbolicContinuation:
+        """Create a next-token continuation whose context is the active stream prefix."""
+        if not isinstance(stream, TokenStream):
+            raise TypeError("Prefix continuation requires a TokenStream.")
+        return SymbolicContinuation(
+            Expression("LanguagePrefix"),
+            (),
+            stream=stream,
+            rule_provider=lambda expression: self._prefix_rules_for(expression, stream),
+        )
+
+    def _prefix_rules_for(
+        self,
+        expression: Expression,
+        stream: TokenStream,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Derive only the next justified token from the active assistant prefix."""
+        if expression != Expression("LanguagePrefix"):
+            return ()
+
+        values = stream.values()
+        assistant_start = max(
+            (index for index, value in enumerate(values) if value == "<assistant>"),
+            default=-1,
+        )
+        user_start = max(
+            (index for index, value in enumerate(values) if value == "<user>"),
+            default=-1,
+        )
+        if assistant_start < 0 or assistant_start < user_start:
+            return ()
+
+        prefix_values = tuple(
+            value
+            for value in values[assistant_start + 1:]
+            if value != "</turn>"
+        )
+        if not prefix_values:
+            return ()
+
+        prefix = render(Token(value) for value in prefix_values)
+        result = self._continue_tokens(self._normalize(prefix))
+
+        if result.status == "complete":
+            return (
+                SequenceRewriteRule(
+                    "complete-supported-prefix",
+                    expression,
+                    (Terminal("</turn>"),),
+                ),
+            )
+
+        if result.status == "proposed" and result.next_symbol is not None:
+            return (
+                SequenceRewriteRule(
+                    "next-supported-prefix-symbol",
+                    expression,
+                    (
+                        Terminal(result.next_symbol),
+                        expression,
+                    ),
+                ),
+            )
+
+        if result.status == "ambiguous":
+            alternatives = result.alternatives
+            if not alternatives:
+                alternatives = tuple(sorted({
+                    candidate[0]
+                    for candidate in result.candidate_completions
+                    if candidate
+                }))
+            return tuple(
+                SequenceRewriteRule(
+                    f"ambiguous-prefix-symbol-{index}",
+                    expression,
+                    (Terminal(symbol), expression),
+                )
+                for index, symbol in enumerate(alternatives)
+            )
+
+        return ()
+
     def continuation_for_meaning(
         self,
         meaning: Mapping[str, Any],
