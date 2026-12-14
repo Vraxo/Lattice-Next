@@ -1,7 +1,7 @@
 import copy
+import json
 import unittest
 from pathlib import Path
-import json
 
 from symbolic_sequence import ActionPlanner
 
