@@ -502,6 +502,28 @@
       }
     },
     {
+      "name": "copular-adjective-conjunction-question",
+      "left": "SimpleSentence",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "PropertyAdjectiveConjunction",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "yes_no_property_conjunction",
+        "subject": {
+          "child": 1
+        },
+        "adjectives": {
+          "child": 2
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
       "name": "ambiguity-response",
       "left": "SimpleSentence",
       "right": [
