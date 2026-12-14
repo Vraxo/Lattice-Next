@@ -153,10 +153,13 @@ class DialoguePlanner:
             else ()
         )
         if question_operands:
+            saw_unknown = False
+            saw_ambiguous = False
             for operand in question_operands:
                 state_effect = self._language.state_effect_for_meaning(operand)
                 if state_effect is None:
-                    return self._unknown_plan(resolved_meanings)
+                    saw_unknown = True
+                    continue
                 effect, slots = state_effect
                 if effect.get("kind") == "set_property":
                     result = self._evaluate_state_property_question(effect, slots, (operand,))
@@ -168,17 +171,25 @@ class DialoguePlanner:
                             result = self._confirmation_plan((operand,))
                         elif truth.status == "false":
                             result = self._negation_plan((operand,))
+                        elif truth.status == "ambiguous":
+                            result = self._ambiguous_plan((operand,))
                         else:
                             result = self._unknown_plan((operand,))
                 else:
-                    return self._unknown_plan(resolved_meanings)
+                    saw_unknown = True
+                    continue
 
                 if result.response_type == "negation":
                     return self._negation_plan(resolved_meanings)
                 if result.response_type == "ambiguous":
-                    return self._ambiguous_plan(resolved_meanings)
-                if result.response_type != "confirmation":
-                    return self._unknown_plan(resolved_meanings)
+                    saw_ambiguous = True
+                elif result.response_type != "confirmation":
+                    saw_unknown = True
+
+            if saw_ambiguous:
+                return self._ambiguous_plan(resolved_meanings)
+            if saw_unknown:
+                return self._unknown_plan(resolved_meanings)
             return self._confirmation_plan(resolved_meanings)
 
         if kind == "logical_compound" and meaning.get("operator") == "and":
