@@ -85,6 +85,13 @@ class PhysicalWorldTests(unittest.TestCase):
 
         self.assertEqual(2, self.world.quantity_in("bowl", "apple"))
 
+    def test_add_quantity_accumulates_existing_count(self):
+        self.assertTrue(self.world.set_quantity("bowl", "apple", 3))
+
+        self.assertTrue(self.world.add_quantity("bowl", "apple", 2))
+
+        self.assertEqual(5, self.world.quantity_in("bowl", "apple"))
+
     def test_quantity_transfer_preserves_total_count(self):
         self.assertTrue(self.world.set_quantity("bowl", "apple", 3))
 

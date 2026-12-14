@@ -209,6 +209,14 @@ class DialoguePlanner:
                 return False
             return self._physical_world.set_quantity(container, item, quantity)
 
+        if effect_kind == "add_contained_quantity":
+            container = self._slot_value(slots, effect.get("container_slot"))
+            item = self._slot_value(slots, effect.get("item_slot"))
+            quantity = self._slot_number(slots, effect.get("quantity_slot"))
+            if container is None or item is None or quantity is None:
+                return False
+            return self._physical_world.add_quantity(container, item, quantity)
+
         if effect_kind == "remove_contained_quantity":
             source = self._slot_value(slots, effect.get("source_slot"))
             item = self._slot_value(slots, effect.get("item_slot"))
