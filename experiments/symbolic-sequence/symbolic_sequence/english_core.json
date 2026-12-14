@@ -1129,7 +1129,7 @@
       "right": [
         "CardinalNumber",
         "PluralCountNoun",
-        "QuestionEnding"
+        "DeclarativeEnding"
       ],
       "continuation": false,
       "meaning": {
@@ -1157,7 +1157,7 @@
       "right": [
         "CardinalNumber",
         "SingularCountNoun",
-        "QuestionEnding"
+        "DeclarativeEnding"
       ],
       "continuation": false,
       "meaning": {
