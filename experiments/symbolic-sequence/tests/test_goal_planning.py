@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from benchmark import run_case
@@ -66,16 +67,20 @@ class GoalPlanningTests(unittest.TestCase):
 
         run_chat(lambda _: next(remaining), output.append)
 
-        self.assertIn("Goal understood.", output)
+        self.assertTrue(any("Operation selected: create_file." in line for line in output))
+        self.assertTrue(any("Missing required input: path." in line for line in output))
+        self.assertTrue(any("Nothing has been executed." in line for line in output))
         self.assertNotIn("File created.", output)
 
     def test_goal_benchmark_records_the_structured_goal(self):
         result = run_case({"mode": "goal", "input": "Create a file."})
 
-        self.assertEqual(
-            ['{"entity": "file", "kind": "entity_exists"}'],
-            result,
-        )
+        self.assertEqual(1, len(result))
+        action = json.loads(result[0])
+        self.assertEqual("needs_input", action["status"])
+        self.assertEqual("create_file", action["tool"])
+        self.assertEqual(["path"], action["missing_arguments"])
+        self.assertEqual({"content": ""}, action["arguments"])
 
 
 if __name__ == "__main__":

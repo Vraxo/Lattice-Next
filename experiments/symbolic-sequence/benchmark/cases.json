@@ -691,7 +691,7 @@
     },
     {
       "id": "ss-078",
-      "category": "goal-understanding",
+      "category": "action-planning",
       "mode": "goal",
       "input": "Create a file."
     }
