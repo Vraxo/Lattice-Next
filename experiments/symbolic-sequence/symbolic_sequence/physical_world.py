@@ -1,4 +1,4 @@
-"""Mutable physical containment state for symbolic action reasoning."""
+"""Mutable entity properties and containment for symbolic action reasoning."""
 
 from __future__ import annotations
 
