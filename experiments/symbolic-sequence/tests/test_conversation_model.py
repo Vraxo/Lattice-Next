@@ -241,7 +241,8 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         result = self.model.respond_to("Create a file.")
 
-        self.assertEqual("needs_confirmation", result.status)
+        self.assertEqual("needs_input", result.status)
+        self.assertEqual(("path",), result.missing_arguments)
         self.assertEqual("create_file", result.tool_name)
         self.assertEqual((), result.generated_tokens)
         self.assertNotIn("<tool_call>", self.model.stream.values())
