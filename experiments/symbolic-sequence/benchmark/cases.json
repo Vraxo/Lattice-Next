@@ -505,6 +505,16 @@
         "How many apples are in the bowl?",
         "How many apples are in the box?"
       ]
+    },
+    {
+      "id": "ss-059",
+      "category": "quantity-addition",
+      "mode": "dialogue",
+      "turns": [
+        "The bowl contains three apples.",
+        "You add two apples to the bowl.",
+        "How many apples are in the bowl?"
+      ]
     }
   ]
 }
