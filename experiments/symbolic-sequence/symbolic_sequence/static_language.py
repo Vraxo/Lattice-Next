@@ -941,7 +941,7 @@ class SymbolicLanguageContinuation:
                 return
             visited.add(tokens)
 
-            derivations = self._supported_derivations(tokens)
+            derivations = self._supported_derivations(tokens, continuation_only=True)
             if derivations:
                 suffix = tokens[len(prefix):]
                 if suffix:
