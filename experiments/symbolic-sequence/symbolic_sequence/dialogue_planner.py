@@ -109,6 +109,9 @@ class DialoguePlanner:
         kind = meaning.get("kind")
         self._remember_subject(meaning)
 
+        if kind == "property_conjunction":
+            return self._apply_property_conjunction(meaning, resolved_meanings)
+
         if (
             kind == "wh_question"
             and meaning.get("query_frame") == "contained_object"
@@ -197,6 +200,68 @@ class DialoguePlanner:
             return plan
 
         return self._unrecognized_plan(resolved_meanings)
+
+    def _apply_property_conjunction(
+        self,
+        meaning: Mapping[str, Any],
+        meanings: tuple[Mapping[str, Any], ...],
+    ) -> DialoguePlan:
+        subject = meaning.get("subject")
+        tense = meaning.get("tense")
+        adjectives = self._flatten_property_adjectives(meaning.get("adjectives"))
+        if (
+            not isinstance(subject, Mapping)
+            or not isinstance(subject.get("value"), str)
+            or not subject.get("value")
+            or not isinstance(tense, str)
+            or not adjectives
+        ):
+            return self._unknown_plan(meanings)
+
+        previous_world = self._physical_world
+        self._physical_world = deepcopy(previous_world)
+        for adjective in adjectives:
+            clause = {
+                "kind": "clause",
+                "subject": subject,
+                "verb_phrase": {
+                    "kind": "verb_phrase",
+                    "lemma": "be",
+                    "tense": tense,
+                    "complement": {
+                        "kind": "adjective",
+                        "value": adjective["value"],
+                        "property": adjective["property"],
+                    },
+                },
+            }
+            state_effect = self._language.state_effect_for_meaning(clause)
+            if state_effect is None or not self._apply_state_effect(*state_effect):
+                self._physical_world = previous_world
+                return self._unknown_plan(meanings)
+
+        return self._confirmation_plan(meanings)
+
+    @classmethod
+    def _flatten_property_adjectives(
+        cls,
+        meaning: Any,
+    ) -> tuple[Mapping[str, Any], ...]:
+        if not isinstance(meaning, Mapping):
+            return ()
+        if meaning.get("kind") == "adjective_conjunction":
+            return (
+                *cls._flatten_property_adjectives(meaning.get("left")),
+                *cls._flatten_property_adjectives(meaning.get("right")),
+            )
+        if (
+            isinstance(meaning.get("value"), str)
+            and meaning.get("value")
+            and isinstance(meaning.get("property"), str)
+            and meaning.get("property")
+        ):
+            return (meaning,)
+        return ()
 
     def _apply_state_effect(
         self,

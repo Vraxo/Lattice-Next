@@ -262,69 +262,64 @@
     },
     {
       "name": "copular-property-conjunction-clause",
-      "left": "CompoundSentence",
+      "left": "Sentence",
       "right": [
         "NounPhrase",
         "Copula",
+        "PropertyAdjectiveConjunction",
+        "DeclarativeEnding"
+      ],
+      "meaning": {
+        "kind": "property_conjunction",
+        "subject": {
+          "child": 0
+        },
+        "tense": {
+          "child": 1,
+          "field": "tense"
+        },
+        "adjectives": {
+          "child": 2
+        },
+        "ending": {
+          "child": 3
+        }
+      }
+    },
+    {
+      "name": "property-adjective-conjunction-two",
+      "left": "PropertyAdjectiveConjunction",
+      "right": [
         "PropertyAdjective",
         "AndWord",
         "PropertyAdjective"
       ],
       "meaning": {
-        "kind": "logical_compound",
-        "operator": "and",
-        "operands": [
-          {
-            "kind": "clause",
-            "subject": {
-              "child": 0
-            },
-            "verb_phrase": {
-              "kind": "verb_phrase",
-              "lemma": "be",
-              "tense": {
-                "child": 1,
-                "field": "tense"
-              },
-              "complement": {
-                "kind": "adjective",
-                "value": {
-                  "child": 2,
-                  "field": "value"
-                },
-                "property": {
-                  "child": 2,
-                  "field": "property"
-                }
-              }
-            }
-          },
-          {
-            "kind": "clause",
-            "subject": {
-              "child": 0
-            },
-            "verb_phrase": {
-              "kind": "verb_phrase",
-              "lemma": "be",
-              "tense": {
-                "child": 1,
-                "field": "tense"
-              },
-              "complement": {
-                "kind": "adjective",
-                "value": {
-                  "child": 4,
-                  "field": "value"
-                },
-                "property": {
-                  "child": 4,
-                  "field": "property"
-                }
-              }
-            }
-          }
-        ]
+        "kind": "adjective_conjunction",
+        "left": {
+          "child": 0
+        },
+        "right": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "property-adjective-conjunction-more",
+      "left": "PropertyAdjectiveConjunction",
+      "right": [
+        "PropertyAdjective",
+        "AndWord",
+        "PropertyAdjectiveConjunction"
+      ],
+      "meaning": {
+        "kind": "adjective_conjunction",
+        "left": {
+          "child": 0
+        },
+        "right": {
+          "child": 2
+        }
       }
     },
     {
