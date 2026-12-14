@@ -809,6 +809,7 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", size.response_type)
 
     def test_three_same_subject_adjectives_are_applied(self):
+        knowledge = self.planner._language.knowledge
         combined = self.planner.plan("The lamp is black and small and on.")
         color = self.planner.plan("Is the lamp black?")
         size = self.planner.plan("Is the lamp small?")
@@ -818,6 +819,11 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", color.response_type)
         self.assertEqual("confirmation", size.response_type)
         self.assertEqual("confirmation", power.response_type)
+        self.assertIs(self.planner._physical_world.knowledge, knowledge)
+        self.assertIn(
+            "lamp",
+            knowledge.query("property(lamp,?property,?value)") and ("lamp",),
+        )
 
     def test_question_conjunction_evaluates_multiple_subjects(self):
         cat = self.planner.plan("The cat is black.")
