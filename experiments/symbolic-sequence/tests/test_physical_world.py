@@ -50,6 +50,21 @@ class PhysicalWorldTests(unittest.TestCase):
         self.assertFalse(self.world.contain("small_box", "box"))
         self.assertFalse(self.world.transfer("box", "small_box"))
 
+    def test_remove_detaches_an_item_without_destroying_it(self):
+        self.assertTrue(self.world.contain("box", "key"))
+
+        self.assertTrue(self.world.remove("key", "box"))
+
+        self.assertEqual((), self.world.contents("box"))
+        self.assertIsNone(self.world.container_of("key"))
+
+    def test_remove_requires_the_item_to_be_in_the_named_source(self):
+        self.assertTrue(self.world.contain("box", "key"))
+
+        self.assertFalse(self.world.remove("key", "drawer"))
+
+        self.assertEqual(("key",), self.world.contents("box"))
+
     def test_entity_properties_can_be_updated_and_queried(self):
         self.world.set_property("lamp", "power", "off")
         self.assertEqual("off", self.world.property_value("lamp", "power"))

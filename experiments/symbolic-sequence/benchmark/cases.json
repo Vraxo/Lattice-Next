@@ -441,6 +441,26 @@
         "Is it on?",
         "Is it off?"
       ]
+    },
+    {
+      "id": "ss-053",
+      "category": "remove-contained-item",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "You remove the key from the box.",
+        "What is inside the box?",
+        "Where is the key?"
+      ]
+    },
+    {
+      "id": "ss-054",
+      "category": "invalid-removal",
+      "mode": "dialogue",
+      "turns": [
+        "You remove the key from the box.",
+        "What is inside the box?"
+      ]
     }
   ]
 }

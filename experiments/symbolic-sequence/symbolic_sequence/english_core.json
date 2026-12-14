@@ -905,6 +905,55 @@
           "child": 3
         }
       }
+    },
+    {
+      "name": "removal-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "FromPrepositionalPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "removal",
+          "object": {
+            "child": 1
+          },
+          "source": {
+            "child": 2
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "from-prepositional-phrase",
+      "left": "FromPrepositionalPhrase",
+      "right": [
+        "FromPreposition",
+        "NounPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "prepositional_phrase",
+        "relation": {
+          "child": 0,
+          "field": "relation"
+        },
+        "object": {
+          "child": 1
+        }
+      }
     }
   ],
   "lexicon": [
@@ -1606,6 +1655,23 @@
         "initial_sound": "consonant"
       },
       "continuation": false
+    },
+    {
+      "word": "remove",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "remove",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "from",
+      "category": "FromPreposition",
+      "meaning": {
+        "relation": "from"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
@@ -1912,6 +1978,42 @@
         "entity_slot": "object",
         "property": "state",
         "value": "open"
+      }
+    },
+    {
+      "verb": "remove",
+      "complement_kind": "removal",
+      "preposition": "from",
+      "predicate": "removes",
+      "answer_template": {
+        "kind": "removal",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "source": {
+          "kind": "prepositional_phrase",
+          "relation": "from",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "source"
+            },
+            "definiteness": {
+              "default": "definite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "remove_contained_item",
+        "item_slot": "object",
+        "source_slot": "source"
       }
     }
   ]
