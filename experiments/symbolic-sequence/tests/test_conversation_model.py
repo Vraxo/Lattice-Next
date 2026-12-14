@@ -1,0 +1,121 @@
+import unittest
+
+from symbolic_sequence import SymbolicConversationModel, Token
+
+
+class SymbolicConversationModelTests(unittest.TestCase):
+    def setUp(self):
+        self.model = SymbolicConversationModel()
+
+    def test_receive_prepares_prediction_without_mutating_the_stream(self):
+        self.model.receive("Did the cat sit on the mat?")
+        before = self.model.stream.values()
+
+        prediction = self.model.predict_next_token()
+
+        self.assertEqual("ready", prediction.status)
+        self.assertEqual(Token("<assistant>"), prediction.token)
+        self.assertEqual(before, self.model.stream.values())
+
+    def test_advance_commits_exactly_one_assistant_token(self):
+        self.model.receive("Did the cat sit on the mat?")
+        before = len(self.model.stream)
+
+        decision = self.model.advance()
+
+        self.assertEqual("ready", decision.status)
+        self.assertEqual(Token("<assistant>"), decision.token)
+        self.assertEqual(before + 1, len(self.model.stream))
+        self.assertEqual("<assistant>", self.model.stream.values()[-1])
+
+    def test_normal_dialogue_is_generated_into_the_shared_stream(self):
+        result = self.model.respond_to("Did the cat sit on the mat?")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("Yes.", result.text)
+        self.assertEqual(
+            ("<assistant>", "Yes", ".", "</turn>"),
+            self.model.stream.values()[-4:],
+        )
+        self.assertIs(self.model.knowledge.stream, self.model.stream)
+
+    def test_declarative_confirmation_remains_silent(self):
+        result = self.model.respond_to("The cat sat on the mat.")
+
+        self.assertEqual("suppressed", result.status)
+        self.assertEqual("", result.text)
+        self.assertEqual(
+            ("<user>", "The", "cat", "sat", "on", "the", "mat.", "</turn>"),
+            self.model.stream.values(),
+        )
+
+    def test_follow_up_questions_use_the_same_discourse_context(self):
+        first = self.model.respond_to("The cat sat on the mat.")
+        second = self.model.respond_to("Where did it sit?")
+
+        self.assertEqual("suppressed", first.status)
+        self.assertEqual("complete", second.status)
+        self.assertEqual("The cat sat on the mat.", second.text)
+
+    def test_unavailable_tool_use_is_not_selected_by_an_external_planner(self):
+        result = self.model.respond_to("Create a file.")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("I don't know.", result.text)
+        self.assertNotIn("<tool_call>", self.model.stream.values())
+        self.assertNotIn("create_file", self.model.stream.values())
+
+    def test_tool_results_are_appended_to_the_same_conversation_stream(self):
+        self.model.register_tool(
+            "echo",
+            lambda arguments: {"value": arguments["value"]},
+            required_fields=("value",),
+            allowed_fields=("value",),
+        )
+        self.model.stream.append_turn_tokens(
+            "assistant",
+            (
+                Token("<tool_call>"),
+                Token("echo"),
+                Token('{"value":"shared"}'),
+                Token("</tool_call>"),
+            ),
+        )
+
+        results = self.model.dispatch_tools()
+
+        self.assertEqual(1, len(results))
+        self.assertEqual({"value": "shared"}, results[0].value)
+        self.assertEqual(
+            (
+                "<tool_result>",
+                "echo",
+                '{"value":"shared"}',
+                "</tool_result>",
+            ),
+            self.model.stream.values()[-4:],
+        )
+        self.assertIs(self.model.knowledge.stream, self.model.stream)
+
+    def test_reset_rebinds_every_component_to_a_fresh_shared_stream(self):
+        old_stream = self.model.stream
+        self.model.knowledge.add_fact("owns(Mira,bicycle)")
+
+        self.model.reset()
+
+        self.assertIsNot(old_stream, self.model.stream)
+        self.assertIs(self.model.knowledge.stream, self.model.stream)
+        self.assertEqual(0, len(self.model.stream))
+        self.assertEqual((), self.model.knowledge.facts())
+
+    def test_explicit_prefix_suffix_is_emitted_into_the_conversation_stream(self):
+        result = self.model.continue_prefix("the cat sat")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("on the mat.", result.text)
+        self.assertIn("<assistant>", self.model.stream.values())
+        self.assertTrue(self.model.stream.values()[-1] == "</turn>")
+
+
+if __name__ == "__main__":
+    unittest.main()
