@@ -731,6 +731,15 @@ class SymbolicLanguageContinuation:
             rule_provider=self._language_rules_for,
         )
 
+    def generation_rules_for(
+        self,
+        expression: Expression,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Expose the grammar's lazy expansions to the shared continuation kernel."""
+        if not isinstance(expression, Expression):
+            raise TypeError("Language generation requires an Expression.")
+        return self._language_rules_for(expression)
+
     def _language_rules_for(
         self,
         expression: Expression,
