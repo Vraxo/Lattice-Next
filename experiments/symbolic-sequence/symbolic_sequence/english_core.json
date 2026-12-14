@@ -1423,6 +1423,15 @@
         "tense": "present"
       },
       "continuation": false
+    },
+    {
+      "word": "drawer",
+      "category": "Noun",
+      "meaning": {
+        "entity": "drawer",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
