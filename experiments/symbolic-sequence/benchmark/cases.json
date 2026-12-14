@@ -616,6 +616,15 @@
         "The person is small.",
         "Is the person in the room and is the person small?"
       ]
+    },
+    {
+      "id": "ss-071",
+      "category": "open-world-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "Is the person in the room and is the person small?"
+      ]
     }
   ]
 }
