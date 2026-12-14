@@ -746,6 +746,17 @@ class DialoguePlannerTests(unittest.TestCase):
             language.realize_meaning(drawer.response_meaning).generated_symbols,
         )
 
+    def test_conflicting_containment_assertion_does_not_move_an_item(self):
+        self.planner.plan("A box contains a key.")
+        conflict = self.planner.plan("A drawer contains the key.")
+        location = self.planner.plan("Where is the key?")
+
+        self.assertEqual("unknown", conflict.response_type)
+        self.assertEqual(
+            ("the", "key", "is", "in", "the", "box", "."),
+            self.planner._language.realize_meaning(location.response_meaning).generated_symbols,
+        )
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 

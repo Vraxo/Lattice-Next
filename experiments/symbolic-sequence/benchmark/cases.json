@@ -474,6 +474,16 @@
         "What is inside the box?",
         "What is inside the drawer?"
       ]
+    },
+    {
+      "id": "ss-056",
+      "category": "conflicting-state-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "A drawer contains the key.",
+        "Where is the key?"
+      ]
     }
   ]
 }
