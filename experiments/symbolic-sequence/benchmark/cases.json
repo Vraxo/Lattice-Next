@@ -541,6 +541,14 @@
       "turns": [
         "The cat is black and small."
       ]
+    },
+    {
+      "id": "ss-063",
+      "category": "same-entity-multiple-adjectives",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is black and small and on."
+      ]
     }
   ]
 }
