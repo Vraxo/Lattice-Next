@@ -677,6 +677,17 @@
         "Is the key in the garden?",
         "Is the key in the room?"
       ]
+    },
+    {
+      "id": "ss-077",
+      "category": "natural-multi-turn-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat.",
+        "The cat is black.",
+        "Where did it sit?",
+        "What color is it?"
+      ]
     }
   ]
 }
