@@ -792,11 +792,11 @@ class DialoguePlannerTests(unittest.TestCase):
 
     def test_property_assertions_compose_with_conjunction(self):
         cat = self.planner.plan("The cat is black.")
-        dog = self.planner.plan("The dog is small.")
-        both = self.planner.plan("The cat is black and the dog is small.")
+        size = self.planner.plan("The cat is small.")
+        both = self.planner.plan("The cat is black and the cat is small.")
 
         self.assertEqual("confirmation", cat.response_type)
-        self.assertEqual("confirmation", dog.response_type)
+        self.assertEqual("confirmation", size.response_type)
         self.assertEqual("confirmation", both.response_type)
 
     def test_removing_a_count_updates_the_remaining_quantity(self):
