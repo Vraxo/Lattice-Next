@@ -844,6 +844,18 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", supported.response_type)
         self.assertEqual("negation", refuted.response_type)
 
+    def test_false_question_clause_overrides_unknown_in_either_order(self):
+        self.planner.plan("The person is in the room.")
+        unknown_then_false = self.planner.plan(
+            "Is the person small and is the person in the garden?"
+        )
+        false_then_unknown = self.planner.plan(
+            "Is the person in the garden and is the person small?"
+        )
+
+        self.assertEqual("negation", unknown_then_false.response_type)
+        self.assertEqual("negation", false_then_unknown.response_type)
+
     def test_multi_property_wh_question_answers_each_requested_property(self):
         combined = self.planner.plan("The lamp is black and small and on.")
         answer = self.planner.plan("What color and size is the lamp?")
