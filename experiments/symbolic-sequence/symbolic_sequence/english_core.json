@@ -428,6 +428,69 @@
       }
     },
     {
+      "name": "copular-multi-property-wh-question",
+      "left": "SimpleSentence",
+      "right": [
+        "PropertyWhWord",
+        "PropertyNounConjunction",
+        "Copula",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_property_conjunction",
+        "properties": {
+          "child": 1
+        },
+        "tense": {
+          "child": 2,
+          "field": "tense"
+        },
+        "subject": {
+          "child": 3
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
+      "name": "property-noun-conjunction-two",
+      "left": "PropertyNounConjunction",
+      "right": [
+        "PropertyNoun",
+        "AndWord",
+        "PropertyNoun"
+      ],
+      "meaning": {
+        "kind": "property_noun_conjunction",
+        "left": {
+          "child": 0
+        },
+        "right": {
+          "child": 2
+        }
+      }
+    },
+    {
+      "name": "property-noun-conjunction-more",
+      "left": "PropertyNounConjunction",
+      "right": [
+        "PropertyNoun",
+        "AndWord",
+        "PropertyNounConjunction"
+      ],
+      "meaning": {
+        "kind": "property_noun_conjunction",
+        "left": {
+          "child": 0
+        },
+        "right": {
+          "child": 2
+        }
+      }
+    },
+    {
       "name": "copular-property-wh-question",
       "left": "SimpleSentence",
       "right": [
