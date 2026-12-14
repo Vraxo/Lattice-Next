@@ -147,6 +147,45 @@ class DialoguePlanner:
                         return self._confirmation_plan(resolved_meanings)
                     return self._unknown_plan(resolved_meanings)
 
+        if (
+            kind == "logical_compound"
+            and meaning.get("operator") == "and"
+            and isinstance(meaning.get("operands"), list)
+            and meaning.get("operands")
+            and all(
+                isinstance(operand, Mapping)
+                and operand.get("kind") == "yes_no_question"
+                for operand in meaning["operands"]
+            )
+        ):
+            for operand in meaning["operands"]:
+                state_effect = self._language.state_effect_for_meaning(operand)
+                if state_effect is None:
+                    return self._unknown_plan(resolved_meanings)
+                effect, slots = state_effect
+                if effect.get("kind") == "set_property":
+                    result = self._evaluate_state_property_question(effect, slots, (operand,))
+                elif effect.get("kind") == "assert_containment":
+                    result = self._evaluate_location_question(effect, slots, (operand,))
+                    if result is None:
+                        truth = self._language.evaluate_meanings((operand,))
+                        if truth.status == "true":
+                            result = self._confirmation_plan((operand,))
+                        elif truth.status == "false":
+                            result = self._negation_plan((operand,))
+                        else:
+                            result = self._unknown_plan((operand,))
+                else:
+                    return self._unknown_plan(resolved_meanings)
+
+                if result.response_type == "negation":
+                    return self._negation_plan(resolved_meanings)
+                if result.response_type == "ambiguous":
+                    return self._ambiguous_plan(resolved_meanings)
+                if result.response_type != "confirmation":
+                    return self._unknown_plan(resolved_meanings)
+            return self._confirmation_plan(resolved_meanings)
+
         if kind == "logical_compound" and meaning.get("operator") == "and":
             operands = meaning.get("operands")
             if isinstance(operands, (list, tuple)) and operands:
