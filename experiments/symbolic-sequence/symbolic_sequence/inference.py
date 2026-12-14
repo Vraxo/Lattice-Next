@@ -89,16 +89,27 @@ class InferenceEngine:
         self._rule_ids = count()
 
     def add_fact(self, expression: str) -> bool:
-        fact = parse_atom(expression)
-        if _variables(fact): raise ValueError("Stored facts must contain only concrete terms.")
+        return self.add_fact_atom(parse_atom(expression))
+
+    def add_fact_atom(self, fact: Atom) -> bool:
+        """Store a typed ground atom without restricting its terms to identifiers."""
+        self._validate_atom(fact)
+        if _variables(fact):
+            raise ValueError("Stored facts must contain only concrete terms.")
         before = len(self._facts)
         self._facts.add(fact)
         return len(self._facts) != before
 
     def retract_fact(self, expression: str) -> bool:
-        fact = parse_atom(expression)
-        if _variables(fact): raise ValueError("Retracted facts must contain only concrete terms.")
-        if fact not in self._facts: return False
+        return self.retract_fact_atom(parse_atom(expression))
+
+    def retract_fact_atom(self, fact: Atom) -> bool:
+        """Retract a typed ground atom."""
+        self._validate_atom(fact)
+        if _variables(fact):
+            raise ValueError("Retracted facts must contain only concrete terms.")
+        if fact not in self._facts:
+            return False
         self._facts.remove(fact)
         return True
 
@@ -117,17 +128,31 @@ class InferenceEngine:
         return True
 
     def query(self, expression: str) -> tuple[Substitution, ...]:
-        goal = parse_atom(expression)
+        return self.query_atom(parse_atom(expression))
+
+    def query_atom(self, goal: Atom) -> tuple[Substitution, ...]:
+        """Query a typed atom, allowing arbitrary concrete term strings."""
+        self._validate_atom(goal)
         variables = tuple(x for x in goal.arguments if x.startswith("?"))
         answers, seen = [], set()
         for subst in self._solve(goal, {}, 0, frozenset()):
             answer = {x: _walk(x, subst) for x in variables}
-            if any(value.startswith("?") for value in answer.values()): continue
+            if any(value.startswith("?") for value in answer.values()):
+                continue
             key = tuple(answer[x] for x in variables)
             if key not in seen:
                 seen.add(key)
                 answers.append(answer)
         return tuple(answers)
+
+    @staticmethod
+    def _validate_atom(atom: Atom) -> None:
+        if not isinstance(atom, Atom):
+            raise TypeError("Expected an Atom.")
+        if not _NAME.fullmatch(atom.predicate):
+            raise ValueError(f"Invalid predicate: {atom.predicate!r}")
+        if not atom.arguments or any(not isinstance(value, str) or not value for value in atom.arguments):
+            raise ValueError("Atom arguments must be non-empty strings.")
 
     def facts(self) -> tuple[Atom, ...]:
         return tuple(sorted(self._facts, key=lambda x: (x.predicate, x.arguments)))
