@@ -700,7 +700,7 @@ class SymbolicLanguageContinuation:
         if not prefix_tokens:
             return LanguageContinuationResult("underdetermined")
 
-        complete = self._supported_derivations(prefix_tokens)
+        complete = self._supported_derivations(prefix_tokens, continuation_only=True)
         if complete:
             return LanguageContinuationResult("complete", derivations=complete)
 
