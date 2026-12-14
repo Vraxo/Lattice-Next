@@ -68,6 +68,16 @@ class PhysicalWorld:
         self._quantities[(container, item)] = quantity
         return True
 
+    def add_quantity(self, container: str, item: str, quantity: int) -> bool:
+        """Add a positive count of an item type to a container."""
+        self._validate_entity(container)
+        self._validate_entity(item)
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
+            return False
+        key = (container, item)
+        self._quantities[key] = self._quantities.get(key, 0) + quantity
+        return True
+
     def remove_quantity(self, container: str, item: str, quantity: int) -> bool:
         """Remove a count from a container without allowing negative quantities."""
         self._validate_entity(container)
