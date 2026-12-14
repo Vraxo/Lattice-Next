@@ -262,11 +262,12 @@
     },
     {
       "name": "copular-property-conjunction-clause",
-      "left": "CompoundSentence",
+      "left": "Sentence",
       "right": [
         "NounPhrase",
         "Copula",
-        "PropertyAdjectiveConjunction"
+        "PropertyAdjectiveConjunction",
+        "DeclarativeEnding"
       ],
       "meaning": {
         "kind": "property_conjunction",
@@ -279,6 +280,9 @@
         },
         "adjectives": {
           "child": 2
+        },
+        "ending": {
+          "child": 3
         }
       }
     },
