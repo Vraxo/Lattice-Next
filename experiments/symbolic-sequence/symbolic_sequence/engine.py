@@ -5,7 +5,7 @@ from __future__ import annotations
 from .conversation_model import SymbolicConversationModel
 from .inference import Atom, InferenceEngine, parse_atom
 from .state import UnsupportedInputError
-from .symbolic_continuation import Expression, SequenceRewriteRule, Terminal
+from .symbolic_continuation import Expression, SequenceRewriteRule, Terminal, Variable
 from .tokens import Token, tokenize
 
 
@@ -77,16 +77,11 @@ class SequenceEngine:
                 )
             subject, relation = values[1], values[2]
             self._validate_query(relation, subject)
-            answers = self.model.knowledge.query_atom(
-                Atom(relation, (subject, "?value"))
-            )
             self.model.append_user_turn(text)
-            rules = tuple(
-                self._answer_rule(answer["?value"], index)
-                for index, answer in enumerate(answers)
+            self.model.begin_continuation(
+                Expression("SequenceAnswer", (subject, relation)),
+                self._answer_rules(),
             )
-            if rules:
-                self.model.begin_continuation(Expression("SequenceAnswer"), rules)
             return
 
         raise UnsupportedInputError(
@@ -117,6 +112,12 @@ class SequenceEngine:
     def _replace_value(self, subject: str, relation: str, value: str) -> None:
         self._remove_values(subject, relation)
         self.model.knowledge.add_fact_atom(Atom(relation, (subject, value)))
+        tokens = tuple(token.value for token in tokenize(value))
+        for index, token in enumerate(tokens):
+            next_index = f"index_{index + 1}" if index + 1 < len(tokens) else "index_end"
+            self.model.knowledge.add_fact_atom(
+                Atom("__sequence_token", (subject, relation, f"index_{index}", token, next_index))
+            )
 
     def _remove_values(self, subject: str, relation: str) -> None:
         existing = self.model.knowledge.query_atom(
@@ -127,6 +128,23 @@ class SequenceEngine:
                 Atom(relation, (subject, answer["?existing"]))
             )
 
+        sequence_tokens = self.model.knowledge.query_atom(
+            Atom("__sequence_token", (subject, relation, "?index", "?token", "?next"))
+        )
+        for answer in sequence_tokens:
+            self.model.knowledge.retract_fact_atom(
+                Atom(
+                    "__sequence_token",
+                    (
+                        subject,
+                        relation,
+                        answer["?index"],
+                        answer["?token"],
+                        answer["?next"],
+                    ),
+                )
+            )
+
     @staticmethod
     def _validate_query(relation: str, subject: str) -> None:
         try:
@@ -135,14 +153,45 @@ class SequenceEngine:
             raise UnsupportedInputError(str(error)) from error
 
     @staticmethod
-    def _answer_rule(value: str, index: int) -> SequenceRewriteRule:
-        output = (
-            Terminal("<assistant>"),
-            *(Terminal(token.value) for token in tokenize(value)),
-            Terminal("</turn>"),
-        )
-        return SequenceRewriteRule(
-            f"answer-value-{index}",
-            Expression("SequenceAnswer"),
-            output,
+    def _answer_rules() -> tuple[SequenceRewriteRule, ...]:
+        subject = Variable("subject")
+        relation = Variable("relation")
+        index = Variable("index")
+        token = Variable("token")
+        next_index = Variable("next_index")
+        next_token = Variable("next_token")
+        after_index = Variable("after_index")
+
+        return (
+            SequenceRewriteRule(
+                "answer-start",
+                Expression("SequenceAnswer", (subject, relation)),
+                (
+                    Terminal("<assistant>"),
+                    Expression("AnswerToken", (subject, relation, "index_0")),
+                ),
+            ),
+            SequenceRewriteRule(
+                "answer-token-with-successor",
+                Expression("AnswerToken", (subject, relation, index)),
+                (
+                    Terminal(token),
+                    Expression("AnswerToken", (subject, relation, next_index)),
+                ),
+                premises=(
+                    Atom("__sequence_token", ("?subject", "?relation", "?index", "?token", "?next_index")),
+                    Atom("__sequence_token", ("?subject", "?relation", "?next_index", "?next_token", "?after_index")),
+                ),
+            ),
+            SequenceRewriteRule(
+                "answer-last-token",
+                Expression("AnswerToken", (subject, relation, index)),
+                (
+                    Terminal(token),
+                    Terminal("</turn>"),
+                ),
+                premises=(
+                    Atom("__sequence_token", ("?subject", "?relation", "?index", "?token", "index_end")),
+                ),
+            ),
         )
