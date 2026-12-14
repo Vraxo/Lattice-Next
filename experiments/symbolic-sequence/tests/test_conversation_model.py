@@ -145,6 +145,171 @@ class SymbolicConversationModelTests(unittest.TestCase):
         )
         self.assertIs(self.model.knowledge.stream, self.model.stream)
 
+    def test_tool_capabilities_are_published_as_shared_inference_facts(self):
+        self.model.register_tool(
+            "write_file",
+            lambda arguments: {"created": arguments["path"]},
+            required_fields=("path",),
+            allowed_fields=("path", "content"),
+            effects=(Atom("entity_exists", ("file",)),),
+            argument_sources={"path": "path"},
+            defaults={"content": ""},
+            requires_confirmation=False,
+        )
+
+        self.assertTrue(
+            self.model.knowledge.query_atom(
+                Atom("tool_effect", ("write_file", "entity_exists", "file"))
+            )
+        )
+        self.assertTrue(
+            self.model.knowledge.query_atom(
+                Atom("tool_parameter", ("write_file", "path", "required"))
+            )
+        )
+        self.assertTrue(
+            self.model.knowledge.query_atom(
+                Atom("tool_parameter_default", ("write_file", "content", '""'))
+            )
+        )
+
+    def test_next_token_kernel_generates_and_executes_a_grounded_tool_call(self):
+        executed = []
+        self.model.register_tool(
+            "write_file",
+            lambda arguments: executed.append(dict(arguments)) or {"created": arguments["path"]},
+            required_fields=("path",),
+            allowed_fields=("path", "content"),
+            effects=(Atom("entity_exists", ("file",)),),
+            argument_sources={"path": "path"},
+            defaults={"content": ""},
+            requires_confirmation=False,
+        )
+        self.model.begin_tool_goal(
+            Atom("entity_exists", ("file",)),
+            {"path": "notes with spaces.txt", "content": "hello world"},
+            user_text="Create notes with spaces.txt.",
+        )
+        before = self.model.stream.values()
+
+        prediction = self.model.predict_next_token()
+        self.assertEqual("ready", prediction.status)
+        self.assertEqual(Token("<assistant>"), prediction.token)
+        self.assertEqual(before, self.model.stream.values())
+
+        generated = self.model.generate_response()
+
+        self.assertEqual("complete", generated.status)
+        self.assertEqual("tool_call", generated.response_type)
+        self.assertEqual("write_file", generated.tool_name)
+        self.assertEqual(
+            (
+                "<assistant>",
+                "<tool_call>",
+                "write_file",
+                generated.generated_tokens[3].value,
+                "</tool_call>",
+                "</turn>",
+            ),
+            self.model.stream.values()[-6:],
+        )
+        self.assertTrue(generated.generated_tokens[3].value.startswith("json64_"))
+        self.assertFalse(any(character.isspace() for character in generated.generated_tokens[3].value))
+
+        results = self.model.dispatch_tools()
+
+        self.assertEqual(1, len(results))
+        self.assertEqual(
+            [{"path": "notes with spaces.txt", "content": "hello world"}],
+            executed,
+        )
+        self.assertEqual(
+            {"created": "notes with spaces.txt"},
+            results[0].value,
+        )
+        self.assertEqual("<tool_result>", self.model.stream.values()[-4])
+
+    def test_natural_language_goal_derives_required_tool_input_from_shared_facts(self):
+        self.model.register_tool(
+            "create_file",
+            lambda arguments: {"created": arguments["path"]},
+            required_fields=("path",),
+            allowed_fields=("path",),
+            effects=(Atom("entity_exists", ("file",)),),
+            requires_confirmation=True,
+        )
+
+        result = self.model.respond_to("Create a file.")
+
+        self.assertEqual("needs_confirmation", result.status)
+        self.assertEqual("create_file", result.tool_name)
+        self.assertEqual((), result.generated_tokens)
+        self.assertNotIn("<tool_call>", self.model.stream.values())
+
+    def test_missing_tool_arguments_block_generation_without_partial_markers(self):
+        self.model.register_tool(
+            "write_file",
+            lambda arguments: arguments,
+            required_fields=("path",),
+            allowed_fields=("path",),
+            effects=(Atom("entity_exists", ("file",)),),
+            requires_confirmation=False,
+        )
+        self.model.begin_tool_goal(Atom("entity_exists", ("file",)))
+
+        result = self.model.generate_response()
+
+        self.assertEqual("needs_input", result.status)
+        self.assertEqual(("path",), result.missing_arguments)
+        self.assertEqual("write_file", result.tool_name)
+        self.assertEqual((), result.generated_tokens)
+        self.assertNotIn("<assistant>", self.model.stream.values())
+
+    def test_confirmation_requirement_blocks_tool_call_generation(self):
+        self.model.register_tool(
+            "write_file",
+            lambda arguments: arguments,
+            required_fields=("path",),
+            allowed_fields=("path",),
+            effects=(Atom("entity_exists", ("file",)),),
+        )
+        self.model.begin_tool_goal(
+            Atom("entity_exists", ("file",)),
+            {"path": "notes.txt"},
+        )
+
+        result = self.model.generate_response()
+
+        self.assertEqual("needs_confirmation", result.status)
+        self.assertEqual("write_file", result.tool_name)
+        self.assertEqual((), result.generated_tokens)
+        self.assertNotIn("<tool_call>", self.model.stream.values())
+
+    def test_multiple_matching_tools_preserve_ambiguity_without_selecting_one(self):
+        for name in ("write_file_a", "write_file_b"):
+            self.model.register_tool(
+                name,
+                lambda arguments: arguments,
+                required_fields=("path",),
+                allowed_fields=("path",),
+                effects=(Atom("entity_exists", ("file",)),),
+                requires_confirmation=False,
+            )
+        self.model.begin_tool_goal(
+            Atom("entity_exists", ("file",)),
+            {"path": "notes.txt"},
+        )
+
+        result = self.model.generate_response()
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertSetEqual(
+            {"write_file_a", "write_file_b"},
+            set(result.alternatives),
+        )
+        self.assertEqual((), result.generated_tokens)
+        self.assertNotIn("<tool_call>", self.model.stream.values())
+
     def test_reset_rebinds_every_component_to_a_fresh_shared_stream(self):
         old_stream = self.model.stream
         self.model.knowledge.add_fact("owns(Mira,bicycle)")
