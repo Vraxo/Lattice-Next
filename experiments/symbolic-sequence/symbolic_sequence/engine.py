@@ -170,6 +170,9 @@ class SequenceEngine:
                     Terminal("<assistant>"),
                     Expression("AnswerToken", (subject, relation, "index_0")),
                 ),
+                premises=(
+                    Atom("__sequence_token", ("?subject", "?relation", "index_0", "?first_token", "?next_index")),
+                ),
             ),
             SequenceRewriteRule(
                 "answer-token-with-successor",
