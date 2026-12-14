@@ -515,6 +515,16 @@
         "You add two apples to the bowl.",
         "How many apples are in the bowl?"
       ]
+    },
+    {
+      "id": "ss-060",
+      "category": "quantity-noun-generalization",
+      "mode": "dialogue",
+      "turns": [
+        "The box contains four coins.",
+        "You remove two coins from the box.",
+        "How many coins are in the box?"
+      ]
     }
   ]
 }
