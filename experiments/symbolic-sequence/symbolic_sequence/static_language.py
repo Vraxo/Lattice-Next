@@ -1045,6 +1045,37 @@ class SymbolicLanguageContinuation:
             for derivation in result.derivations
         ))
 
+    def state_effect_for_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> tuple[Mapping[str, Any], Mapping[str, Any]] | None:
+        """Resolve a declarative state effect and its bound semantic slots."""
+        fact = self._fact_for_meaning(meaning)
+        if fact is None:
+            return None
+
+        predicate, subject, _, _ = fact
+        verb_phrase = meaning.get("verb_phrase")
+        if not isinstance(verb_phrase, Mapping):
+            return None
+        complement = verb_phrase.get("complement")
+        if not isinstance(complement, Mapping):
+            return None
+
+        for frame_key, frame_predicate in self._verb_frames.items():
+            if frame_predicate != predicate:
+                continue
+            frame = self._verb_frame_data[frame_key]
+            effect = frame.get("state_effect")
+            if not isinstance(effect, Mapping):
+                continue
+            slots: dict[str, Any] = {"subject": subject}
+            if not self._match_template(frame.get("answer_template"), complement, slots):
+                continue
+            return effect, slots
+
+        return None
+
     def _fact_for_meaning(
         self,
         meaning: Mapping[str, Any],
