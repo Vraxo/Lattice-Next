@@ -52,6 +52,8 @@ class SequenceEngine:
                 )
             subject, relation = values[1], values[2]
             self._validate_query(relation, subject)
+            if any(value.startswith("?") for value in values[3:]):
+                raise UnsupportedInputError("Fact values cannot be logic variables.")
             value = " ".join(values[3:])
             self._replace_value(subject, relation, value)
             self.model.append_user_turn(text)
