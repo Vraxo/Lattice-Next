@@ -342,6 +342,24 @@
         "A box contains a coin.",
         "What is inside the box?"
       ]
+    },
+    {
+      "id": "ss-044",
+      "category": "unsupported-transfer",
+      "mode": "dialogue",
+      "turns": "You move the key into a drawer."
+    },
+    {
+      "id": "ss-045",
+      "category": "partial-transfer-conservation",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "A box contains a coin.",
+        "You move the key into a drawer.",
+        "What is inside the box?",
+        "What is inside the drawer?"
+      ]
     }
   ]
 }
