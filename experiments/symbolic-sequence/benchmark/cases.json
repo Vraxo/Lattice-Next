@@ -310,6 +310,14 @@
       "turns": [
         "Why did the cat sit on the mat?"
       ]
+    },
+    {
+      "id": "ss-041",
+      "category": "physical-state-change",
+      "mode": "dialogue",
+      "turns": [
+        "A glass contains water. You pour the water into a bottle. What is now inside the glass, and what is inside the bottle?"
+      ]
     }
   ]
 }
