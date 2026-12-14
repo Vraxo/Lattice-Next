@@ -419,6 +419,28 @@
         "Is the person in the garden?",
         "Is the person in the room?"
       ]
+    },
+    {
+      "id": "ss-051",
+      "category": "object-pronoun-action",
+      "mode": "dialogue",
+      "turns": [
+        "The door is open.",
+        "You close it.",
+        "Is it closed?",
+        "Is it open?"
+      ]
+    },
+    {
+      "id": "ss-052",
+      "category": "pronoun-action-focus",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is off.",
+        "You turn it on.",
+        "Is it on?",
+        "Is it off?"
+      ]
     }
   ]
 }
