@@ -321,6 +321,27 @@
         "What is now inside the glass?",
         "What is inside the bottle?"
       ]
+    },
+    {
+      "id": "ss-042",
+      "category": "nested-container-transfer",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a bottle.",
+        "The bottle contains water.",
+        "You move the bottle into a cupboard.",
+        "What is inside the cupboard?"
+      ]
+    },
+    {
+      "id": "ss-043",
+      "category": "multiple-contained-items",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "A box contains a coin.",
+        "What is inside the box?"
+      ]
     }
   ]
 }
