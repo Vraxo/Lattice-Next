@@ -290,6 +290,7 @@ class DialoguePlanner:
                 "kind": "quantity_answer",
                 "quantity": quantity,
                 "item": item,
+                "number": "singular" if quantity == 1 else "plural",
                 "ending": {
                     "kind": "terminal_punctuation",
                     "mark": ".",
