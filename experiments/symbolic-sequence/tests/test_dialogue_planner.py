@@ -819,6 +819,15 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", size.response_type)
         self.assertEqual("confirmation", power.response_type)
 
+    def test_questions_compose_three_same_subject_properties(self):
+        combined = self.planner.plan("The lamp is black and small and on.")
+        supported = self.planner.plan("Is the lamp black and small and on?")
+        refuted = self.planner.plan("Is the lamp black and small and off?")
+
+        self.assertEqual("confirmation", combined.response_type)
+        self.assertEqual("confirmation", supported.response_type)
+        self.assertEqual("negation", refuted.response_type)
+
     def test_removing_a_count_updates_the_remaining_quantity(self):
         initial = self.planner.plan("The bowl contains three apples.")
         removed = self.planner.plan("You remove one apple from the bowl.")

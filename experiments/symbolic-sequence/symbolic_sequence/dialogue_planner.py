@@ -112,6 +112,9 @@ class DialoguePlanner:
         if kind == "property_conjunction":
             return self._apply_property_conjunction(meaning, resolved_meanings)
 
+        if kind == "yes_no_property_conjunction":
+            return self._evaluate_property_conjunction_question(meaning, resolved_meanings)
+
         if (
             kind == "wh_question"
             and meaning.get("query_frame") == "contained_object"
@@ -200,6 +203,50 @@ class DialoguePlanner:
             return plan
 
         return self._unrecognized_plan(resolved_meanings)
+
+    def _evaluate_property_conjunction_question(
+        self,
+        meaning: Mapping[str, Any],
+        meanings: tuple[Mapping[str, Any], ...],
+    ) -> DialoguePlan:
+        subject = meaning.get("subject")
+        tense = meaning.get("tense")
+        adjectives = self._flatten_property_adjectives(meaning.get("adjectives"))
+        if (
+            not isinstance(subject, Mapping)
+            or not isinstance(subject.get("value"), str)
+            or not subject.get("value")
+            or not isinstance(tense, str)
+            or not adjectives
+        ):
+            return self._unknown_plan(meanings)
+
+        for adjective in adjectives:
+            clause = {
+                "kind": "clause",
+                "subject": subject,
+                "verb_phrase": {
+                    "kind": "verb_phrase",
+                    "lemma": "be",
+                    "tense": tense,
+                    "complement": {
+                        "kind": "adjective",
+                        "value": adjective["value"],
+                        "property": adjective["property"],
+                    },
+                },
+            }
+            state_effect = self._language.state_effect_for_meaning(clause)
+            if state_effect is None:
+                return self._unknown_plan(meanings)
+            effect, slots = state_effect
+            result = self._evaluate_state_property_question(effect, slots, (clause,))
+            if result.response_type == "negation":
+                return self._negation_plan(meanings)
+            if result.response_type != "confirmation":
+                return self._unknown_plan(meanings)
+
+        return self._confirmation_plan(meanings)
 
     def _apply_property_conjunction(
         self,
