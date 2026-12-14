@@ -585,6 +585,16 @@
         "The lamp is black and small and on.",
         "What color and size is it?"
       ]
+    },
+    {
+      "id": "ss-068",
+      "category": "multi-entity-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black.",
+        "The dog is white.",
+        "Is the cat black and is the dog white?"
+      ]
     }
   ]
 }
