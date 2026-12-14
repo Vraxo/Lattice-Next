@@ -153,11 +153,15 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual("ambiguous", result.status)
         self.assertCountEqual(
             ("chased", "chases", "is", "sat", "sits"),
-            result.alternatives,
+            tuple(candidate.split()[0] for candidate in result.alternatives),
         )
         self.assertEqual((), result.generated_tokens)
         self.assertEqual("</turn>", self.model.stream.values()[-1])
-        self.assertNotIn("chased", self.model.stream.values()[-1:])
+        self.assertFalse(any(
+            token in {"chased", "chases", "is", "sat", "sits"}
+            for token in self.model.stream.values()
+        ))
+
 
 
 if __name__ == "__main__":
