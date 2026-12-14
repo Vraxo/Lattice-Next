@@ -527,6 +527,141 @@
       }
     },
     {
+      "name": "simple-question-conjunction",
+      "left": "SimpleSentence",
+      "right": [
+        "QuestionConjunction",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": {
+          "child": 0,
+          "field": "kind"
+        },
+        "operator": {
+          "child": 0,
+          "field": "operator"
+        },
+        "operands": {
+          "child": 0,
+          "field": "operands"
+        },
+        "ending": {
+          "child": 1
+        }
+      }
+    },
+    {
+      "name": "question-conjunction-two",
+      "left": "QuestionConjunction",
+      "right": [
+        "YesNoQuestionClause",
+        "AndWord",
+        "YesNoQuestionClause"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "and",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "question-conjunction-more",
+      "left": "QuestionConjunction",
+      "right": [
+        "YesNoQuestionClause",
+        "AndWord",
+        "QuestionConjunction"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "and",
+        "operands": [
+          {
+            "child": 0
+          },
+          {
+            "child": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "copular-adjective-question-clause",
+      "left": "YesNoQuestionClause",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "adjective",
+            "value": {
+              "child": 2,
+              "field": "value"
+            },
+            "property": {
+              "child": 2,
+              "field": "property"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "copular-locative-question-clause",
+      "left": "YesNoQuestionClause",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "Preposition",
+        "NounPhrase"
+      ],
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "kind": "prepositional_phrase",
+            "relation": {
+              "child": 2,
+              "field": "relation"
+            },
+            "object": {
+              "child": 3
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "copular-adjective-question",
       "left": "SimpleSentence",
       "right": [
