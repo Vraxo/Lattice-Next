@@ -1212,6 +1212,36 @@
           "field": "tense"
         }
       }
+    },
+    {
+      "name": "quantity-add-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "QuantifiedNounPhrase",
+        "PrepositionalPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "quantity_add",
+          "object": {
+            "child": 1
+          },
+          "destination": {
+            "child": 2
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
     }
   ],
   "lexicon": [
@@ -2018,6 +2048,23 @@
         "tense": "present"
       },
       "continuation": false
+    },
+    {
+      "word": "add",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "add",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "to",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "to"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
@@ -2505,6 +2552,43 @@
         "kind": "move_contained_quantity",
         "source_slot": "source",
         "destination_slot": "destination",
+        "item_slot": "object",
+        "quantity_slot": "quantity"
+      }
+    },
+    {
+      "verb": "add",
+      "complement_kind": "quantity_add",
+      "preposition": "to",
+      "predicate": "adds_quantity",
+      "answer_template": {
+        "kind": "quantity_add",
+        "object": {
+          "kind": "quantified_entity",
+          "value": {
+            "slot": "object"
+          },
+          "quantity": {
+            "slot": "quantity"
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "to",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "definite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "add_contained_quantity",
+        "container_slot": "destination",
         "item_slot": "object",
         "quantity_slot": "quantity"
       }
