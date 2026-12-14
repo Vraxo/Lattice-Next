@@ -233,7 +233,7 @@ class SymbolicLanguageContinuation:
             return LanguageParsingResult("unrecognized")
 
         meanings: list[Mapping[str, Any]] = []
-        supported_kinds = {"clause", "yes_no_question", "wh_question", "logical_compound", "property_conjunction", "yes_no_property_conjunction", "wh_property_conjunction", "confirmation_response", "uncertainty_response", "ambiguity_response"}
+        supported_kinds = {"clause", "yes_no_question", "wh_question", "logical_compound", "property_conjunction", "yes_no_property_conjunction", "wh_property_conjunction", "confirmation_response", "uncertainty_response", "ambiguity_response", "action_request"}
         for node in nodes:
             meaning = self._evaluate(node)
             if not isinstance(meaning, Mapping) or meaning.get("kind") not in supported_kinds:
@@ -1092,6 +1092,45 @@ class SymbolicLanguageContinuation:
             if not self._match_template(frame.get("answer_template"), complement, slots):
                 continue
             return effect, slots
+
+        return None
+
+    def goal_effect_for_meaning(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> Mapping[str, Any] | None:
+        """Resolve an action request into its declaratively specified goal effect."""
+        if meaning.get("kind") != "action_request":
+            return None
+
+        action = meaning.get("action")
+        if not isinstance(action, Mapping):
+            return None
+        verb = action.get("lemma")
+        complement = action.get("complement")
+        if not isinstance(verb, str) or not isinstance(complement, Mapping):
+            return None
+
+        complement_kind = complement.get("kind")
+        for frame_key in self._verb_frames:
+            if frame_key[0] != verb or frame_key[1] != complement_kind:
+                continue
+            frame = self._verb_frame_data[frame_key]
+            goal_template = frame.get("goal_effect")
+            if not isinstance(goal_template, Mapping):
+                continue
+
+            slots: dict[str, Any] = {}
+            if not self._match_template(
+                frame.get("answer_template"),
+                complement,
+                slots,
+            ):
+                continue
+
+            goal = self._instantiate_template(goal_template, slots)
+            if isinstance(goal, Mapping) and isinstance(goal.get("kind"), str):
+                return dict(goal)
 
         return None
 

@@ -30,6 +30,12 @@ def run_case(case: dict[str, Any]) -> list[str]:
         result = language.generate_text(case["prefix"])
         return [_format_continuation(result)]
 
+    if case["mode"] == "goal":
+        plan = DialoguePlanner(language).plan(case["input"])
+        if plan.goal is None:
+            return [f"{plan.response_type}: no goal"]
+        return [json.dumps(plan.goal, ensure_ascii=False, sort_keys=True)]
+
     if case["mode"] != "dialogue":
         raise ValueError(f"Unsupported benchmark mode: {case['mode']}")
 
@@ -102,6 +108,8 @@ def render_report(results: list[dict[str, Any]]) -> str:
         case = item["case"]
         if case["mode"] == "continuation":
             input_text = f":continue {case['prefix']}"
+        elif case["mode"] == "goal":
+            input_text = case["input"]
         else:
             input_text = " → ".join(case["turns"])
         current = " → ".join(item["outputs"])
@@ -131,6 +139,8 @@ def review(results: list[dict[str, Any]], baseline: dict[str, Any]) -> None:
         print(f"[{item['status'].upper()}] {case['id']} · {case['category']}")
         if case["mode"] == "continuation":
             print(f"Input: :continue {case['prefix']}")
+        elif case["mode"] == "goal":
+            print(f"User: {case['input']}")
         else:
             for index, turn in enumerate(case["turns"], start=1):
                 print(f"User {index}: {turn}")
@@ -211,7 +221,13 @@ def evaluate(
                 "id": item["case"]["id"],
                 "category": item["case"]["category"],
                 "status": item["status"],
-                "inputs": item["case"].get("turns", [item["case"].get("prefix")]),
+                "inputs": (
+                    item["case"].get("turns")
+                    if item["case"]["mode"] == "dialogue"
+                    else [item["case"].get("prefix")]
+                    if item["case"]["mode"] == "continuation"
+                    else [item["case"].get("input")]
+                ),
                 "responses": item["outputs"],
                 "previously_approved": item["previous"],
             }

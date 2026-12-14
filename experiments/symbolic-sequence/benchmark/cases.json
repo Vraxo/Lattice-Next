@@ -688,6 +688,12 @@
         "Where did it sit?",
         "What color is it?"
       ]
+    },
+    {
+      "id": "ss-078",
+      "category": "goal-understanding",
+      "mode": "goal",
+      "input": "Create a file."
     }
   ]
 }

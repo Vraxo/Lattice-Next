@@ -18,6 +18,7 @@ class DialoguePlan:
     meanings: tuple[Mapping[str, Any], ...] = ()
     answers: tuple[str, ...] = ()
     response_meaning: Mapping[str, Any] | None = None
+    goal: Mapping[str, Any] | None = None
 
 
 @dataclass(slots=True)
@@ -108,6 +109,12 @@ class DialoguePlanner:
         meaning = resolved_meanings[0]
         kind = meaning.get("kind")
         self._remember_subject(meaning)
+
+        if kind == "action_request":
+            goal = self._language.goal_effect_for_meaning(meaning)
+            if goal is None:
+                return self._unknown_plan(resolved_meanings)
+            return DialoguePlan("goal", resolved_meanings, goal=goal)
 
         if kind == "property_conjunction":
             return self._apply_property_conjunction(meaning, resolved_meanings)
