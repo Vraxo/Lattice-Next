@@ -85,6 +85,34 @@ class PhysicalWorld:
             self._quantities[key] = remaining
         return True
 
+    def transfer_quantity(
+        self,
+        source: str,
+        destination: str,
+        item: str,
+        quantity: int,
+    ) -> bool:
+        """Move a quantity atomically between containers."""
+        self._validate_entity(source)
+        self._validate_entity(destination)
+        self._validate_entity(item)
+        if source == destination or isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
+            return False
+
+        source_key = (source, item)
+        destination_key = (destination, item)
+        available = self._quantities.get(source_key)
+        if available is None or available < quantity:
+            return False
+
+        remaining = available - quantity
+        if remaining == 0:
+            del self._quantities[source_key]
+        else:
+            self._quantities[source_key] = remaining
+        self._quantities[destination_key] = self._quantities.get(destination_key, 0) + quantity
+        return True
+
     def quantity_in(self, container: str, item: str) -> int | None:
         """Return the known quantity of an item type in a container."""
         self._validate_entity(container)

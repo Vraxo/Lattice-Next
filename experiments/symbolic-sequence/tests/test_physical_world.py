@@ -85,6 +85,22 @@ class PhysicalWorldTests(unittest.TestCase):
 
         self.assertEqual(2, self.world.quantity_in("bowl", "apple"))
 
+    def test_quantity_transfer_preserves_total_count(self):
+        self.assertTrue(self.world.set_quantity("bowl", "apple", 3))
+
+        self.assertTrue(self.world.transfer_quantity("bowl", "box", "apple", 1))
+
+        self.assertEqual(2, self.world.quantity_in("bowl", "apple"))
+        self.assertEqual(1, self.world.quantity_in("box", "apple"))
+
+    def test_quantity_transfer_rejects_insufficient_source_without_mutation(self):
+        self.assertTrue(self.world.set_quantity("bowl", "apple", 1))
+
+        self.assertFalse(self.world.transfer_quantity("bowl", "box", "apple", 2))
+
+        self.assertEqual(1, self.world.quantity_in("bowl", "apple"))
+        self.assertIsNone(self.world.quantity_in("box", "apple"))
+
     def test_quantity_cannot_become_negative(self):
         self.assertTrue(self.world.set_quantity("bowl", "apple", 1))
 

@@ -1178,6 +1178,40 @@
           "child": 2
         }
       }
+    },
+    {
+      "name": "quantity-transfer-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "QuantifiedNounPhrase",
+        "FromPrepositionalPhrase",
+        "PrepositionalPhrase"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "quantity_transfer",
+          "object": {
+            "child": 1
+          },
+          "source": {
+            "child": 2
+          },
+          "destination": {
+            "child": 3
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
     }
   ],
   "lexicon": [
@@ -2420,6 +2454,57 @@
       "state_effect": {
         "kind": "remove_contained_quantity",
         "source_slot": "source",
+        "item_slot": "object",
+        "quantity_slot": "quantity"
+      }
+    },
+    {
+      "verb": "move",
+      "complement_kind": "quantity_transfer",
+      "preposition": "from",
+      "predicate": "moves_quantity",
+      "answer_template": {
+        "kind": "quantity_transfer",
+        "object": {
+          "kind": "quantified_entity",
+          "value": {
+            "slot": "object"
+          },
+          "quantity": {
+            "slot": "quantity"
+          }
+        },
+        "source": {
+          "kind": "prepositional_phrase",
+          "relation": "from",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "source"
+            },
+            "definiteness": {
+              "default": "definite"
+            }
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "into",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "indefinite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "move_contained_quantity",
+        "source_slot": "source",
+        "destination_slot": "destination",
         "item_slot": "object",
         "quantity_slot": "quantity"
       }
