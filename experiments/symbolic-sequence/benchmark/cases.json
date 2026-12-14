@@ -644,6 +644,17 @@
         "The person is in the room.",
         "Is the person in the garden or is the person in the room?"
       ]
+    },
+    {
+      "id": "ss-074",
+      "category": "mixed-logical-question-precedence",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is white.",
+        "The dog is white.",
+        "The bird is small.",
+        "Is the cat black and is the dog white or is the bird small?"
+      ]
     }
   ]
 }
