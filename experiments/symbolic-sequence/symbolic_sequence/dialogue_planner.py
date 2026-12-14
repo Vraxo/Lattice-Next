@@ -217,6 +217,15 @@ class DialoguePlanner:
                 return False
             return self._physical_world.remove_quantity(source, item, quantity)
 
+        if effect_kind == "move_contained_quantity":
+            source = self._slot_value(slots, effect.get("source_slot"))
+            destination = self._slot_value(slots, effect.get("destination_slot"))
+            item = self._slot_value(slots, effect.get("item_slot"))
+            quantity = self._slot_number(slots, effect.get("quantity_slot"))
+            if source is None or destination is None or item is None or quantity is None:
+                return False
+            return self._physical_world.transfer_quantity(source, destination, item, quantity)
+
         if effect_kind == "set_property":
             entity = self._slot_value(slots, effect.get("entity_slot"))
             property_name = effect.get("property")
