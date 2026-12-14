@@ -290,3 +290,17 @@ This separates three questions that must not be conflated:
 3. Does the current world model support that meaning?
 
 A sentence can therefore be understood without being accepted as true. Parsing does not add facts or update static knowledge. This distinction is a prerequisite for dialogue: response planning must receive what the user meant even when the system cannot verify the proposition.
+
+
+## Practical capability benchmark
+
+Development progress is evaluated against actual user-facing prompts and generated responses, not architectural size. The initial 40-case suite covers continuation, grounded language, questions, logical composition, multi-turn context, and deliberate out-of-scope requests.
+
+Run it from this directory:
+
+```sh
+python benchmark.py
+python benchmark.py --review
+```
+
+The report compares each response with a human-reviewed baseline. Unchanged approved responses and previously rejected exact outputs are skipped; new or changed outputs require review. See [the benchmark protocol](BENCHMARK.md) for the review rules and development cycle.
