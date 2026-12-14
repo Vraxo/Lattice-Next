@@ -6,7 +6,7 @@ The benchmark is the practical measure of progress for the symbolic-sequence exp
 
 **What can a person actually say to the system, and what does the system return?**
 
-The benchmark runs the experiment's existing user-facing language/dialogue path, explicit prefix-continuation operation, and structured goal interpretation. It records generated responses and declarative goal representations. It is not a training set, a corpus, a source of runtime language knowledge, or a mechanism for teaching the system.
+The benchmark runs the experiment's existing user-facing language/dialogue path, explicit prefix-continuation operation, structured goal interpretation, and declarative tool selection. It records generated responses, desired effects, and candidate operation plans. It is not a training set, a corpus, a source of runtime language knowledge, or a mechanism for teaching the system.
 
 ## Development rule
 
@@ -16,7 +16,7 @@ The benchmark does not prescribe a numerical reward or automatically judge natur
 
 ## Initial suite
 
-The current suite contains 78 cases across:
+The current suite contains 79 cases across:
 
 - raw prefix continuation and ambiguity;
 - grounded declarative language;
@@ -24,11 +24,12 @@ The current suite contains 78 cases across:
 - compound logical statements;
 - multi-turn reference resolution;
 - unsupported or currently out-of-scope requests;
-- imperative action requests represented as desired-state goals.
+- imperative action requests represented as desired-state goals;
+- selecting a described operation from its declared effects and identifying missing required arguments.
 
 Some cases deliberately exceed current language coverage. Their purpose is to expose the actual boundary, not to imply that the system should already pass them. The case list is curated and should grow only when a new case represents a distinct capability, a meaningful composition, or a newly discovered failure mode. Avoid near-duplicate prompt inflation.
 
-Each dialogue case starts with a fresh dialogue context. Turns inside that case share context. Continuation cases use the explicit continuation API, corresponding to `:continue` in the REPL. Goal cases parse a request and record the structured goal effect; they do not execute external actions.
+Each dialogue case starts with a fresh dialogue context. Turns inside that case share context. Continuation cases use the explicit continuation API, corresponding to `:continue` in the REPL. Goal cases parse a request, match its desired effect against the declarative tool catalog, and record the selected operation and its argument state. Planning does not execute external actions. Required tool inputs must be grounded from the goal or supplied by the user; they are never invented.
 
 ## Human-reviewed regression baseline
 
@@ -89,5 +90,7 @@ A successful architectural change is not sufficient by itself. It must improve a
 ## Interpretation
 
 The report is an evidence ledger, not a single score. Counts are useful for seeing review workload and coverage, but they must not be presented as a measure of intelligence. A case may be approved because a conservative, honest response is correct for an unsupported request. Conversely, a fluent answer is not necessarily good if it is ungrounded.
+
+The tool catalog describes operations and their input schemas separately from the language model. The action planner matches desired effects against those descriptions, fills arguments only from grounded goal values or declared defaults, and reports missing required inputs. Multiple matching tools remain ambiguous rather than being selected arbitrarily.
 
 The long-term objective is increasingly useful, compositional conversation and agency: the system should understand requests as goals, preserve context, reason about the operations needed, verify outcomes, and generate appropriate language using general symbolic mechanisms. The benchmark exists to keep that objective concrete and to prevent development from becoming architecture-building without demonstrated capability.
