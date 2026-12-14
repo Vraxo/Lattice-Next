@@ -41,6 +41,15 @@ class PhysicalWorld:
         self._container_by_item[item] = destination
         return True
 
+    def remove(self, item: str, source: str) -> bool:
+        """Remove an item from a known immediate container."""
+        self._validate_entity(item)
+        self._validate_entity(source)
+        if self._container_by_item.get(item) != source:
+            return False
+        del self._container_by_item[item]
+        return True
+
     def set_property(self, entity: str, property_name: str, value: str) -> None:
         """Set an entity property to a symbolic value."""
         self._validate_entity(entity)
