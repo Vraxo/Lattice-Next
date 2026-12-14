@@ -40,9 +40,20 @@ class PhysicalWorld:
         self._container_by_item[item] = destination
         return True
 
-    def contents(self, container: str) -> tuple[str, ...]:
-        """Return the immediate contents of a container in stable order."""
+    def contents(
+        self,
+        container: str,
+        *,
+        recursive: bool = False,
+    ) -> tuple[str, ...]:
+        """Return direct contents, or every nested item, in stable order."""
         self._validate_entity(container)
+        if recursive:
+            return tuple(sorted(
+                item
+                for item in self._container_by_item
+                if self.is_inside(item, container)
+            ))
         return tuple(sorted(
             item
             for item, parent in self._container_by_item.items()
