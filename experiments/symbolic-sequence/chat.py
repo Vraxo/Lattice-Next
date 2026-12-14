@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from symbolic_sequence import DialoguePlanner, InferenceEngine, SymbolicLanguageContinuation
+from symbolic_sequence import ActionPlanner, DialoguePlanner, InferenceEngine, SymbolicLanguageContinuation
 from symbolic_sequence.tokens import Token, render
 
 
@@ -44,6 +44,7 @@ def run_chat(
     engine = InferenceEngine()
     language = SymbolicLanguageContinuation()
     dialogue = DialoguePlanner(language)
+    action_planner = ActionPlanner.load_default()
 
     output_line(_paint("Symbolic-sequence · static language continuation", "1;36", color))
     output_line("")
@@ -169,7 +170,7 @@ def run_chat(
                 engine.append_assistant_turn(response)
             else:
                 engine.append_user_turn(text)
-                response = _render_dialogue_plan(dialogue.plan(text), language)
+                response = _render_dialogue_plan(dialogue.plan(text), language, action_planner)
 
             if response:
                 engine.append_assistant_turn(response)
@@ -178,10 +179,36 @@ def run_chat(
             output_line(_paint(f"Input error: {error}", "1;31", color))
 
 
-def _render_dialogue_plan(plan, language: SymbolicLanguageContinuation) -> str:
+def _render_dialogue_plan(
+    plan,
+    language: SymbolicLanguageContinuation,
+    action_planner: ActionPlanner | None = None,
+) -> str:
     """Realize a semantic dialogue decision as user-facing language."""
     if plan.response_type == "goal" and plan.goal is not None:
-        return "Goal understood."
+        if action_planner is None:
+            return "Goal understood."
+        action = action_planner.plan(plan.goal)
+        if action.status == "needs_input":
+            missing = ", ".join(action.missing_arguments)
+            return (
+                f"Operation selected: {action.tool_name}. "
+                f"Missing required input: {missing}. Nothing has been executed."
+            )
+        if action.status == "awaiting_confirmation":
+            return (
+                f"Operation planned: {action.tool_name}. "
+                "It requires confirmation before execution. Nothing has been executed."
+            )
+        if action.status == "ready":
+            return f"Operation planned: {action.tool_name}. Nothing has been executed."
+        if action.status == "ambiguous":
+            names = ", ".join(action.candidate_tools)
+            return f"Several operations could achieve this goal: {names}."
+        if action.status == "invalid_arguments":
+            invalid = ", ".join(action.invalid_arguments)
+            return f"The goal produced invalid tool arguments: {invalid}."
+        return "I understand the goal, but no available operation declares that capability."
     if plan.response_type == "confirmation" and plan.meanings and all(
         meaning.get("ending", {}).get("sentence_type") == "declarative"
         for meaning in plan.meanings
