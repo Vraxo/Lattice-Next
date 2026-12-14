@@ -147,9 +147,10 @@ class DialoguePlanner:
                         return self._confirmation_plan(resolved_meanings)
                     return self._unknown_plan(resolved_meanings)
 
+        question_operator = meaning.get("operator") if kind == "logical_compound" else None
         question_operands = (
-            self._flatten_question_conjunction(meaning)
-            if kind == "logical_compound"
+            self._flatten_question_compound(meaning, question_operator)
+            if question_operator in {"and", "or"}
             else ()
         )
         if question_operands:
@@ -179,18 +180,24 @@ class DialoguePlanner:
                     saw_unknown = True
                     continue
 
-                if result.response_type == "negation":
-                    return self._negation_plan(resolved_meanings)
-                if result.response_type == "ambiguous":
+                if result.response_type == "confirmation":
+                    if question_operator == "or":
+                        return self._confirmation_plan(resolved_meanings)
+                elif result.response_type == "negation":
+                    if question_operator == "and":
+                        return self._negation_plan(resolved_meanings)
+                elif result.response_type == "ambiguous":
                     saw_ambiguous = True
-                elif result.response_type != "confirmation":
+                else:
                     saw_unknown = True
 
             if saw_ambiguous:
                 return self._ambiguous_plan(resolved_meanings)
             if saw_unknown:
                 return self._unknown_plan(resolved_meanings)
-            return self._confirmation_plan(resolved_meanings)
+            if question_operator == "and":
+                return self._confirmation_plan(resolved_meanings)
+            return self._negation_plan(resolved_meanings)
 
         if kind == "logical_compound" and meaning.get("operator") == "and":
             operands = meaning.get("operands")
@@ -297,16 +304,19 @@ class DialoguePlanner:
         return DialoguePlan("answer", meanings, response_meaning=answer_meaning)
 
     @classmethod
-    @classmethod
-    def _flatten_question_conjunction(
+    def _flatten_question_compound(
         cls,
         meaning: Any,
+        operator: str,
     ) -> tuple[Mapping[str, Any], ...]:
         if not isinstance(meaning, Mapping):
             return ()
         if meaning.get("kind") == "yes_no_question":
             return (meaning,)
-        if meaning.get("kind") != "logical_compound" or meaning.get("operator") != "and":
+        if (
+            meaning.get("kind") != "logical_compound"
+            or meaning.get("operator") != operator
+        ):
             return ()
         operands = meaning.get("operands")
         if not isinstance(operands, list) or not operands:
@@ -314,12 +324,13 @@ class DialoguePlanner:
 
         flattened: list[Mapping[str, Any]] = []
         for operand in operands:
-            nested = cls._flatten_question_conjunction(operand)
+            nested = cls._flatten_question_compound(operand, operator)
             if not nested:
                 return ()
             flattened.extend(nested)
         return tuple(flattened)
 
+    @classmethod
     def _flatten_property_nouns(cls, meaning: Any) -> tuple[str, ...]:
         if not isinstance(meaning, Mapping):
             return ()
