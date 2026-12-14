@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
+from .inference import Atom, InferenceEngine
 from .stream import TokenStream
 from .symbolic_continuation import Expression, SequenceRewriteRule, SymbolicContinuation, Terminal
 from .tokens import Token, render, tokenize_text
@@ -108,9 +109,17 @@ class SymbolicLanguageContinuation:
     composition, frame resolution and world-model lookup operations.
     """
 
-    def __init__(self, knowledge: Mapping[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        knowledge: Mapping[str, Any] | None = None,
+        *,
+        inference: InferenceEngine | None = None,
+    ) -> None:
         if knowledge is None:
             knowledge = self._load_default_knowledge()
+        if inference is not None and not isinstance(inference, InferenceEngine):
+            raise TypeError("Language knowledge must be an InferenceEngine.")
+        self.knowledge = inference if inference is not None else InferenceEngine()
         self._productions, self._by_left, self._lexicon = self._read_knowledge(knowledge)
         self._continuation_by_left: dict[str, tuple[Production, ...]] = {}
         for production in self._productions:
@@ -138,22 +147,19 @@ class SymbolicLanguageContinuation:
             )
             self._verb_frames[key] = self._require_string(frame, "predicate")
             self._verb_frame_data[key] = frame
-        self._world_facts = frozenset(
-            (
-                self._require_string(fact, "predicate"),
-                self._require_string(fact, "subject"),
-                self._require_string(fact, "object"),
+        for fact in knowledge.get("world_facts", ()):
+            predicate = self._require_string(fact, "predicate")
+            subject = self._require_string(fact, "subject")
+            object_value = self._require_string(fact, "object")
+            self.knowledge.add_fact_atom(Atom(predicate, (subject, object_value)))
+
+        for fact in knowledge.get("world_negative_facts", ()):
+            predicate = self._require_string(fact, "predicate")
+            subject = self._require_string(fact, "subject")
+            object_value = self._require_string(fact, "object")
+            self.knowledge.add_fact_atom(
+                Atom("world_negative", (predicate, subject, object_value))
             )
-            for fact in knowledge.get("world_facts", ())
-        )
-        self._world_negative_facts = frozenset(
-            (
-                self._require_string(fact, "predicate"),
-                self._require_string(fact, "subject"),
-                self._require_string(fact, "object"),
-            )
-            for fact in knowledge.get("world_negative_facts", ())
-        )
 
         if self._start_symbol not in self._by_left:
             raise ValueError("The start symbol must have at least one production.")
@@ -385,9 +391,8 @@ class SymbolicLanguageContinuation:
             return LanguageTruthResult("unknown")
 
         predicate, subject, object_value, tense = fact
-        key = (predicate, subject, object_value)
-        positive = key in self._world_facts
-        negative = key in self._world_negative_facts
+        positive = self._has_world_fact(predicate, subject, object_value)
+        negative = self._has_negative_world_fact(predicate, subject, object_value)
         if positive and negative:
             return LanguageTruthResult("ambiguous")
 
@@ -486,10 +491,10 @@ class SymbolicLanguageContinuation:
             if query_property is not None and frame_property != query_property:
                 continue
 
-            for fact_predicate, fact_subject, fact_object in self._world_facts:
-                if fact_predicate != predicate or fact_subject != subject:
-                    continue
-
+            for answer in self.knowledge.query_atom(
+                Atom(predicate, (subject, "?object"))
+            ):
+                fact_object = answer["?object"]
                 complement = self._instantiate_template(
                     frame.get("answer_template"),
                     {"object": fact_object},
@@ -1467,6 +1472,27 @@ class SymbolicLanguageContinuation:
 
         return None
 
+    def _has_world_fact(self, predicate: str, subject: str, object_value: str) -> bool:
+        """Check positive world evidence through the shared inference mechanism."""
+        return bool(
+            self.knowledge.query_atom(
+                Atom(predicate, (subject, object_value))
+            )
+        )
+
+    def _has_negative_world_fact(
+        self,
+        predicate: str,
+        subject: str,
+        object_value: str,
+    ) -> bool:
+        """Check explicit negative evidence stored alongside ordinary facts."""
+        return bool(
+            self.knowledge.query_atom(
+                Atom("world_negative", (predicate, subject, object_value))
+            )
+        )
+
     def _fact_for_meaning(
         self,
         meaning: Mapping[str, Any],
@@ -1562,12 +1588,11 @@ class SymbolicLanguageContinuation:
         if fact is None:
             return None
         predicate, subject, object_value, tense = fact
-        key = (predicate, subject, object_value)
         verb_phrase = meaning.get("verb_phrase")
         if isinstance(verb_phrase, Mapping) and verb_phrase.get("polarity") == "negative":
-            if key not in self._world_negative_facts:
+            if not self._has_negative_world_fact(predicate, subject, object_value):
                 return None
-        elif key not in self._world_facts:
+        elif not self._has_world_fact(predicate, subject, object_value):
             return None
         return LanguageDerivation(predicate, subject, object_value, tense)
 
