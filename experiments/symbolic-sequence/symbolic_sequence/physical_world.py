@@ -13,6 +13,7 @@ class PhysicalWorld:
     def __init__(self) -> None:
         self._container_by_item: dict[str, str] = {}
         self._properties: dict[tuple[str, str], str] = {}
+        self._quantities: dict[tuple[str, str], int] = {}
 
     def contain(self, container: str, item: str) -> bool:
         """Assert that an item is directly inside a container."""
@@ -58,6 +59,38 @@ class PhysicalWorld:
         del self._container_by_item[item]
         return True
 
+    def set_quantity(self, container: str, item: str, quantity: int) -> bool:
+        """Set a positive count of an item type in a container."""
+        self._validate_entity(container)
+        self._validate_entity(item)
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
+            return False
+        self._quantities[(container, item)] = quantity
+        return True
+
+    def remove_quantity(self, container: str, item: str, quantity: int) -> bool:
+        """Remove a count from a container without allowing negative quantities."""
+        self._validate_entity(container)
+        self._validate_entity(item)
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
+            return False
+        key = (container, item)
+        current = self._quantities.get(key)
+        if current is None or current < quantity:
+            return False
+        remaining = current - quantity
+        if remaining == 0:
+            del self._quantities[key]
+        else:
+            self._quantities[key] = remaining
+        return True
+
+    def quantity_in(self, container: str, item: str) -> int | None:
+        """Return the known quantity of an item type in a container."""
+        self._validate_entity(container)
+        self._validate_entity(item)
+        return self._quantities.get((container, item))
+
     def set_property(self, entity: str, property_name: str, value: str) -> None:
         """Set an entity property to a symbolic value."""
         self._validate_entity(entity)
@@ -85,11 +118,17 @@ class PhysicalWorld:
                 for item in self._container_by_item
                 if self.is_inside(item, container)
             ))
-        return tuple(sorted(
+        direct_items = {
             item
             for item, parent in self._container_by_item.items()
             if parent == container
-        ))
+        }
+        direct_items.update(
+            item
+            for (parent, item), quantity in self._quantities.items()
+            if parent == container and quantity > 0
+        )
+        return tuple(sorted(direct_items))
 
     def is_inside(self, item: str, container: str) -> bool:
         """Return whether an item is directly or transitively inside a container."""
