@@ -539,13 +539,10 @@ class SymbolicLanguageContinuation:
         query_frame = meaning.get("query_frame")
         answers: set[str] = set()
         query_property = meaning.get("property")
-        for (frame_verb, complement_kind, preposition, frame_property), predicate in self._verb_frames.items():
-            if frame_verb != verb:
-                continue
+        for frame_key, predicate, frame in self._verb_frame_records(verb):
+            frame_verb, complement_kind, preposition, frame_property = frame_key
             if query_frame is not None and query_frame != complement_kind:
                 continue
-
-            frame = self._verb_frame_data[(frame_verb, complement_kind, preposition, frame_property)]
             if query_property is not None and frame_property != query_property:
                 continue
 
@@ -847,30 +844,25 @@ class SymbolicLanguageContinuation:
         except json.JSONDecodeError:
             return ()
 
-        productions = self._by_left.get(symbol)
-        if productions is None:
+        productions = self._productions_for_symbol(symbol)
+        if not productions:
             if not isinstance(target, Mapping):
                 return ()
             rules: list[SequenceRewriteRule] = []
-            lexical_index = 0
-            for word, entries in self._lexicon.items():
-                for entry in entries:
-                    if entry.category != symbol:
-                        continue
-                    if not all(
-                        entry.meaning.get(key) == value
-                        for key, value in target.items()
-                    ):
-                        continue
-                    surface = word.capitalize() if capitalization == "initial" else word
-                    rules.append(
-                        SequenceRewriteRule(
-                            f"lexical-{symbol}-{lexical_index}",
-                            expression,
-                            (Terminal(surface),),
-                        )
+            for index, entry in enumerate(self._lexical_entries_for(symbol)):
+                if not all(
+                    entry.meaning.get(key) == value
+                    for key, value in target.items()
+                ):
+                    continue
+                surface = entry.word.capitalize() if capitalization == "initial" else entry.word
+                rules.append(
+                    SequenceRewriteRule(
+                        f"lexical-{symbol}-{index}",
+                        expression,
+                        (Terminal(surface),),
                     )
-                    lexical_index += 1
+                )
             return tuple(rules)
 
         rules = []
@@ -1477,10 +1469,9 @@ class SymbolicLanguageContinuation:
         if not isinstance(complement, Mapping):
             return None
 
-        for frame_key, frame_predicate in self._verb_frames.items():
+        for frame_key, frame_predicate, frame in self._verb_frame_records():
             if frame_predicate != predicate:
                 continue
-            frame = self._verb_frame_data[frame_key]
             effect = frame.get("state_effect")
             if not isinstance(effect, Mapping):
                 continue
@@ -1508,10 +1499,9 @@ class SymbolicLanguageContinuation:
             return None
 
         complement_kind = complement.get("kind")
-        for frame_key in self._verb_frames:
-            if frame_key[0] != verb or frame_key[1] != complement_kind:
+        for frame_key, _, frame in self._verb_frame_records(verb):
+            if frame_key[1] != complement_kind:
                 continue
-            frame = self._verb_frame_data[frame_key]
             goal_template = frame.get("goal_effect")
             if not isinstance(goal_template, Mapping):
                 continue
@@ -1664,11 +1654,7 @@ class SymbolicLanguageContinuation:
         ):
             return None
 
-        for frame_key, predicate in self._verb_frames.items():
-            frame_verb, _, _, _ = frame_key
-            if frame_verb != verb:
-                continue
-            frame = self._verb_frame_data[frame_key]
+        for frame_key, predicate, frame in self._verb_frame_records(verb):
             slots: dict[str, Any] = {}
             if not self._match_template(
                 frame.get("answer_template"),
