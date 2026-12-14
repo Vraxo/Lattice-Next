@@ -838,7 +838,7 @@ class DialoguePlannerTests(unittest.TestCase):
             "Is the cat black and is the dog white and is the bird small?"
         )
         refuted = self.planner.plan(
-            "Is the cat black and is the dog white and is the bird black?"
+            "Is the cat black and is the dog black and is the bird small?"
         )
 
         self.assertEqual("confirmation", supported.response_type)
