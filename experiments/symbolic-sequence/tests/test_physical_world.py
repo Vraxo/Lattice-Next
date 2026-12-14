@@ -50,6 +50,19 @@ class PhysicalWorldTests(unittest.TestCase):
         self.assertFalse(self.world.contain("small_box", "box"))
         self.assertFalse(self.world.transfer("box", "small_box"))
 
+    def test_put_places_a_detached_item_into_a_container(self):
+        self.assertTrue(self.world.put("key", "drawer"))
+
+        self.assertEqual(("key",), self.world.contents("drawer"))
+
+    def test_put_moves_an_item_from_its_existing_container(self):
+        self.assertTrue(self.world.contain("box", "key"))
+
+        self.assertTrue(self.world.put("key", "drawer"))
+
+        self.assertEqual((), self.world.contents("box"))
+        self.assertEqual(("key",), self.world.contents("drawer"))
+
     def test_remove_detaches_an_item_without_destroying_it(self):
         self.assertTrue(self.world.contain("box", "key"))
 

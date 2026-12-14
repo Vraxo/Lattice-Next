@@ -722,6 +722,30 @@ class DialoguePlannerTests(unittest.TestCase):
             self.planner._language.realize_meaning(box.response_meaning).generated_symbols,
         )
 
+    def test_remove_then_put_preserves_item_identity(self):
+        self.planner.plan("A box contains a key.")
+        removed = self.planner.plan("You remove it from the box.")
+        placed = self.planner.plan("You put it into a drawer.")
+        location = self.planner.plan("Where is the key?")
+        box = self.planner.plan("What is inside the box?")
+        drawer = self.planner.plan("What is inside the drawer?")
+        language = self.planner._language
+
+        self.assertEqual("confirmation", removed.response_type)
+        self.assertEqual("confirmation", placed.response_type)
+        self.assertEqual(
+            ("the", "key", "is", "in", "the", "drawer", "."),
+            language.realize_meaning(location.response_meaning).generated_symbols,
+        )
+        self.assertEqual(
+            ("the", "box", "is", "empty", "."),
+            language.realize_meaning(box.response_meaning).generated_symbols,
+        )
+        self.assertEqual(
+            ("the", "drawer", "contains", "the", "key", "."),
+            language.realize_meaning(drawer.response_meaning).generated_symbols,
+        )
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 
