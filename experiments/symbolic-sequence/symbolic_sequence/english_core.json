@@ -839,6 +839,41 @@
         }
       },
       "continuation": false
+    },
+    {
+      "name": "property-change-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "PropertyAdjective"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "property_change",
+          "object": {
+            "child": 1
+          },
+          "property": {
+            "child": 2,
+            "field": "property"
+          },
+          "value": {
+            "child": 2,
+            "field": "value"
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
     }
   ],
   "lexicon": [
@@ -1432,6 +1467,87 @@
         "initial_sound": "consonant"
       },
       "continuation": false
+    },
+    {
+      "word": "lamp",
+      "category": "Noun",
+      "meaning": {
+        "entity": "lamp",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "door",
+      "category": "Noun",
+      "meaning": {
+        "entity": "door",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "turn",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "turn",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "close",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "close",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "open",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "open",
+        "tense": "present"
+      },
+      "continuation": false
+    },
+    {
+      "word": "on",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "on",
+        "property": "power"
+      },
+      "continuation": false
+    },
+    {
+      "word": "off",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "off",
+        "property": "power"
+      },
+      "continuation": false
+    },
+    {
+      "word": "open",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "open",
+        "property": "state"
+      },
+      "continuation": false
+    },
+    {
+      "word": "closed",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "closed",
+        "property": "state"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
@@ -1621,6 +1737,118 @@
         "kind": "transfer_contained_item",
         "item_slot": "object",
         "destination_slot": "destination"
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "predicate": "has_power_state",
+      "answer_template": {
+        "kind": "adjective",
+        "property": "power",
+        "value": {
+          "slot": "object"
+        }
+      },
+      "property": "power",
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "power",
+        "value_slot": "object"
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "predicate": "has_entity_state",
+      "answer_template": {
+        "kind": "adjective",
+        "property": "state",
+        "value": {
+          "slot": "object"
+        }
+      },
+      "property": "state",
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "state",
+        "value_slot": "object"
+      }
+    },
+    {
+      "verb": "turn",
+      "complement_kind": "property_change",
+      "property": "power",
+      "predicate": "turns_property",
+      "answer_template": {
+        "kind": "property_change",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "property": "power",
+        "value": {
+          "slot": "value"
+        }
+      },
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "object",
+        "property": "power",
+        "value_slot": "value"
+      }
+    },
+    {
+      "verb": "close",
+      "complement_kind": "direct_object",
+      "predicate": "closes",
+      "answer_template": {
+        "kind": "direct_object",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "object",
+        "property": "state",
+        "value": "closed"
+      }
+    },
+    {
+      "verb": "open",
+      "complement_kind": "direct_object",
+      "predicate": "opens",
+      "answer_template": {
+        "kind": "direct_object",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "object",
+        "property": "state",
+        "value": "open"
       }
     }
   ]
