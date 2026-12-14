@@ -251,6 +251,20 @@ class DialoguePlanner:
         }
         return DialoguePlan("answer", meanings, response_meaning=answer_meaning)
 
+    @classmethod
+    def _flatten_property_nouns(cls, meaning: Any) -> tuple[str, ...]:
+        if not isinstance(meaning, Mapping):
+            return ()
+        if meaning.get("kind") == "property_noun_conjunction":
+            return (
+                *cls._flatten_property_nouns(meaning.get("left")),
+                *cls._flatten_property_nouns(meaning.get("right")),
+            )
+        property_name = meaning.get("property")
+        if isinstance(property_name, str) and property_name:
+            return (property_name,)
+        return ()
+
     def _evaluate_property_conjunction_question(
         self,
         meaning: Mapping[str, Any],
