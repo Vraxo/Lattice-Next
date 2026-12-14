@@ -830,6 +830,20 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", supported.response_type)
         self.assertEqual("negation", refuted.response_type)
 
+    def test_recursive_question_conjunction_evaluates_three_subjects(self):
+        self.planner.plan("The cat is black.")
+        self.planner.plan("The dog is white.")
+        self.planner.plan("The bird is small.")
+        supported = self.planner.plan(
+            "Is the cat black and is the dog white and is the bird small?"
+        )
+        refuted = self.planner.plan(
+            "Is the cat black and is the dog white and is the bird black?"
+        )
+
+        self.assertEqual("confirmation", supported.response_type)
+        self.assertEqual("negation", refuted.response_type)
+
     def test_multi_property_wh_question_answers_each_requested_property(self):
         combined = self.planner.plan("The lamp is black and small and on.")
         answer = self.planner.plan("What color and size is the lamp?")
