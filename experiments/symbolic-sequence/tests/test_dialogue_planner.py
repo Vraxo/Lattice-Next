@@ -645,6 +645,25 @@ class DialoguePlannerTests(unittest.TestCase):
 
         self.assertEqual("unknown", plan.response_type)
 
+    def test_moving_an_entity_updates_its_location(self):
+        initial = self.planner.plan("The person is in the room.")
+        moved = self.planner.plan("You move the person into the garden.")
+        location = self.planner.plan("Where is the person?")
+        room = self.planner.plan("What is inside the room?")
+        language = self.planner._language
+
+        self.assertEqual("confirmation", initial.response_type)
+        self.assertEqual("confirmation", moved.response_type)
+        self.assertEqual("answer", location.response_type)
+        self.assertEqual(
+            ("the", "person", "is", "in", "the", "garden", "."),
+            language.realize_meaning(location.response_meaning).generated_symbols,
+        )
+        self.assertEqual(
+            ("the", "room", "is", "empty", "."),
+            language.realize_meaning(room.response_meaning).generated_symbols,
+        )
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 

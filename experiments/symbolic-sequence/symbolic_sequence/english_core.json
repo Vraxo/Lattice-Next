@@ -1548,6 +1548,33 @@
         "property": "state"
       },
       "continuation": false
+    },
+    {
+      "word": "person",
+      "category": "Noun",
+      "meaning": {
+        "entity": "person",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "room",
+      "category": "Noun",
+      "meaning": {
+        "entity": "room",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "garden",
+      "category": "Noun",
+      "meaning": {
+        "entity": "garden",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
@@ -1617,6 +1644,11 @@
             "default": "definite"
           }
         }
+      },
+      "state_effect": {
+        "kind": "assert_containment",
+        "container_slot": "object",
+        "item_slot": "subject"
       }
     },
     {
