@@ -714,42 +714,45 @@ class SymbolicLanguageContinuation:
                 child_targets,
             ):
                 continue
-            if not self._satisfies_target_constraints(production, child_targets):
-                continue
-
-            replacement = tuple(
-                Expression(
-                    "LanguageSymbol",
-                    (
-                        child_symbol,
-                        json.dumps(
-                            child_target if child_target is not None else {},
-                            ensure_ascii=False,
-                            sort_keys=True,
-                            separators=(",", ":"),
+            constrained_targets = self._constrained_child_targets(
+                production,
+                child_targets,
+            )
+            for variant_index, targets in enumerate(constrained_targets):
+                replacement = tuple(
+                    Expression(
+                        "LanguageSymbol",
+                        (
+                            child_symbol,
+                            json.dumps(
+                                child_target if child_target is not None else {},
+                                ensure_ascii=False,
+                                sort_keys=True,
+                                separators=(",", ":"),
+                            ),
+                            "initial" if capitalization == "initial" and index == 0 else "normal",
                         ),
-                        "initial" if capitalization == "initial" and index == 0 else "normal",
-                    ),
+                    )
+                    for index, (child_symbol, child_target) in enumerate(
+                        zip(production.right, targets)
+                    )
                 )
-                for index, (child_symbol, child_target) in enumerate(
-                    zip(production.right, child_targets)
+                rules.append(
+                    SequenceRewriteRule(
+                        f"grammar-{production.name}-{variant_index}",
+                        expression,
+                        replacement,
+                    )
                 )
-            )
-            rules.append(
-                SequenceRewriteRule(
-                    f"grammar-{production.name}",
-                    expression,
-                    replacement,
-                )
-            )
         return tuple(rules)
 
-    def _satisfies_target_constraints(
+    def _constrained_child_targets(
         self,
         production: Production,
         child_targets: list[Any],
-    ) -> bool:
-        """Check sibling features against meanings the children can realize."""
+    ) -> tuple[tuple[Any, ...], ...]:
+        """Resolve local feature constraints and pass their bindings to child rules."""
+        states: list[tuple[Any, ...]] = [tuple(child_targets)]
         for constraint in production.constraints:
             kind = self._require_string(constraint, "kind")
             if kind != "feature_match":
@@ -769,52 +772,78 @@ class SymbolicLanguageContinuation:
 
             left_field = self._require_string(constraint, "left_field")
             right_field = self._require_string(constraint, "right_field")
-            budget: list[Any] = [0, False]
-            left_options = self._realize_symbol(
-                production.right[left_index],
-                child_targets[left_index] if child_targets[left_index] is not None else {},
-                set(),
-                budget,
-            )
-            right_options = self._realize_symbol(
-                production.right[right_index],
-                child_targets[right_index] if child_targets[right_index] is not None else {},
-                set(),
-                budget,
-            )
-            if budget[1] or not left_options or not right_options:
-                return False
-
-            matches = False
-            for left_option in left_options:
-                left_meaning = self._evaluate(left_option)
-                if not isinstance(left_meaning, Mapping):
-                    continue
-                left_value = left_meaning.get(left_field)
-                if not isinstance(left_value, str):
+            next_states: list[tuple[Any, ...]] = []
+            for state in states:
+                budget: list[Any] = [0, False]
+                left_options = self._realize_symbol(
+                    production.right[left_index],
+                    state[left_index] if state[left_index] is not None else {},
+                    set(),
+                    budget,
+                )
+                right_options = self._realize_symbol(
+                    production.right[right_index],
+                    state[right_index] if state[right_index] is not None else {},
+                    set(),
+                    budget,
+                )
+                if budget[1]:
                     continue
 
-                for right_option in right_options:
-                    right_meaning = self._evaluate(right_option)
-                    if not isinstance(right_meaning, Mapping):
+                for left_option in left_options:
+                    left_meaning = self._evaluate(left_option)
+                    if not isinstance(left_meaning, Mapping):
                         continue
-                    right_value = right_meaning.get(right_field)
-                    if not isinstance(right_value, str):
+                    left_value = left_meaning.get(left_field)
+                    if not isinstance(left_value, str):
                         continue
-                    if (
-                        left_value == "*"
-                        or right_value == "*"
-                        or left_value == right_value
-                    ):
-                        matches = True
-                        break
-                if matches:
-                    break
 
-            if not matches:
-                return False
+                    for right_option in right_options:
+                        right_meaning = self._evaluate(right_option)
+                        if not isinstance(right_meaning, Mapping):
+                            continue
+                        right_value = right_meaning.get(right_field)
+                        if not isinstance(right_value, str):
+                            continue
+                        if (
+                            left_value != "*"
+                            and right_value != "*"
+                            and left_value != right_value
+                        ):
+                            continue
 
-        return True
+                        updated = list(state)
+                        updated[left_index] = self._merge_target_feature(
+                            updated[left_index],
+                            left_field,
+                            left_value,
+                        )
+                        updated[right_index] = self._merge_target_feature(
+                            updated[right_index],
+                            right_field,
+                            right_value,
+                        )
+                        next_states.append(tuple(updated))
+
+            unique: dict[str, tuple[Any, ...]] = {}
+            for state in next_states:
+                key = json.dumps(state, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                unique.setdefault(key, state)
+            states = list(unique.values())
+            if not states:
+                return ()
+
+        return tuple(states)
+
+    @staticmethod
+    def _merge_target_feature(target: Any, field: str, value: str) -> Mapping[str, Any]:
+        """Add a feature constraint to one child's partial semantic target."""
+        merged = dict(target) if isinstance(target, Mapping) else {}
+        existing = merged.get(field)
+        if existing is not None and existing != value:
+            raise ValueError(f"Conflicting semantic feature: {field}")
+        merged[field] = value
+        return merged
 
     def realize_meaning(
         self,
