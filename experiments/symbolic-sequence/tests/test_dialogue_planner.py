@@ -698,6 +698,30 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", on.response_type)
         self.assertEqual("negation", off.response_type)
 
+    def test_removing_an_item_updates_container_contents(self):
+        self.planner.plan("A box contains a key.")
+        removed = self.planner.plan("You remove the key from the box.")
+        box = self.planner.plan("What is inside the box?")
+        location = self.planner.plan("Where is the key?")
+        language = self.planner._language
+
+        self.assertEqual("confirmation", removed.response_type)
+        self.assertEqual(
+            ("the", "box", "is", "empty", "."),
+            language.realize_meaning(box.response_meaning).generated_symbols,
+        )
+        self.assertEqual("unknown", location.response_type)
+
+    def test_removal_requires_the_item_to_be_in_the_named_source(self):
+        removed = self.planner.plan("You remove the key from the box.")
+        box = self.planner.plan("What is inside the box?")
+
+        self.assertEqual("unknown", removed.response_type)
+        self.assertEqual(
+            ("the", "box", "is", "empty", "."),
+            self.planner._language.realize_meaning(box.response_meaning).generated_symbols,
+        )
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 
