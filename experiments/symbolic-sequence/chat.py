@@ -1,10 +1,16 @@
-"""Interactive shell for static language continuation and symbolic inference."""
+"""Interactive shell for the symbolic conversation model."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from symbolic_sequence import ActionPlanner, DialoguePlanner, InferenceEngine, SymbolicLanguageContinuation
+from symbolic_sequence import (
+    ActionPlanner,
+    ConversationGeneration,
+    DialoguePlanner,
+    SymbolicConversationModel,
+    SymbolicLanguageContinuation,
+)
 from symbolic_sequence.tokens import Token, render
 
 
@@ -25,15 +31,16 @@ def _write_response(
     output_line(_paint(response, "1;32", color))
 
 
-def _format_continuation(result) -> str:
-    """Render generated text or complete candidates when no single choice is justified."""
-    if result.candidate_completions:
+def _format_generation(result: ConversationGeneration) -> str:
+    """Render a completed response or expose unresolved symbolic alternatives."""
+    if result.status == "ambiguous":
         candidates = (
-            "- " + render(Token(symbol) for symbol in candidate)
-            for candidate in result.candidate_completions
+            "- " + candidate
+            for candidate in result.alternatives
         )
         return "Possible continuations:\n" + "\n".join(candidates)
-    return render(Token(symbol) for symbol in result.generated_symbols)
+    return result.text
+
 
 def run_chat(
     input_line: Callable[[str], str],
@@ -41,12 +48,10 @@ def run_chat(
     *,
     color: bool = False,
 ) -> int:
-    engine = InferenceEngine()
-    language = SymbolicLanguageContinuation()
-    dialogue = DialoguePlanner(language)
-    action_planner = ActionPlanner.load_default()
+    model = SymbolicConversationModel()
+    engine = model.knowledge
 
-    output_line(_paint("Symbolic-sequence · static language continuation", "1;36", color))
+    output_line(_paint("Symbolic-sequence · symbolic conversation", "1;36", color))
     output_line("")
     output_line(_paint("Facts", "1;34", color) + "   + parent(Mira, Leo)")
     output_line(_paint("Rules", "1;34", color) + "   :rule grandparent(?x, ?z) <- parent(?x, ?y), parent(?y, ?z)")
@@ -93,6 +98,7 @@ def run_chat(
             output_line(_paint(f"Facts: {len(engine.facts())}", "2", color))
             output_line(_paint(f"Rules: {len(engine.rules())}", "2", color))
             output_line(_paint("Language knowledge: static", "2", color))
+            output_line(_paint(f"Conversation tokens: {len(model.stream)}", "2", color))
             continue
 
         if command in {":facts", ":rules"}:
@@ -113,12 +119,12 @@ def run_chat(
             continue
 
         if command == ":stream":
-            output_line(" ".join(engine.stream.values()) or "(empty stream)")
+            output_line(" ".join(model.stream.values()) or "(empty stream)")
             continue
 
         if command == ":reset":
-            engine = InferenceEngine()
-            dialogue.reset()
+            model.reset()
+            engine = model.knowledge
             output_line(_paint("Facts and rules cleared.", "2", color))
             continue
 
@@ -127,11 +133,9 @@ def run_chat(
             if not prefix:
                 output_line(_paint("Usage: :continue <text prefix>", "1;31", color))
                 continue
-            engine.append_user_turn(text)
-            result = language.generate_text(prefix)
-            response = _format_continuation(result)
+            result = model.continue_prefix(prefix)
+            response = _format_generation(result)
             if response:
-                engine.append_assistant_turn(response)
                 _write_response(output_line, response, color)
             continue
 
@@ -143,21 +147,21 @@ def run_chat(
             if command.startswith(":rule "):
                 added = engine.add_rule(text[len(":rule "):])
                 response = "Rule added." if added else "That rule already exists."
-                engine.append_user_turn(text)
-                engine.append_assistant_turn(response)
+                model.append_user_turn(text)
+                result = model.emit_text(response)
             elif text.startswith("+ "):
                 added = engine.add_fact(text[2:])
                 response = "Fact added." if added else "That fact already exists."
-                engine.append_user_turn(text)
-                engine.append_assistant_turn(response)
+                model.append_user_turn(text)
+                result = model.emit_text(response)
             elif text.startswith("- "):
                 removed = engine.retract_fact(text[2:])
                 response = "Fact retracted." if removed else "No matching fact."
-                engine.append_user_turn(text)
-                engine.append_assistant_turn(response)
+                model.append_user_turn(text)
+                result = model.emit_text(response)
             elif text.startswith("? "):
                 answers = engine.query(text[2:])
-                engine.append_user_turn(text)
+                model.append_user_turn(text)
                 if not answers:
                     response = "I don't know."
                 elif answers[0]:
@@ -167,16 +171,27 @@ def run_chat(
                     )
                 else:
                     response = "true"
-                engine.append_assistant_turn(response)
+                result = model.emit_text(response)
             else:
-                engine.append_user_turn(text)
-                response = _render_dialogue_plan(dialogue.plan(text), language, action_planner)
+                result = model.respond_to(text)
 
+            response = _format_generation(result)
             if response:
-                engine.append_assistant_turn(response)
                 _write_response(output_line, response, color)
         except (TypeError, ValueError, RuntimeError) as error:
             output_line(_paint(f"Input error: {error}", "1;31", color))
+
+
+
+def _format_continuation(result) -> str:
+    """Format the legacy language-continuation result for benchmark consumers."""
+    if result.candidate_completions:
+        candidates = (
+            "- " + render(Token(symbol) for symbol in candidate)
+            for candidate in result.candidate_completions
+        )
+        return "Possible continuations:\n" + "\n".join(candidates)
+    return render(Token(symbol) for symbol in result.generated_symbols)
 
 
 def _render_dialogue_plan(
@@ -184,7 +199,7 @@ def _render_dialogue_plan(
     language: SymbolicLanguageContinuation,
     action_planner: ActionPlanner | None = None,
 ) -> str:
-    """Realize a semantic dialogue decision as user-facing language."""
+    """Legacy presentation helper retained for offline benchmark comparisons."""
     if plan.response_type == "goal" and plan.goal is not None:
         if action_planner is None:
             return "Goal understood."
@@ -228,7 +243,6 @@ def _render_dialogue_plan(
     if plan.response_type == "unknown":
         return "I don't know."
     return "I don't understand that yet."
-
 
 def _show_help(
     output_line: Callable[[str], None],
