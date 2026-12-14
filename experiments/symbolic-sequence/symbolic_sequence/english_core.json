@@ -1378,6 +1378,51 @@
         "initial_sound": "consonant"
       },
       "continuation": false
+    },
+    {
+      "word": "box",
+      "category": "Noun",
+      "meaning": {
+        "entity": "box",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "cupboard",
+      "category": "Noun",
+      "meaning": {
+        "entity": "cupboard",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "coin",
+      "category": "Noun",
+      "meaning": {
+        "entity": "coin",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "key",
+      "category": "Noun",
+      "meaning": {
+        "entity": "key",
+        "initial_sound": "consonant"
+      },
+      "continuation": false
+    },
+    {
+      "word": "move",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "move",
+        "tense": "present"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
@@ -1532,6 +1577,42 @@
         }
       },
       "property": "contents"
+    },
+    {
+      "verb": "move",
+      "complement_kind": "transfer",
+      "preposition": "into",
+      "predicate": "moves",
+      "answer_template": {
+        "kind": "transfer",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "into",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "indefinite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "transfer_contained_item",
+        "item_slot": "object",
+        "destination_slot": "destination"
+      }
     }
   ]
 }
