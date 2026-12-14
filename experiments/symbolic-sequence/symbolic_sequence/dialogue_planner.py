@@ -147,18 +147,9 @@ class DialoguePlanner:
                         return self._confirmation_plan(resolved_meanings)
                     return self._unknown_plan(resolved_meanings)
 
-        if (
-            kind == "logical_compound"
-            and meaning.get("operator") == "and"
-            and isinstance(meaning.get("operands"), list)
-            and meaning.get("operands")
-            and all(
-                isinstance(operand, Mapping)
-                and operand.get("kind") == "yes_no_question"
-                for operand in meaning["operands"]
-            )
-        ):
-            for operand in meaning["operands"]:
+        question_operands = self._flatten_question_conjunction(meaning)
+        if question_operands:
+            for operand in question_operands:
                 state_effect = self._language.state_effect_for_meaning(operand)
                 if state_effect is None:
                     return self._unknown_plan(resolved_meanings)
@@ -291,6 +282,29 @@ class DialoguePlanner:
         return DialoguePlan("answer", meanings, response_meaning=answer_meaning)
 
     @classmethod
+    @classmethod
+    def _flatten_question_conjunction(
+        cls,
+        meaning: Any,
+    ) -> tuple[Mapping[str, Any], ...]:
+        if not isinstance(meaning, Mapping):
+            return ()
+        if meaning.get("kind") == "yes_no_question":
+            return (meaning,)
+        if meaning.get("kind") != "logical_compound" or meaning.get("operator") != "and":
+            return ()
+        operands = meaning.get("operands")
+        if not isinstance(operands, list) or not operands:
+            return ()
+
+        flattened: list[Mapping[str, Any]] = []
+        for operand in operands:
+            nested = cls._flatten_question_conjunction(operand)
+            if not nested:
+                return ()
+            flattened.extend(nested)
+        return tuple(flattened)
+
     def _flatten_property_nouns(cls, meaning: Any) -> tuple[str, ...]:
         if not isinstance(meaning, Mapping):
             return ()
