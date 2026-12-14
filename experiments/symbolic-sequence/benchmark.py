@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from chat import _format_continuation, _render_dialogue_plan
-from symbolic_sequence import DialoguePlanner, SymbolicLanguageContinuation
+from symbolic_sequence import ActionPlanner, DialoguePlanner, SymbolicLanguageContinuation
 
 
 ROOT = Path(__file__).resolve().parent
@@ -34,12 +34,14 @@ def run_case(case: dict[str, Any]) -> list[str]:
         plan = DialoguePlanner(language).plan(case["input"])
         if plan.goal is None:
             return [f"{plan.response_type}: no goal"]
-        return [json.dumps(plan.goal, ensure_ascii=False, sort_keys=True)]
+        action = ActionPlanner.load_default().plan(plan.goal)
+        return [json.dumps(action.to_dict(), ensure_ascii=False, sort_keys=True)]
 
     if case["mode"] != "dialogue":
         raise ValueError(f"Unsupported benchmark mode: {case['mode']}")
 
     dialogue = DialoguePlanner(language)
+    action_planner = ActionPlanner.load_default()
     responses = []
     for turn in case["turns"]:
         plan = dialogue.plan(turn)
