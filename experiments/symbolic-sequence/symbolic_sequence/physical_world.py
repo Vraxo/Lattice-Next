@@ -41,6 +41,14 @@ class PhysicalWorld:
         self._container_by_item[item] = destination
         return True
 
+    def put(self, item: str, destination: str) -> bool:
+        """Place an uncontained item or move a contained item into a destination."""
+        self._validate_entity(item)
+        self._validate_entity(destination)
+        if self._container_by_item.get(item) is None:
+            return self.contain(destination, item)
+        return self.transfer(item, destination)
+
     def remove(self, item: str, source: str) -> bool:
         """Remove an item from a known immediate container."""
         self._validate_entity(item)
