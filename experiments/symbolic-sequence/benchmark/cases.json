@@ -494,6 +494,17 @@
         "You remove one apple from the bowl.",
         "How many apples are in the bowl?"
       ]
+    },
+    {
+      "id": "ss-058",
+      "category": "quantity-transfer-conservation",
+      "mode": "dialogue",
+      "turns": [
+        "The bowl contains three apples.",
+        "You move one apple from the bowl into a box.",
+        "How many apples are in the bowl?",
+        "How many apples are in the box?"
+      ]
     }
   ]
 }
