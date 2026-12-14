@@ -1,5 +1,5 @@
 import unittest
-from symbolic_sequence import Atom, InferenceEngine, TokenStream
+from symbolic_sequence import Atom, InferenceEngine, SymbolicState, TokenStream, tokenize
 
 class InferenceEngineTests(unittest.TestCase):
     def setUp(self): self.engine = InferenceEngine()
@@ -97,5 +97,18 @@ class InferenceEngineTests(unittest.TestCase):
             ({"?grandchild": "Ada"},),
             self.engine.query_atom(Atom("grandparent", ("Mira", "?grandchild"))),
         )
+
+    def test_legacy_symbolic_state_is_a_view_over_shared_inference(self):
+        state = SymbolicState(self.engine)
+
+        state.observe(tokenize("+ box color dark red"))
+        query = state.observe(tokenize("? box color"))
+
+        self.assertIs(state.knowledge, self.engine)
+        self.assertEqual("dark red", state.resolve(query))
+        self.assertEqual((("box", "color", "dark red"),), tuple(
+            (fact.subject, fact.relation, fact.value)
+            for fact in state.facts()
+        ))
 
 if __name__ == "__main__": unittest.main()
