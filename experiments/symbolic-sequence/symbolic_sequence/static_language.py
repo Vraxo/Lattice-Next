@@ -125,6 +125,7 @@ class SymbolicLanguageContinuation:
             word: entries for word, entries in self._continuation_lexicon.items() if entries
         }
         self._start_symbol = self._require_string(knowledge, "start_symbol")
+        self._prefix_candidates: tuple[tuple[str, ...], ...] = ()
 
         self._verb_frames: dict[tuple[str, str, str, str], str] = {}
         self._verb_frame_data: dict[tuple[str, str, str, str], Mapping[str, Any]] = {}
@@ -618,6 +619,11 @@ class SymbolicLanguageContinuation:
             generated_symbols=ordered[0],
         )
 
+    @property
+    def prefix_candidates(self) -> tuple[tuple[str, ...], ...]:
+        """Full unresolved suffixes from the most recent prefix ambiguity."""
+        return self._prefix_candidates
+
     def continuation_for_prefix(
         self,
         stream: TokenStream,
@@ -625,6 +631,7 @@ class SymbolicLanguageContinuation:
         """Create a next-token continuation whose context is the active stream prefix."""
         if not isinstance(stream, TokenStream):
             raise TypeError("Prefix continuation requires a TokenStream.")
+        self._prefix_candidates = ()
         return SymbolicContinuation(
             Expression("LanguagePrefix"),
             (),
@@ -665,6 +672,7 @@ class SymbolicLanguageContinuation:
         result = self._continue_tokens(self._normalize(prefix))
 
         if result.status == "complete":
+            self._prefix_candidates = ()
             return (
                 SequenceRewriteRule(
                     "complete-supported-prefix",
@@ -674,6 +682,7 @@ class SymbolicLanguageContinuation:
             )
 
         if result.status == "proposed" and result.next_symbol is not None:
+            self._prefix_candidates = ()
             return (
                 SequenceRewriteRule(
                     "next-supported-prefix-symbol",
@@ -686,6 +695,7 @@ class SymbolicLanguageContinuation:
             )
 
         if result.status == "ambiguous":
+            self._prefix_candidates = result.candidate_completions
             alternatives = result.alternatives
             if not alternatives:
                 alternatives = tuple(sorted({
