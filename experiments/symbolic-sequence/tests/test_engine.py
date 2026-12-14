@@ -1,6 +1,6 @@
 import unittest
 
-from symbolic_sequence import SequenceEngine, Token, UnsupportedInputError
+from symbolic_sequence import SequenceEngine, SymbolicConversationModel, Token, UnsupportedInputError
 
 
 class SequenceEngineTests(unittest.TestCase):
@@ -90,6 +90,55 @@ class SequenceEngineTests(unittest.TestCase):
 
         with self.assertRaises(RuntimeError):
             engine.append_user("+ box color blue")
+
+    def test_legacy_adapter_uses_the_supplied_conversation_model(self):
+        model = SymbolicConversationModel()
+        engine = SequenceEngine(model)
+
+        engine.append_user("+ box color dark red")
+
+        self.assertIs(engine.model, model)
+        self.assertIs(engine.stream, model.stream)
+        self.assertIs(engine.state, model.knowledge)
+        self.assertEqual(
+            model.knowledge.facts(),
+            (model.knowledge.facts()[0],),
+        )
+        self.assertEqual(
+            ("color", ("box", "dark red")),
+            (
+                model.knowledge.facts()[0].predicate,
+                model.knowledge.facts()[0].arguments,
+            ),
+        )
+
+    def test_legacy_answers_use_the_shared_symbolic_continuation(self):
+        model = SymbolicConversationModel()
+        engine = SequenceEngine(model)
+        engine.append_user("+ box color dark red")
+        engine.append_user("? box color")
+
+        self.assertTrue(model.has_continuation)
+        self.assertEqual(Token("<assistant>"), engine.predict_next_token())
+        self.assertEqual("dark red", engine.generate_response())
+        self.assertEqual(
+            ("<assistant>", "dark", "red", "</turn>"),
+            model.stream.values()[-4:],
+        )
+        self.assertIs(engine.stream, model.stream)
+
+    def test_reset_clears_the_shared_model_instead_of_a_private_state(self):
+        model = SymbolicConversationModel()
+        engine = SequenceEngine(model)
+        engine.append_user("+ box color red")
+        old_stream = engine.stream
+
+        engine.reset()
+
+        self.assertIsNot(old_stream, engine.stream)
+        self.assertIs(engine.stream, model.stream)
+        self.assertIs(engine.state, model.knowledge)
+        self.assertEqual((), engine.state.facts())
 
 
 if __name__ == "__main__":
