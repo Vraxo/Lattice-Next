@@ -757,6 +757,17 @@ class DialoguePlannerTests(unittest.TestCase):
             self.planner._language.realize_meaning(location.response_meaning).generated_symbols,
         )
 
+    def test_moving_a_quantity_conserves_counts_across_containers(self):
+        self.planner.plan("The bowl contains three apples.")
+        moved = self.planner.plan("You move one apple from the bowl into a box.")
+        bowl = self.planner.plan("How many apples are in the bowl?")
+        box = self.planner.plan("How many apples are in the box?")
+        language = self.planner._language
+
+        self.assertEqual("confirmation", moved.response_type)
+        self.assertEqual(("two", "apples", "."), language.realize_meaning(bowl.response_meaning).generated_symbols)
+        self.assertEqual(("one", "apple", "."), language.realize_meaning(box.response_meaning).generated_symbols)
+
     def test_removing_a_count_updates_the_remaining_quantity(self):
         initial = self.planner.plan("The bowl contains three apples.")
         removed = self.planner.plan("You remove one apple from the bowl.")
