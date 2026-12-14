@@ -123,6 +123,12 @@ class DialoguePlanner:
                     return self._confirmation_plan(resolved_meanings)
                 return self._unknown_plan(resolved_meanings)
 
+        if kind == "yes_no_question":
+            state_effect = self._language.state_effect_for_meaning(meaning)
+            if state_effect is not None and state_effect[0].get("kind") == "set_property":
+                effect, slots = state_effect
+                return self._evaluate_state_property_question(effect, slots, resolved_meanings)
+
         if kind == "wh_question":
             result = self._language.answer_question_meaning(meaning)
             if result.status == "unknown":
@@ -168,7 +174,43 @@ class DialoguePlanner:
                 return False
             return self._physical_world.transfer(item, destination)
 
+        if effect_kind == "set_property":
+            entity = self._slot_value(slots, effect.get("entity_slot"))
+            property_name = effect.get("property")
+            if property_name is None:
+                property_name = self._slot_value(slots, effect.get("property_slot"))
+            value = effect.get("value")
+            if value is None:
+                value = self._slot_value(slots, effect.get("value_slot"))
+            if not all(isinstance(item, str) and item for item in (entity, property_name, value)):
+                return False
+            self._physical_world.set_property(entity, property_name, value)
+            return True
+
         return False
+
+    def _evaluate_state_property_question(
+        self,
+        effect: Mapping[str, Any],
+        slots: Mapping[str, Any],
+        meanings: tuple[Mapping[str, Any], ...],
+    ) -> DialoguePlan:
+        entity = self._slot_value(slots, effect.get("entity_slot"))
+        property_name = effect.get("property")
+        if property_name is None:
+            property_name = self._slot_value(slots, effect.get("property_slot"))
+        expected = effect.get("value")
+        if expected is None:
+            expected = self._slot_value(slots, effect.get("value_slot"))
+        if not all(isinstance(item, str) and item for item in (entity, property_name, expected)):
+            return self._unknown_plan(meanings)
+
+        actual = self._physical_world.property_value(entity, property_name)
+        if actual is None:
+            return self._unknown_plan(meanings)
+        if actual == expected:
+            return self._confirmation_plan(meanings)
+        return self._negation_plan(meanings)
 
     def _answer_contained_object(self, meaning: Mapping[str, Any]) -> DialoguePlan:
         container = self._slot_value({"container": meaning.get("container")}, "container")
