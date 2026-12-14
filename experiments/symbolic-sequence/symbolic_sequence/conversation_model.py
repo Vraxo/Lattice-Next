@@ -49,7 +49,7 @@ class SymbolicConversationModel:
         self._language_knowledge = language_knowledge
         self.stream = TokenStream()
         self.knowledge = InferenceEngine(stream=self.stream)
-        self.language = SymbolicLanguageContinuation(language_knowledge)
+        self.language = SymbolicLanguageContinuation(language_knowledge, inference=self.knowledge)
         self.dialogue = DialoguePlanner(self.language)
         self.tools = ToolRegistry()
         self._continuation: SymbolicContinuation | None = None
@@ -224,7 +224,10 @@ class SymbolicConversationModel:
         """Clear conversation and mutable reasoning state while preserving tools."""
         self.stream = TokenStream()
         self.knowledge = InferenceEngine(stream=self.stream)
-        self.language = SymbolicLanguageContinuation(self._language_knowledge)
+        self.language = SymbolicLanguageContinuation(
+            self._language_knowledge,
+            inference=self.knowledge,
+        )
         self.dialogue = DialoguePlanner(self.language)
         self._continuation = None
         self._generated = []

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from symbolic_sequence import SymbolicLanguageContinuation, Token, TokenStream, render
+from symbolic_sequence import Atom, InferenceEngine, SymbolicLanguageContinuation, Token, TokenStream, render
 
 
 class SymbolicLanguageContinuationTests(unittest.TestCase):
@@ -20,6 +20,38 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
         self.assertNotIn("world_facts", language)
         self.assertEqual(world["facts"], self.model._load_default_knowledge()["world_facts"])
         self.assertEqual(9, len(world["facts"]))
+
+    def test_world_evidence_is_seeded_into_the_general_inference_engine(self):
+        self.assertIsInstance(self.model.knowledge, InferenceEngine)
+        self.assertTrue(self.model.knowledge.query("sits_on(cat,mat)"))
+        self.assertTrue(
+            self.model.knowledge.query(
+                "world_negative(has_color,cat,white)"
+            )
+        )
+        self.assertEqual(
+            ({"?object": "mat"},),
+            self.model.knowledge.query("sits_on(cat,?object)"),
+        )
+
+    def test_custom_world_evidence_is_visible_to_a_supplied_shared_engine(self):
+        knowledge = self.model._load_default_knowledge()
+        shared = InferenceEngine()
+        language = SymbolicLanguageContinuation(knowledge, inference=shared)
+
+        self.assertIs(language.knowledge, shared)
+        self.assertTrue(shared.query("sits_on(cat,mat)"))
+        self.assertTrue(
+            shared.query("world_negative(has_color,cat,white)")
+        )
+
+    def test_dynamic_inference_facts_can_be_used_as_language_world_evidence(self):
+        parsed = self.model.parse_text("The cat sat on the chair.")
+        self.assertEqual("complete", parsed.status)
+
+        self.model.knowledge.add_fact_atom(Atom("sits_on", ("cat", "chair")))
+
+        self.assertEqual("true", self.model.evaluate_meanings(parsed.meanings).status)
 
     def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
         result = self.model.continue_text("the cat sat")

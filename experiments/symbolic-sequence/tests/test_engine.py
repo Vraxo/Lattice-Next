@@ -131,7 +131,8 @@ class SequenceEngineTests(unittest.TestCase):
         self.assertIsNot(old_stream, engine.stream)
         self.assertIs(engine.stream, model.stream)
         self.assertIs(engine.state, model.knowledge)
-        self.assertEqual((), engine.state.facts())
+        self.assertFalse(engine.state.query("color(box,red)"))
+        self.assertTrue(engine.state.query("sits_on(cat,mat)"))
 
 
 if __name__ == "__main__":
