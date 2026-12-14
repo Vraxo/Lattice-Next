@@ -549,6 +549,13 @@ class DialoguePlannerTests(unittest.TestCase):
             language.realize_meaning(bottle.response_meaning).generated_symbols,
         )
 
+    def test_containment_query_requires_the_inside_relation(self):
+        self.planner.plan("A glass contains water.")
+
+        plan = self.planner.plan("What is on the glass?")
+
+        self.assertNotEqual("answer", plan.response_type)
+
     def test_transfer_without_a_known_source_does_not_create_contents(self):
         transfer = self.planner.plan("You pour the water into a bottle.")
         bottle = self.planner.plan("What is inside the bottle?")
