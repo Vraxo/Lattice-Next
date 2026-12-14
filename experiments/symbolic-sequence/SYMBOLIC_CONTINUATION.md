@@ -44,7 +44,35 @@ The continuation kernel repeatedly expands the leftmost symbolic expression unti
 - If the search bound is reached, the result is **limited**; the kernel does not claim that a candidate is unique.
 - When every successful derivation is complete, the continuation is complete.
 
-The emitted symbol is appended to the stream by the caller. The same process is then repeated for the next symbol. Speaker markers and turn endings are ordinary terminals in this process.
+The emitted symbol is appended to the stream exactly once by the generation kernel. The same process is then repeated for the next symbol. Speaker markers and turn endings are ordinary terminals in this process.
+
+## Shared-stream next-token interface
+
+```python
+stream = TokenStream()
+stream.append_turn("user", "Please state who owns the bicycle.")
+
+continuation = SymbolicContinuation(
+    Expression("WhoOwns", ("bicycle",)),
+    rules,
+    knowledge=knowledge,
+    stream=stream,
+)
+
+while True:
+    prediction = continuation.predict_next_token()
+    # Inspection is non-mutating: the stream is unchanged here.
+    decision = continuation.advance()
+    if decision.status == "complete":
+        break
+    if decision.status != "ready":
+        break
+    # advance() has appended exactly this one token to stream.
+```
+
+The continuation owns the append operation when a shared stream is supplied (or creates a private stream when omitted). `predict_next_token()` inspects the same proof search without committing anything. `advance()` commits one token only when all successful derivations agree; ambiguity, blocking, and search limits do not change the stream.
+
+This connects the generic symbolic expansion kernel to the conversation's single token sequence. It does **not** make the kernel infer a goal from raw English: a separate interpreter must still derive the symbolic goal and select relevant knowledge. The kernel itself remains independent of English and tools.
 
 ## Concrete symbolic trace
 
