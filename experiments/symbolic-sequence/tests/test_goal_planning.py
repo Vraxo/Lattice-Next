@@ -3,7 +3,7 @@ import unittest
 
 from benchmark import run_case
 from chat import run_chat
-from symbolic_sequence import ActionPlanner, DialoguePlanner, SymbolicLanguageContinuation
+from symbolic_sequence import DialoguePlanner, SymbolicLanguageContinuation
 
 
 class GoalPlanningTests(unittest.TestCase):
