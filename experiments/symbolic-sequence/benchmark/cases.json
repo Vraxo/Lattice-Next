@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "description": "Curated user-facing capability probes for the symbolic-sequence experiment. Outputs are reviewed, not matched against automatic gold strings.",
+  "cases": [
+    {
+      "id": "ss-001",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the cat sat on the"
+    },
+    {
+      "id": "ss-002",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the dog sat on a"
+    },
+    {
+      "id": "ss-003",
+      "category": "ambiguity",
+      "mode": "continuation",
+      "prefix": "the dog sat on the"
+    },
+    {
+      "id": "ss-004",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the cat sat"
+    },
+    {
+      "id": "ss-005",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the cat chased the"
+    },
+    {
+      "id": "ss-006",
+      "category": "text-continuation",
+      "mode": "continuation",
+      "prefix": "the bird sat on the"
+    },
+    {
+      "id": "ss-007",
+      "category": "ambiguity",
+      "mode": "continuation",
+      "prefix": "the cat"
+    },
+    {
+      "id": "ss-008",
+      "category": "article-agreement",
+      "mode": "continuation",
+      "prefix": "the dog sat on an"
+    },
+    {
+      "id": "ss-009",
+      "category": "grounded-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat."
+      ]
+    },
+    {
+      "id": "ss-010",
+      "category": "grounded-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "The dog sat on the rug."
+      ]
+    },
+    {
+      "id": "ss-011",
+      "category": "grounded-assertion",
+      "mode": "dialogue",
+      "turns": [
+        "The bird sat on the branch."
+      ]
+    },
+    {
+      "id": "ss-012",
+      "category": "yes-no-question",
+      "mode": "dialogue",
+      "turns": [
+        "Did the cat sit on the mat?"
+      ]
+    },
+    {
+      "id": "ss-013",
+      "category": "yes-no-question",
+      "mode": "dialogue",
+      "turns": [
+        "Did the cat sit on the rug?"
+      ]
+    },
+    {
+      "id": "ss-014",
+      "category": "property-question",
+      "mode": "dialogue",
+      "turns": [
+        "Is the cat black?"
+      ]
+    },
+    {
+      "id": "ss-015",
+      "category": "property-question",
+      "mode": "dialogue",
+      "turns": [
+        "Is the cat white?"
+      ]
+    },
+    {
+      "id": "ss-016",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "Where did the cat sit?"
+      ]
+    },
+    {
+      "id": "ss-017",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "Who did the dog chase?"
+      ]
+    },
+    {
+      "id": "ss-018",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "What did the cat chase?"
+      ]
+    },
+    {
+      "id": "ss-019",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "What color is the cat?"
+      ]
+    },
+    {
+      "id": "ss-020",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "What size is the cat?"
+      ]
+    },
+    {
+      "id": "ss-021",
+      "category": "wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "Where is the cat?"
+      ]
+    },
+    {
+      "id": "ss-022",
+      "category": "conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat and the dog sat on the rug."
+      ]
+    },
+    {
+      "id": "ss-023",
+      "category": "disjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat or the dog sat on the chair."
+      ]
+    },
+    {
+      "id": "ss-024",
+      "category": "conditional",
+      "mode": "dialogue",
+      "turns": [
+        "If the cat sat on the mat, then the dog sat on the rug."
+      ]
+    },
+    {
+      "id": "ss-025",
+      "category": "multi-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat.",
+        "Where did it sit?"
+      ]
+    },
+    {
+      "id": "ss-026",
+      "category": "multi-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat.",
+        "What color is it?"
+      ]
+    },
+    {
+      "id": "ss-027",
+      "category": "multi-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The dog chased the squirrel.",
+        "What did it chase?"
+      ]
+    },
+    {
+      "id": "ss-028",
+      "category": "multi-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat and the dog sat on the rug.",
+        "Who did it chase?"
+      ]
+    },
+    {
+      "id": "ss-029",
+      "category": "multi-turn-ambiguity",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat and the dog sat on the rug.",
+        "Where did it sit?"
+      ]
+    },
+    {
+      "id": "ss-030",
+      "category": "within-turn-reference",
+      "mode": "dialogue",
+      "turns": [
+        "The cat sat on the mat and the dog sat on the rug and it chased the squirrel."
+      ]
+    },
+    {
+      "id": "ss-031",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Hello."
+      ]
+    },
+    {
+      "id": "ss-032",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "How are you?"
+      ]
+    },
+    {
+      "id": "ss-033",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Tell me a joke."
+      ]
+    },
+    {
+      "id": "ss-034",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Why is the sky blue?"
+      ]
+    },
+    {
+      "id": "ss-035",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Explain gravity in simple terms."
+      ]
+    },
+    {
+      "id": "ss-036",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "Can you help me plan my day?"
+      ]
+    },
+    {
+      "id": "ss-037",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "What is a cat?"
+      ]
+    },
+    {
+      "id": "ss-038",
+      "category": "unsupported-language",
+      "mode": "dialogue",
+      "turns": [
+        "The weather is nice today."
+      ]
+    },
+    {
+      "id": "ss-039",
+      "category": "unsupported-composition",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black and the dog is small."
+      ]
+    },
+    {
+      "id": "ss-040",
+      "category": "unsupported-question",
+      "mode": "dialogue",
+      "turns": [
+        "Why did the cat sit on the mat?"
+      ]
+    }
+  ]
+}
