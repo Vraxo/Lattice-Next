@@ -525,6 +525,14 @@
         "You remove two coins from the box.",
         "How many coins are in the box?"
       ]
+    },
+    {
+      "id": "ss-061",
+      "category": "known-property-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The cat is black and the cat is small."
+      ]
     }
   ]
 }
