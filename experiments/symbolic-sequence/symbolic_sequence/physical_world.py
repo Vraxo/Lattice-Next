@@ -113,11 +113,19 @@ class PhysicalWorld:
         """Return direct contents, or every nested item, in stable order."""
         self._validate_entity(container)
         if recursive:
-            return tuple(sorted(
+            all_items = {
                 item
                 for item in self._container_by_item
                 if self.is_inside(item, container)
-            ))
+            }
+            all_items.update(
+                item
+                for (parent, item), quantity in self._quantities.items()
+                if quantity > 0 and (
+                    parent == container or self.is_inside(parent, container)
+                )
+            )
+            return tuple(sorted(all_items))
         direct_items = {
             item
             for item, parent in self._container_by_item.items()
