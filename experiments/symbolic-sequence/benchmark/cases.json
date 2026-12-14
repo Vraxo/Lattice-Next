@@ -567,6 +567,15 @@
         "The lamp is black and small and on.",
         "Is it black and small and on?"
       ]
+    },
+    {
+      "id": "ss-066",
+      "category": "multi-property-wh-question",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is black and small and on.",
+        "What color and size is the lamp?"
+      ]
     }
   ]
 }
