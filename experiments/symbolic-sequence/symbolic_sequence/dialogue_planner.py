@@ -115,6 +115,11 @@ class DialoguePlanner:
         ):
             return self._answer_contained_object(meaning)
 
+        if kind == "wh_question" and meaning.get("query_frame") == "prepositional_phrase":
+            location_answer = self._answer_physical_location(meaning)
+            if location_answer is not None:
+                return location_answer
+
         if kind == "clause":
             state_effect = self._language.state_effect_for_meaning(meaning)
             if state_effect is not None:
@@ -211,6 +216,48 @@ class DialoguePlanner:
         if actual == expected:
             return self._confirmation_plan(meanings)
         return self._negation_plan(meanings)
+
+    def _answer_physical_location(
+        self,
+        meaning: Mapping[str, Any],
+    ) -> DialoguePlan | None:
+        subject = meaning.get("subject")
+        entity = self._slot_value({"subject": subject}, "subject")
+        if entity is None:
+            return None
+
+        location = self._physical_world.container_of(entity)
+        if location is None:
+            return None
+
+        answer_meaning = {
+            "kind": "clause",
+            "subject": {
+                "kind": "entity",
+                "value": entity,
+                "definiteness": "definite",
+            },
+            "verb_phrase": {
+                "kind": "verb_phrase",
+                "lemma": "be",
+                "tense": "present",
+                "complement": {
+                    "kind": "prepositional_phrase",
+                    "relation": "in",
+                    "object": {
+                        "kind": "entity",
+                        "value": location,
+                        "definiteness": "definite",
+                    },
+                },
+            },
+            "ending": {
+                "kind": "terminal_punctuation",
+                "mark": ".",
+                "sentence_type": "declarative",
+            },
+        }
+        return DialoguePlan("answer", (meaning,), response_meaning=answer_meaning)
 
     def _answer_contained_object(self, meaning: Mapping[str, Any]) -> DialoguePlan:
         container = self._slot_value({"container": meaning.get("container")}, "container")
