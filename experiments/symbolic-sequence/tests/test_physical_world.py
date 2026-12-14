@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 
+from symbolic_sequence.inference import Atom, InferenceEngine
 from symbolic_sequence.physical_world import PhysicalWorld
 
 
@@ -136,6 +137,57 @@ class PhysicalWorldTests(unittest.TestCase):
         self.assertTrue(self.world.contain("box", "apple"))
 
         self.assertEqual(("apple", "zebra"), self.world.contents("box"))
+
+    def test_multiple_world_views_share_the_same_inference_facts(self):
+        another_view = PhysicalWorld(self.world.knowledge)
+
+        self.assertTrue(self.world.contain("box", "key"))
+
+        self.assertEqual("box", another_view.container_of("key"))
+        self.assertIn(
+            Atom("contains", ("box", "key")),
+            self.world.knowledge.facts(),
+        )
+
+    def test_physical_facts_can_be_used_by_general_inference_rules(self):
+        self.world.knowledge.add_rule(
+            "located_in(?item, ?container) <- contains(?container, ?item)"
+        )
+        self.assertTrue(self.world.contain("drawer", "key"))
+
+        self.assertEqual(
+            ({"?container": "drawer"},),
+            self.world.knowledge.query("located_in(key, ?container)"),
+        )
+
+    def test_quantity_and_property_state_are_ordinary_inference_facts(self):
+        self.assertTrue(self.world.set_quantity("bowl", "apple", 3))
+        self.world.set_property("lamp", "power", "off")
+
+        self.assertIn(
+            Atom("quantity", ("bowl", "apple", "3")),
+            self.world.knowledge.facts(),
+        )
+        self.assertIn(
+            Atom("property", ("lamp", "power", "off")),
+            self.world.knowledge.facts(),
+        )
+
+    def test_clear_removes_only_dynamic_physical_facts(self):
+        self.world.knowledge.add_fact_atom(Atom("sits_on", ("cat", "mat")))
+        self.world.contain("box", "key")
+        self.world.set_quantity("bowl", "apple", 2)
+        self.world.set_property("lamp", "power", "off")
+
+        self.world.clear()
+
+        self.assertEqual((), self.world.contents("box"))
+        self.assertIsNone(self.world.quantity_in("bowl", "apple"))
+        self.assertIsNone(self.world.property_value("lamp", "power"))
+        self.assertIn(
+            Atom("sits_on", ("cat", "mat")),
+            self.world.knowledge.facts(),
+        )
 
 
 if __name__ == "__main__":
