@@ -655,6 +655,16 @@
         "The bird is small.",
         "Is the cat black and is the dog white or is the bird small?"
       ]
+    },
+    {
+      "id": "ss-075",
+      "category": "transitive-containment-location",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "The box is in the room.",
+        "Is the key in the room?"
+      ]
     }
   ]
 }
