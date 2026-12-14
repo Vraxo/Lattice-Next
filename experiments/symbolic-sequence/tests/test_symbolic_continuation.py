@@ -191,14 +191,20 @@ class SymbolicContinuationTests(unittest.TestCase):
         continuation = SymbolicContinuation(
             Expression("Statement", ("Mira", "owns", "bicycle")),
             statement_rules(),
+            stream=stream,
         )
+
+        original_stream = stream.values()
+        prediction = continuation.predict_next_token()
+        self.assertEqual("ready", prediction.status)
+        self.assertEqual("<assistant>", prediction.token.value)
+        self.assertEqual(original_stream, stream.values())
 
         while True:
             decision = continuation.advance()
             if decision.status == "complete":
                 break
             self.assertEqual("ready", decision.status)
-            stream.append(decision.token)
 
         self.assertEqual(
             (
@@ -214,11 +220,15 @@ class SymbolicContinuationTests(unittest.TestCase):
             SequenceRewriteRule("greeting-hi", goal, (Terminal("Hi"),)),
             SequenceRewriteRule("greeting-hello", goal, (Terminal("Hello"),)),
         )
-        continuation = SymbolicContinuation(goal, rules)
+        stream = TokenStream()
+        stream.append_turn("user", "Say hello.")
+        continuation = SymbolicContinuation(goal, rules, stream=stream)
+        original_stream = stream.values()
 
-        decision = continuation.inspect_next()
+        decision = continuation.predict_next_token()
 
         self.assertEqual("ambiguous", decision.status)
+        self.assertEqual(original_stream, stream.values())
         self.assertCountEqual(("Hi", "Hello"), decision.alternatives)
         self.assertEqual(2, decision.derivations)
         self.assertEqual((), continuation.generated)
