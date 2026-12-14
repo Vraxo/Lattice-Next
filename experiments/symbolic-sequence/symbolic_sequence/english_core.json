@@ -261,6 +261,73 @@
       }
     },
     {
+      "name": "copular-property-conjunction-clause",
+      "left": "Clause",
+      "right": [
+        "NounPhrase",
+        "Copula",
+        "PropertyAdjective",
+        "AndWord",
+        "PropertyAdjective"
+      ],
+      "meaning": {
+        "kind": "logical_compound",
+        "operator": "and",
+        "operands": [
+          {
+            "kind": "clause",
+            "subject": {
+              "child": 0
+            },
+            "verb_phrase": {
+              "kind": "verb_phrase",
+              "lemma": "be",
+              "tense": {
+                "child": 1,
+                "field": "tense"
+              },
+              "complement": {
+                "kind": "adjective",
+                "value": {
+                  "child": 2,
+                  "field": "value"
+                },
+                "property": {
+                  "child": 2,
+                  "field": "property"
+                }
+              }
+            }
+          },
+          {
+            "kind": "clause",
+            "subject": {
+              "child": 0
+            },
+            "verb_phrase": {
+              "kind": "verb_phrase",
+              "lemma": "be",
+              "tense": {
+                "child": 1,
+                "field": "tense"
+              },
+              "complement": {
+                "kind": "adjective",
+                "value": {
+                  "child": 4,
+                  "field": "value"
+                },
+                "property": {
+                  "child": 4,
+                  "field": "property"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "negative-copular-property-clause",
       "left": "Clause",
       "right": [
@@ -2197,7 +2264,13 @@
         },
         "property": "color"
       },
-      "property": "color"
+      "property": "color",
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "color",
+        "value_slot": "object"
+      }
     },
     {
       "verb": "be",
@@ -2234,6 +2307,12 @@
         "value": {
           "slot": "object"
         }
+      },
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "size",
+        "value_slot": "object"
       }
     },
     {
@@ -2305,7 +2384,13 @@
           "slot": "object"
         }
       },
-      "property": "contents"
+      "property": "contents",
+      "state_effect": {
+        "kind": "set_property",
+        "entity_slot": "subject",
+        "property": "contents",
+        "value_slot": "object"
+      }
     },
     {
       "verb": "move",
