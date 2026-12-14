@@ -262,7 +262,7 @@
     },
     {
       "name": "copular-property-conjunction-clause",
-      "left": "Clause",
+      "left": "CompoundSentence",
       "right": [
         "NounPhrase",
         "Copula",
