@@ -520,6 +520,10 @@
         },
         "ending": {
           "child": 3
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
         }
       }
     },
