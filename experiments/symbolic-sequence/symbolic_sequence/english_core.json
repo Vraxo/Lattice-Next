@@ -724,6 +724,108 @@
           "child": 4
         }
       }
+    },
+    {
+      "name": "mass-noun-phrase",
+      "left": "NounPhrase",
+      "right": [
+        "MassNoun"
+      ],
+      "meaning": {
+        "kind": "entity",
+        "value": {
+          "child": 0,
+          "field": "entity"
+        },
+        "definiteness": "mass"
+      }
+    },
+    {
+      "name": "second-person-noun-phrase",
+      "left": "NounPhrase",
+      "right": [
+        "SecondPersonPronoun"
+      ],
+      "meaning": {
+        "kind": "entity",
+        "value": {
+          "child": 0,
+          "field": "entity"
+        },
+        "definiteness": "definite"
+      }
+    },
+    {
+      "name": "transfer-verb-phrase",
+      "left": "VerbPhrase",
+      "right": [
+        "Verb",
+        "NounPhrase",
+        "PrepositionalPhrase"
+      ],
+      "meaning": {
+        "kind": "verb_phrase",
+        "lemma": {
+          "child": 0,
+          "field": "lemma"
+        },
+        "complement": {
+          "kind": "transfer",
+          "object": {
+            "child": 1
+          },
+          "destination": {
+            "child": 2
+          }
+        },
+        "tense": {
+          "child": 0,
+          "field": "tense"
+        }
+      }
+    },
+    {
+      "name": "contained-object-wh-question",
+      "left": "SimpleSentence",
+      "right": [
+        "WhQuestionWord",
+        "Copula",
+        "Preposition",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": "contained_object",
+        "container": {
+          "child": 3
+        },
+        "ending": {
+          "child": 4
+        }
+      }
+    },
+    {
+      "name": "contained-object-wh-question-with-time",
+      "left": "SimpleSentence",
+      "right": [
+        "WhQuestionWord",
+        "Copula",
+        "TimeAdverb",
+        "Preposition",
+        "NounPhrase",
+        "QuestionEnding"
+      ],
+      "meaning": {
+        "kind": "wh_question",
+        "query_frame": "contained_object",
+        "container": {
+          "child": 4
+        },
+        "ending": {
+          "child": 5
+        }
+      }
     }
   ],
   "lexicon": [
@@ -1168,6 +1270,82 @@
         "operator": "implies",
         "role": "consequent"
       }
+    },
+    {
+      "word": "water",
+      "category": "MassNoun",
+      "meaning": {
+        "entity": "water",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "glass",
+      "category": "Noun",
+      "meaning": {
+        "entity": "glass",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "bottle",
+      "category": "Noun",
+      "meaning": {
+        "entity": "bottle",
+        "initial_sound": "consonant"
+      }
+    },
+    {
+      "word": "you",
+      "category": "SecondPersonPronoun",
+      "meaning": {
+        "entity": "you"
+      }
+    },
+    {
+      "word": "contains",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "contain",
+        "tense": "present"
+      }
+    },
+    {
+      "word": "pour",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "pour",
+        "tense": "present"
+      }
+    },
+    {
+      "word": "into",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "into"
+      }
+    },
+    {
+      "word": "inside",
+      "category": "Preposition",
+      "meaning": {
+        "relation": "inside"
+      }
+    },
+    {
+      "word": "now",
+      "category": "TimeAdverb",
+      "meaning": {
+        "value": "now"
+      }
+    },
+    {
+      "word": "empty",
+      "category": "PropertyAdjective",
+      "meaning": {
+        "value": "empty",
+        "property": "contents"
+      }
     }
   ],
   "verb_frames": [
@@ -1251,6 +1429,77 @@
           "slot": "object"
         }
       }
+    },
+    {
+      "verb": "contain",
+      "complement_kind": "direct_object",
+      "predicate": "contains",
+      "answer_template": {
+        "kind": "direct_object",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "assert_containment",
+        "container_slot": "subject",
+        "item_slot": "object"
+      }
+    },
+    {
+      "verb": "pour",
+      "complement_kind": "transfer",
+      "preposition": "into",
+      "predicate": "pours",
+      "answer_template": {
+        "kind": "transfer",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "into",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "indefinite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "transfer_contained_item",
+        "item_slot": "object",
+        "destination_slot": "destination"
+      }
+    },
+    {
+      "verb": "be",
+      "complement_kind": "adjective",
+      "predicate": "has_contents_state",
+      "answer_template": {
+        "kind": "adjective",
+        "property": "contents",
+        "value": {
+          "slot": "object"
+        }
+      },
+      "property": "contents"
     }
   ]
 }
