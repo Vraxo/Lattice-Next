@@ -125,12 +125,18 @@ class DialoguePlanner:
                 return location_answer
 
         if kind == "clause":
-            state_effect = self._language.state_effect_for_meaning(meaning)
-            if state_effect is not None:
-                effect, slots = state_effect
-                if self._apply_state_effect(effect, slots):
-                    return self._confirmation_plan(resolved_meanings)
-                return self._unknown_plan(resolved_meanings)
+            verb_phrase = meaning.get("verb_phrase")
+            is_negative = (
+                isinstance(verb_phrase, Mapping)
+                and verb_phrase.get("polarity") == "negative"
+            )
+            if not is_negative:
+                state_effect = self._language.state_effect_for_meaning(meaning)
+                if state_effect is not None:
+                    effect, slots = state_effect
+                    if self._apply_state_effect(effect, slots):
+                        return self._confirmation_plan(resolved_meanings)
+                    return self._unknown_plan(resolved_meanings)
 
         if kind == "logical_compound" and meaning.get("operator") == "and":
             operands = meaning.get("operands")
@@ -140,6 +146,13 @@ class DialoguePlanner:
                 applied = True
                 for operand in operands:
                     if not isinstance(operand, Mapping) or operand.get("kind") != "clause":
+                        applied = False
+                        break
+                    verb_phrase = operand.get("verb_phrase")
+                    if (
+                        isinstance(verb_phrase, Mapping)
+                        and verb_phrase.get("polarity") == "negative"
+                    ):
                         applied = False
                         break
                     state_effect = self._language.state_effect_for_meaning(operand)
