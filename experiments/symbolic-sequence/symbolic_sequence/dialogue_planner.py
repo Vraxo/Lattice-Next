@@ -221,18 +221,20 @@ class DialoguePlanner:
                             },
                         },
                     },
-                    "ending": ending,
                 }
                 for item in contents
             ]
-            answer_meaning = clauses[0]
-            for clause in clauses[1:]:
-                answer_meaning = {
-                    "kind": "logical_compound",
-                    "operator": "and",
-                    "operands": [answer_meaning, clause],
-                    "ending": ending,
-                }
+            if len(clauses) == 1:
+                answer_meaning = {**clauses[0], "ending": ending}
+            else:
+                answer_meaning = clauses[0]
+                for clause in clauses[1:]:
+                    answer_meaning = {
+                        "kind": "logical_compound",
+                        "operator": "and",
+                        "operands": [answer_meaning, clause],
+                        "ending": ending,
+                    }
 
         return DialoguePlan("answer", (meaning,), response_meaning=answer_meaning)
 
