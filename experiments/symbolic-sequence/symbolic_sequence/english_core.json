@@ -874,6 +874,37 @@
           "field": "tense"
         }
       }
+    },
+    {
+      "name": "copular-locative-yes-no-question",
+      "left": "SimpleSentence",
+      "right": [
+        "Copula",
+        "NounPhrase",
+        "PrepositionalPhrase",
+        "QuestionEnding"
+      ],
+      "continuation": false,
+      "meaning": {
+        "kind": "yes_no_question",
+        "subject": {
+          "child": 1
+        },
+        "verb_phrase": {
+          "kind": "verb_phrase",
+          "lemma": "be",
+          "tense": {
+            "child": 0,
+            "field": "tense"
+          },
+          "complement": {
+            "child": 2
+          }
+        },
+        "ending": {
+          "child": 3
+        }
+      }
     }
   ],
   "lexicon": [

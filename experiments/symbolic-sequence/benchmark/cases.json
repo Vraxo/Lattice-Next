@@ -408,6 +408,17 @@
         "Where is the person?",
         "What is inside the room?"
       ]
+    },
+    {
+      "id": "ss-050",
+      "category": "dynamic-location-questions",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "You move the person into the garden.",
+        "Is the person in the garden?",
+        "Is the person in the room?"
+      ]
     }
   ]
 }

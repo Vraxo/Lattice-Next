@@ -664,6 +664,20 @@ class DialoguePlannerTests(unittest.TestCase):
             language.realize_meaning(room.response_meaning).generated_symbols,
         )
 
+    def test_location_yes_no_questions_follow_a_move(self):
+        self.planner.plan("The person is in the room.")
+        self.planner.plan("You move the person into the garden.")
+        garden = self.planner.plan("Is the person in the garden?")
+        room = self.planner.plan("Is the person in the room?")
+
+        self.assertEqual("confirmation", garden.response_type)
+        self.assertEqual("negation", room.response_type)
+
+    def test_location_question_falls_back_to_static_world_facts(self):
+        plan = self.planner.plan("Is the cat in the house?")
+
+        self.assertEqual("confirmation", plan.response_type)
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 

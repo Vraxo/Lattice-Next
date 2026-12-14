@@ -130,9 +130,14 @@ class DialoguePlanner:
 
         if kind == "yes_no_question":
             state_effect = self._language.state_effect_for_meaning(meaning)
-            if state_effect is not None and state_effect[0].get("kind") == "set_property":
+            if state_effect is not None:
                 effect, slots = state_effect
-                return self._evaluate_state_property_question(effect, slots, resolved_meanings)
+                if effect.get("kind") == "set_property":
+                    return self._evaluate_state_property_question(effect, slots, resolved_meanings)
+                if effect.get("kind") == "assert_containment":
+                    location_answer = self._evaluate_location_question(effect, slots, resolved_meanings)
+                    if location_answer is not None:
+                        return location_answer
 
         if kind == "wh_question":
             result = self._language.answer_question_meaning(meaning)
@@ -214,6 +219,24 @@ class DialoguePlanner:
         if actual is None:
             return self._unknown_plan(meanings)
         if actual == expected:
+            return self._confirmation_plan(meanings)
+        return self._negation_plan(meanings)
+
+    def _evaluate_location_question(
+        self,
+        effect: Mapping[str, Any],
+        slots: Mapping[str, Any],
+        meanings: tuple[Mapping[str, Any], ...],
+    ) -> DialoguePlan | None:
+        item = self._slot_value(slots, effect.get("item_slot"))
+        container = self._slot_value(slots, effect.get("container_slot"))
+        if item is None or container is None:
+            return self._unknown_plan(meanings)
+
+        if self._physical_world.container_of(item) is None:
+            return None
+
+        if self._physical_world.is_inside(item, container):
             return self._confirmation_plan(meanings)
         return self._negation_plan(meanings)
 
