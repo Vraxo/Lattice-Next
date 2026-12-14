@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 import json
+from pathlib import Path
 
 from .stream import TokenStream
 from .tokens import Token
@@ -159,3 +160,216 @@ class ToolRegistry:
             raise ToolCallError(f"Tool {name} failed: {error}") from error
 
         return ToolResult(name, value)
+
+
+
+@dataclass(frozen=True, slots=True)
+class ActionPlan:
+    """A selected operation and the arguments that can currently be grounded."""
+
+    status: str
+    goal: Mapping[str, object]
+    tool_name: str | None = None
+    tool_description: str | None = None
+    arguments: Mapping[str, object] = field(default_factory=dict)
+    missing_arguments: tuple[str, ...] = ()
+    invalid_arguments: tuple[str, ...] = ()
+    candidate_tools: tuple[str, ...] = ()
+    requires_confirmation: bool = False
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a stable JSON-compatible representation of this plan."""
+        return {
+            "status": self.status,
+            "goal": dict(self.goal),
+            "tool": self.tool_name,
+            "tool_description": self.tool_description,
+            "arguments": dict(self.arguments),
+            "missing_arguments": list(self.missing_arguments),
+            "invalid_arguments": list(self.invalid_arguments),
+            "candidate_tools": list(self.candidate_tools),
+            "requires_confirmation": self.requires_confirmation,
+        }
+
+
+class ActionPlanner:
+    """Match desired effects to declarative tool capabilities without executing them."""
+
+    def __init__(self, tool_definitions: Iterable[Mapping[str, object]]) -> None:
+        self._tools: list[dict[str, object]] = []
+        names: set[str] = set()
+
+        for definition in tool_definitions:
+            if not isinstance(definition, Mapping):
+                raise TypeError("Tool definitions must be mappings.")
+
+            name = definition.get("name")
+            effects = definition.get("effects")
+            input_schema = definition.get("input_schema")
+            if not isinstance(name, str) or not name or any(character.isspace() for character in name):
+                raise ValueError("Tool names must be non-empty single tokens.")
+            if name in names:
+                raise ValueError(f"Tool is already defined: {name}")
+            if not isinstance(effects, list) or not effects or not all(
+                isinstance(effect, Mapping) for effect in effects
+            ):
+                raise ValueError(f"Tool {name} must declare at least one effect.")
+            if not isinstance(input_schema, Mapping) or input_schema.get("type") != "object":
+                raise ValueError(f"Tool {name} must declare an object input schema.")
+
+            properties = input_schema.get("properties", {})
+            required = input_schema.get("required", [])
+            if not isinstance(properties, Mapping) or not isinstance(required, list):
+                raise ValueError(f"Tool {name} has an invalid input schema.")
+            if not all(isinstance(field_name, str) for field_name in required):
+                raise ValueError(f"Tool {name} has invalid required field names.")
+            if not set(required).issubset(properties):
+                raise ValueError(f"Tool {name} requires an undeclared input field.")
+            if not all(isinstance(specification, Mapping) for specification in properties.values()):
+                raise ValueError(f"Tool {name} has an invalid parameter definition.")
+
+            description = definition.get("description", "")
+            if not isinstance(description, str):
+                raise ValueError(f"Tool {name} has an invalid description.")
+
+            self._tools.append(dict(definition))
+            names.add(name)
+
+    @classmethod
+    def from_file(cls, path: str | Path) -> ActionPlanner:
+        """Load tool descriptions supplied by the surrounding environment."""
+        with Path(path).open("r", encoding="utf-8") as file:
+            catalog = json.load(file)
+        if not isinstance(catalog, Mapping) or catalog.get("version") != 1:
+            raise ValueError("Invalid tool catalog.")
+        tools = catalog.get("tools")
+        if not isinstance(tools, list):
+            raise ValueError("The tool catalog must contain a tools array.")
+        return cls(tools)
+
+    @classmethod
+    def load_default(cls) -> ActionPlanner:
+        """Load the experiment's declarative example tool catalog."""
+        return cls.from_file(Path(__file__).with_name("tool_catalog.json"))
+
+    def plan(self, goal: Mapping[str, object]) -> ActionPlan:
+        """Choose a tool by matching its declared effects to a desired goal."""
+        if not isinstance(goal, Mapping):
+            raise TypeError("An action goal must be a mapping.")
+
+        matches = [
+            tool for tool in self._tools
+            if any(self._matches(effect, goal) for effect in tool["effects"])
+        ]
+        if not matches:
+            return ActionPlan("no_matching_tool", dict(goal))
+        if len(matches) > 1:
+            return ActionPlan(
+                "ambiguous",
+                dict(goal),
+                candidate_tools=tuple(str(tool["name"]) for tool in matches),
+            )
+
+        tool = matches[0]
+        input_schema = tool["input_schema"]
+        properties = input_schema.get("properties", {})
+        required = set(input_schema.get("required", []))
+        arguments: dict[str, object] = {}
+        missing: list[str] = []
+        invalid: list[str] = []
+
+        for name, specification in properties.items():
+            found = False
+            value: object = None
+            source = specification.get("from_goal")
+            if isinstance(source, str):
+                found, value = self._read_goal_value(goal, source)
+
+            if not found and "default" in specification:
+                found = True
+                value = specification["default"]
+
+            if found:
+                expected_type = specification.get("type")
+                if not self._matches_type(value, expected_type):
+                    invalid.append(name)
+                else:
+                    arguments[name] = value
+            elif name in required:
+                missing.append(name)
+
+        requires_confirmation = bool(tool.get("requires_confirmation", False))
+        if invalid:
+            status = "invalid_arguments"
+        elif missing:
+            status = "needs_input"
+        elif requires_confirmation:
+            status = "awaiting_confirmation"
+        else:
+            status = "ready"
+
+        return ActionPlan(
+            status,
+            dict(goal),
+            tool_name=str(tool["name"]),
+            tool_description=str(tool.get("description", "")),
+            arguments=arguments,
+            missing_arguments=tuple(missing),
+            invalid_arguments=tuple(invalid),
+            requires_confirmation=requires_confirmation,
+        )
+
+    @classmethod
+    def _matches(cls, pattern: object, value: object) -> bool:
+        """Unify an effect pattern with a goal; mapping patterns may be partial."""
+        if isinstance(pattern, Mapping):
+            if set(pattern) == {"slot"}:
+                return isinstance(pattern.get("slot"), str) and bool(pattern.get("slot"))
+            if not isinstance(value, Mapping):
+                return False
+            return all(
+                key in value and cls._matches(expected, value[key])
+                for key, expected in pattern.items()
+            )
+        if isinstance(pattern, list):
+            return (
+                isinstance(value, list)
+                and len(pattern) == len(value)
+                and all(cls._matches(expected, value[index]) for index, expected in enumerate(pattern))
+            )
+        return pattern == value
+
+    @staticmethod
+    def _read_goal_value(
+        goal: Mapping[str, object],
+        source: str,
+    ) -> tuple[bool, object]:
+        parts = source.split(".")
+        if parts and parts[0] == "goal":
+            parts = parts[1:]
+        current: object = goal
+        for part in parts:
+            if not isinstance(current, Mapping) or part not in current:
+                return False, None
+            current = current[part]
+        return True, current
+
+    @staticmethod
+    def _matches_type(value: object, expected_type: object) -> bool:
+        if expected_type is None:
+            return True
+        if expected_type == "string":
+            return isinstance(value, str)
+        if expected_type == "integer":
+            return isinstance(value, int) and not isinstance(value, bool)
+        if expected_type == "number":
+            return isinstance(value, (int, float)) and not isinstance(value, bool)
+        if expected_type == "boolean":
+            return isinstance(value, bool)
+        if expected_type == "object":
+            return isinstance(value, Mapping)
+        if expected_type == "array":
+            return isinstance(value, list)
+        if expected_type == "null":
+            return value is None
+        return False
