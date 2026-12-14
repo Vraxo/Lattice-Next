@@ -135,18 +135,76 @@ class SymbolicLanguageContinuation:
         }
         self._start_symbol = self._require_string(knowledge, "start_symbol")
         self._prefix_candidates: tuple[tuple[str, ...], ...] = ()
+        self.knowledge.add_fact_atom(Atom("language_start_symbol", (self._start_symbol,)))
 
-        self._verb_frames: dict[tuple[str, str, str, str], str] = {}
-        self._verb_frame_data: dict[tuple[str, str, str, str], Mapping[str, Any]] = {}
-        for frame in knowledge.get("verb_frames", ()):
-            key = (
-                self._require_string(frame, "verb"),
-                self._require_string(frame, "complement_kind"),
-                str(frame.get("preposition", "")).casefold(),
-                str(frame.get("property", "")).casefold(),
+        for production in self._productions:
+            payload = json.dumps(
+                {
+                    "right": production.right,
+                    "meaning": production.meaning,
+                    "constraints": production.constraints,
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
             )
-            self._verb_frames[key] = self._require_string(frame, "predicate")
-            self._verb_frame_data[key] = frame
+            self.knowledge.add_fact_atom(
+                Atom(
+                    "grammar_production",
+                    (
+                        production.left,
+                        production.name,
+                        payload,
+                        "true" if production.continuation else "false",
+                    ),
+                )
+            )
+
+        for entries in self._lexicon.values():
+            for entry in entries:
+                payload = json.dumps(
+                    entry.meaning,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+                self.knowledge.add_fact_atom(
+                    Atom(
+                        "lexical_entry",
+                        (
+                            entry.word,
+                            entry.category,
+                            payload,
+                            "true" if entry.continuation else "false",
+                        ),
+                    )
+                )
+
+        for frame in knowledge.get("verb_frames", ()):
+            verb = self._require_string(frame, "verb")
+            complement_kind = self._require_string(frame, "complement_kind")
+            preposition = str(frame.get("preposition", "")).casefold() or "__none__"
+            frame_property = str(frame.get("property", "")).casefold() or "__none__"
+            predicate = self._require_string(frame, "predicate")
+            payload = json.dumps(
+                frame,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            self.knowledge.add_fact_atom(
+                Atom(
+                    "verb_frame",
+                    (
+                        verb,
+                        complement_kind,
+                        preposition,
+                        frame_property,
+                        predicate,
+                        payload,
+                    ),
+                )
+            )
         for fact in knowledge.get("world_facts", ()):
             predicate = self._require_string(fact, "predicate")
             subject = self._require_string(fact, "subject")
@@ -1471,6 +1529,94 @@ class SymbolicLanguageContinuation:
                 return dict(goal)
 
         return None
+
+    def _verb_frame_records(
+        self,
+        verb: str | None = None,
+    ) -> tuple[tuple[tuple[str, str, str, str], str, Mapping[str, Any]], ...]:
+        """Read declarative verb frames from the shared inference store."""
+        pattern = (
+            (verb, "?complement", "?preposition", "?property", "?predicate", "?payload")
+            if verb is not None
+            else ("?verb", "?complement", "?preposition", "?property", "?predicate", "?payload")
+        )
+        records = []
+        for answer in self.knowledge.query_atom(Atom("verb_frame", pattern)):
+            if verb is None:
+                frame_verb = answer["?verb"]
+            else:
+                frame_verb = verb
+            try:
+                frame = json.loads(answer["?payload"])
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(frame, Mapping):
+                continue
+            key = (
+                frame_verb,
+                answer["?complement"],
+                "" if answer["?preposition"] == "__none__" else answer["?preposition"],
+                "" if answer["?property"] == "__none__" else answer["?property"],
+            )
+            records.append((key, answer["?predicate"], frame))
+        return tuple(sorted(records, key=lambda item: (item[0], item[1])))
+
+    def _productions_for_symbol(self, symbol: str) -> tuple[Production, ...]:
+        """Load grammar productions for a symbol from shared declarative knowledge."""
+        records = self.knowledge.query_atom(
+            Atom("grammar_production", (symbol, "?name", "?payload", "?continuation"))
+        )
+        productions = []
+        for record in records:
+            try:
+                payload = json.loads(record["?payload"])
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(payload, Mapping):
+                continue
+            right = payload.get("right")
+            meaning = payload.get("meaning")
+            constraints = payload.get("constraints", ())
+            if (
+                not isinstance(right, list)
+                or not isinstance(meaning, Mapping)
+                or not isinstance(constraints, list)
+                or any(not isinstance(item, Mapping) for item in constraints)
+            ):
+                continue
+            productions.append(
+                Production(
+                    record["?name"],
+                    symbol,
+                    tuple(right),
+                    meaning,
+                    tuple(constraints),
+                    record["?continuation"] == "true",
+                )
+            )
+        return tuple(productions)
+
+    def _lexical_entries_for(self, category: str) -> tuple[LexicalEntry, ...]:
+        """Load lexical candidates for a category from shared declarative knowledge."""
+        records = self.knowledge.query_atom(
+            Atom("lexical_entry", ("?word", category, "?payload", "?continuation"))
+        )
+        entries = []
+        for record in records:
+            try:
+                meaning = json.loads(record["?payload"])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(meaning, Mapping):
+                entries.append(
+                    LexicalEntry(
+                        record["?word"],
+                        category,
+                        meaning,
+                        record["?continuation"] == "true",
+                    )
+                )
+        return tuple(sorted(entries, key=lambda entry: (entry.word, json.dumps(entry.meaning, sort_keys=True))))
 
     def _has_world_fact(self, predicate: str, subject: str, object_value: str) -> bool:
         """Check positive world evidence through the shared inference mechanism."""
