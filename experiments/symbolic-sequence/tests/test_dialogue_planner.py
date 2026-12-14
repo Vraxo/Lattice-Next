@@ -757,6 +757,18 @@ class DialoguePlannerTests(unittest.TestCase):
             self.planner._language.realize_meaning(location.response_meaning).generated_symbols,
         )
 
+    def test_removing_a_count_updates_the_remaining_quantity(self):
+        initial = self.planner.plan("The bowl contains three apples.")
+        removed = self.planner.plan("You remove one apple from the bowl.")
+        answer = self.planner.plan("How many apples are in the bowl?")
+        realization = self.planner._language.realize_meaning(answer.response_meaning)
+
+        self.assertEqual("confirmation", initial.response_type)
+        self.assertEqual("confirmation", removed.response_type)
+        self.assertEqual("answer", answer.response_type)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(("two", "apples", "."), realization.generated_symbols)
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 
