@@ -145,7 +145,7 @@ class SymbolicConversationModel:
         if not isinstance(text, str) or not text.strip():
             raise ValueError("A generated response must be a non-empty string.")
         self._ensure_idle()
-        symbols = tuple(token.value for token in tokenize_text(text))
+        symbols = tuple(token.value for token in tokenize(text))
         self._response_type = "environment_response"
         self._prepare((symbols,), include_assistant_marker=True)
         return self.generate_response()
