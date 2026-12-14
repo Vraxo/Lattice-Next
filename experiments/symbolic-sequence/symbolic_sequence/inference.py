@@ -46,8 +46,12 @@ def parse_atom(source: str) -> Atom:
         raise ValueError(f"Invalid arguments: {source!r}")
     return Atom(predicate, arguments)
 
+def _is_variable(term: str) -> bool:
+    """Distinguish logic variables from literal terms such as punctuation."""
+    return _VARIABLE.fullmatch(term) is not None
+
 def _walk(term: str, subst: Substitution) -> str:
-    while term.startswith("?") and term in subst:
+    while _is_variable(term) and term in subst:
         next_term = subst[term]
         if next_term == term: break
         term = next_term
@@ -60,8 +64,8 @@ def _unify(left: Atom, right: Atom, subst: Substitution) -> Substitution | None:
         a, b = pending.pop()
         a, b = _walk(a, result), _walk(b, result)
         if a == b: continue
-        if a.startswith("?"): result[a] = b
-        elif b.startswith("?"): result[b] = a
+        if _is_variable(a): result[a] = b
+        elif _is_variable(b): result[b] = a
         else: return None
     return result
 
@@ -69,12 +73,12 @@ def _substitute(atom: Atom, subst: Substitution) -> Atom:
     return Atom(atom.predicate, tuple(_walk(x, subst) for x in atom.arguments))
 
 def _variables(atom: Atom) -> set[str]:
-    return {x for x in atom.arguments if x.startswith("?")}
+    return {x for x in atom.arguments if _is_variable(x)}
 
 def _variant_key(atom: Atom) -> Atom:
     names, terms = {}, []
     for term in atom.arguments:
-        if term.startswith("?"):
+        if _is_variable(term):
             names.setdefault(term, f"?{len(names)}")
             terms.append(names[term])
         else: terms.append(term)
@@ -133,11 +137,11 @@ class InferenceEngine:
     def query_atom(self, goal: Atom) -> tuple[Substitution, ...]:
         """Query a typed atom, allowing arbitrary concrete term strings."""
         self._validate_atom(goal)
-        variables = tuple(x for x in goal.arguments if x.startswith("?"))
+        variables = tuple(x for x in goal.arguments if _is_variable(x))
         answers, seen = [], set()
         for subst in self._solve(goal, {}, 0, frozenset()):
             answer = {x: _walk(x, subst) for x in variables}
-            if any(value.startswith("?") for value in answer.values()):
+            if any(_is_variable(value) for value in answer.values()):
                 continue
             key = tuple(answer[x] for x in variables)
             if key not in seen:
