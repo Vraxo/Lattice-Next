@@ -18,6 +18,25 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual(Token("<assistant>"), prediction.token)
         self.assertEqual(before, self.model.stream.values())
 
+    def test_interpretation_is_triggered_once_by_the_shared_prediction_kernel(self):
+        with patch.object(
+            self.model.dialogue,
+            "plan",
+            wraps=self.model.dialogue.plan,
+        ) as interpret:
+            self.model.receive("Did the cat sit on the mat?")
+
+            self.assertIsNone(self.model.last_plan)
+            interpret.assert_not_called()
+
+            first = self.model.predict_next_token()
+            second = self.model.predict_next_token()
+
+            self.assertEqual("ready", first.status)
+            self.assertEqual("ready", second.status)
+            self.assertEqual(Token("<assistant>"), first.token)
+            interpret.assert_called_once()
+
     def test_advance_commits_exactly_one_assistant_token(self):
         self.model.receive("Did the cat sit on the mat?")
         before = len(self.model.stream)
