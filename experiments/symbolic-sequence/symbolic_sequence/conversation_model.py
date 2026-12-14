@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+import base64
 import json
 from typing import Any
 
 from .dialogue_planner import DialoguePlan, DialoguePlanner
-from .inference import InferenceEngine
+from .inference import Atom, InferenceEngine
 from .static_language import SymbolicLanguageContinuation
 from .stream import TokenStream
 from .symbolic_continuation import (
@@ -31,6 +32,8 @@ class ConversationGeneration:
     generated_tokens: tuple[Token, ...] = ()
     alternatives: tuple[str, ...] = ()
     response_type: str | None = None
+    missing_arguments: tuple[str, ...] = ()
+    tool_name: str | None = None
 
 
 class SymbolicConversationModel:
@@ -52,7 +55,12 @@ class SymbolicConversationModel:
         self.language = SymbolicLanguageContinuation(language_knowledge, inference=self.knowledge)
         self.dialogue = DialoguePlanner(self.language)
         self.tools = ToolRegistry()
+        self.tools.bind_knowledge(self.knowledge)
         self._continuation: SymbolicContinuation | None = None
+        self._tool_status: str | None = None
+        self._tool_missing_arguments: tuple[str, ...] = ()
+        self._tool_name: str | None = None
+        self._tool_alternatives: tuple[str, ...] = ()
         self._generated: list[Token] = []
         self._response_type: str | None = None
         self._last_status = "idle"
@@ -74,6 +82,11 @@ class SymbolicConversationModel:
         self.last_plan = None
         self._generated = []
         self._response_type = None
+        self._tool_status = None
+        self._tool_missing_arguments = ()
+        self._tool_name = None
+        self._tool_alternatives = ()
+        self._set_goal_arguments({})
         self._continuation = SymbolicContinuation(
             Expression("ConversationResponse"),
             (),
@@ -205,14 +218,52 @@ class SymbolicConversationModel:
         *,
         required_fields: Iterable[str] = (),
         allowed_fields: Iterable[str] = (),
+        effects: Iterable[Atom] = (),
+        argument_sources: Mapping[str, str] | None = None,
+        defaults: Mapping[str, object] | None = None,
+        requires_confirmation: bool = True,
     ) -> None:
-        """Register an environment tool; registration does not make it selectable."""
+        """Register an executor and publish its declarative capability to inference."""
         self.tools.register(
             name,
             handler,
             required_fields=required_fields,
             allowed_fields=allowed_fields,
+            effects=effects,
+            argument_sources=argument_sources,
+            defaults=defaults,
+            requires_confirmation=requires_confirmation,
         )
+
+    def begin_tool_goal(
+        self,
+        goal: Atom,
+        arguments: Mapping[str, object] | None = None,
+        *,
+        user_text: str | None = None,
+    ) -> None:
+        """Start deriving a tool call from a symbolic effect and grounded inputs."""
+        self._ensure_idle()
+        if not isinstance(goal, Atom):
+            raise TypeError("A tool goal must be an Atom.")
+        if user_text is not None:
+            self.append_user_turn(user_text)
+
+        self._set_goal_arguments({} if arguments is None else arguments)
+        self._tool_status = None
+        self._tool_missing_arguments = ()
+        self._tool_name = None
+        self._tool_alternatives = ()
+        self._generated = []
+        self._response_type = "tool_call"
+        self._continuation = SymbolicContinuation(
+            Expression("ToolCallReady", (goal.predicate, *goal.arguments)),
+            (),
+            knowledge=self.knowledge,
+            stream=self.stream,
+            rule_provider=self._conversation_rules_for,
+        )
+        self._last_status = "ready"
 
     def dispatch_tools(self) -> tuple[ToolResult, ...]:
         """Execute completed calls emitted in assistant turns on the shared stream."""
@@ -224,6 +275,7 @@ class SymbolicConversationModel:
         """Clear conversation and mutable reasoning state while preserving tools."""
         self.stream = TokenStream()
         self.knowledge = InferenceEngine(stream=self.stream)
+        self.tools.bind_knowledge(self.knowledge)
         self.language = SymbolicLanguageContinuation(
             self._language_knowledge,
             inference=self.knowledge,
@@ -234,6 +286,10 @@ class SymbolicConversationModel:
         self._response_type = None
         self._last_status = "idle"
         self.last_plan = None
+        self._tool_status = None
+        self._tool_missing_arguments = ()
+        self._tool_name = None
+        self._tool_alternatives = ()
 
     def _prepare(
         self,
@@ -267,10 +323,11 @@ class SymbolicConversationModel:
         self,
         expression: Expression,
     ) -> tuple[SequenceRewriteRule, ...]:
-        """Interpret the stream and expand language using the same token kernel."""
+        """Interpret and expand conversation or tool output in the shared kernel."""
         if expression.name in {"LanguageResponse", "LanguageSymbol"}:
             return self.language.generation_rules_for(expression)
-
+        if expression.name == "ToolCallReady":
+            return self._tool_call_rules_for(expression)
         if expression != Expression("ConversationResponse"):
             return ()
 
@@ -288,12 +345,28 @@ class SymbolicConversationModel:
                 ),
             )
 
-        response_plan = plan
         if plan.goal is not None:
-            # Goal understanding is retained, but a tool call must be derived
-            # by this kernel rather than selected by a separate action planner.
-            response_plan = self.dialogue._unknown_plan(plan.meanings)
+            goal_atom = self._goal_atom(plan.goal)
+            self._set_goal_arguments({
+                key: value
+                for key, value in plan.goal.items()
+                if key != "kind"
+            })
+            self._response_type = "tool_call"
+            return (
+                SequenceRewriteRule(
+                    "interpret-goal-for-tool-generation",
+                    expression,
+                    (
+                        Expression(
+                            "ToolCallReady",
+                            (goal_atom.predicate, *goal_atom.arguments),
+                        ),
+                    ),
+                ),
+            )
 
+        response_plan = plan
         self._response_type = response_plan.response_type
         if response_plan.response_meaning is not None:
             serialized = json.dumps(
@@ -347,6 +420,156 @@ class SymbolicConversationModel:
 
         return ()
 
+    def _tool_call_rules_for(
+        self,
+        expression: Expression,
+    ) -> tuple[SequenceRewriteRule, ...]:
+        """Derive complete tool calls from effect and argument facts in inference."""
+        if not expression.arguments or not isinstance(expression.arguments[0], str):
+            return ()
+
+        predicate = expression.arguments[0]
+        goal_arguments = expression.arguments[1:]
+        if any(not isinstance(argument, str) for argument in goal_arguments):
+            return ()
+
+        effect_query = Atom(
+            "tool_effect",
+            ("?tool", predicate, *goal_arguments),
+        )
+        matches = self.knowledge.query_atom(effect_query)
+        tool_names = tuple(dict.fromkeys(answer["?tool"] for answer in matches))
+        if not tool_names:
+            self._tool_status = "no_matching_tool"
+            unknown = self.dialogue._unknown_plan(())
+            if unknown.response_meaning is None:
+                return ()
+            serialized = json.dumps(
+                unknown.response_meaning,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            return (
+                SequenceRewriteRule(
+                    "unsupported-tool-goal",
+                    expression,
+                    (Expression("LanguageResponse", (serialized,)),),
+                ),
+            )
+
+        if len(tool_names) > 1:
+            self._tool_status = "ambiguous"
+            self._tool_alternatives = tool_names
+            return ()
+
+        tool_name = tool_names[0]
+        self._tool_name = tool_name
+        arguments: dict[str, object] = {}
+        missing: list[str] = []
+        parameters = self.knowledge.query_atom(
+            Atom("tool_parameter", (tool_name, "?field", "?requirement"))
+        )
+        for parameter in parameters:
+            field_name = parameter["?field"]
+            requirement = parameter["?requirement"]
+            sources = self.knowledge.query_atom(
+                Atom("tool_parameter_source", (tool_name, field_name, "?source"))
+            )
+            source = sources[0]["?source"] if sources else field_name
+            supplied_values = self.knowledge.query_atom(
+                Atom("goal_argument", (source, "?json_value"))
+            )
+            defaults = self.knowledge.query_atom(
+                Atom("tool_parameter_default", (tool_name, field_name, "?default"))
+            )
+
+            if supplied_values:
+                try:
+                    arguments[field_name] = json.loads(supplied_values[0]["?json_value"])
+                except json.JSONDecodeError:
+                    self._tool_status = "invalid_arguments"
+                    return ()
+            elif defaults:
+                try:
+                    arguments[field_name] = json.loads(defaults[0]["?default"])
+                except json.JSONDecodeError:
+                    self._tool_status = "invalid_arguments"
+                    return ()
+            elif requirement == "required":
+                missing.append(field_name)
+
+        if missing:
+            self._tool_status = "needs_input"
+            self._tool_missing_arguments = tuple(sorted(missing))
+            return ()
+
+        if self.knowledge.query_atom(
+            Atom("tool_requires_confirmation", (tool_name, "true"))
+        ):
+            self._tool_status = "needs_confirmation"
+            return ()
+
+        payload = json.dumps(
+            arguments,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        encoded_payload = "json64_" + base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+        return (
+            SequenceRewriteRule(
+                f"invoke-{tool_name}",
+                expression,
+                (
+                    Terminal("<assistant>"),
+                    Terminal("<tool_call>"),
+                    Terminal(tool_name),
+                    Terminal(encoded_payload),
+                    Terminal("</tool_call>"),
+                    Terminal("</turn>"),
+                ),
+            ),
+        )
+
+    @staticmethod
+    def _goal_atom(goal: Mapping[str, Any]) -> Atom:
+        """Convert a declarative effect mapping into a typed symbolic atom."""
+        predicate = goal.get("kind")
+        if not isinstance(predicate, str) or not predicate:
+            raise ValueError("A goal must declare a predicate in its kind field.")
+        arguments = tuple(
+            value
+            for key, value in goal.items()
+            if key != "kind" and isinstance(value, str) and value
+        )
+        return Atom(predicate, arguments)
+
+    def _set_goal_arguments(self, arguments: Mapping[str, object]) -> None:
+        """Replace current grounded goal inputs as facts in the shared KB."""
+        if not isinstance(arguments, Mapping):
+            raise TypeError("Goal arguments must be a mapping.")
+        for fact in self.knowledge.facts():
+            if fact.predicate == "goal_argument":
+                self.knowledge.retract_fact_atom(fact)
+        for name, value in arguments.items():
+            if (
+                not isinstance(name, str)
+                or not name
+                or any(character.isspace() for character in name)
+            ):
+                raise ValueError("Goal argument names must be non-empty single tokens.")
+            try:
+                encoded = json.dumps(
+                    value,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"Goal argument {name!r} is not JSON serializable.") from error
+            self.knowledge.add_fact_atom(Atom("goal_argument", (name, encoded)))
+
     def _response_candidates(self, plan: DialoguePlan) -> tuple[tuple[str, ...], ...]:
         """Tokenize only already-grounded fallback answers."""
         sequences: list[tuple[str, ...]] = []
@@ -396,14 +619,20 @@ class SymbolicConversationModel:
             token for token in self._generated
             if token.value not in {"<assistant>", "</turn>"}
         )
+        if status == "blocked" and self._tool_status is not None:
+            status = self._tool_status
         if status == "complete" and self._response_type == "suppressed":
             status = "suppressed"
+        if status == "ambiguous" and self._tool_alternatives:
+            alternatives = self._tool_alternatives
         return ConversationGeneration(
             status,
             render(visible),
             tuple(self._generated),
             tuple(alternatives),
             self._response_type,
+            self._tool_missing_arguments,
+            self._tool_name,
         )
 
     def _close_halted_turn(self) -> None:

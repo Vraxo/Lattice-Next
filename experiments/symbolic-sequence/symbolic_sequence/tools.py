@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+import base64
 import json
 from pathlib import Path
 
+from .inference import Atom, InferenceEngine
 from .stream import TokenStream
 from .tokens import Token
 
@@ -27,14 +29,27 @@ class Tool:
     handler: Callable[[dict[str, object]], object]
     required_fields: frozenset[str]
     allowed_fields: frozenset[str]
+    effects: tuple[Atom, ...] = ()
+    argument_sources: tuple[tuple[str, str], ...] = ()
+    defaults: tuple[tuple[str, object], ...] = ()
+    requires_confirmation: bool = True
 
 
 class ToolRegistry:
-    """Dispatch only explicit, complete calls emitted in assistant turns."""
+    """Environmental executor whose declarative capabilities live in inference."""
 
     def __init__(self) -> None:
         self._tools: dict[str, Tool] = {}
-        self._processed_starts: set[int] = set()
+        self._knowledge: InferenceEngine | None = None
+        self._processed_starts: set[tuple[int, int]] = set()
+
+    def bind_knowledge(self, knowledge: InferenceEngine) -> None:
+        """Publish registered tool capabilities into the model's shared KB."""
+        if not isinstance(knowledge, InferenceEngine):
+            raise TypeError("Tool knowledge must be an InferenceEngine.")
+        self._knowledge = knowledge
+        for tool in self._tools.values():
+            self._publish_tool(tool)
 
     def register(
         self,
@@ -43,21 +58,118 @@ class ToolRegistry:
         *,
         required_fields: Iterable[str] = (),
         allowed_fields: Iterable[str] = (),
+        effects: Iterable[Atom] = (),
+        argument_sources: Mapping[str, str] | None = None,
+        defaults: Mapping[str, object] | None = None,
+        requires_confirmation: bool = True,
     ) -> None:
         if not name or any(character.isspace() for character in name):
             raise ValueError("Tool names must be non-empty single tokens.")
         if name in self._tools:
             raise ValueError(f"Tool is already registered: {name}")
+        if not callable(handler):
+            raise TypeError("A tool handler must be callable.")
+        if not isinstance(requires_confirmation, bool):
+            raise TypeError("Confirmation requirement must be boolean.")
 
         required = frozenset(required_fields)
         allowed = frozenset(allowed_fields)
         if not required.issubset(allowed):
             raise ValueError("Required fields must be included in allowed fields.")
+        if any(not isinstance(field_name, str) or not field_name for field_name in allowed):
+            raise ValueError("Tool fields must be non-empty strings.")
 
-        self._tools[name] = Tool(name, handler, required, allowed)
+        effect_facts = tuple(effects)
+        if any(not isinstance(effect, Atom) for effect in effect_facts):
+            raise TypeError("Tool effects must be Atom instances.")
+
+        sources = dict(argument_sources or {})
+        if any(
+            field_name not in allowed
+            or not isinstance(source, str)
+            or not source
+            or any(character.isspace() for character in source)
+            for field_name, source in sources.items()
+        ):
+            raise ValueError("Tool argument sources must map allowed fields to symbolic names.")
+
+        default_values = dict(defaults or {})
+        if not set(default_values).issubset(allowed):
+            raise ValueError("Tool defaults must refer to allowed fields.")
+        for value in default_values.values():
+            try:
+                json.dumps(value, ensure_ascii=False)
+            except (TypeError, ValueError) as error:
+                raise ValueError("Tool defaults must be JSON serializable.") from error
+
+        tool = Tool(
+            name,
+            handler,
+            required,
+            allowed,
+            effect_facts,
+            tuple(sorted(sources.items())),
+            tuple(sorted(default_values.items())),
+            requires_confirmation,
+        )
+        self._tools[name] = tool
+        self._publish_tool(tool)
+
+    def _publish_tool(self, tool: Tool) -> None:
+        """Represent execution capabilities and schemas as ordinary symbolic facts."""
+        if self._knowledge is None:
+            return
+
+        knowledge = self._knowledge
+        knowledge.add_fact_atom(Atom("tool_available", (tool.name,)))
+        knowledge.add_fact_atom(
+            Atom("tool_requires_confirmation", (
+                tool.name,
+                "true" if tool.requires_confirmation else "false",
+            ))
+        )
+
+        for effect in tool.effects:
+            knowledge.add_fact_atom(
+                Atom("tool_effect", (tool.name, effect.predicate, *effect.arguments))
+            )
+
+        sources = dict(tool.argument_sources)
+        defaults = dict(tool.defaults)
+        for field_name in sorted(tool.allowed_fields):
+            knowledge.add_fact_atom(
+                Atom(
+                    "tool_parameter",
+                    (
+                        tool.name,
+                        field_name,
+                        "required" if field_name in tool.required_fields else "optional",
+                    ),
+                )
+            )
+            source = sources.get(field_name, field_name)
+            knowledge.add_fact_atom(
+                Atom("tool_parameter_source", (tool.name, field_name, source))
+            )
+            if field_name in defaults:
+                knowledge.add_fact_atom(
+                    Atom(
+                        "tool_parameter_default",
+                        (
+                            tool.name,
+                            field_name,
+                            json.dumps(
+                                defaults[field_name],
+                                ensure_ascii=False,
+                                sort_keys=True,
+                                separators=(",", ":"),
+                            ),
+                        ),
+                    )
+                )
 
     def dispatch(self, stream: TokenStream) -> tuple[ToolResult, ...]:
-        """Scan existing assistant output and append results to the same stream."""
+        """Execute only complete calls emitted in assistant turns."""
         original_length = len(stream)
         results: list[ToolResult] = []
         in_assistant_turn = False
@@ -82,12 +194,13 @@ class ToolRegistry:
             end = self._find_end(stream, index + 1, original_length)
             if end is None:
                 break
-            if start in self._processed_starts:
+            processed_key = (id(stream), start)
+            if processed_key in self._processed_starts:
                 index = end + 1
                 continue
 
             result = self._execute(stream, index + 1, end)
-            self._processed_starts.add(start)
+            self._processed_starts.add(processed_key)
             results.append(result)
             payload = json.dumps(
                 result.value,
@@ -134,9 +247,15 @@ class ToolRegistry:
             raise ToolCallError(f"Unknown tool: {name}")
 
         try:
-            arguments = json.loads(" ".join(values[1:]))
-        except json.JSONDecodeError as error:
-            raise ToolCallError(f"Invalid JSON for tool {name}: {error.msg}") from error
+            if len(values) == 2 and values[1].startswith("json64_"):
+                encoded = values[1][7:]
+                padding = "=" * (-len(encoded) % 4)
+                payload = base64.urlsafe_b64decode(encoded + padding).decode("utf-8")
+            else:
+                payload = " ".join(values[1:])
+            arguments = json.loads(payload)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+            raise ToolCallError(f"Invalid JSON for tool {name}.") from error
 
         if not isinstance(arguments, dict):
             raise ToolCallError("Tool arguments must be a JSON object.")
@@ -160,7 +279,6 @@ class ToolRegistry:
             raise ToolCallError(f"Tool {name} failed: {error}") from error
 
         return ToolResult(name, value)
-
 
 
 @dataclass(frozen=True, slots=True)
