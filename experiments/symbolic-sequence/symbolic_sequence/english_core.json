@@ -2065,6 +2065,69 @@
         "relation": "to"
       },
       "continuation": false
+    },
+    {
+      "word": "four",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 4,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "five",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 5,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "six",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 6,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "seven",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 7,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "eight",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 8,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "nine",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 9,
+        "number": "plural"
+      },
+      "continuation": false
+    },
+    {
+      "word": "ten",
+      "category": "CardinalNumber",
+      "meaning": {
+        "value": 10,
+        "number": "plural"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
