@@ -819,6 +819,19 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("confirmation", size.response_type)
         self.assertEqual("confirmation", power.response_type)
 
+    def test_multi_property_wh_question_answers_each_requested_property(self):
+        combined = self.planner.plan("The lamp is black and small and on.")
+        answer = self.planner.plan("What color and size is the lamp?")
+        realization = self.planner._language.realize_meaning(answer.response_meaning)
+
+        self.assertEqual("confirmation", combined.response_type)
+        self.assertEqual("answer", answer.response_type)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(
+            ("the", "lamp", "is", "black", "and", "the", "lamp", "is", "small", "."),
+            realization.generated_symbols,
+        )
+
     def test_questions_compose_three_same_subject_properties(self):
         combined = self.planner.plan("The lamp is black and small and on.")
         supported = self.planner.plan("Is the lamp black and small and on?")
