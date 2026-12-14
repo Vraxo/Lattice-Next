@@ -385,6 +385,18 @@
         "Is the door closed?",
         "Is the door open?"
       ]
+    },
+    {
+      "id": "ss-048",
+      "category": "reversible-property-change",
+      "mode": "dialogue",
+      "turns": [
+        "The door is open.",
+        "You close the door.",
+        "You open the door.",
+        "Is the door open?",
+        "Is the door closed?"
+      ]
     }
   ]
 }
