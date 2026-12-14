@@ -363,6 +363,28 @@
         "What is inside the box?",
         "What is inside the drawer?"
       ]
+    },
+    {
+      "id": "ss-046",
+      "category": "property-state-change",
+      "mode": "dialogue",
+      "turns": [
+        "The lamp is off.",
+        "You turn the lamp on.",
+        "Is the lamp on?",
+        "Is the lamp off?"
+      ]
+    },
+    {
+      "id": "ss-047",
+      "category": "action-state-change",
+      "mode": "dialogue",
+      "turns": [
+        "The door is open.",
+        "You close the door.",
+        "Is the door closed?",
+        "Is the door open?"
+      ]
     }
   ]
 }
