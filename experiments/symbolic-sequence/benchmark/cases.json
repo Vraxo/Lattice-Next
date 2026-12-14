@@ -665,6 +665,18 @@
         "The box is in the room.",
         "Is the key in the room?"
       ]
+    },
+    {
+      "id": "ss-076",
+      "category": "transitive-containment-update",
+      "mode": "dialogue",
+      "turns": [
+        "A box contains a key.",
+        "The box is in the room.",
+        "You move the box into the garden.",
+        "Is the key in the garden?",
+        "Is the key in the room?"
+      ]
     }
   ]
 }
