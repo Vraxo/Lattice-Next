@@ -216,47 +216,39 @@ class DialoguePlanner:
         entity = self._slot_value({"subject": subject}, "subject")
         tense = meaning.get("tense")
         properties = self._flatten_property_nouns(meaning.get("properties"))
-        if entity is None or not isinstance(tense, str) or not properties:
+        if entity is None or not isinstance(tense, str) or len(properties) < 2:
             return self._unknown_plan(meanings)
 
-        clauses: list[Mapping[str, Any]] = []
+        adjectives: list[Mapping[str, str]] = []
         for property_name in properties:
             value = self._physical_world.property_value(entity, property_name)
             if value is None:
                 return self._unknown_plan(meanings)
-            clauses.append({
-                "kind": "clause",
-                "subject": {
-                    "kind": "entity",
-                    "value": entity,
-                    "definiteness": "definite",
-                },
-                "verb_phrase": {
-                    "kind": "verb_phrase",
-                    "lemma": "be",
-                    "tense": tense,
-                    "complement": {
-                        "kind": "adjective",
-                        "value": value,
-                        "property": property_name,
-                    },
-                },
-            })
+            adjectives.append({"value": value, "property": property_name})
 
-        ending = {
-            "kind": "terminal_punctuation",
-            "mark": ".",
-            "sentence_type": "declarative",
-        }
-        if len(clauses) == 1:
-            answer_meaning = {**clauses[0], "ending": ending}
-        else:
-            answer_meaning = {
-                "kind": "logical_compound",
-                "operator": "and",
-                "operands": clauses,
-                "ending": ending,
+        adjective_tree: Mapping[str, Any] = adjectives[-1]
+        for adjective in reversed(adjectives[:-1]):
+            adjective_tree = {
+                "kind": "adjective_conjunction",
+                "left": adjective,
+                "right": adjective_tree,
             }
+
+        answer_meaning = {
+            "kind": "property_conjunction",
+            "subject": {
+                "kind": "entity",
+                "value": entity,
+                "definiteness": "definite",
+            },
+            "tense": tense,
+            "adjectives": adjective_tree,
+            "ending": {
+                "kind": "terminal_punctuation",
+                "mark": ".",
+                "sentence_type": "declarative",
+            },
+        }
         return DialoguePlan("answer", meanings, response_meaning=answer_meaning)
 
     @classmethod

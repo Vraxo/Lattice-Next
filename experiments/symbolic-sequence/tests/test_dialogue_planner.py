@@ -828,7 +828,7 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("answer", answer.response_type)
         self.assertEqual("complete", realization.status)
         self.assertEqual(
-            ("the", "lamp", "is", "black", "and", "the", "lamp", "is", "small", "."),
+            ("the", "lamp", "is", "black", "and", "small", "."),
             realization.generated_symbols,
         )
 
