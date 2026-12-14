@@ -316,7 +316,10 @@
       "category": "physical-state-change",
       "mode": "dialogue",
       "turns": [
-        "A glass contains water. You pour the water into a bottle. What is now inside the glass, and what is inside the bottle?"
+        "A glass contains water.",
+        "You pour the water into a bottle.",
+        "What is now inside the glass?",
+        "What is inside the bottle?"
       ]
     }
   ]
