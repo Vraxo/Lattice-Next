@@ -465,12 +465,6 @@ class SymbolicConversationModel:
 
         tool_name = tool_names[0]
         self._tool_name = tool_name
-        if self.knowledge.query_atom(
-            Atom("tool_requires_confirmation", (tool_name, "true"))
-        ):
-            self._tool_status = "needs_confirmation"
-            return ()
-
         arguments: dict[str, object] = {}
         missing: list[str] = []
         parameters = self.knowledge.query_atom(
@@ -508,6 +502,12 @@ class SymbolicConversationModel:
         if missing:
             self._tool_status = "needs_input"
             self._tool_missing_arguments = tuple(sorted(missing))
+            return ()
+
+        if self.knowledge.query_atom(
+            Atom("tool_requires_confirmation", (tool_name, "true"))
+        ):
+            self._tool_status = "needs_confirmation"
             return ()
 
         payload = json.dumps(
