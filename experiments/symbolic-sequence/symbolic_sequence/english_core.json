@@ -1672,6 +1672,15 @@
         "relation": "from"
       },
       "continuation": false
+    },
+    {
+      "word": "put",
+      "category": "Verb",
+      "meaning": {
+        "lemma": "put",
+        "tense": "present"
+      },
+      "continuation": false
     }
   ],
   "verb_frames": [
@@ -2014,6 +2023,42 @@
         "kind": "remove_contained_item",
         "item_slot": "object",
         "source_slot": "source"
+      }
+    },
+    {
+      "verb": "put",
+      "complement_kind": "transfer",
+      "preposition": "into",
+      "predicate": "puts",
+      "answer_template": {
+        "kind": "transfer",
+        "object": {
+          "kind": "entity",
+          "value": {
+            "slot": "object"
+          },
+          "definiteness": {
+            "default": "definite"
+          }
+        },
+        "destination": {
+          "kind": "prepositional_phrase",
+          "relation": "into",
+          "object": {
+            "kind": "entity",
+            "value": {
+              "slot": "destination"
+            },
+            "definiteness": {
+              "default": "indefinite"
+            }
+          }
+        }
+      },
+      "state_effect": {
+        "kind": "put_contained_item",
+        "item_slot": "object",
+        "destination_slot": "destination"
       }
     }
   ]
