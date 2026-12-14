@@ -549,6 +549,36 @@ class DialoguePlannerTests(unittest.TestCase):
             language.realize_meaning(bottle.response_meaning).generated_symbols,
         )
 
+    def test_moving_a_container_preserves_its_nested_contents(self):
+        self.planner.plan("A box contains a bottle.")
+        self.planner.plan("The bottle contains water.")
+        moved = self.planner.plan("You move the bottle into a cupboard.")
+        answer = self.planner.plan("What is inside the cupboard?")
+        realization = self.planner._language.realize_meaning(answer.response_meaning)
+
+        self.assertEqual("confirmation", moved.response_type)
+        self.assertEqual("answer", answer.response_type)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(
+            ("the", "cupboard", "contains", "the", "bottle", "and",
+             "the", "cupboard", "contains", "the", "water", "."),
+            realization.generated_symbols,
+        )
+
+    def test_multiple_items_can_share_one_container(self):
+        self.planner.plan("A box contains a key.")
+        self.planner.plan("A box contains a coin.")
+        answer = self.planner.plan("What is inside the box?")
+        realization = self.planner._language.realize_meaning(answer.response_meaning)
+
+        self.assertEqual("answer", answer.response_type)
+        self.assertEqual("complete", realization.status)
+        self.assertEqual(
+            ("the", "box", "contains", "the", "coin", "and",
+             "the", "box", "contains", "the", "key", "."),
+            realization.generated_symbols,
+        )
+
     def test_containment_query_requires_the_inside_relation(self):
         self.planner.plan("A glass contains water.")
 
