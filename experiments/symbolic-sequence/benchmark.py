@@ -45,7 +45,7 @@ def run_case(case: dict[str, Any]) -> list[str]:
     responses = []
     for turn in case["turns"]:
         plan = dialogue.plan(turn)
-        responses.append(_render_dialogue_plan(plan, language))
+        responses.append(_render_dialogue_plan(plan, language, action_planner))
     return responses
 
 
