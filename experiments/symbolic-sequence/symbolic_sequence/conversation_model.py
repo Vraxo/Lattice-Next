@@ -126,16 +126,17 @@ class SymbolicConversationModel:
         if isinstance(maximum_tokens, bool) or not isinstance(maximum_tokens, int) or maximum_tokens < 1:
             raise ValueError("Maximum generated tokens must be a positive integer.")
 
-        while self._continuation is not None and len(self._generated) < maximum_tokens:
-            decision = self.advance()
-            if decision.status != "ready":
-                if decision.status == "complete":
+        while self._continuation is not None:
+            if len(self._generated) >= maximum_tokens:
+                prediction = self.predict_next_token()
+                if prediction.status != "complete":
+                    self._last_status = "generation_limit"
+                    self._close_halted_turn()
                     break
-                return self._generation_result(decision.status, decision.alternatives)
 
-        if self._continuation is not None:
-            self._last_status = "generation_limit"
-            self._close_halted_turn()
+            decision = self.advance()
+            if decision.status != "ready" and decision.status != "complete":
+                return self._generation_result(decision.status, decision.alternatives)
 
         return self._generation_result(self._last_status)
 
@@ -176,7 +177,14 @@ class SymbolicConversationModel:
         self._prepare((result.generated_symbols,), include_assistant_marker=False)
         return self.generate_response()
 
-    def register_tool(\n        self,\n        name: str,\n        handler: Callable[[dict[str, object]], object],\n        *,\n        required_fields: Iterable[str] = (),\n        allowed_fields: Iterable[str] = (),\n    ) -> None:
+    def register_tool(
+        self,
+        name: str,
+        handler: Callable[[dict[str, object]], object],
+        *,
+        required_fields: Iterable[str] = (),
+        allowed_fields: Iterable[str] = (),
+    ) -> None:
         """Register an environment tool; registration does not make it selectable."""
         self.tools.register(
             name,
@@ -292,7 +300,15 @@ class SymbolicConversationModel:
     def _close_halted_turn(self) -> None:
         """Close a partial assistant turn after ambiguity or a generation limit."""
         values = self.stream.values()
-        if "<assistant>" in values and (not values or values[-1] != "</turn>"):
+        last_user = max(
+            (index for index, value in enumerate(values) if value == "<user>"),
+            default=-1,
+        )
+        last_assistant = max(
+            (index for index, value in enumerate(values) if value == "<assistant>"),
+            default=-1,
+        )
+        if last_assistant > last_user and values[-1] != "</turn>":
             self.stream.append(Token("</turn>"))
         self._continuation = None
 
