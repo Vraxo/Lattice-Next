@@ -529,6 +529,49 @@ class DialoguePlannerTests(unittest.TestCase):
             language.realize_meaning(ambiguous.response_meaning).generated_symbols,
         )
 
+    def test_physical_transfer_updates_container_contents_across_turns(self):
+        initial = self.planner.plan("A glass contains water.")
+        transfer = self.planner.plan("You pour the water into a bottle.")
+        glass = self.planner.plan("What is now inside the glass?")
+        bottle = self.planner.plan("What is inside the bottle?")
+        language = self.planner._language
+
+        self.assertEqual("confirmation", initial.response_type)
+        self.assertEqual("confirmation", transfer.response_type)
+        self.assertEqual("answer", glass.response_type)
+        self.assertEqual("answer", bottle.response_type)
+        self.assertEqual(
+            ("the", "glass", "is", "empty", "."),
+            language.realize_meaning(glass.response_meaning).generated_symbols,
+        )
+        self.assertEqual(
+            ("the", "bottle", "contains", "the", "water", "."),
+            language.realize_meaning(bottle.response_meaning).generated_symbols,
+        )
+
+    def test_transfer_without_a_known_source_does_not_create_contents(self):
+        transfer = self.planner.plan("You pour the water into a bottle.")
+        bottle = self.planner.plan("What is inside the bottle?")
+
+        self.assertEqual("unknown", transfer.response_type)
+        self.assertEqual("answer", bottle.response_type)
+        self.assertEqual(
+            ("the", "bottle", "is", "empty", "."),
+            self.planner._language.realize_meaning(bottle.response_meaning).generated_symbols,
+        )
+
+    def test_reset_clears_physical_state(self):
+        self.planner.plan("A glass contains water.")
+        self.planner.reset()
+
+        bottle = self.planner.plan("What is inside the glass?")
+
+        self.assertEqual("answer", bottle.response_type)
+        self.assertEqual(
+            ("the", "glass", "is", "empty", "."),
+            self.planner._language.realize_meaning(bottle.response_meaning).generated_symbols,
+        )
+
     def test_unrecognized_language_is_distinct_from_unknown_world_facts(self):
         plan = self.planner.plan("blorp the cat.")
 
