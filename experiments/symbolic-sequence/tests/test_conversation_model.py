@@ -131,6 +131,33 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual("on the mat.", result.text)
         self.assertIn("<assistant>", self.model.stream.values())
         self.assertTrue(self.model.stream.values()[-1] == "</turn>")
+        self.assertEqual(
+            ("<user>", ":continue", "the", "cat", "sat", "</turn>"),
+            self.model.stream.values()[:6],
+        )
+
+    def test_prefix_generation_does_not_precompute_a_complete_suffix(self):
+        with patch.object(
+            SymbolicLanguageContinuation,
+            "generate_text",
+            side_effect=AssertionError("prefix suffix must not be precomputed"),
+        ):
+            result = self.model.continue_prefix("the cat sat")
+
+        self.assertEqual("complete", result.status)
+        self.assertEqual("on the mat.", result.text)
+
+    def test_prefix_generation_preserves_ambiguity_without_selecting_a_word(self):
+        result = self.model.continue_prefix("the cat")
+
+        self.assertEqual("ambiguous", result.status)
+        self.assertCountEqual(
+            ("chased", "chases", "is", "sat", "sits"),
+            result.alternatives,
+        )
+        self.assertEqual((), result.generated_tokens)
+        self.assertEqual("</turn>", self.model.stream.values()[-1])
+        self.assertNotIn("chased", self.model.stream.values()[-1:])
 
 
 if __name__ == "__main__":
