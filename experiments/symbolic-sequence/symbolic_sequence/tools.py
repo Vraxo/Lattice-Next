@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+import base64
 import json
 from pathlib import Path
 
@@ -246,9 +247,15 @@ class ToolRegistry:
             raise ToolCallError(f"Unknown tool: {name}")
 
         try:
-            arguments = json.loads(" ".join(values[1:]))
-        except json.JSONDecodeError as error:
-            raise ToolCallError(f"Invalid JSON for tool {name}: {error.msg}") from error
+            if len(values) == 2 and values[1].startswith("json64_"):
+                encoded = values[1][7:]
+                padding = "=" * (-len(encoded) % 4)
+                payload = base64.urlsafe_b64decode(encoded + padding).decode("utf-8")
+            else:
+                payload = " ".join(values[1:])
+            arguments = json.loads(payload)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+            raise ToolCallError(f"Invalid JSON for tool {name}.") from error
 
         if not isinstance(arguments, dict):
             raise ToolCallError("Tool arguments must be a JSON object.")
