@@ -856,6 +856,22 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("negation", unknown_then_false.response_type)
         self.assertEqual("negation", false_then_unknown.response_type)
 
+    def test_question_disjunction_uses_three_valued_logic(self):
+        self.planner.plan("The person is in the room.")
+        true_or_false = self.planner.plan(
+            "Is the person in the garden or is the person in the room?"
+        )
+        false_or_unknown = self.planner.plan(
+            "Is the person in the garden or is the person small?"
+        )
+        false_or_false = self.planner.plan(
+            "Is the person in the garden or is the person in the basement?"
+        )
+
+        self.assertEqual("confirmation", true_or_false.response_type)
+        self.assertEqual("unknown", false_or_unknown.response_type)
+        self.assertEqual("negation", false_or_false.response_type)
+
     def test_multi_property_wh_question_answers_each_requested_property(self):
         combined = self.planner.plan("The lamp is black and small and on.")
         answer = self.planner.plan("What color and size is the lamp?")
