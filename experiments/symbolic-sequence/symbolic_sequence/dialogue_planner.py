@@ -108,7 +108,11 @@ class DialoguePlanner:
         kind = meaning.get("kind")
         self._remember_subject(meaning)
 
-        if kind == "wh_question" and meaning.get("query_frame") == "contained_object":
+        if (
+            kind == "wh_question"
+            and meaning.get("query_frame") == "contained_object"
+            and meaning.get("relation") == "inside"
+        ):
             return self._answer_contained_object(meaning)
 
         if kind == "clause":
