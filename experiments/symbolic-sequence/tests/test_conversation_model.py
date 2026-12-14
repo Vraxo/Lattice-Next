@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from symbolic_sequence import SymbolicConversationModel, SymbolicLanguageContinuation, Token
+from symbolic_sequence import Atom, SymbolicConversationModel, SymbolicLanguageContinuation, Token
 
 
 class SymbolicConversationModelTests(unittest.TestCase):
@@ -47,6 +47,19 @@ class SymbolicConversationModelTests(unittest.TestCase):
         self.assertEqual(Token("<assistant>"), decision.token)
         self.assertEqual(before + 1, len(self.model.stream))
         self.assertEqual("<assistant>", self.model.stream.values()[-1])
+
+    def test_language_and_physical_world_share_one_general_knowledge_base(self):
+        self.assertIs(self.model.language.knowledge, self.model.knowledge)
+        self.assertIs(self.model.dialogue._physical_world.knowledge, self.model.knowledge)
+        self.assertTrue(self.model.knowledge.query("sits_on(cat,mat)"))
+
+        self.model.dialogue._physical_world.contain("box", "key")
+
+        self.assertTrue(
+            self.model.knowledge.query_atom(
+                Atom("contains", ("box", "key"))
+            )
+        )
 
     def test_normal_dialogue_is_generated_into_the_shared_stream(self):
         result = self.model.respond_to("Did the cat sit on the mat?")
@@ -140,8 +153,11 @@ class SymbolicConversationModelTests(unittest.TestCase):
 
         self.assertIsNot(old_stream, self.model.stream)
         self.assertIs(self.model.knowledge.stream, self.model.stream)
+        self.assertIs(self.model.language.knowledge, self.model.knowledge)
+        self.assertIs(self.model.dialogue._physical_world.knowledge, self.model.knowledge)
         self.assertEqual(0, len(self.model.stream))
-        self.assertEqual((), self.model.knowledge.facts())
+        self.assertEqual((), self.model.knowledge.query("owns(Mira,bicycle)"))
+        self.assertTrue(self.model.knowledge.query("sits_on(cat,mat)"))
 
     def test_explicit_prefix_suffix_is_emitted_into_the_conversation_stream(self):
         result = self.model.continue_prefix("the cat sat")
