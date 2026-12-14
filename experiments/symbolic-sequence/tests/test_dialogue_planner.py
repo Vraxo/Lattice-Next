@@ -872,6 +872,16 @@ class DialoguePlannerTests(unittest.TestCase):
         self.assertEqual("unknown", false_or_unknown.response_type)
         self.assertEqual("negation", false_or_false.response_type)
 
+    def test_mixed_question_operators_preserve_precedence(self):
+        self.planner.plan("The cat is white.")
+        self.planner.plan("The dog is white.")
+        self.planner.plan("The bird is small.")
+        result = self.planner.plan(
+            "Is the cat black and is the dog white or is the bird small?"
+        )
+
+        self.assertEqual("confirmation", result.response_type)
+
     def test_multi_property_wh_question_answers_each_requested_property(self):
         combined = self.planner.plan("The lamp is black and small and on.")
         answer = self.planner.plan("What color and size is the lamp?")
