@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -168,8 +167,7 @@ class DialoguePlanner:
         if kind == "logical_compound" and meaning.get("operator") == "and":
             operands = meaning.get("operands")
             if isinstance(operands, (list, tuple)) and operands:
-                previous_world = self._physical_world
-                self._physical_world = deepcopy(previous_world)
+                previous_world_facts = self._physical_world.snapshot()
                 applied = True
                 for operand in operands:
                     if not isinstance(operand, Mapping) or operand.get("kind") != "clause":
@@ -188,7 +186,7 @@ class DialoguePlanner:
                         break
                 if applied:
                     return self._confirmation_plan(resolved_meanings)
-                self._physical_world = previous_world
+                self._physical_world.restore(previous_world_facts)
 
         if kind == "yes_no_question":
             state_effect = self._language.state_effect_for_meaning(meaning)
@@ -399,8 +397,7 @@ class DialoguePlanner:
         ):
             return self._unknown_plan(meanings)
 
-        previous_world = self._physical_world
-        self._physical_world = deepcopy(previous_world)
+        previous_world_facts = self._physical_world.snapshot()
         for adjective in adjectives:
             clause = {
                 "kind": "clause",
