@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from symbolic_sequence import SymbolicLanguageContinuation, Token, TokenStream
+from symbolic_sequence import SymbolicLanguageContinuation, Token, TokenStream, render
 
 
 class SymbolicLanguageContinuationTests(unittest.TestCase):
@@ -63,6 +63,47 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("complete", result.status)
         self.assertIsNone(result.next_symbol)
+
+    def test_meaning_generation_expands_the_grammar_lazily(self):
+        parsed = self.model.parse_text("An apple is red.")
+        self.assertEqual("complete", parsed.status)
+
+        continuation = self.model.continuation_for_meaning(parsed.meanings[0])
+        generated = []
+        while True:
+            decision = continuation.advance()
+            if decision.status == "complete":
+                break
+            self.assertEqual("ready", decision.status)
+            self.assertIsNotNone(decision.token)
+            generated.append(decision.token.value)
+
+        self.assertEqual("<assistant>", generated[0])
+        self.assertEqual("</turn>", generated[-1])
+        self.assertEqual(
+            "An apple is red.",
+            render(Token(value) for value in generated[1:-1]),
+        )
+
+    def test_meaning_generation_uses_sibling_features_to_choose_a_or_an(self):
+        for source, expected in (
+            ("A cat is red.", "A cat is red."),
+            ("An apple is red.", "An apple is red."),
+        ):
+            parsed = self.model.parse_text(source)
+            continuation = self.model.continuation_for_meaning(parsed.meanings[0])
+            generated = []
+            while True:
+                decision = continuation.advance()
+                if decision.status == "complete":
+                    break
+                self.assertEqual("ready", decision.status)
+                generated.append(decision.token.value)
+
+            self.assertEqual(
+                expected,
+                render(Token(value) for value in generated[1:-1]),
+            )
 
     def test_completes_the_cat_sentence_from_static_world_knowledge(self):
         result = self.model.continue_text("the cat sat on the")
