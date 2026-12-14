@@ -625,6 +625,16 @@
         "The person is in the room.",
         "Is the person in the room and is the person small?"
       ]
+    },
+    {
+      "id": "ss-072",
+      "category": "three-valued-question-conjunction",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "Is the person small and is the person in the garden?",
+        "Is the person in the garden and is the person small?"
+      ]
     }
   ]
 }
