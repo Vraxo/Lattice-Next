@@ -180,6 +180,11 @@ def run_chat(
 
 def _render_dialogue_plan(plan, language: SymbolicLanguageContinuation) -> str:
     """Realize a semantic dialogue decision as user-facing language."""
+    if plan.response_type == "confirmation" and plan.meanings and all(
+        meaning.get("ending", {}).get("sentence_type") == "declarative"
+        for meaning in plan.meanings
+    ):
+        return ""
     if plan.response_meaning is not None:
         realization = language.realize_meaning(plan.response_meaning)
         if realization.status == "complete":
