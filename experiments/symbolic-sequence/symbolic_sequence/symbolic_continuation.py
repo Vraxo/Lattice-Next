@@ -6,7 +6,7 @@ symbol can be emitted only when every successful derivation agrees on it.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import TypeAlias
 
@@ -149,6 +149,7 @@ class SymbolicContinuation:
         maximum_depth: int = 64,
         knowledge: InferenceEngine | None = None,
         stream: TokenStream | None = None,
+        rule_provider: Callable[[Expression], Iterable[SequenceRewriteRule]] | None = None,
     ) -> None:
         if not isinstance(goal, Expression):
             raise TypeError("A continuation goal must be an Expression.")
@@ -174,9 +175,13 @@ class SymbolicContinuation:
         if stream is not None and not isinstance(stream, TokenStream):
             raise TypeError("Stream must be a TokenStream instance.")
 
+        if rule_provider is not None and not callable(rule_provider):
+            raise TypeError("Rule provider must be callable.")
+
         self._maximum_expansions = maximum_expansions
         self._maximum_depth = maximum_depth
         self._knowledge = knowledge
+        self._rule_provider = rule_provider
         self.stream = stream if stream is not None else TokenStream()
         self._branches: tuple[_Branch, ...] = (_Branch((goal,), ()),)
         self._generated: tuple[Token, ...] = ()
@@ -328,7 +333,14 @@ class SymbolicContinuation:
         truncated = False
         next_ancestors = ancestors | {first}
 
-        for rule in self._rules:
+        available_rules = self._rules
+        if self._rule_provider is not None:
+            provided = tuple(self._rule_provider(first))
+            if any(not isinstance(rule, SequenceRewriteRule) for rule in provided):
+                raise TypeError("A rule provider must return SequenceRewriteRule instances.")
+            available_rules = (*available_rules, *provided)
+
+        for rule in available_rules:
             substitution = _unify(rule.pattern, first, {})
             if substitution is None:
                 continue
