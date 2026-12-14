@@ -397,6 +397,17 @@
         "Is the door open?",
         "Is the door closed?"
       ]
+    },
+    {
+      "id": "ss-049",
+      "category": "spatial-location-change",
+      "mode": "dialogue",
+      "turns": [
+        "The person is in the room.",
+        "You move the person into the garden.",
+        "Where is the person?",
+        "What is inside the room?"
+      ]
     }
   ]
 }
