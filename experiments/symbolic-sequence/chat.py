@@ -31,6 +31,12 @@ def _write_response(
     output_line(_paint(response, "1;32", color))
 
 
+def _inspectable_facts(engine) -> tuple:
+    """Keep static language definitions out of conversational fact inspection."""
+    internal = {"grammar_production", "lexical_entry", "verb_frame", "language_start_symbol"}
+    return tuple(fact for fact in engine.facts() if fact.predicate not in internal)
+
+
 def _format_generation(result: ConversationGeneration) -> str:
     """Render a completed response or expose unresolved symbolic alternatives."""
     if result.status == "ambiguous":
@@ -95,14 +101,14 @@ def run_chat(
             continue
 
         if command == ":status":
-            output_line(_paint(f"Facts: {len(engine.facts())}", "2", color))
+            output_line(_paint(f"Facts: {len(_inspectable_facts(engine))}", "2", color))
             output_line(_paint(f"Rules: {len(engine.rules())}", "2", color))
             output_line(_paint("Language knowledge: static", "2", color))
             output_line(_paint(f"Conversation tokens: {len(model.stream)}", "2", color))
             continue
 
         if command in {":facts", ":rules"}:
-            items = engine.facts() if command == ":facts" else engine.rules()
+            items = _inspectable_facts(engine) if command == ":facts" else engine.rules()
             for item in items:
                 if command == ":facts":
                     output_line(f"{item.predicate}({', '.join(item.arguments)})")

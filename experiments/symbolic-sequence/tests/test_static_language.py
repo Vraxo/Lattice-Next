@@ -53,6 +53,115 @@ class SymbolicLanguageContinuationTests(unittest.TestCase):
 
         self.assertEqual("true", self.model.evaluate_meanings(parsed.meanings).status)
 
+    def test_grammar_lexicon_and_verb_frames_are_shared_inference_facts(self):
+        self.assertTrue(
+            self.model.knowledge.query_atom(
+                Atom("language_start_symbol", ("Sentence",))
+            )
+        )
+        self.assertTrue(
+            self.model.knowledge.query_atom(
+                Atom("grammar_production", ("Sentence", "?name", "?payload", "true"))
+            )
+        )
+        self.assertTrue(
+            self.model.knowledge.query_atom(
+                Atom("lexical_entry", ("the", "?category", "?payload", "true"))
+            )
+        )
+        self.assertTrue(
+            self.model.knowledge.query_atom(
+                Atom(
+                    "verb_frame",
+                    ("sit", "prepositional_phrase", "on", "__none__", "sits_on", "?payload"),
+                )
+            )
+        )
+
+    def test_semantic_frame_resolution_reads_the_shared_inference_store(self):
+        parsed = self.model.parse_text("The cat sat on the mat.")
+        self.assertEqual("complete", parsed.status)
+        frame = self.model.knowledge.query_atom(
+            Atom(
+                "verb_frame",
+                ("sit", "prepositional_phrase", "on", "__none__", "?predicate", "?payload"),
+            )
+        )
+        self.assertEqual(1, len(frame))
+
+        original = Atom(
+            "verb_frame",
+            (
+                "sit",
+                "prepositional_phrase",
+                "on",
+                "__none__",
+                frame[0]["?predicate"],
+                frame[0]["?payload"],
+            ),
+        )
+        self.assertTrue(self.model.knowledge.retract_fact_atom(original))
+        self.model.knowledge.add_fact_atom(
+            Atom(
+                "verb_frame",
+                (
+                    "sit",
+                    "prepositional_phrase",
+                    "on",
+                    "__none__",
+                    "located_on_new",
+                    frame[0]["?payload"],
+                ),
+            )
+        )
+
+        self.assertEqual(
+            ("located_on_new", "cat", "mat", "past"),
+            self.model._fact_for_meaning(parsed.meanings[0]),
+        )
+
+    def test_removing_a_grammar_production_changes_language_parsing(self):
+        sentence_productions = self.model.knowledge.query_atom(
+            Atom("grammar_production", ("Sentence", "?name", "?payload", "?continuation"))
+        )
+        self.assertTrue(sentence_productions)
+        self.assertEqual("complete", self.model.parse_text("The cat sat on the mat.").status)
+
+        for record in sentence_productions:
+            self.model.knowledge.retract_fact_atom(
+                Atom(
+                    "grammar_production",
+                    (
+                        "Sentence",
+                        record["?name"],
+                        record["?payload"],
+                        record["?continuation"],
+                    ),
+                )
+            )
+
+        self.assertEqual(
+            "unrecognized",
+            self.model.parse_text("The cat sat on the mat.").status,
+        )
+
+    def test_removing_a_lexical_entry_changes_language_parsing(self):
+        determiners = self.model.knowledge.query_atom(
+            Atom("lexical_entry", ("the", "Determiner", "?payload", "?continuation"))
+        )
+        self.assertTrue(determiners)
+        self.assertEqual("complete", self.model.parse_text("The cat sat on the mat.").status)
+
+        for record in determiners:
+            self.model.knowledge.retract_fact_atom(
+                Atom("lexical_entry", ("the", "Determiner", record["?payload"], record["?continuation"]))
+            )
+
+        self.assertEqual(
+            "unrecognized",
+            self.model.parse_text("The cat sat on the mat.").status,
+        )
+
     def test_returns_first_token_even_when_the_supported_suffix_is_longer(self):
         result = self.model.continue_text("the cat sat")
 

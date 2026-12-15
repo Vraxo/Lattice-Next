@@ -80,6 +80,16 @@ class InferenceEngineTests(unittest.TestCase):
             self.engine.query_atom(Atom("color", ("box", "?value"))),
         )
 
+    def test_question_mark_punctuation_is_a_literal_fact_term(self):
+        self.assertTrue(self.engine.add_fact_atom(Atom("punctuation", ("?",))))
+        self.assertEqual(({"?mark": "?"},), self.engine.query_atom(Atom("punctuation", ("?mark",))))
+        self.assertEqual(({},), self.engine.query_atom(Atom("punctuation", ("?",))))
+
+    def test_only_identifier_shaped_question_terms_are_variables(self):
+        self.assertTrue(self.engine.add_fact_atom(Atom("symbol", ("?!",))))
+        self.assertEqual(({},), self.engine.query_atom(Atom("symbol", ("?!",))))
+        self.assertEqual(({"?value": "?!"},), self.engine.query_atom(Atom("symbol", ("?value",))))
+
     def test_typed_atoms_can_be_retracted(self):
         fact = Atom("color", ("box", "dark red"))
         self.engine.add_fact_atom(fact)
